@@ -111,12 +111,11 @@ const HIST_SCENES = [
     { d: { cam: 'reac:teo', avec: ['odile', 'teo'], qui: { teo: { g: 'casque_bras', obj: 'casque', vers: 'h', v: { sourire: 0.55, haut: 0.2 } }, h: { vers: 'teo' }, odile: { obj: '' } } }, t: HT('Un garçon au casque doré s\'arrête à côté de toi. Sa combinaison a encore les plis du magasin.', 'A boy with a gold helmet pulls up next to you. His race suit still has the shop creases.') },
     { w: 'teo', d: { cam: 'deux', g: 'casque_bras', v: { sourire: 0.6, haut: 0.3 }, qui: { h: { vers: 'teo' } } }, t: HT('T\'inquiète, on tourne tous en rond au début. Moi, j\'ai commencé à six ans.', 'Don\'t worry, everyone goes round in circles at first. I started at six.') },
     { w: 'hero', ask: [
-      { t: HT('Moi, j\'ai l\'intention de gagner.', 'I\'m planning to win.'), fx: { riv: 1, flag: 'p_win' }, then: [{ w: 'teo', d: { g: 'casque_bras', v: { fronce: 0.4, sourire: 0.15 } }, t: HT('On en reparle dans cinq tours.', 'Let\'s talk again in five laps.') }] },
+      { t: HT('Moi, j\'ai l\'intention de gagner.', 'I\'m planning to win.'), fx: { riv: 1, flag: 'p_win' }, then: [{ w: 'teo', d: { g: 'casque_bras', v: { fronce: 0.4, sourire: 0.15 } }, t: HT('On en reparle dans trois tours.', 'Let\'s talk again in three laps.') }] },
       { t: HT('On verra ça sur la piste.', 'We\'ll see on track.'), fx: { teo: 1, flag: 'p_calm' }, then: [{ w: 'teo', d: { g: 'pouce', obj: '', v: { sourire: 0.6 } }, t: HT('Ça me va.', 'Fine by me.') }] },
       { t: HT('Six ans ? Tu ne devais pas toucher les pédales.', 'Six? You couldn\'t even reach the pedals.'), fx: { riv: 1, odile: 1, flag: 'p_joke' }, then: [{ w: 'odile', d: { cam: 'gros', g: 'pointe', o: { cote: 'R' }, v: { sourire: 0.8, haut: 0.3 } }, t: HT('Elle est bonne. Allez, en grille, les comiques.', 'Good one. Right, to the grid, comedians.') }] }
     ] },
-    { w: 'odile', d: { cam: 'epaule', g: 'parle', v: { fronce: 0.2 } }, t: HT('Mini-course. Cinq tours, sept karts. Ne regarde pas Téo. Regarde la piste.', 'Mini race. Five laps, seven karts. Don\'t watch Téo. Watch the track.') },
-    { d: { cam: 'piste', ev: 'passage', avec: ['odile', 'teo'] }, t: HT('Cinq tours. Un pare-chocs doré devant toi, et la poussière qu\'il laisse.', 'Five laps. A gold bumper ahead of you, and the dust it leaves behind.') }
+    { w: 'odile', d: { cam: 'epaule', g: 'parle', v: { fronce: 0.2 } }, t: HT('Mini-course, en mini-kart. Trois tours, sept karts. Ne regarde pas Téo. Regarde la piste.', 'Mini race, in mini karts. Three laps, seven karts. Don\'t watch Téo. Watch the track.') }
   ] },
   { id: 'pro_c', k: 'pro', on: 'go', at: 'tilleuls', cards: [
     { if: (st) => !!st.flags.p_beat, w: 'teo', d: { cam: 'deux', g: 'hausse', v: { fronce: 0.4, triste: 0.2 } }, t: HT('… Coup de chance. Au dernier tour, j\'avais un pneu froid.', '…Lucky. My tyre was cold on the last lap.') },

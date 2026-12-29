@@ -79,6 +79,26 @@ La clé de `MOTEURS` est l'identifiant de l'époque ; l'époque par défaut gard
 
 Volumes accordés au banc `tools/audit/son.js --parts=A`, qui vérifie aussi qu'aucune paire de moteurs ne se ressemble (4 dB d'écart de timbre au moins).
 
+# Le vent
+
+Avant : un souffle aigu (vers 7 000 Hz), deux volumes seulement (derrière la voiture, ou sur elle), et rien en qualifications.
+Maintenant (`Vent`, `js/14b-audio2.js`), trois couches qui respirent comme des rafales : souffle, grondement, sifflement.
+
+| À 250 km/h | Avant | Après |
+|---|---|---|
+| Poursuite proche, loin | -14 dB sous le moteur | -16, -18 |
+| Capot, Embarquées | -9 | -11, -8 |
+| Nez | -9 | -8, le plus clair |
+| Cockpit ouvert | -9 | -11, grave : il bat sur le casque |
+| Cockpit fermé | -9 | -19, étouffé |
+
+- C'est la vitesse de l'air qui compte : plus fort avec le vent de face, plus faible dans l'aspiration (-7 dB). Il arrive un peu du côté d'où il souffle.
+- Au replay, il s'entend de la caméra embarquée. Il s'entend aussi en qualifications.
+- Réglage à part : Son, « Bruit du vent » (`vvent`), de 0 à 100 %.
+- Une nouvelle vue : une ligne dans `Vent.VUES`, dans l'ordre de `ChaseCam.modes`.
+
+Vérifier : `node tools/audit/son.js --parts=G` (`--wav=dossier` pour écouter). Mesuré, pas écouté par une oreille humaine.
+
 # La musique
 
 ## Ce qui n'allait pas

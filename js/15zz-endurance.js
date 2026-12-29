@@ -17,7 +17,9 @@
          la classe du joueur ;
        · un cycle jour-nuit accéléré : endu.start (heure du départ) et endu.hours (heures représentées par la course).
          Le ciel suit l'heure de la course (Amb.setPath, 15l), heure par heure : jour, fin d'après-midi, crépuscule,
-         nuit, aube. Une horloge s'affiche.
+         nuit, aube. Une horloge s'affiche ;
+       · sans voie des stands (salle de kart) : relais lancés. Tous les équipages changent de pilote au même tour, sur la ligne, sans s'arrêter ;
+         les rivaux changent d'allure avec leur pilote. Le dernier tour de chaque relais est annoncé.
    ===================================================================== */
 Object.assign(VEH_DIM, { gt: [4.6, 2.04, 700], proto: [4.75, 1.9, 700], hyper: [5.0, 2.0, 700] });
 Object.assign(VEH_WB, { gt: 2.7, proto: 3.0, hyper: 3.05 });
@@ -62,13 +64,13 @@ const Endu = (() => {
     for (let k = 1; k < n; k++) { const x = Math.max(2, Math.min(Math.round(k * R.laps / n), cfg.who ? R.laps - 1 - n + k : 1e9), (b[b.length - 1] || 0) + 1); if (x <= R.laps - 2) b.push(x); }          // fin de relais : jamais au 1er tour (le départ), au plus tard à l'avant-dernier (deux tours pour rentrer)
     if (b.length < n - 1) st.length = b.length + 1;          // course trop courte : moins de relais
     for (const c of Gm.cars) c.eSt = 0;
-    E = { cfg, st, b, k: 0, drv: st[0], asked: false, pen: false, toMate: false, time: { me: 0, mate: 0 }, spd: 1, n: 0, mate: (cfg.who && cfg.who.find((x) => x)) || cfg.mate || 'Noa Lemaire', mk: cfg.mk || 0.86, cls: ENDU_CLS[Gm.curDisc && Gm.curDisc.id] || '' };
+    E = { cfg, st, b, k: 0, drv: st[0], asked: false, pen: false, toMate: false, time: { me: 0, mate: 0 }, spd: 1, n: 0, vol: !!CFG.pit.none, mate: (cfg.who && cfg.who.find((x) => x)) || cfg.mate || 'Noa Lemaire', mk: cfg.mk || 0.86, cls: ENDU_CLS[Gm.curDisc && Gm.curDisc.id] || '' };
     if (cfg.classes && !(Gm.curDisc && Gm.curDisc.multi)) classes(Gm, cfg.classes);
     if (Gm.curDisc && Gm.curDisc.multi) E.cls = ENDU_CLS[Gm.curDisc.body] || E.cls;
     if (!Gm.cars.some((c) => !c.absent && c.cls)) E.cls = '';          // une seule classe : la place dans la classe est la place tout court
     if (cfg.hours && typeof Amb !== 'undefined' && Amb.setPath) {          // le ciel heure par heure, sur toute la course
       const steps = clamp(Math.round(cfg.hours), 2, 24), P = [];
-      for (let i = 0; i <= steps; i++) P.push(enduSky(cfg.start + cfg.hours * i / steps));
+      for (let i = 0; i <= steps; i++) P.push(Salles.ferme() && Track.def.salle.ciel ? Track.def.salle.ciel : enduSky(cfg.start + cfg.hours * i / steps));          // sous un toit, l'heure tourne et la lumière reste
       Amb.setPath(Gm, P, 1);
     }
     document.body.classList.add('endurace');
@@ -83,7 +85,7 @@ const Endu = (() => {
     const p = Gm.player, bk = E.b[E.k], parts = [];
     if (E.cfg.hours) parts.push('<b>' + enduClock(E.cfg.start + E.cfg.hours * progress(Gm)) + '</b>');
     parts.push(T('Relais {a}/{b}', { a: E.k + 1, b: E.st.length }) + ' · ' + (E.drv === 'me' ? T('toi') : escH(E.mate)));
-    if (bk != null && E.drv === 'me' && !E.skip) parts.push(T('box au tour {n}', { n: bk }));
+    if (bk != null && E.drv === 'me' && !E.skip) parts.push(T(E.vol ? 'relais au tour {n}' : 'box au tour {n}', { n: bk }));
     if (E.cls && p.clsRank) parts.push(T('{c} : P{r}', { c: T(E.cls), r: p.clsRank }));
     const h = parts.join(' · '); if (clk._h !== h) { clk._h = h; clk.innerHTML = h; }
     if (!bar) {
@@ -101,6 +103,7 @@ const Endu = (() => {
     const R = Gm.race, p = Gm.player; if (!E || R.state !== 'green' || p.finished || p.out) return;
     E.time[E.drv] += dt;
     const bk = E.b[E.k];
+    if (E.vol) { lances(Gm, p, bk); return; }
     if (bk != null && !p.pit) {
       if (E.drv === 'me') {
         if (E.skip) return;
@@ -117,6 +120,23 @@ const Endu = (() => {
         if (!PT.none && ss >= PT.takeS && ss < PT.takeS + 70) Gm.startPit(p, ss);
       }
     }
+  }
+  /* relais lancés : la ligne passée au bout du dernier tour d'un relais, le volant change de main */
+  function lances(Gm, p, bk) {
+    for (const c of Gm.cars) {          // les rivaux aussi : trois pilotes par kart, pas tous aussi rapides
+      if (c === p || c.absent || !c.ai || c.finished) continue; const k = c.eSt || 0; if (E.b[k] == null || c.lapNo <= E.b[k]) continue;
+      c.eSt = k + 1; if (c.eSk == null || k === 0) c.eSk = c.ai.skill; c.ai.skill = clamp(c.eSk + (hash2(c.id * 7 + c.eSt, 31) - 0.5) * 0.2, 0.1, 0.98);
+    }
+    if (bk == null || p.lapNo < bk) return;
+    if (p.lapNo === bk) {
+      if (E.drv === 'me') { if (!E.asked) { E.asked = true; Gm.toast(T('Dernier tour de ton relais : {n} t\'attend sur la ligne', { n: (E.cfg.who && E.cfg.who[E.k + 1]) || E.mate }), 3200); } }
+      else if (E.st[E.k + 1] === 'me' && !E.asked && Track.wrap(-p.pj.s) < 130) { E.asked = true; E.spd = 1; if (bar) bar._h = ''; Gm.toast(T('À toi dans un instant : reprends le volant à la ligne'), 2600); }          // l'accéléré s'arrête assez tôt pour se préparer
+      return;
+    }
+    const was = E.mate; E.k++; E.n++; E.asked = false; const nx = E.st[E.k] || E.drv; if (E.cfg.who && E.cfg.who[E.k]) E.mate = E.cfg.who[E.k];
+    if (nx !== E.drv) { E.drv = nx; E.spd = 1; if (nx === 'mate') { p.ai = null; Gm.toast(T('Relais : {n} prend le volant', { n: E.mate }), 2600); } else { p.steer = 0; Gm.toast(T('Relais : à toi ! Relais {a}/{b}', { a: E.k + 1, b: E.st.length }), 2600); } Sound.chime(); }
+    else if (nx === 'mate' && was !== E.mate) Gm.toast(T('Relais : {n} prend le volant', { n: E.mate }), 2600);
+    if (bar) bar._h = ''; paint(Gm);
   }
   function ranks(Gm) {
     const p = Gm.player; if (!E || !E.cls) return;

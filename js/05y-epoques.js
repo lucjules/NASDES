@@ -113,11 +113,20 @@ const EPOQUES = {
       rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 1, shift: 'seq', tc: false, radio: true, limiter: false, sc: false, halo: false } }
   ],
   /* karting : des karts différents, pas des années (kinds). Une salle impose le sien (def.salleKart, 05sb-salles.js). acc et brk sont donnés à 50 km/h :
-     accK et brkK remplacent alors le rapport des fiches · cell : une batterie à surveiller, sans mode attaque */
+     accK et brkK remplacent alors le rapport des fiches · cell : une batterie à surveiller, sans mode attaque ·
+     dur : part des dégâts qu'il encaisse vraiment (1 : comme les autres) */
   kart: [
+    { id: 'kmini', name: 'Mini-kart', tag: 'Première course', desc: 'Le kart des débuts : 50 km/h, un petit moteur et rien pour rattraper la vitesse perdue. Qui freine a déjà perdu.',
+      sheet: { v: 52, acc: [50, 8.5], brk: [50, 10], g: 1.45, m: 105, ch: 5, L: 1.6, l: 1.2, wb: 0.9 }, engine: { cyl: 1, turbo: false, elec: 0, rev: 4200 },
+      lapK: 2.06, drive: { aero: 0, dirty: 0, draft: 0.6, wear: 0.25, stab: null, pwr: 0, accK: 0.36, brkK: 0.62 },
+      rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 1, shift: 'seq', tc: false, radio: false, limiter: false, sc: true, halo: false } },
     { id: 'kloc', name: 'Location électrique', tag: 'En salle', desc: 'Silencieux et lourd, il bondit au démarrage puis plafonne vite : tout se joue sur la trajectoire. Une batterie à surveiller.',
       sheet: { v: 70, acc: [50, 2.9], brk: [50, 9.5], g: 1.35, m: 245, ch: 14, L: 1.95, l: 1.45, wb: 1.08 }, engine: { cyl: 0, turbo: false, elec: 1, rev: 6500 },
       lapK: 1.55, drive: { aero: 0, dirty: 0, draft: 0.1, wear: 0.4, stab: null, pwr: 0, accK: 0.72, brkK: 0.72, cell: true },
+      rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 1, shift: 'seq', tc: false, radio: false, limiter: false, sc: true, halo: false } },
+    { id: 'kendu', name: 'Kart d\'endurance', tag: 'Dehors et en salle', indoor: true, desc: 'Deux moteurs, 270 kg et un carénage plein : il plonge au freinage, pousse sans broncher et ne s\'arrête jamais. On se le passe de pilote en pilote.',
+      sheet: { v: 92, acc: [50, 4.2], brk: [50, 13], g: 1.5, m: 270, ch: 28, L: 2.02, l: 1.5, wb: 1.1 }, engine: { cyl: 1, turbo: false, elec: 0, rev: 5200 },
+      lapK: 1.32, drive: { aero: 0, dirty: 0, draft: 0.25, wear: 0.22, stab: null, pwr: 0, accK: 0.6, brkK: 0.55, dur: 0.35 },
       rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 1, shift: 'seq', tc: false, radio: false, limiter: false, sc: true, halo: false } },
     { id: 'k125', name: '125 à boîte', tag: 'Compétition', desc: 'Six vitesses, aucun confort et une adhérence énorme : le kart des championnats.',
       sheet: { v: 135, acc: [100, 3.4], brk: [100, 28], g: 2.1, m: 175, ch: 48, L: 1.82, l: 1.4, wb: 1.05 }, engine: { cyl: 1, turbo: false, elec: 0, rev: 14000 },
@@ -147,7 +156,7 @@ const Epoques = (() => {
     const e = D && !D.era ? odd(D.id) : null; if (!e) return D;
     if (made.has(e.id)) return made.get(e.id);
     const a = e.sheet, b = get(D.id).sheet, k = D.k, d = e.drive, r = e.rules, a0 = AERO_OF[D.id] || 0, x = (v) => aeroF(a0, v) / aeroF(d.aero, v);
-    const o = Object.assign({}, D, { era: e.id, desc: e.desc, drs: r.drs, active: r.active, twoComp: r.twoComp, refuel: r.refuel, ers: r.ers === 'hyb' || r.ers === 'half', push: e.push || null, nostop: !!e.nostop, sc: r.sc, elec: e.engine.elec >= 1, energy: !!(D.energy || d.cell), atk: !d.cell,
+    const o = Object.assign({}, D, { era: e.id, desc: e.desc, drs: r.drs, active: r.active, twoComp: r.twoComp, refuel: r.refuel, ers: r.ers === 'hyb' || r.ers === 'half', push: e.push || null, nostop: !!e.nostop, sc: r.sc, elec: e.engine.elec >= 1, energy: !!(D.energy || d.cell), atk: !d.cell, dmgK: d.dur || D.dmgK,
       aero: d.aero, stab: d.stab, drive: d, minM: Math.round(a.m * 0.75),
       k: Object.assign({}, k, { vMax: k.vMax * a.v / b.v, accel: k.accel * (d.accK || b.acc[1] / a.acc[1]), grip: k.grip * a.g / b.g * x(100 / 3.6), brake: k.brake * (d.brkK || b.brk[1] / a.brk[1]) * x(65 / 3.6), draft: d.draft, wear: d.wear,
         mass: Math.round((CFG.car.mass + k.mass) * a.m / b.m) - CFG.car.mass }) });

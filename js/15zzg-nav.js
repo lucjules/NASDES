@@ -20,7 +20,7 @@ const Nav = (() => {
   /* un menu est-il ouvert (au lieu de la course) ? */
   function menuOn() {
     const g = G(); if (!g || !g.root) return false;
-    if (typeof Photo !== 'undefined' && Photo.on) return false;
+    if (typeof Photo !== 'undefined' && Photo.on) return Photo.ui && !document.body.classList.contains('phnu');          // réglages de la photo : au clavier et à la manette aussi
     if (typeof Replay !== 'undefined' && Replay.on && Replay.on.v) return false;
     if (g.cedOpen) return false;          // éditeur de circuits : il a ses propres touches
     const res = $id('results'), qr = $id('qres');
@@ -64,6 +64,7 @@ const Nav = (() => {
     const list = cands(); if (!list.length) return false;
     const f = document.activeElement; if (!live(cur) && f && f.dataset && f.dataset.nav === 'first' && list.includes(f)) cur = f;          // l'écran a déjà choisi son point de départ (avant-course)
     if (!live(cur) || !list.includes(cur)) { focus(primary(list)); return true; }
+    if (dx && cur.matches('#photo input[type=range]')) { const k = Math.max(1, Math.round((cur.max - cur.min) / 40)); cur.value = +cur.value + dx * k; cur.dispatchEvent(new Event('input', { bubbles: true })); return true; }          // à la manette, gauche et droite bougent le curseur
     const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bs = Infinity;
     for (const e of list) {

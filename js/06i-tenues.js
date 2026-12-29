@@ -2,7 +2,7 @@
 /* =====================================================================
    6i. TENUES ET COIFFES des personnages (docs/PERSONNAGES.md)
    Une seule coupe de vêtement, peinte sur une toile de 1024 × 1024 : combinaison, tenue de mécanicien, polo, chemise à carreaux, jean…
-   Une tenue : { type, c1, c2, c3 (couleurs), pant (pantalon), gants (couleur, ou absent), pieds (couleur), semelle, logos [marques], num, nom, motif, sale (0…1) }.
+   Une tenue : { type, c1, c2, c3 (couleurs), pant (pantalon), gants (couleur, ou absent), pieds (couleur), semelle, logos [marques], num, nom, motif, sale (0…1), harnais (couleur des sangles, au volant) }.
    Les coiffes (casquette, casque, bonnet…) se règlent sur le tour de tête du personnage.
    ===================================================================== */
 const Tenues = (() => {
@@ -95,8 +95,10 @@ const Tenues = (() => {
   function dirt(g, k) {          // poussière, boue, graisse : surtout en bas et aux genoux
     g.save(); for (let i = 0; i < 260 * k; i++) { const leg = rnd(i) < 0.6, X = leg ? J.x + rnd(i + 0.3) * J.w : rnd(i + 0.3) * S * 0.99, Y = leg ? J.y + (0.35 + 0.65 * Math.sqrt(rnd(i + 0.6))) * J.h : rnd(i + 0.6) * 440, r = 4 + rnd(i + 0.8) * 26; g.fillStyle = 'rgba(' + (rnd(i + 0.1) < 0.7 ? '92,70,48,' : '24,22,20,') + (0.05 + 0.14 * rnd(i + 0.9)) + ')'; g.beginPath(); g.ellipse(X, Y, r, r * (0.4 + rnd(i + 0.2) * 0.7), rnd(i) * 3, 0, 7); g.fill(); } g.restore();
   }
+  /* harnais d'un pilote assis : deux sangles, la ceinture et sa boucle, peintes sur la tenue (q.harnais : couleur) */
+  function harness(g, q) { const c = far(q.c1, q.harnais); for (const s of [-1, 1]) { const P = [[FR + s * 58, 0], [FR + s * 46, 150], [FR + s * 20, 284]]; L(g, P, 'rgba(0,0,0,.35)', 34); L(g, P, c, 28); L(g, P, 'rgba(255,255,255,.14)', 20, [3, 5]); R(g, 0xb9bec8, FR + s * 48 - 17, 120, 34, 16); } R(g, c, FR - 190, 284, 380, 26); L(g, [[FR - 190, 311], [FR + 190, 311]], 'rgba(0,0,0,.35)', 3); L(g, [[FR, 300], [FR, 420]], c, 22); g.fillStyle = '#c9ced6'; g.beginPath(); g.arc(FR, 296, 22, 0, 7); g.fill(); g.fillStyle = '#c4161f'; g.beginPath(); g.arc(FR, 296, 9, 0, 7); g.fill(); }
   function paint(T, res) {
-    const c = document.createElement('canvas'); c.width = c.height = res; const g = c.getContext('2d'); g.scale(res / S, res / S); g.imageSmoothingQuality = 'high'; (PAINT[T.type] || suit)(g, T.q); if (T.gants) gloves(g, T.q.gants, T.q.gants2 == null ? far(T.q.gants, T.q.c2) : T.q.gants2); shoes(g, T.q.pieds == null ? 0x1a1b1f : T.q.pieds, T.q.semelle); if (T.q.sale) dirt(g, T.q.sale); return c;
+    const c = document.createElement('canvas'); c.width = c.height = res; const g = c.getContext('2d'); g.scale(res / S, res / S); g.imageSmoothingQuality = 'high'; (PAINT[T.type] || suit)(g, T.q); if (T.q.harnais != null) harness(g, T.q); if (T.gants) gloves(g, T.q.gants, T.q.gants2 == null ? far(T.q.gants, T.q.c2) : T.q.gants2); shoes(g, T.q.pieds == null ? 0x1a1b1f : T.q.pieds, T.q.semelle); if (T.q.sale) dirt(g, T.q.sale); return c;
   }
   /* une matière par tenue, partagée ; les plus anciennes sont rendues quand il y en a trop */
   const MAT = new Map(), MAX = 36;

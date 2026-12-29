@@ -266,6 +266,19 @@ function pineAt(c, x, z, h, col, snowy) {
 function leafyAt(c, x, z, h, col) {
   if (Tribunes.treeOk(x, z, h * 0.35)) Arbres.add(x, z, hash2(x, z) < 0.4 ? 1 : 0, h, Arbres.tint(0, col));
 }
+/* touffes de fougères au pied des arbres : n endroits, à une distance d0 à d1 du bord, quatre pieds chacun */
+function fougeres(c, n, d0, d1, seed) {
+  const { N, rnd, inner, outer, clear } = c;
+  for (let k = 0; k < n; k++) { const i = (k * 29 + 11) % N, p = (k & 1 ? inner : outer)(i, d0 + rnd(k, seed) * (d1 - d0));
+    for (let q = 0; q < 4; q++) { const a = rnd(k, seed + 2) * 6 + q * 1.9, r = q ? 0.7 + rnd(k * 5 + q, seed + 4) * 1.3 : 0, x = p[0] + Math.cos(a) * r, z = p[2] + Math.sin(a) * r, e = 0.85 + rnd(k * 3 + q, seed + 6) * 0.35; if (clear(x, z, 1.2)) Arbres.add(x, z, 11, 0.7 + rnd(k * 7 + q, seed + 8) * 0.55, [e, e, e * 0.95]); } }
+}
+/* arbre de ville dans son bac : quatre parois, la terre, un arbre taillé et de petites plantes au pied */
+function bacAt(c, x, z, r, h, u) {
+  const { put, BOX } = c, W = rgb(0xa7abb0), RIM = rgb(0xc3c6c9), dx = Math.cos(r), dz = -Math.sin(r), ex = Math.sin(r), ez = Math.cos(r);
+  for (const [a, b, w, d] of [[0, 0.72, 1.56, 0.12], [0, -0.72, 1.56, 0.12], [0.72, 0, 0.12, 1.32], [-0.72, 0, 0.12, 1.32]]) { const px = x + dx * a + ex * b, pz = z + dz * a + ez * b; put(BOX, px, 0.34, pz, w, 0.68, d, r, W); put(BOX, px, 0.72, pz, w + (a ? 0 : 0.06), 0.08, d + 0.06, r, RIM); }
+  put(BOX, x, 0.3, z, 1.34, 0.62, 1.34, r, rgb(0x3d2c1e)); Arbres.add(x, z, 12, h, Arbres.tint(12, rgb(0x5a8a3a)), undefined, 0.6);
+  for (let q = 0; q < 4; q++) { const a = q * 1.57 + 0.78, b = a - r; Arbres.add(x + Math.sin(b) * 0.5, z + Math.cos(b) * 0.5, 5, 0.34 + 0.12 * ((u * 7 + q) % 1), q & 1 ? [1.25, 1.15, 0.8] : [0.95, 1.1, 0.9], undefined, 0.58); }
+}
 /* la ville continue derrière les tribunes (avant : la grande tribune et ses alentours étaient posés dans un grand vide gris) : une rangée
    d'immeubles, dont on voit les étages hauts au-dessus du public */
 function cityBlocks(c, WALLS, GLASS) {
@@ -327,7 +340,7 @@ const THEMES3 = {
     for (let i = 0; i < N; i += Math.max(2, step >> 1)) {          // réverbères, bacs à arbres
       const r = yaw(i); if (!free(i, 10)) continue;
       const p = outer(i, 1.6), q = inner(i, 1.2); put(CYL, p[0], 4, p[2], 0.18, 8, 0.18, 0, rgb(0x2b2f36)); put(BOX, p[0] + Math.cos(r) * 0.8, 8, p[2] - Math.sin(r) * 0.8, 1.6, 0.25, 0.4, r, rgb(0x2b2f36));
-      if (LV >= 1 && rnd(i, 21) < 0.5) { put(BOX, q[0], 0.4, q[2], 1.6, 0.8, 1.6, r, rgb(0x9a9ea5)); put(CYL, q[0], 1.6, q[2], 0.2, 2.4, 0.2, 0, rgb(0x5a4030)); put(SPH, q[0], 3.6, q[2], 3, 2.6, 3, 0, rgb(0x3f8a45)); }
+      if (LV >= 1 && rnd(i, 21) < 0.5) bacAt(c, q[0], q[2], r, 3.9 + rnd(i, 25) * 0.8, rnd(i, 27));
       if (MAX && rnd(i, 23) < 0.25) { const b = outer(i + 1, 2.2); put(BOX, b[0], 0.45, b[2], 1.6, 0.12, 0.5, r, rgb(0x6b4a2b)); put(BOX, b[0], 0.8, b[2] + 0.2, 1.6, 0.5, 0.08, r, rgb(0x6b4a2b)); put(CYL, b[0] + 1.6, 0.5, b[2], 0.5, 1.0, 0.5, 0, rgb(0x2e7d4a)); }          // bancs et poubelles
     }
     const corners = []; for (let k = 0; k < Track.def.segs.length; k++) if (Track.def.segs[k][0] === 'A') corners.push(Math.round(((segS(Track.def, k, 0) % Track.total + Track.total) % Track.total) / ds));
@@ -358,8 +371,14 @@ const THEMES3 = {
   /* lac gelé : congères le long de la piste, sapins enneigés, cabanes de pêche colorées, bonshommes de neige, chute de neige */
   ice(c) {
     const { N, LV, MAX, rnd, put, step, outer, inner, free, clear, BOX, CONE, SPH, yaw, parent } = c, SNOW = rgb(0xf4f8fc), PINE = rgb(0x2a5a40);
-    for (let i = 0; i < N; i += 2) {          // congères (bourrelets de neige) le long des deux bords
-      if (!free(i, 6)) continue; for (const side of [0, 1]) { const p = side ? inner(i, -Track.def.infield + Track.def.apron + 1.2) : outer(i, -Track.def.wallGap + 0.8); put(SPH, p[0], 0.15, p[2], 3.2, 1.2 + rnd(i, 3 + side) * 0.6, 3.4, yaw(i), SNOW); }
+    /* congères : un bourrelet de neige continu et irrégulier le long des deux bords, poussé là par la déneigeuse (avant : des galets blancs espacés) */
+    for (const side of [0, 1]) {
+      const pr = [-1.9, -1.1, -0.3, 0.6, 1.5, 2.3], hp = [0, 0.62, 1, 0.8, 0.35, 0], P = pr.length, pos = [], ix = [], lisse = (i, a, m) => { const x = i / m, k = Math.floor(x), t = x - k, n = Math.round(N / m); return lerp(rnd(k % n, a), rnd((k + 1) % n, a), t * t * (3 - 2 * t)); };
+      const ok = Array.from({ length: N }, (_, i) => (free(i, 6) ? 1 : 0)), M0 = LV >= 2 ? 1 : 2;
+      for (let q = 0; q <= N; q += M0) { const i = q % N, on = Math.min(ok[i], ok[(i + 1) % N], ok[(i + N - 1) % N]) * (0.35 + 0.65 * Math.min(ok[(i + 2) % N], ok[(i + N - 2) % N])), h = on * (0.55 + 0.75 * lisse(i, 3 + side, 5) + 0.3 * lisse(i, 13 + side, 2)), w = 0.75 + 0.4 * lisse(i, 23 + side, 4);
+        for (let j = 0; j < P; j++) { const d = pr[j] * w * (j ? 1 : 0.9 + 0.3 * rnd(i, 33 + side)), p = side ? inner(i, -Track.def.infield + Track.def.apron + 1.2 + d) : outer(i, -Track.def.wallGap + 0.8 - d); pos.push(p[0], p[1] - 0.06 + hp[j] * h * (j > 0 && j < P - 1 ? 0.85 + 0.3 * rnd(i * 7 + j, 43 + side) : 1), p[2]); }
+        if (q) for (let j = 0; j < P - 1; j++) { const a = pos.length / 3 - 2 * P + j, b = a + 1, e = a + P, g = e + 1; if (side) ix.push(a, e, b, b, e, g); else ix.push(a, b, e, b, g, e); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); parent.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf4f8fc, side: THREE.DoubleSide })));
     }
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) for (const side of [0, 1]) {
       if (rnd(i, 5 + side) > 0.55) continue; const p = side ? inner(i, 8 + rnd(i, 7) * 60) : outer(i, 10 + rnd(i, 9) * 80); if (!clear(p[0], p[2], 8)) continue;
@@ -387,11 +406,11 @@ const THEMES3 = {
       if (rnd(i, 3 + side) > 0.6) continue; const p = side ? inner(i, 20 + rnd(i, 5) * 80) : outer(i, 25 + rnd(i, 7) * 120), w = 14 + rnd(i, 9) * 30; if (!clear(p[0], p[2], w * 0.8)) continue;
       put(SPH, p[0], -w * 0.06, p[2], w, w * 0.32, w * 1.6, rnd(i, 11) * 3, SAND[(rnd(i, 13) * 3) | 0]);
     }
-    const cactus = (x, z, h) => { if (!Tribunes.treeOk(x, z, 1.8)) return; put(CYL, x, h / 2, z, 0.7, h, 0.7, 0, CACT); put(SPH, x, h, z, 0.7, 0.6, 0.7, 0, CACT); if (LV >= 1) for (const s of [-1, 1]) { const ah = h * (0.35 + 0.2 * (s + 1) / 2); put(CYL, x + s * 0.9, ah, z, 0.5, 0.45, 0.5, 0, CACT); put(CYL, x + s * 1.2, ah + h * 0.15, z, 0.5, h * 0.32, 0.5, 0, CACT); put(SPH, x + s * 1.2, ah + h * 0.31, z, 0.5, 0.45, 0.5, 0, CACT); } };
+    const cactus = (x, z, h) => { if (Tribunes.treeOk(x, z, 1.8)) Arbres.add(x, z, 13, h * 1.12, Arbres.tint(13, CACT)); };
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
       if (rnd(i, 15) < [0.2, 0.35, 0.5, 0.75][LV]) { const p = rnd(i, 17) < 0.5 ? inner(i, 6 + rnd(i, 19) * 50) : outer(i, 6 + rnd(i, 21) * 70); if (clear(p[0], p[2], 6)) cactus(p[0], p[2], 3.5 + rnd(i, 23) * 4); }
       if (rnd(i, 25) < 0.3) { const p = outer(i, 4 + rnd(i, 27) * 40), s = 1.2 + rnd(i, 29) * 4; if (clear(p[0], p[2], 4)) put(DODE, p[0], s * 0.3, p[2], s * 1.2, s * 0.7, s, rnd(i, 31) * 6, RED[(rnd(i, 33) * 3) | 0]); }
-      if (LV >= 2 && rnd(i, 35) < 0.4) { const p = inner(i, 3 + rnd(i, 37) * 20); if (clear(p[0], p[2], 3)) put(SPH, p[0], 0.3, p[2], 1.1, 0.7, 1.1, 0, rgb(0x9a8a5a)); }          // buissons secs
+      if (LV >= 2 && rnd(i, 35) < 0.4) { const p = inner(i, 3 + rnd(i, 37) * 20); if (clear(p[0], p[2], 3)) Arbres.add(p[0], p[2], 7, 0.7 + rnd(i, 39) * 0.7, Arbres.tint(7, rgb(0x9a8a5a))); }          // buissons secs
     }
     for (let i = 0; i < N; i += Math.round(40 / ds)) { if (!free(i, 5)) continue; const p = outer(i, 14); put(CYL, p[0], 4.5, p[2], 0.25, 9, 0.25, 0, rgb(0x6b4a2b)); put(BOX, p[0], 8.4, p[2], 2.2, 0.18, 0.18, yaw(i), rgb(0x6b4a2b)); }          // poteaux télégraphiques
     { const f = Track.frame(Track.total * 0.55, {}), x = f.x - f.lx * (-Track.wallLat + 70), z = f.z - f.lz * (-Track.wallLat + 70), r = Math.atan2(f.lx, f.lz);          // arche de pierre
@@ -416,14 +435,15 @@ const THEMES3 = {
       put(BOX, x, 2, z, 8, 4, 6, r, rgb(0x8b5a34)); put(CONE, x, 5.2, z, 11, 2.6, 8, r + Math.PI / 4, rgb(0x4a3a2e)); put(BOX, x, 1.4, z, 1.2, 2.4, 6.1, r, rgb(0x5a3a22)); }
     if (LV >= 2) { const f = Track.frame(Track.total * 0.62, {}), x = f.x - f.lx * (-Track.wallLat + 30), z = f.z - f.lz * (-Track.wallLat + 30);          // tour de guet
       for (const [a, b] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) put(BOX, x + a, 8, z + b, 0.3, 16, 0.3, 0, rgb(0x6b4a2b)); put(BOX, x, 16.5, z, 4.4, 2.4, 4.4, 0, rgb(0x8b5a34)); put(CONE, x, 18.8, z, 6, 2.2, 6, Math.PI / 4, rgb(0x4a3a2e)); }
-    if (MAX) for (let k = 0; k < 60; k++) { const i = (k * 29 + 11) % N, p = (k & 1 ? inner : outer)(i, 1.5 + rnd(k, 21) * 5); if (!clear(p[0], p[2], 1.2)) continue;
-      if (k % 3) put(CONE, p[0], 0.35, p[2], 1.4, 0.7, 1.4, rnd(k, 23) * 6, rgb(0x3f8a3a)); else { put(CYL, p[0], 0.15, p[2], 0.12, 0.3, 0.12, 0, rgb(0xf2ede2)); put(SPH, p[0], 0.32, p[2], 0.4, 0.22, 0.4, 0, rgb(0xd62839)); } }          // fougères, champignons
+    fougeres(c, [0, 50, 130, 260][LV], 2, 18, 21);
+    if (MAX) for (let k = 0; k < 60; k += 3) { const i = (k * 29 + 11) % N, p = (k & 1 ? inner : outer)(i, 1.5 + rnd(k, 21) * 5); if (!clear(p[0], p[2], 1.2)) continue;
+      put(CYL, p[0], 0.15, p[2], 0.12, 0.3, 0.12, 0, rgb(0xf2ede2)); put(SPH, p[0], 0.32, p[2], 0.4, 0.22, 0.4, 0, rgb(0xd62839)); }          // champignons
   },
   /* port industriel : bassin et quai, navires, piles de conteneurs, portiques, entrepôts, bittes d'amarrage, phare */
   port(c) {
     const { N, LV, MAX, rnd, put, step, outer, inner, free, clear, fits, BOX, CYL, CONE, yaw, ds, parent } = c, CNT = [0xc0392b, 0x2471a3, 0x1e8449, 0xd68910, 0x7d3c98, 0x5d6d7e, 0xe67e22, 0x17a589].map(rgb);
     const f = Track.frame(0, {}), dist = shoreDist(f, 60);          // bassin le long de la ligne droite des stands, côté extérieur, au-delà de toute la piste
-    { const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 1400, 8, 3), new THREE.MeshStandardMaterial({ color: 0x24506e, roughness: 0.2, metalness: 0.1 })); sea.rotation.x = -Math.PI / 2; sea.rotation.z = Math.atan2(-f.lz, f.lx) - Math.PI / 2;
+    { const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 1400, 8, 3), Decors.eau(0x24506e)); sea.rotation.x = -Math.PI / 2; sea.rotation.z = Math.atan2(-f.lz, f.lx) - Math.PI / 2;
       sea.position.set(f.x - f.lx * (dist + 700), -0.25, f.z - f.lz * (dist + 700)); sea.userData.noLift = true; parent.add(sea); }          // (avant : y -0,5, sous le sol à -0,4 : invisible, navires posés sur l'herbe)
     const r0 = Math.atan2(f.lx, f.lz), qx = f.x - f.lx * dist, qz = f.z - f.lz * dist;
     put(BOX, qx, -0.3, qz, 2400, 1.6, 2.5, r0, rgb(0x6c7380));          // quai, le long de l'eau (avant : tourné de 90°, il traversait la piste)
@@ -483,7 +503,7 @@ function buildTunnels(c) {
 /* gorge : rivière (au sol réel), berges rocheuses, tablier et piles du pont, parapets */
 function buildGorge(c) {
   const G = Feat.gorge, { B2, put, BOX, DODE, ds, pt, LV, MAX } = c, ROCK = [rgb(0x8a8478), rgb(0x7c766b), rgb(0x968f82)];
-  { const L = 1600 + G.lin, tc = (G.lin - 1600) / 2, wm = new THREE.MeshStandardMaterial({ color: 0x2f7fa8, roughness: 0.15, metalness: 0.05 }), river = new THREE.Mesh(new THREE.PlaneGeometry(26, L), wm); river.rotation.x = -Math.PI / 2; river.rotation.z = Math.atan2(G.rx, G.rz);
+  { const L = 1600 + G.lin, tc = (G.lin - 1600) / 2, wm = Decors.eau(0x2f7492), river = new THREE.Mesh(new THREE.PlaneGeometry(26, L), wm); river.rotation.x = -Math.PI / 2; river.rotation.z = Math.atan2(G.rx, G.rz);
     river.position.set(G.x + G.rx * tc, -0.9, G.z + G.rz * tc); river.userData.noLift = true; c.parent.add(river);
     const pond = new THREE.Mesh(new THREE.CircleGeometry(36, 32), wm); pond.rotation.x = -Math.PI / 2; pond.position.set(G.x + G.rx * G.lin, -0.89, G.z + G.rz * G.lin); pond.userData.noLift = true; c.parent.add(pond); }
   for (let k = -40; k * 40 <= G.lin - 30; k++) for (const sd of [-1, 1]) {          // berges : gros rochers le long de la rivière
