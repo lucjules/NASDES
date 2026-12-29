@@ -4,28 +4,6 @@
    sponsor de saison, interviews, Hall of Fame, garage en arbre
    ===================================================================== */
 Object.assign(Game, {
-  /* ---------- création du pilote (écran NOUVELLE CARRIÈRE) ---------- */
-  ncDriver: null,
-  renderDriverForm() {
-    const d = this.ncDriver || (this.ncDriver = Career2.defaults().driver), sw = (k, i, cur) => KIT_COLS.map((c) => '<i class="sw' + (c === cur ? ' on' : '') + '" style="background:' + hex6(c) + '" data-kit="' + k + ':' + i + ':' + c + '"></i>').join('');
-    let h = '<div class="dform"><label>' + T('Nom du pilote') + '<input id="ncName" maxlength="20" autocomplete="off" value="' + (d.name || '').replace(/"/g, '') + '" placeholder="' + T('Ton nom') + '"></label>';
-    h += '<label>' + T('Nationalité') + '<select id="ncNat">' + NATS.map((n) => '<option value="' + n[0] + '"' + (n[0] === d.nat ? ' selected' : '') + '>' + T(n[1]) + '</option>').join('') + '</select></label>';
-    h += '<label>' + T('Numéro') + '<input id="ncNum" type="number" min="0" max="99" value="' + d.num + '"></label></div>';
-    h += '<div class="kit"><div class="kitprev">' + this.helmetSvg(d.helmet, 54) + '</div><div><div class="kitl">' + T('CASQUE') + '</div><div class="swatches">' + sw('h', 0, d.helmet[0]) + '</div><div class="swatches">' + sw('h', 1, d.helmet[1]) + '</div>';
-    h += '<div class="chips">' + HELMET_PAT.map((p, i) => '<div class="chip' + (d.helmet[2] === i ? ' on' : '') + '" data-kit="p:2:' + i + '" role="button">' + T(p) + '</div>').join('') + '</div>';
-    h += '<div class="kitl">' + T('COMBINAISON') + '</div><div class="swatches">' + sw('s', 0, d.suit[0]) + '</div><div class="swatches">' + sw('s', 1, d.suit[1]) + '</div></div></div>';
-    $('ncDriver').innerHTML = h;
-  },
-  readDriverForm() {
-    const d = this.ncDriver; if (!d) return;
-    const n = $('ncName'), nat = $('ncNat'), num = $('ncNum');
-    if (n) d.name = n.value.replace(/[<>]/g, '').trim().slice(0, 20); if (nat) d.nat = nat.value; if (num) d.num = clamp(Math.round(+num.value || 0), 0, 99);
-  },
-  kitAct(v) {
-    this.readDriverForm(); const [k, i, c] = v.split(':'), d = this.ncDriver;
-    if (k === 'h') d.helmet[+i] = +c; else if (k === 's') d.suit[+i] = +c; else if (k === 'p') d.helmet[2] = +c;
-    this.renderDriverForm();
-  },
   /* casque dessiné en SVG : deux couleurs + motif */
   helmetSvg(hm, size) {
     const a = hex6(hm[0]), b = hex6(hm[1]), p = hm[2] | 0, s = size || 48;
@@ -34,13 +12,15 @@ Object.assign(Game, {
     return '<svg viewBox="0 0 52 48" width="' + s + '" height="' + Math.round(s * 0.92) + '" aria-hidden="true"><defs><clipPath id="hc' + p + '"><path d="M4 30C4 14 14 3 28 3s22 10 22 25v12H4z"/></clipPath></defs><path d="M4 30C4 14 14 3 28 3s22 10 22 25v12H4z" fill="' + a + '" stroke="#0b1020" stroke-width="2"/><g clip-path="url(#hc' + p + ')">' + pat + '</g><path d="M26 16h24v12H30c-3 0-4-2-4-4z" fill="#1b2540" stroke="#0b1020" stroke-width="2"/></svg>';
   },
   /* ---------- fiche pilote, messagerie, sponsor, Hall of Fame (panneaux supplémentaires) ---------- */
+  /* la note que tout le monde regarde : confiance de l'écurie, ou cote auprès des fans pour un patron */
+  trustRow(cr) { const k = Compteurs.trustKey(cr) || 'conf', v = Compteurs.trust(cr); return '<div class="row2"><span>' + Compteurs.ic(k) + T(Compteurs.N[k]) + '</span><em>' + Math.round(v) + ' / 100</em></div><div class="bar2 ' + (v < 15 ? 'bad' : v < 30 ? 'warn' : '') + '"><i style="width:' + Math.round(clamp(v, 0, 100)) + '%"></i></div>'; },
   renderCareer2Panel(k, L, R) {
     const cr = this.career, row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>', bar = (v) => '<div class="bar2"><i style="width:' + Math.round(clamp(v, 0, 1) * 100) + '%"></i></div>';
     if (k === 'driver') {
       const d = cr.driver, nat = NATS.find((n) => n[0] === d.nat);
       $('pnTitle').textContent = T('PILOTE');
       let h = '<div class="pcard"><div class="kit"><div class="kitprev">' + this.helmetSvg(d.helmet, 64) + '</div><div><div class="big">#' + d.num + ' ' + Career2.nameOf(cr) + '</div><div class="note">' + T(nat ? nat[1] : '') + ' · ' + T('{n} ans', { n: cr.age }) + ' · ' + T('Saison {s}', { s: cr.season }) + '</div></div></div>';
-      h += row(T('Fans'), fmtInt(cr.fans)) + row(T('Réputation'), Math.round(cr.rep) + ' / 100') + row(T('Moral de l\'écurie'), Math.round(cr.sat) + ' / 100') + row(T('Revenus des produits dérivés'), fmtMoney(Career2.merch(cr)) + ' ' + T('par course')) + row(T('Interviews données'), cr.interviews) + '</div>';
+      h += row(T('Fans'), fmtInt(cr.fans)) + this.trustRow(cr) + row(T('Revenus des produits dérivés'), fmtMoney(Career2.merch(cr)) + ' ' + T('par course')) + row(T('Interviews données'), cr.interviews) + '</div>';
       if (cr.owner) h += '<div class="pcard"><h3>' + T('TON ÉCURIE') + '</h3><div class="big">' + cr.owner.name + '</div>' + row(T('Depuis la saison'), cr.owner.since) + row(T('Force de la voiture'), Math.round(cr.ownTr * 100) + ' %') + row(T('Coéquipier'), cr.owner.mate && cr.drivers[cr.owner.mate] ? cr.drivers[cr.owner.mate].name + ' (' + fmtMoney(Career2.mateSalary(cr)) + ' / ' + T('course') + ')' : T('aucun')) + '</div>';
       else if (Career2.canFound(cr)) h += '<div class="pcard"><h3>' + T('TA PROPRE ÉCURIE') + '</h3><div class="note">' + T('Champion en division reine : tu peux fonder ton écurie. Plus de salaire, mais tous les gains et les sponsors sont pour toi, et tu choisis ton coéquipier.') + '</div><div class="btn" data-pn="found" role="button">' + T('FONDER MON ÉCURIE') + '</div></div>';
       if (Pilote.on(cr)) h += this.pilotSeasonsHtml();          // R5 : statistiques par saison et totales

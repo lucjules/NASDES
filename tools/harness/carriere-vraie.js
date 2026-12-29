@@ -68,12 +68,16 @@ const PARTS = {
   D: async (page) => {
     const r = await page.evaluate(() => {
       const G = NASDES.Game, cr = neuve('freg'); cr.coach.form = [1, 1, 1]; const m0 = cr.money; G.startRace(3); Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(cr))); const gain = cr.money - m0, place = cr.wk.res[1];
-      G.startRace(3); finir(1); G.drawResults(); const box = document.getElementById('resGains'); let sum = 0, tot = null;
+      cr.deleg = 0; const c0 = { m: cr.money, p: cr.dc.dev.pts, t: Compteurs.trust(cr) }; G.startRace(3); finir(1); G.drawResults(); const box = document.getElementById('resGains'); let sum = 0, tot = null;
       const num = (t) => { const x = /([+−])\s?([\d\s\u00a0\u202f]+)/.exec(t); return x ? (x[1] === '−' ? -1 : 1) * +x[2].replace(/\D/g, '') : 0; };
-      for (const e of box.querySelectorAll('.g,.sp')) { const v = num(e.querySelector('em').textContent); if (e.classList.contains('tot')) { tot = v; break; } sum += v; }
-      return { gain, place, sum, tot, zero: /−0 €/.test(box.textContent) };
+      for (const e of box.querySelectorAll('.rbm .g')) { const v = num(e.querySelector('em').textContent); if (e.classList.contains('tot')) { tot = v; break; } sum += v; }
+      const shown = (k) => num(box.querySelector('.rb-' + k + ' .rbv b').textContent), rows = [...box.querySelectorAll('.rb')].map((x) => x.dataset.rb).join(), all = [[shown('points'), 25], [shown('argent'), cr.money - c0.m], [shown('pieces'), cr.dc.dev.pts - c0.p], [shown('conf'), Compteurs.trust(cr) - c0.t]];
+      /* le même écran pour un patron : ses fans à la place de l'écurie, et ses dépenses */
+      const own = neuve('kart', { boss: { name: 'Banc', col: 1, c2: 2, cpt: -1, eng: {} } }); Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(own))); own.boss.auto = { t: 0, p: 0, c: 0 }; const m1 = own.money; G.startRace(3); finir(2); G.drawResults(); let s2 = 0, t2 = null; for (const e of box.querySelectorAll('.rbm .g')) { const v = num(e.querySelector('em').textContent); if (e.classList.contains('tot')) t2 = v; else s2 += v; }
+      return { gain, place, sum, tot, zero: /−0 €/.test(box.textContent), rows, exact: all.every((x) => x[0] === x[1]), all, own: { rows: [...box.querySelectorAll('.rb')].map((x) => x.dataset.rb).join(), s2, t2, net: own.money - m1 } };
     });
     ok(r.place > 10 || r.gain > 0, 'D. course sprint simulée, ' + r.place + 'e : ' + r.gain + ' €'); ok(r.sum === r.tot && !r.zero, 'D. écran des gains : les lignes font ' + r.sum + ', le total dit ' + r.tot);
+    ok(r.exact && r.rows === 'points,pieces,conf,argent', 'D. chaque compteur affiché est ce qui a vraiment changé (' + r.rows + ' ' + JSON.stringify(r.all) + ')'); ok(r.own.rows === 'points,fans,argent' && r.own.s2 === r.own.t2 && r.own.t2 === r.own.net, 'D. patron : points, fans, argent ; recettes et dépenses font ' + r.own.s2 + ', la caisse a bougé de ' + r.own.net);
   },
   E: async (page) => {
     const r = await page.evaluate(() => {

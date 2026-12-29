@@ -9,12 +9,13 @@
 
 Object.assign(Game, {
   /* ---------- drapeau rouge : gros accident (4 voitures arrêtées ou plus) ---------- */
-  redFlag() {
-    const R = this.race; R.red = true; R.redT = 0; R.redDone = true;
+  redFlag(rain) {          // rain : averse sur un ovale ou sur la terre (RedFlag.pluie)
+    const R = this.race; R.red = true; R.redT = 0; R.redRain = !!rain; if (!rain) R.redDone = true;
     this.flagBanner = { txt: T('DRAPEAU ROUGE'), cls: 'red', until: this.time + 3 };
-    this.toast(T('Course interrompue : la piste est nettoyée, réparations autorisées'), 3400); Sound.horn();
+    this.toast(T(!rain ? 'Course interrompue : la piste est nettoyée, réparations autorisées' : Track.dirt ? 'Averse : la course attend, la terre est retassée' : 'Averse : la course attend, la piste est séchée'), 3400); Sound.horn();
   },
   redFlagResume() {
+    if (this.race.redRain) RedFlag.sec();
     if (RedFlag.standing(this)) { RedFlag.grid(this); return; }          // nouveau départ sur la grille (15zzzj-direction.js)
     const R = this.race, run = this.order.filter((c) => !c.gone && !c.out && !c.absent); R.red = false;
     const ld = run[0]; if (!ld) return; const s0 = ld.pj.s, d0 = ld.dist, L = Track.total;
@@ -83,12 +84,13 @@ Rules.WHY.limits = 'limites de piste';
   /* R8 : appelé par Game.step après le pas de simulation (avant : surcouche de update) ; prev : l'état de la course avant le pas */
   G.rulesPost = function (prev, dt) {
     const R = this.race, cr = this.mode === 'career' && this.career;
-    if (R.red) { R.redT += dt; for (const c of this.cars) if (!c.gone && !c.out) c.capV = 6; if (R.redT > (RedFlag.standing(this) ? 5 : 2.6)) this.redFlagResume(); }
+    if (R.red) { R.redT += dt; for (const c of this.cars) if (!c.gone && !c.out) c.capV = 6; if (R.redT > (R.redRain ? 9 : RedFlag.standing(this) ? 5 : 2.6)) this.redFlagResume(); }
+    RedFlag.pluie(this);
     if (R.state === 'green') { this.trackLimits(dt); this.teamOrders(dt); }
     const p = this.player;
     if (p._orderT > 0) { p._orderT -= dt; const m = p._orderFor;
       if (m && (R.flag === 'yellow' || p.pit || m.pit || m.out || m.gone || Track.wrapDelta(m.pj.s, p.pj.s) < -60)) { p._orderT = 0; p._orderFor = null; }          // il s'arrête, abandonne ou décroche : la consigne tombe
-      else if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 1) { p._orderT = 0; p._orderFor = null; this.detail(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { cr.sat = Math.max(0, cr.sat - 6); this.toast(T('Consigne ignorée : ton écurie est mécontente'), 2400); p._orderFor = null; } }
+      else if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 1) { p._orderT = 0; p._orderFor = null; this.detail(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { Compteurs.trustAdd(cr, -4); this.toast(T('Consigne ignorée : l\'écurie te fait moins confiance'), 2400); p._orderFor = null; } }
     // départ arrêté avec embrayage (boîte manuelle) : trop de gaz = patinage, pas assez = calage
     if (prev === 'countdown' && R.state === 'green' && Starts.arrested(this.startMode) && Save.opt.clutch && this.profile.opt.gearbox === 1) {
       const th = Input.state.throttle || 0;

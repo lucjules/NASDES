@@ -38,16 +38,14 @@ Object.assign(Game, {
   /* ---------- sous-onglets ---------- */
   c4ParHtml() {
     const cr = this.career, p = cr.par, chip = (a, t, on) => '<div class="chip' + (on ? ' on' : '') + '" data-hx="' + a + '" role="button">' + t + '</div>';
-    let h = '<div class="hcard"><h3>' + T('SÉRIE PARALLÈLE') + '</h3><div class="note">' + T('Cours aussi dans une 2e catégorie pendant la saison : {n} manches, avec des primes au classement final. Une catégorie de ton niveau, ou plus accessible.', { n: Career4.PAR_N }) + '</div>';
+    if (!(p && p.season === cr.season) && !cr.parHist.length) return '';
+    let h = '<div class="hcard"><h3>' + T('SÉRIE PARALLÈLE') + '</h3>';          // une série commencée avant les épreuves sur invitation se termine ; on ne s'y inscrit plus (13p-epreuves.js)
     if (p && p.season === cr.season) {
       const k = CAT[p.cat], pts = Object.keys(p.s.pts).map((id) => ({ id: +id, p: p.s.pts[id] })).sort((a, b) => b.p - a.p).slice(0, 8);
       h += '<div><b>' + escH(T(k.name)) + '</b> · ' + (p.done ? T('terminée : {r}', { r: ord(p.res) }) : T('manche {a}/{b}', { a: p.s.r + 1, b: Career4.PAR_N })) + '</div>';
       if (pts.length) h += '<div class="hubstand">' + pts.map((r, i) => '<div class="st' + (r.id === 0 ? ' me' : '') + '"><b>' + (i + 1) + '</b><span>' + escH(r.id === 0 ? Career2.nameOf(cr) : LIVERIES[(r.id - 1) % LIVERIES.length][3]) + '</span><em>' + r.p + '</em></div>').join('') + '</div>';
       if (Career4.parReady(cr)) h += '<div class="qchips">' + chip('par', T('Courir la manche ▸'), true) + '</div>';
-    } else if (Career4.parOpen(cr)) {
-      const L = Career4.parChoices(cr, this.root.meta);
-      h += L.length ? '<div class="qchips">' + L.map((k) => chip('parjoin:' + k.id, T(k.name))).join('') + '</div>' : '<div class="note">' + T('Aucune autre catégorie ouverte pour l\'instant.') + '</div>';
-    } else h += '<div class="note">' + T('Trop tard pour cette saison : il faut au moins {n} manches restantes.', { n: Career4.PAR_N }) + '</div>';
+    }
     if (cr.parHist.length) h += '<h4>' + T('PALMARÈS DES SÉRIES') + '</h4>' + cr.parHist.map((q) => '<div class="note">S' + q.s + ' · ' + escH(T(CAT[q.cat].name)) + ' · ' + (q.rank ? ord(q.rank) : T('abandonnée')) + '</div>').join('');
     return h + '</div>';
   },
@@ -248,26 +246,6 @@ Object.assign(Game, {
     return bg.call(this);
   };
 
-  /* nouvelle carrière : rôle Pilote ou Manager ; rival au profil de la catégorie */
-  const rn = G.renderNewc; G.renderNewc = function () {
-    rn.call(this); const n = this.nc; if (!n) return; const role = n.role || 'drv';
-    /* R5 : plus de rôle de manager ; la filière de la catégorie choisie et le point d'entrée que permet la difficulté */
-    const L = Pilote.ladderOf(n.cat || 'stock'), tier = Pilote.tierOf(n.cat || 'stock'), lv = (n.skill == null ? 50 : n.skill) < 35 ? 0 : (n.skill == null ? 50 : n.skill) < 70 ? 1 : 2, ok = Pilote.entryOk(n.cat || 'stock', lv);
-    $('ncOpts').insertAdjacentHTML('afterbegin', '<div class="qsec"><div class="qh">' + T('Filière') + '</div><div class="note">' + (L.flat ? T('Discipline à part : pas de catégorie au-dessus.') : L.cats.map((k, i) => (i === tier ? '<b>' : '') + escH(T(CAT[k].name)) + (i === tier ? '</b>' : '')).join(' → ')) + (ok ? '' : '<br><span class="neg">' + T('Entrée trop haute pour ce niveau de difficulté : commence plus bas dans la filière, ou monte la difficulté.') + '</span>') + '</div></div>');
-  };
-  const na = G.newcAct; G.newcAct = function (a) {
-    return na.call(this, a);          // audit 8 (lot G) : « role: » sert de nouveau (pilote sous contrat ou pilote-patron, 15j-career3.js)
-  };
-  const sn = G.startNewCareer; G.startNewCareer = function () {
-    const role = this.nc && this.nc.role, n = this.nc;
-    if (n && n.cat) { const sk = n.skill == null ? 50 : n.skill, lv = sk < 35 ? 0 : sk < 70 ? 1 : 2; if (!Pilote.entryOk(n.cat, lv)) { this.toast(T('Entrée trop haute pour ce niveau de difficulté'), 2400); return; } }          // R5 : point d'entrée dans la filière
-    sn.call(this);
-    const cr = this.career; if (!cr || !cr.started || !cr.feed) return;
-    Career4.startRival(cr); if (cr.contract) cr.contract.brand = Career4.brandFor(cr, mulberry32((cr.seed + 7) | 0));
-    if (role === 'mgr' && !Pilote.on(cr)) { Career4.toManager(cr); cr.mgr.cand = Career4.candidates(cr); Career2.mail(cr, 'Agent', 'Ton pilote', '{d} pilotera pour toi. Tu peux changer de pilote avant la première manche : onglet Pilote, Forme et relève.', { d: cr.mgr.drv.name }); }
-    this.persist(); if (this.hubOpen) this.renderHub();
-  };
-
   /* QG : sous-onglets du lot 10 et cartes de la prochaine course */
   const rh = G.renderHub; G.renderHub = function () {
     rh.call(this); const cr = this.career; if (!cr || !cr.feed) return;
@@ -288,7 +266,6 @@ Object.assign(Game, {
       done((fx.viral ? T('Publication virale !') + ' · ' : '') + parts.join(' · ')); return;
     }
     if (k === 'press') { const w = Career4.pressDue(cr); if (w) this.showPress(w); return; }
-    if (k === 'parjoin') { if (Career4.parJoin(cr, v)) { Career2.mail(cr, 'Série parallèle', 'Inscription à la série', 'Te voilà engagé en {k} : {n} manches à courir entre tes courses de championnat.', { k: T(CAT[v].name), n: Career4.PAR_N }); done(T('Inscrit en {k}', { k: T(CAT[v].name) })); } return; }
     if (k === 'par') { if (Career4.parReady(cr)) this.startSide('par', 'cup', null, CAT[cr.par.cat].disc); return; }
     if (k === 'train') { if (Career4.train(cr)) done(T('Forme +8 %')); else this.toast(T('Pas assez d\'argent'), 1600); return; }
     if (k === 'hire') { const c = cr.mgr && cr.mgr.cand[+v]; if (c && cr.round === 0) { const s = cr.mgr.strat; Career4.hire(cr, c); cr.mgr.strat = s; done(T('{d} est ton nouveau pilote', { d: c.name })); } return; }

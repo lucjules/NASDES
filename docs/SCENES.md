@@ -20,8 +20,8 @@ la page d'essai, soit un vrai défaut du jeu. Suivre `frame()` dans `16-main.js`
 
 | Fichier | Rôle |
 |---|---|
-| `js/06k-plateau.js` | `Plateau.Scene` : ciel, sol, arbres, foule, objets (fourgon, tente, table, projecteur, pluie, neige…), voitures du jeu |
-| `js/06l-lieux-kart.js` | les lieux : `tilleuls`, `aube`, `maison`, `chezteo`, `vignes`, `plage`, `docks`, `valmont`, `lac`, `gala`, `arena` |
+| `js/06m-plateau.js` | `Plateau.Scene` : ciel, sol, arbres, foule, objets (fourgon, tente, table, projecteur, pluie, neige…), voitures du jeu |
+| `js/06n-lieux-kart.js` | les lieux : `tilleuls`, `aube`, `maison`, `chezteo`, `vignes`, `plage`, `docks`, `valmont`, `lac`, `gala`, `arena` |
 | `js/15zqa-scenes3d.js` | `Scene3D` : personnages (`HIST_LOOK`), objets tenus, plans de caméra, buée, sons, portrait de la radio |
 | `js/15zq-histoire.js` | le lecteur appelle `Scene3D.carte()` ; bouton « Passer » ; portraits dessinés gardés si la 3D échoue |
 | `js/15-game.js` | `render()` donne tout l'écran à la discussion quand `Scene3D.on` |
@@ -37,8 +37,8 @@ Une carte de l'histoire peut porter une mise en scène `d: { cam, g, o, v, obj, 
 2. Écrire `tools/scenes/planche.js` (modèle : `tools/perso/planche.js` et `tools/harness/lib.js`) : ouvrir le jeu, lancer une scène,
    photographier chaque lieu et chaque plan. `Scene3D.horloge` fige le temps.
 3. Corriger ce que les images montrent : cadrage, pieds au sol, mains sur la table, objets tenus, lumière, bord droit des Tilleuls.
-4. Nettoyer `06l-lieux-kart.js` : la voiture invisible de `aube`, le panneau vide de `chezteo`, `rimc` à remplacer par
-   `rim: 0xe0b030` (jantes dorées de Téo) ; et le pneu posé à y = -9 dans `O.fourgon` (`06k-plateau.js`).
+4. Nettoyer `06n-lieux-kart.js` : la voiture invisible de `aube`, le panneau vide de `chezteo`, `rimc` à remplacer par
+   `rim: 0xe0b030` (jantes dorées de Téo) ; et le pneu posé à y = -9 dans `O.fourgon` (`06m-plateau.js`).
 5. Mettre en scène l'acte 1, le prologue, les étapes et le bilan (`15zp-histoire-acte1.js`). Début de `s1` : 6 h du matin, la
    camionnette s'ouvre (lieu `aube`). Le barbecue va dans `chezteo`.
 6. Corriger l'histoire (textes français et anglais, `HT(fr, en)`) :

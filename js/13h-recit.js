@@ -81,7 +81,7 @@ const Recit = (() => {
     }
     return '';
   }
-  const sync = (c) => { const st = c.rc; st.stage = stageOf(c); st.cid = c.id || st.cid; st.name = (c.driver && c.driver.name) || st.name; return st; };
+  const sync = (c) => { const st = c.rc; st.stage = stageOf(c); st.cid = c.id || st.cid; st.name = (c.driver && c.driver.name) || st.name; st.own = Patron.on(c) ? 1 : 0; return st; };          // own : l'écurie du joueur (texte des scènes)
   const act1 = (c) => on(c) && /^s[123]$/.test(sync(c).stage);
   /* manche de l'histoire ↔ manche de la carrière (k : 1..n) */
   function rOf(c, k) {
@@ -119,7 +119,7 @@ const Recit = (() => {
     st.bad = out || rank > 10 ? Math.min(9, (st.bad | 0) + 1) : 0;
     const sk = 'ms' + c.season, mk = 'mm' + c.season, h = Pilote.h2hOf(c);
     if (st.bad >= 3 && !st.flags[sk]) { st.flags[sk] = 1; st.q.push('m:m_slump'); res.q.push('m_slump'); }
-    if (h.r[1] - h.r[0] >= 3 && !st.flags[mk]) { st.flags[mk] = 1; st.q.push('m:m_mate'); res.q.push('m_mate'); }
+    if (!Patron.on(c) && h.r[1] - h.r[0] >= 3 && !st.flags[mk]) { st.flags[mk] = 1; st.q.push('m:m_mate'); res.q.push('m_mate'); }
     return res;
   }
   /* ---------- fin de saison (après Pilote.endSeason, avant la remise à zéro du classement) ---------- */
@@ -142,13 +142,13 @@ const Recit = (() => {
       st.q.push('go:gala', 'go:fork'); st.lic = Math.max(st.lic, 3);          // le gala, puis la question d'Odile : l'ovale ou la vitesse
       /* le gala ouvre les deux voies : Inès (vitesse, monoplace régionale) et Marcel (ovale, late models) */
       const mk = (cat, kind) => { if (!CAT[cat] || c.offers.some((o) => o.cat === cat)) return; const o = Pilote.offerFor(c, cat, kind); if (o) c.offers.push(o); };
-      mk('freg', 'recitV'); mk('late', 'recitO');
+      if (!Patron.on(c)) mk('freg', 'recitV'); if (!Patron.on(c)) mk('late', 'recitO');          // un patron y emmène sa propre écurie (Patron.endSeason)
     }
   }
   /* changement de catégorie : la voie suit la filière, une fois l'acte 1 fini */
   function onMove(c, o, change) {
     if (!on(c)) return; const st = c.rc;
-    if (change && !st.flags.m_move && !st.q.includes('m:m_move')) st.q.push('m:m_move');
+    if (change && !Patron.on(c) && !st.flags.m_move && !st.q.includes('m:m_move')) st.q.push('m:m_move');
     if (!o.cat || !st.flags.d_s3) return;          // la voie suit la catégorie où l'on monte (même après le choix du gala)
     const p = PATH_OF[Pilote.ladderOf(o.cat, c).id]; if (p) { st.path = p; if (typeof HIST_PATH_ACH !== 'undefined' && HIST_PATH_ACH && HIST_PATH_ACH[p]) Hist.award(HIST_PATH_ACH[p]); }
   }

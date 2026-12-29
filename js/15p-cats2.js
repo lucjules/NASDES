@@ -110,7 +110,7 @@ Object.assign(Game, {
     }
     const el = $('feHud'), p = this.player; if (el && p.energy != null) {
       const m = this.feLeft(p), dv = m == null ? null : Math.round(m);          // ce qu'il restera (ou manquera) à l'arrivée à ce rythme
-      const txt = T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks }) + (dv != null ? ' · ' + T('à la fin {d} %', { d: (dv < 0 ? '−' : '+') + Math.abs(dv) }) : '') + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
+      const txt = (D.atk === false ? T('Batterie {e} %', { e: Math.round(p.energy) }) : T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks })) + (dv != null ? ' · ' + T('à la fin {d} %', { d: (dv < 0 ? '−' : '+') + Math.abs(dv) }) : '') + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
   },
   /* ce que le joueur consomme par mètre, hors mode attaque et hors drapeau jaune ; prévision à l'arrivée ; quand il manquera de la batterie, l'ingénieur prévient et
      l'écran dit où lever le pied (updateHud) jusqu'à ce qu'il y ait de nouveau de la marge */
@@ -153,11 +153,11 @@ Object.assign(Game, {
     const eRate = D.energy ? feRate(this, R.laps) : 0;          // R14 : budget d'énergie calculé sur le circuit (voir feRate)
     for (const c of this.cars) {
       c.jokerDone = false; c._jokerPen = false; c._jokerSaid = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3));
-      c.energy = D.energy ? 100 : null; c.ers = hasErs(D) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = D.energy && c === this.player ? feRate(this, R.laps, c) : eRate; c.feU = c.feD = 0; c.feLift = false; c.eCap = 0; c.eOut = false; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
+      c.energy = D.energy ? 100 : null; c.ers = hasErs(D) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = D.energy && c === this.player ? feRate(this, R.laps, c) : eRate; c.feU = c.feD = 0; c.feLift = false; c.eCap = 0; c.eOut = false; c.attacks = D.energy && D.atk !== false ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }
     Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0, tip: false });
-    const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !hasErs(D); fe.classList.toggle('hyb', !D.energy); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
+    const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !hasErs(D); fe.classList.toggle('hyb', !D.energy || D.atk === false); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
     if (D.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
   };
   G.catsStep = function (dt) { this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };          // refonte R14 : appelé par Game.step (ancienne surcouche)

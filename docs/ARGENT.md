@@ -11,24 +11,24 @@ des résultats, jamais du compte en banque. Logique : `js/13n-argent.js` ; écra
 |---|---|---|
 | Salaire | chaque manche, quoi qu'il arrive (rien de plus pour le sprint) | selon la catégorie, l'écurie et le statut |
 | Prime de résultat | de la 1re à la 10e place | la moitié pour un 3e, 5 % pour un 10e |
-| Sponsor | un peu par course, une prime si l'objectif est tenu | selon la reconnaissance |
+| Sponsor | un peu par course, une prime si l'objectif est tenu | selon les fans |
 | Objectif de l'écurie | fin de saison, s'il est tenu | trois salaires |
 
 Repères en première division, difficulté moyenne (salaire / victoire) : karting 200 / 500, late model 1 500 / 2 500, GT 8 000 / 10 000,
 Grand Prix 60 000 / 50 000. Les montants ne dépendent plus de la durée choisie pour les courses.
 
 **Ce qu'il s'offre** (Contrat et argent → Mon argent) : un agent, des séances de préparation, quatre casques de créateur gardés pour toutes ses
-carrières. Et ce qui sert à la voiture, dès la première saison (`PERSO`, `js/13n-argent.js`) : **accélérer une pièce** (moitié du temps) ou réparer
-en deux jours une pièce décevante, des **essais privés** (+8 points, un par course), un **mécanicien personnel** pour la saison (pièces 15 % plus
-vite, montages plus sûrs), et trois installations à trois niveaux : simulateur (points), atelier (durée des pièces), salle de sport (expérience).
+carrières. Et ce qui sert à la voiture, dès la première saison (`PERSO`, `js/13n-argent.js`) : **accélérer une amélioration** (moitié du temps) ou réparer
+en deux jours une amélioration décevante, des **essais privés** (+8 pièces, une journée par course), un **mécanicien personnel** pour la saison (améliorations 15 % plus
+vite, montages plus sûrs), et trois installations à trois niveaux : simulateur (pièces à dépenser), atelier (durée des améliorations), salle de sport (expérience).
 Et le grand but : **racheter une écurie**. La moins chère vaut environ deux à quatre saisons de gains d'un bon pilote.
 
-**La voiture** se paie avec une seule monnaie, les **points de développement** (page Voiture ; voir `docs/CARRIERE.md`, « La voiture »). Elle en gagne à chaque séance, et reçoit une dotation après chaque
+**La voiture** se paie avec une seule monnaie, les **pièces à dépenser** (page Voiture ; voir `docs/CARRIERE.md`, « La voiture »). Elle en gagne à chaque séance, et reçoit une dotation après chaque
 course, plus forte pour les écuries mal classées. Le pilote donne une **priorité** (équilibré, moteur, pneus, carrosserie, stands) : l'écurie
-la suit si elle s'occupe de la gestion. L'embauche du personnel prend sur les mêmes points.
+la suit si elle s'occupe de la gestion. L'embauche du personnel prend sur les mêmes pièces.
 
-**Monter de catégorie** : un titre, un très bon classement, ou l'objectif tenu avec une place dans les six premiers et assez de
-reconnaissance. Les volants payants n'existent plus.
+**Monter de catégorie** : un titre, un très bon classement, ou l'objectif tenu avec une place dans les six premiers et une
+confiance de 60. Les volants payants n'existent plus.
 
 ## Pilote-patron
 
@@ -40,6 +40,7 @@ reconnaissance. Les volants payants n'existent plus.
   d'avance : on ne peut donc pas le dépasser. Les salaires des pilotes et les frais de course n'y comptent pas.
 - **Primes de l'équipe** : une part de chaque prime revient aux mécaniciens et aux pilotes (40 % d'une victoire, 12 % d'une 10e place). Gagner
   rapporte donc toujours, mais une bonne écurie ne s'enrichit plus sans fin.
+- **Monter de sport** : le droit d'entrée ne dépasse jamais 60 % de la caisse, et une avance du sponsor complète jusqu'à 2,5 W (`K.entryMax`, `K.entryCash`).
 - **Partage des bénéfices** : en fin de saison, l'écurie garde 8 W de réserve (plus s'il le faut pour monter de catégorie) et partage 60 % du
   reste avec l'équipe. Le moral du coéquipier monte de 5 points.
 
@@ -48,7 +49,7 @@ reconnaissance. Les volants payants n'existent plus.
 `ecoV: 2` marque la nouvelle échelle. À la première lecture, salaire, offres et sponsor sont recalculés. L'argent d'un pilote ne bouge pas ;
 la caisse d'un patron suit ses nouvelles recettes. Les carrières d'histoire gardent leurs montants.
 
-Depuis la monnaie unique : les anciens points de R&D sont repris (trois pour un point de développement ; en euros chez un patron) et les projets
+Depuis la monnaie unique : les anciens points de R&D sont repris (trois pour une pièce à dépenser ; en euros chez un patron) et les projets
 commencés reçoivent une date de fin.
 
 ## Régler et vérifier

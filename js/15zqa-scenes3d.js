@@ -2,7 +2,7 @@
 /* =====================================================================
    15zqa. DISCUSSIONS EN 3D (docs/SCENES.md) : les personnages, la mise en scène, la caméra et le son d'une discussion.
    Le lecteur (15zq-histoire.js) donne une carte à la fois : Scene3D.carte(st, scène, carte, suite). Ici on bâtit le lieu
-   (06k-plateau.js, 06l-lieux-kart.js), on place les gens, ils parlent, écoutent, se regardent ; la caméra change de plan à chaque carte.
+   (06m-plateau.js, 06n-lieux-kart.js), on place les gens, ils parlent, écoutent, se regardent ; la caméra change de plan à chaque carte.
    Mise en scène d'une carte (facultative) : d = { cam, g, o, v, qui, ev, obj }
      cam : 'large', 'deux', 'epaule' (par-dessus l'épaule), 'gros', 'pilote' (son visage), 'reac:clé', ou un plan du lieu (cams)
      g, o, v, obj : geste, ses réglages, visage et objet tenu de celui qui parle

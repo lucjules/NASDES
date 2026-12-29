@@ -2,7 +2,7 @@
 /* =====================================================================
    Refonte R5 · Carrière pilote (logique pure, sans DOM)
    Tu es pilote, pas patron : une écurie t'engage (durée, salaire, statut de 1er ou 2e pilote, objectifs), tu te mesures à ton
-   coéquipier, tes résultats te font reconnaître par les écuries (académies), tes séances rapportent des points de développement
+   coéquipier, tes résultats donnent confiance aux écuries (académies), tes séances rapportent des pièces à dépenser
    que l'écurie dépense sur la voiture (13n-argent.js) et dans son arbre technique (13f-career4.js) ; une bonne saison ouvre une offre de la catégorie au-dessus,
    dans la filière choisie (monoplaces, électrique, ovale, endurance, terre).
    Retirés des carrières (hors Histoire) : propriétaire d'écurie, mode manager, achat de voitures, dépenses de course et dette.
@@ -68,12 +68,12 @@ const Pilote = (() => {
   const h2hOf = (c) => { const d = dcOf(c); if (!d.h2h || d.h2h.s !== c.season) d.h2h = { s: c.season, q: [0, 0], r: [0, 0] }; return d.h2h; };
   /* ---------- après une séance ---------- */
   function afterQualy(c, myPos, matePos, n) {
-    if (!on(c) || !myPos) return; const d = dcOf(c), h = h2hOf(c);
+    if (!on(c) || !myPos) return 0; const d = dcOf(c), h = h2hOf(c);
     if (myPos === 1) d.poles = { s: c.season, n: (d.poles && d.poles.s === c.season ? d.poles.n : 0) + 1 };
     if (matePos) h.q[myPos < matePos ? 0 : 1]++;
-    devGain(c, 'q', myPos, n || NC);
+    return devGain(c, 'q', myPos, n || NC);
   }
-  /* course : duel avec le coéquipier, reconnaissance de ton écurie (et un peu des autres quand tu brilles) */
+  /* course : duel avec le coéquipier, confiance de ton écurie (et un peu des autres quand tu brilles) */
   function afterRace(c, order, rank, out) {
     if (!on(c)) return null; const d = dcOf(c), h = h2hOf(c), mid = mateOf(c), fin = order.filter((o) => !o.out);
     const mr = fin.findIndex((o) => o.id === mid) + 1, my = out ? 0 : rank;
@@ -82,9 +82,9 @@ const Pilote = (() => {
     d.recog[d.team] = clamp(d.recog[d.team] + Math.round((z - 0.45) * 6), 0, 100);
     if (my && my <= 3) TEAMS.forEach((t, i) => { if (i !== d.team) d.recog[i] = clamp(d.recog[i] + (my === 1 ? 2 : 1), 0, 100); });
     const gr = Argent.grant(c); d.dev.pts += gr;          // finitions, lot 4 : dotation de l'écurie, plus forte pour les moins bien classées
-    return { mate: mr, beatMate: !!(my && (!mr || my < mr)), dev: devGain(c, 'race', my, n) + gr };
+    const got = devGain(c, 'race', my, n); return { mate: mr, beatMate: !!(my && (!mr || my < mr)), dev: got + gr, race: got, grant: gr };
   }
-  /* points de développement gagnés pour ton écurie : à chaque qualification et à chaque course, plus si tu finis devant. Sans
+  /* pièces à dépenser gagnées pour ton écurie : à chaque qualification et à chaque course, plus si tu finis devant. Sans
      qualifications dans la série, la course compte pour les deux */
   const WINTER = 30;          // travail de l'hiver à l'usine, à chaque nouvelle saison
   function devGain(c, kind, pos, n) {
@@ -92,7 +92,8 @@ const Pilote = (() => {
     const pts = kind === 'q' ? q : Weekend.qualyCode(c.cat) ? r : q + r;
     dcOf(c).dev.pts += pts; return pts;
   }
-  /* ---------- fin de saison : bilan, statut, reconnaissance, offres ---------- */
+  const KEEP = 15;          // confiance de l'écurie sous laquelle elle ne garde pas son pilote
+  /* ---------- fin de saison : bilan, statut, confiance, offres ---------- */
   function endSeason(c, sm) {
     if (!on(c)) return; const d = dcOf(c), rank = sm.rank, h = h2hOf(c), rng = mulberry32(((c.seed ^ (c.season * 104729)) >>> 0) || 1);
     const me = c.table[0];          // appelé par Career.endSeason avant la remise à zéro du classement
@@ -124,11 +125,11 @@ const Pilote = (() => {
       pick(byRec[0], 2, up, d.recog[byRec[0]] >= 70 ? 'academy' : 'promo');
     }
     for (const alt of (ladderOf(c.cat, c).alt[c.cat] || [])) if (good && CAT[alt] && rng() < 0.6) pick(Math.floor(rng() * TEAMS.length), 2, alt, 'alt');
-    if (d.years <= 0 || c.sat < 25 || rank <= 3) {
+    const kept = d.recog[d.team] >= KEEP; if (d.years <= 0 || !kept || rank <= 3) {
       const level = clamp((NC - rank) / (NC - 1) * 0.6 + d.recog.reduce((a, b) => a + b, 0) / TEAMS.length / 100 * 0.4, 0, 1), target = 0.25 + 0.7 * level;
       const cand = TEAMS.map((t, i) => ({ i, k: Math.abs(c.tr[i] - target) - d.recog[i] / 400 })).filter((o) => o.i !== d.team).sort((a, b) => a.k - b.k);
       for (const o of cand.slice(0, 2)) pick(o.i, d.recog[o.i] >= 60 && c.tr[o.i] < 0.6 ? 1 : 2, '', d.recog[o.i] >= 70 ? 'academy' : '');
-      if (c.sat >= 25) pick(d.team, rank === 1 ? 1 : d.status, '', 'renew');
+      if (kept) pick(d.team, rank === 1 ? 1 : d.status, '', 'renew');
     }
     /* audit 8 (lot J) : des offres méritées. Le champion reçoit une offre de 1er pilote de la meilleure écurie (hors la sienne) ; sur le
        podium, une grande écurie qui le connaît bien peut aussi le prendre comme 1er pilote. Avant, les écuries fortes ne proposaient
@@ -189,5 +190,5 @@ const Pilote = (() => {
     d.legacy.from = Math.min(d.legacy.from || 5, 4);
     return credits;
   }
-  return { WINTER, LADDERS, GOALS, offerFor, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, devGain, endSeason, accept, moveCat, migrate };
+  return { WINTER, KEEP, LADDERS, GOALS, offerFor, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, devGain, endSeason, accept, moveCat, migrate };
 })();

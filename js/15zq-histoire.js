@@ -117,7 +117,7 @@ const Hist = (() => {
   const due = (st, on, r) => HIST_SCENES.filter((s) => stageOk(s, st) && s.on === on && (s.r == null || s.r === r) && !st.seen[seenKey(st, s)] && (!s.if || s.if(st)));
   function params(st) {
     const g = goals(st), last = st.hist[st.hist.length - 1], S = HIST_SEASONS[st.stage], tm = typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team];
-    return { name: st.name, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
+    const cr = careerOf(st) || (Game.career && Game.career.rc === st ? Game.career : null); return { name: st.name, age: cr ? cr.age : 12, nr: cr ? Career.races(cr) : S && S.cal ? S.cal.length : 0, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
   }
   function award(id) {
     const m = Game.root && Game.root.meta; if (!m) return; m.sflags = m.sflags || {}; if (m.sflags[id]) return;
@@ -138,7 +138,7 @@ const Hist = (() => {
       else if (k === 'join') { if (typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[v]) { if (st.team && v !== st.team) st.rel.team = 0; st.team = v; } }          // nouvelle écurie : la relation avec l'équipe repart de zéro
       else if (k === 'money') { const cr = careerOf(st); if (cr) cr.money += Math.round(v * HIST_DIFF[st.diff].pay / 10) * 10; }
       else if (k === 'award') award(v);
-      else if (k === 'rep') st.rep = clamp(st.rep + v, 0, 100);
+      else if (k === 'rep') { st.rep = clamp(st.rep + v, 0, 100); const cr = Game.mode === 'career' && Game.career; if (cr && cr.rc === st) Compteurs.trustAdd(cr, v); }          // carrière : une réponse compte dans la confiance de l'écurie, la seule note montrée
       else if (k === 'flag') for (const f of [].concat(v)) st.flags[f] = 1;
       else if (k === 'lic') { if (v > st.lic) { st.lic = v; award(['', 'h_licC', 'h_licB', 'h_licA'][v]); } }
       else if (k === 'tip') st.flags['tip_' + v] = 1;
@@ -515,7 +515,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     const F = typeof HIST_FINAL !== 'undefined' ? HIST_FINAL[st.path] : null;          // lot 9 : titre et relations de la voie (HIST_FINAL)
     let h = '<h3>' + (F && F.title ? T(F.title) : T('ACTE 1 · LE KARTING')) + '</h3>';
     for (const x of st.hist) h += row(escH(T(HIST_SEASONS[x.k].t)) + (x.att ? ' · ' + T('rebond') : ''), x.rank ? ord(x.rank) + (x.title ? ' ★' : '') + ' · ' + T('{n} vict.', { n: x.w }) : '—');
-    h += row(T('Licence'), st.lic ? LIC_NAMES[st.lic] : '—') + row(T('Réputation'), st.rep) + row(T('Victoires'), st.wins);
+    h += row(T('Licence'), st.lic ? LIC_NAMES[st.lic] : '—') + row(T('Confiance des écuries'), st.rep) + row(T('Victoires'), st.wins);
     h += row('Téo Brandt', T('respect {a} · rivalité {b}', { a: st.rel.teo, b: st.rel.riv })) + row('Odile Marchal', (st.rel.odile > 0 ? '+' : '') + st.rel.odile);
     for (const k of (F && F.rels) || []) h += row(HIST_WHO[k].n, (st.rel[k] > 0 ? '+' : '') + st.rel[k]);
     return h;
@@ -567,7 +567,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
       h = '<div class="g"><span>' + (D.t ? T(D.t) : T('Prologue · {t}', { t: T(x.k === 0 ? 'trois tours aux Tilleuls' : 'la mini-course') })) + '</span><em>' + (x.k >= 1 ? (x.rank ? ord(x.rank) : T('abandon')) : (isFinite(x.best) ? x.best.toFixed(2) + ' s' : '')) + '</em></div>' +
         (x.k >= 1 ? '<div class="note">' + T(x.beat ? 'Tu as fini devant Téo.' : 'Téo a fini devant toi.') + '</div>' : '');
     } else if (r.career && this.mode === 'career') {
-      const st = Hist.ofCareer(this.career); if (st) h = '<div class="g"><span>' + escH(Hist.rivalName(Hist.season(this.career))) + '</span><em>' + (r.career.rivalRank ? ord(r.career.rivalRank) : T('abandon')) + (r.career.beat ? ' · ' + T('battu') : '') + '</em></div>' + (r.hist && r.hist.spon ? '<div class="g"><span>' + escH(r.hist.sponN ? T(r.hist.sponN) : T('Boulangerie Fournier')) + '</span><em>+' + fmtMoney(r.hist.spon) + '</em></div>' : '') + (r.hist && r.hist.dr ? '<div class="note">' + T('Réputation {d}', { d: (r.hist.dr > 0 ? '+' : '') + r.hist.dr }) + '</div>' : '');
+      const st = Hist.ofCareer(this.career); if (st) h = '<div class="g"><span>' + escH(Hist.rivalName(Hist.season(this.career))) + '</span><em>' + (r.career.rivalRank ? ord(r.career.rivalRank) : T('abandon')) + (r.career.beat ? ' · ' + T('battu') : '') + '</em></div>' + (r.hist && r.hist.spon ? '<div class="g"><span>' + escH(r.hist.sponN ? T(r.hist.sponN) : T('Boulangerie Fournier')) + '</span><em>+' + fmtMoney(r.hist.spon) + '</em></div>' : '') + (r.hist && r.hist.dr ? '<div class="note">' + T('Confiance des écuries') + ' ' + (r.hist.dr > 0 ? '+' : '') + r.hist.dr + '</div>' : '');
     }
     let b = rg.querySelector('.hx'); if (!h) { if (b) b.remove(); return; }
     if (!b || b._h !== h) { if (b) b.remove(); rg.insertAdjacentHTML('beforeend', '<div class="m3x hx"></div>'); b = rg.querySelector('.hx'); b.innerHTML = h; b._h = h; }
@@ -673,7 +673,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     const rv = Hist.rivalOf(e.S).w === 'teo' ? T('Devant Téo') : T('Devant {r}', { r: Hist.rivalName(e.S) });
     h += row(T('Victoires · podiums'), e.r.w + ' · ' + e.r.pod) + row(rv, T('{n} manches sur {t}', { n: e.r.teo, t: e.S.cal.length }));
     e.chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += row((x.ok ? '✓ ' : '✗ ') + escH(x.t), x.v, x.ok ? 'ok' : 'no'); });
-    h += row(T('Réputation'), st.rep + ' (' + (e.dr >= 0 ? '+' : '') + e.dr + ')');
+    if (st.cid) h += row(T('Confiance des écuries'), st.rep + ' (' + (e.dr >= 0 ? '+' : '') + e.dr + ')');
     h += '<div class="note">' + T(e.outcome === 'ok' ? (e.S.goals ? 'Objectif rempli.' : 'Coupe terminée.') : e.outcome === 'fail' ? 'Objectif manqué : saison de rebond, avec un objectif plus doux.' : 'Objectif manqué, mais l\'histoire continue.') + '</div>';
     return h;
   };
@@ -684,8 +684,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (g) { h += '<div class="note">' + T('Objectif : {g}.', { g: Hist.goalsText(g, S) }) + '</div>'; chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += '<div class="wkstep"><b>' + (x.ok ? '✓' : '') + '</b><div><span>' + escH(x.t) + '</span><small>' + x.v + '</small></div></div>'; }); }
     else h += '<div class="note">' + T('Coupe facultative : rien à perdre, tout à apprendre.') + '</div>';
     const sg = (k) => (k === 'team' ? T('équipe') : HIST_WHO[k] ? HIST_WHO[k].n.split(' ')[0] : k) + ' ' + (st.rel[k] > 0 ? '+' : '') + (st.rel[k] || 0);          // relation avec l'équipe (lot 8) : pas un personnage
-    const tags = S.path ? [typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team] ? T(HIST_TEAMS[st.team].n) : '', T('réputation {n}', { n: st.rep })].concat((S.rels || ['marcel']).map(sg)).filter(Boolean)
-      : [st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence'), T('réputation {n}', { n: st.rep }), T('Téo : respect {a}, rivalité {b}', { a: st.rel.teo, b: st.rel.riv }), 'Odile ' + (st.rel.odile > 0 ? '+' : '') + st.rel.odile];
+    const tags = S.path ? [typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team] ? T(HIST_TEAMS[st.team].n) : '', T('confiance {n}', { n: st.rep })].concat((S.rels || ['marcel']).map(sg)).filter(Boolean)
+      : [st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence'), T('confiance {n}', { n: st.rep }), T('Téo : respect {a}, rivalité {b}', { a: st.rel.teo, b: st.rel.riv }), 'Odile ' + (st.rel.odile > 0 ? '+' : '') + st.rel.odile];
     for (const t of b.tags || []) tags.push(T(t));
     if (b.grip && cr.storyKey === 's1') tags.push(T('conseil d\'Odile : +0,5 % d\'adhérence')); if (b.accel && !S.path) tags.push(T('relances : +{n} % d\'accélération', { n: String(Math.round(b.accel * 1000) / 10).replace('.', I18N.lang === 'en' ? '.' : ',') }));
     if (st.flags.sp_pain && /^s[23]$/.test(cr.storyKey)) tags.push(T('Boulangerie Fournier : 200 € par course finie')); if (st.flags.sp_garage && /^s[23]$/.test(cr.storyKey)) tags.push(T('Garage du Pont : pneus offerts'));

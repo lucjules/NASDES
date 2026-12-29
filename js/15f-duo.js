@@ -142,7 +142,7 @@ const Duo = (() => {
     r.setScissorTest(true);
     for (let i = 0; i < n; i++) {
       const cam = i === 0 ? G.camera : P[i].cam; if (!cam) continue; const v = vp(R[i]);
-      r.setViewport(v[0], v[1], v[2], v[3]); r.setScissor(v[0], v[1], v[2], v[3]); G.sky.position.copy(cam.position); r.render(G.scene, cam);
+      r.setViewport(v[0], v[1], v[2], v[3]); r.setScissor(v[0], v[1], v[2], v[3]); G.sky.position.copy(cam.position); Arbres.step(cam); r.render(G.scene, cam);
       if (i === 0 && typeof Cockpit !== 'undefined') Cockpit.overlay(G, cam);          // J1 en vue cockpit : son habitacle
     }
     r.setScissorTest(false); r.setViewport(0, 0, sz.x, sz.y);

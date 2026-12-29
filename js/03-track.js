@@ -47,7 +47,7 @@ Object.assign(TRACKS, {
 const TRACK_ORDER = ['short', 'inter', 'super', 'roval', 'dirt', 'tri', 'eight', 'road'];
 
 const Track = (() => {
-  let segs = [], def = null, HW = 12, bankMax = 0, bankRamp = 1;
+  let segs = [], def = null, HW = 12, bankMax = 0, bankRamp = 1, MARGE = 150;          // MARGE : circuits qui se croisent ou à étages, distance (m) au-delà de laquelle un segment n'est plus la suite de celui où l'on roule
   const O = {};
   const norm2pi = (a) => { a %= TAU; return a < 0 ? a + TAU : a; };
 
@@ -197,7 +197,11 @@ const Track = (() => {
     // construction des segments à partir de (0,0), cap est ; recentrage ensuite (lot C : depuis la liste avec raccordements)
     let R1 = 0;
     const first = d.segs.find((q) => q[0] === 'A'); if (first) R1 = first[2];          // rayon du premier virage (stands) : celui du tracé, pas d'une rampe
-    const EZ = easeSegs(d), B = buildSegs(EZ.list); segs = B.sg; const x = B.x, z = B.z, th = B.th, u = B.u;
+    /* étages (d.etages) : la piste repasse au-dessus d'elle-même tous les 60 m (rampe en hélice). On ne cherche une voiture qu'à 25 m devant et derrière
+       elle, et aucun morceau de virage ne fait plus d'un quart de tour */
+    O.etages = !!d.etages; MARGE = d.etages ? 25 : 150;
+    const EZ = easeSegs(d); if (d.etages) EZ.list = EZ.list.flatMap((q) => { const m = q[0] === 'A' ? Math.ceil(Math.abs(q[1]) / 90 - 1e-6) : 1; return m > 1 ? Array(m).fill([q[0], q[1] / m, q[2], q[3]]) : [q]; });
+    const B = buildSegs(EZ.list); segs = B.sg; const x = B.x, z = B.z, th = B.th, u = B.u;
     O.closeErr = Math.hypot(x, z) + Math.abs(normAngle(th - Math.PI / 2)) * 100;          // boucle fermée : doit rester ~0
     let x0 = 0, z0 = 0, xmin = 1e9, xmax = -1e9, zmin = 1e9, zmax = -1e9; const tmp = {};
     O.total = u; O.halfL = EZ.list[0][1] / 2;          // lot C : la ligne droite des stands, raccourcie par ses raccordements
@@ -235,7 +239,7 @@ const Track = (() => {
       if (e < m1 && m2 < u - e) O.stands = [[-e, e, 9], [e, m1, 9], [m1, a1 + arcs[0].len * 0.88, 5], [a2 + arcs[1].len * 0.12, m2, 5], [m2, u - e, 9]].concat(bk);
     }
     /* le lieu (02b-lieux.js) décide du recul du public, du nombre de rangs et de la longueur de la tribune principale */
-    O.lieu = Lieux.fiche(d, u); O.standGap = O.lieu.recul; O.standLat = O.wallLat - 0.5 - O.standGap; O.stands = Lieux.tribunes(O.lieu, O.stands, O.halfL);
+    O.lieu = Lieux.fiche(d, u); O.standGap = O.lieu.recul; O.standLat = O.wallLat - 0.5 - O.standGap; O.stands = d.salle ? [] : Lieux.tribunes(O.lieu, O.stands, O.halfL);          // en salle, le public est derrière la vitre du salon (05sb-salles.js)
     O.pit = makePit(O.L, R1); d.len = u;
     O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null; O.bridge = null;
     if (d.cross || d.bridge) {                                                       // croisement : abscisses des deux passages au même point
@@ -257,8 +261,15 @@ const Track = (() => {
   /* relief (OVALIA 2) : collines douces (gaussiennes) et bosses courtes, en mètres selon s ; la ligne droite des stands reste plate */
   let EL = null, ELn = 0, BUMPS = [];
   function buildElev(d) {
-    const hills = d.hills || [], bumps = d.bumps || [], prof = d.prof || [], T = O.total; O.hasRelief = hills.length + bumps.length + prof.length > 0; EL = null; BUMPS = [];
+    const hills = d.hills || [], bumps = d.bumps || [], prof = d.prof || [], T = O.total; O.hasRelief = hills.length + bumps.length + prof.length > 0 || !!d.sol || !!d.niveaux; EL = null; BUMPS = [];
     if (!O.hasRelief) return;
+    if (d.niveaux) {          // étages : [[segment du tracé, part, hauteur], …], des droites entre les points, puis une moyenne glissante de 14 m qui arrondit le bas et le haut des rampes
+      ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const P = d.niveaux.map(([i, f, h]) => [O.wrap(O.segPos(i, f)), h]).sort((a, b) => a[0] - b[0]), n = P.length, raw = new Float64Array(ELn);
+      for (let i = 0; i < ELn; i++) { let k = n - 1; for (let j = 0; j < n; j++) if (P[j][0] <= i) k = j; const a = P[k], b = P[(k + 1) % n], l = b[0] - a[0] + (k === n - 1 ? T : 0), t = i - a[0] + (i < a[0] ? T : 0); raw[i] = a[1] + (b[1] - a[1]) * clamp(t / Math.max(1e-6, l), 0, 1); }
+      for (let i = 0; i <= ELn; i++) { let h = 0; for (let q = -7; q <= 7; q++) h += raw[(i + q + ELn) % ELn]; EL[i] = h / 15; }
+      return;
+    }
+    if (d.sol) { ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const f = {}, P = []; for (let i = 0; i <= ELn; i++) { frame(i, f); P.push([f.x, f.z]); } const x0 = Math.min(...P.map((p) => p[0])), z0 = Math.min(...P.map((p) => p[1])); for (let i = 0; i <= ELn; i++) EL[i] = d.sol(P[i][0] - x0, P[i][1] - z0, i); return; }          // salle en pente (05sb-salles.js) : la piste suit le sol, ligne de départ comprise
     ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const flat = O.halfL + 25, dist = (a, b) => { let x = Math.abs(a - b) % T; return x > T / 2 ? T - x : x; };
     const HC = hills.map(([u, hh, w]) => [O.sOfU(u), hh, w * T]);          // centres des collines sur la piste construite (lot C)
     for (const [u, a] of bumps) { const s = O.sOfU(u), sw = s > T / 2 ? s - T : s; if (Math.abs(sw) > flat) BUMPS.push({ s, a }); }
@@ -336,7 +347,7 @@ const Track = (() => {
   }
   let _t = 0, _hu = -1;
   /* filtre des circuits en 8 / à pont (inchangé) : true si le segment est loin de la branche de l'indice */
-  function farFromHint(sg) { let du = _hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - _hu; if (de < 0) de += O.total; return du > sg.len + 150 && de > sg.len + 150; }
+  function farFromHint(sg) { let du = _hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - _hu; if (de < 0) de += O.total; return du > sg.len + MARGE && de > sg.len + MARGE; }
   /* distance² exacte du point au segment (mêmes calculs que l'ancienne boucle) ; t dans _t ; pour un arc, le point est dans `e` */
   function segD2(sg, x, z, e) {
     if (sg.t === 'S') {
@@ -353,9 +364,10 @@ const Track = (() => {
     let s = bsg.u0 + bt - O.halfL; s %= O.total; if (s < 0) s += O.total; o.s = s;
     return o;
   }
-  function project(x, z, o, hint) {
-    const okHint = hint != null && isFinite(hint);
-    _hu = (O.cross || O.bridge) && okHint ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;     // circuit en 8 : on reste sur la branche où l'on était
+  /* y (facultatif, circuits à étages seulement) : hauteur du point, quand on ne sait pas où il était (débris, morceau de carrosserie) ; on garde les routes à moins de 2 m */
+  function project(x, z, o, hint, y) {
+    const okHint = hint != null && isFinite(hint), etage = O.etages && !okHint && y != null;
+    _hu = (O.cross || O.bridge || O.etages) && okHint ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;     // circuit en 8 : on reste sur la branche où l'on était
     let bd = 1e18, bt = 0, bi = -1, be = _e, se = _e2;          // be : point de l'arc retenu ; se : brouillon
     if (okHint) {                                                // 1) segment de l'indice : une bonne borne tout de suite
       let uu = (hint + O.halfL) % O.total; if (uu < 0) uu += O.total;
@@ -368,9 +380,10 @@ const Track = (() => {
       const z0 = Q[k + 2], z1 = Q[k + 3], dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0; if (dx * dx + dz * dz > bd || i === bi) continue;
       const sg = segs[i];
       if (_hu >= 0 && farFromHint(sg)) continue;
-      const d2 = segD2(sg, x, z, se);
+      const d2 = segD2(sg, x, z, se); if (etage && Math.abs(O.elevAt(sg.u0 + _t - O.halfL) - y) > 2) continue;
       if (d2 < bd || (d2 === bd && i < bi)) { bd = d2; bt = _t; bi = i; const tmp = be; be = se; se = tmp; }
     }
+    if (bi < 0) return project(x, z, o);          // aucune route à cette hauteur : la plus proche vue du dessus
     const bsg = segs[bi];
     if (bsg.t === 'S') evalSeg(bsg, bt, be);                    // arc : `be` contient déjà evalSeg(bsg, bt)
     return finish(x, z, o, bsg, bt, be);
@@ -378,10 +391,10 @@ const Track = (() => {
   /* ancienne version, gardée telle quelle pour vérifier l'égalité (tools/harness, refonte R0) */
   function projectRef(x, z, o, hint) {
     let bd = 1e18, bt = 0, bsg = null;
-    const hu = (O.cross || O.bridge) && hint != null && isFinite(hint) ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;
+    const hu = (O.cross || O.bridge || O.etages) && hint != null && isFinite(hint) ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;
     for (let i = 0; i < segs.length; i++) {
       const sg = segs[i]; let t, d2;
-      if (hu >= 0) { let du = hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - hu; if (de < 0) de += O.total; if (du > sg.len + 150 && de > sg.len + 150) continue; }
+      if (hu >= 0) { let du = hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - hu; if (de < 0) de += O.total; if (du > sg.len + MARGE && de > sg.len + MARGE) continue; }
       if (sg.t === 'S') {
         t = (x - sg.x0) * Math.sin(sg.th0) + (z - sg.z0) * Math.cos(sg.th0); t = t < 0 ? 0 : t > sg.len ? sg.len : t;
         const px = sg.x0 + Math.sin(sg.th0) * t, pz = sg.z0 + Math.cos(sg.th0) * t; d2 = (x - px) * (x - px) + (z - pz) * (z - pz);

@@ -47,7 +47,7 @@ const PAINTS = [
   { c: 0x7c3aed, need: 'wins5' }, { c: 0x06b6d4, need: 'first_win' }, { c: 0xec4899, need: 'podium10' }, { c: 0x111827, need: 'clean_race' }, { c: 0x84cc16, need: 'rain_win' }, { c: 0xb45309, need: 'champion' }
 ];
 const ACCENTS = [0x161b2e, 0xffffff, 0xffd23f, 0xd62828, 0x1d4ed8, 0x16a34a, 0xf97316, 0x111827];
-const STAFF = { eng: { name: 'Ingénieur de course', desc: 'Pneus plus durables (−3 % d\'usure par niveau)', price: 4000 }, tech: { name: 'Directeur technique', desc: 'Pièces des départements moins chères (25 % de travail en plus par niveau) et toutes prêtes 6 % plus vite', price: 6000 }, max: 4 };
+const STAFF = { eng: { name: 'Ingénieur de course', desc: 'Pneus plus durables (−3 % d\'usure par niveau)', price: 4000 }, tech: { name: 'Directeur technique', desc: 'Améliorations des départements moins chères (25 % de travail en plus par niveau) et toutes prêtes 6 % plus vite', price: 6000 }, max: 4 };
 const RD_BUDGET = [0, 1200, 3000, 6500], RD_MAX = 8;          // travail d'étude d'une course (échelle des prix de l'histoire) ; niveau le plus haut d'un département
 
 const Meta = (() => {
@@ -226,7 +226,7 @@ const STORY = [
   { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1 && !(c.rc && c.cat === 'kart') && !Patron.on(c),          /* R6 : en karting, le prologue du récit (aux Tilleuls) le remplace */
     title: 'Prologue', text: 'Tu arrives en {div} avec une voiture d\'occasion, le soutien de {team} et un rêve : gagner. Les autres pilotes ne te feront aucun cadeau.', p: (c) => ({ div: T(Career.divOf(c.cat, c.div).name), team: T(TEAMS[c.team].name) }) },
   { id: 'boss_start', when: (c, x) => Patron.on(c) && c.boss.how !== 'buy' && c.totals.races === 0 && c.round === 0 && c.season === 1,          /* audit 8 (lot G) : le pilote-patron a son histoire */
-    title: 'Prologue', text: 'Un atelier loué, deux voitures d\'occasion et ton nom sur la porte : {team} s\'engage en {div}. Ici, tu conduis et tu décides. Commence par la page Écurie et argent.', p: (c) => ({ div: T(Career.divOf(c.cat, c.div).name), team: c.boss.name }) },
+    title: 'Prologue', text: 'Un atelier loué, deux voitures d\'occasion et ton nom sur la porte : {team} s\'engage en {div}. Ici, tu conduis et tu décides. Commence par la page Écurie et argent.', alt: [(c) => c.cat === 'kart' || Local.lv(c) === 1, 'Une camionnette, une tente et ton nom sur la porte : {team} s\'engage en {div}. Ici, tu conduis et tu décides. Commence par la page Écurie et argent.'], p: (c) => ({ div: T(Career.divOf(c.cat, c.div).name), team: c.boss.name }) },
   { id: 'boss_buy', when: (c, x) => Patron.on(c) && c.boss.how === 'buy' && c.round === 0 && !x.summary, title: 'Les clés de l\'atelier', text: 'Les mécanos t\'attendaient devant la porte. {team} est à toi : à toi de choisir qui conduit la deuxième voiture, et où va l\'argent.', p: (c) => ({ team: c.boss.name }) },
   { id: 'boss_podium', when: (c, x) => Patron.on(c) && x.summary && c.boss.hist.length && c.boss.hist[c.boss.hist.length - 1].r === 1, title: 'La meilleure écurie du plateau', text: '{team} est championne des constructeurs. Les deux voitures ont compté, et tout l\'atelier a sa photo avec la coupe.', p: (c) => ({ team: c.boss.name }) },
   { id: 'rival_intro', when: (c, x) => c.season === 1 && c.round === 0 && (c.story.seen.prologue || c.story.seen.boss_start), title: 'Un visage familier', text: '{rival} a déjà couru ici. Les mécanos disent que c\'est le pilote à battre cette saison. Finis devant lui et les sponsors te remarqueront.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
@@ -256,7 +256,7 @@ function nextStory(c, x) {
   }
   return null;
 }
-function storyView(b, c, x) { const p = b.p(c, x || {}); return { title: T(b.title), text: T(b.text, p), params: p }; }
+function storyView(b, c, x) { const p = b.p(c, x || {}); return { title: T(b.title), text: T(b.alt && b.alt[0](c) ? b.alt[1] : b.text, p), params: p }; }
 const sponsorCash = (c, k) => Argent.round((k === 'risk' ? 2500 : 800) * ecoOf(c));          // « Un sponsor insistant » : la même somme dans le texte et dans la caisse
 const markStory = (c, b, p) => { c.story.seen[b.id] = c.season; c.story.log.push({ id: b.id, season: c.season, round: c.round, p: p || {} }); while (c.story.log.length > 14) c.story.log.shift(); };
 

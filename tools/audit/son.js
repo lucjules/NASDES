@@ -137,7 +137,7 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
           Sound.rev('f1', 0); await wait(1000); o.garage = lv(); G.setPause(true); await wait(300); o.pause = Sound.state; return o;
         }, [t, d]).catch((e) => ({ err: String(e) })); await ctx.close(); return Object.assign(r, { n: d + ' à ' + t, errs });
       };
-      out.F = { R: await Promise.all([['road', 'gt'], ['short', 'stock'], ['kart1', 'kart']].map(one)) }; const e = out.F.R.find((r) => r.err || r.errs.length); out.F.err = e ? e.err || String(e.errs[0]) : '';
+      out.F = { R: await Promise.all([['road', 'gt'], ['short', 'stock'], ['kart1', 'kart'], ['halle', 'kart']].map(one)) }; const e = out.F.R.find((r) => r.err || r.errs.length); out.F.err = e ? e.err || String(e.errs[0]) : '';
     },
     async D() {
       const { page, ctx } = await open();

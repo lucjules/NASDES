@@ -231,7 +231,7 @@ const Foule = (() => {
     st.evT += dt; V[3].w = st.evW * Math.max(0, 1 - st.evT / st.evD);
     ola(G, dt, s === 'grid' || jaune);
     const L = Look.level, sky = Night.on ? 1 : 0; CROWD_U.uNight.value = sky;
-    CROWD_U.uFlash.value = L >= 2 ? (L >= 4 ? 1 : 0.5) * (s === 'finished' ? 2.5 : green ? 1 : 0.4) : 0;
+    CROWD_U.uFlash.value = L >= 2 ? (L >= 4 ? 1 : 0.5) * (Podium.scene ? 0.3 : s === 'finished' ? 2.5 : green ? 1 : 0.4) : 0;
     const rain = Weather.rain || 0; CROWD_U.uRain.value += (rain - CROWD_U.uRain.value) * Math.min(1, dt * 0.5); if (umb) umb.visible = CROWD_U.uRain.value > 0.03;
   }
   const api = { alea, tenue, frise, aplats, build3D, accessoires, start, update, evt, choc, st, FILL, stat: { ola: 0, evt: 0 } };

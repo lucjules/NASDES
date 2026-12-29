@@ -348,7 +348,7 @@ const Weekend = (() => {
   function afterQualy(G) {
     const cr = G.career, w = state(cr), i = G.wkQ, f = fmtOf(cr.cat); G.wkQ = null; if (i == null || w.done.includes(i)) return;
     w.done.push(i); w.grid = G.qualyRes.map((r) => r.id); w.res[i] = G.qualyRes.findIndex((r) => r.id === 0) + 1;
-    Pilote.afterQualy(cr, w.res[i], G.qualyRes.findIndex((r) => r.id === Pilote.mateOf(cr)) + 1, G.qualyRes.length);          // R5 : duel de qualifications avec le coéquipier, poles
+    const got = Pilote.afterQualy(cr, w.res[i], G.qualyRes.findIndex((r) => r.id === Pilote.mateOf(cr)) + 1, G.qualyRes.length); G.qPieces = Argent.pilot(cr) ? got : 0;          // R5 : duel de qualifications avec le coéquipier, poles ; pièces gagnées, dites sous le classement
     if (fmtOf(cr.cat).parc) w.parc = 1;
     const r = runIdx(cr); for (let j = nextIdx(cr), k = 0; j < r && k < 20; j = nextIdx(cr), k++) simSession(G, j);
     const ids = gridIds(cr, w.grid), s = prog(cr)[r];

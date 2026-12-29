@@ -103,7 +103,7 @@ const Terre = (() => {
       }
     };
     /* pilote assis, bras au volant ; h : place du casque, wz, wy : volant */
-    K.driver = (h, wy, wz, sw, low) => {          // low : siège bas, sans appui-tête (tondeuse)
+    K.driver = (h, wy, wz, sw, low, pose) => {          // low : siège bas, sans appui-tête (tondeuse) ; pose : réglages du vrai corps (06k-pilotes.js)
       const [hx, hy, hz] = h, w = sw || 1;
       if (L > 1) {          // baquet enveloppant : coque, garnitures, oreilles, passants de harnais
         const pad = (pw, ph, pl, x, y, z, col, rx) => { const g = L > 2 ? CarFinish.rbox(pw, ph, pl, 0.03) : new THREE.BoxGeometry(pw, ph, pl); if (rx) g.rotateX(rx); B.addGeo(g, M.makeTranslation(x, y, z), () => col, 0); }, bh = low ? 0.4 : 0.62, by = hy - (low ? 0.54 : 0.4), bz = hz - (low ? 0.18 : 0.2);
@@ -115,7 +115,8 @@ const Terre = (() => {
       }
       HEAD_LOG = [hx, hy, hz]; if (CarLOD.park) return;
       const suit = suitCol(acc), glove = CUR_LV && CUR_LV.glv >= 0 ? rgb(CUR_LV.glv) : BLACK; B.arms = true;
-      if (L > 1) {          // buste, empiècement d'épaules, bras en deux segments, gants, harnais à boucle, collier
+      K.vif = Pilotes.prend(L, Object.assign({ hip: low ? [hx, hy - 0.65, hz + 0.08] : [hx, hy - 0.66, hz + 0.09], wheel: [hx, wy, wz, 0.155, 0.42], feet: low ? [0.35, 0.42, 0.06] : [0.1, hy - 0.78, hz + 0.86], coude: low ? null : [0.68, -0.73, 0.2], head: h, suit, trim: acc, glove }, pose));          // le vrai corps (06k-pilotes.js)
+      if (K.vif) { helmet(B, hx, hy, hz, 0.88, helmCol(acc)); K.box(0.18, 0.012, 0.08, hx, hy + 0.066, hz + 0.142, BLACK, 0, 0.12); } else if (L > 1) {          // buste, empiècement d'épaules, bras en deux segments, gants, harnais à boucle, collier
         const hi = L > 2, geo = (g, x, y, z, col) => B.addGeo(g, M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, 0), trim = [suit[0] * 0.55, suit[1] * 0.55, suit[2] * 0.55], limb = (a, b, r0, r1, col) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); B.addGeo(new THREE.CylinderGeometry(r1, r0, l, hi ? 9 : 6, 1, true), new THREE.Matrix4().compose(new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), () => col, 0); }; K.limb = limb; K.trim = trim;
         geo(new THREE.CapsuleGeometry(0.16, 0.24, hi ? 4 : 2, hi ? 14 : 8).scale(1.15, 1, 0.75), hx, hy - 0.37, hz + 0.02, (cx, cy) => (cy > hy - 0.25 ? trim : suit));
         for (const s of [1, -1]) {
@@ -152,13 +153,13 @@ const Terre = (() => {
     f: [0.8, 1.1, 0.36, 0.3, 0.2], r: [0.72, -1.1, 0.47, 0.52, 0.2], head: [0, 1.2, -0.45], wheel: [0.98, 0.0], cow: 0.34, nose: 1.86, ck: -0.84, tail: -2.0, hw: 0.37, rail: [0.34, 0.37], bump: [2.1, -2.15],
     hoodTop: [[0.34, 1.02], [0.9, 0.96], [1.4, 0.84], [1.86, 0.62]], hoodBot: [[0.34, 0.66], [1.2, 0.6], [1.86, 0.42]], hoodW: [[0.34, 0.37], [1.0, 0.33], [1.5, 0.27], [1.86, 0.19]],
     side: [[-0.84, 1.1], [-0.6, 1.06], [-0.25, 0.9], [0.1, 0.94], [0.34, 1.0]], tankTop: [[-2.0, 0.92], [-1.8, 1.02], [-1.3, 1.16], [-0.8, 1.14]], tankBot: [[-2.0, 0.62], [-1.7, 0.56], [-0.8, 0.5]], tankW: [[-2.0, 0.2], [-1.8, 0.29], [-1.4, 0.355], [-0.8, 0.36]],
-    cage: { y: 1.56, zr: -0.8, zf: -0.02, x: 0.36, x1: 0.31 }, eng: { n: 4, z: 0.88, dz: 0.15, x: 0.25, y: 0.7, v8: 1 }, nerf: [0.42, -0.36], col: [0.55, 0.45, 0.0]
+    cage: { y: 1.56, zr: -0.8, zf: -0.02, x: 0.36, x1: 0.31 }, eng: { n: 4, z: 0.88, dz: 0.15, x: 0.25, y: 0.7, v8: 1 }, nerf: [0.42, -0.36], col: [0.55, 0.45, 0.0], pose: { hip: [0, 0.54, -0.311] }
   };
   const MIDGET = {
     f: [0.64, 0.98, 0.3, 0.26, 0.17], r: [0.62, -0.92, 0.4, 0.42, 0.18], head: [0, 1.05, -0.2], wheel: [0.85, 0.2], cow: 0.46, nose: 1.42, ck: -0.56, tail: -1.4, hw: 0.34, rail: [0.3, 0.31], bump: [1.55, -1.5],
     hoodTop: [[0.46, 0.89], [0.8, 0.85], [1.15, 0.74], [1.42, 0.56]], hoodBot: [[0.46, 0.54], [1.0, 0.48], [1.42, 0.35]], hoodW: [[0.46, 0.34], [0.9, 0.3], [1.2, 0.25], [1.42, 0.18]],
     side: [[-0.56, 0.96], [-0.35, 0.92], [-0.02, 0.78], [0.25, 0.82], [0.46, 0.87]], tankTop: [[-1.4, 0.76], [-1.25, 0.88], [-0.9, 1.0], [-0.52, 1.0]], tankBot: [[-1.4, 0.5], [-1.1, 0.44], [-0.52, 0.42]], tankW: [[-1.4, 0.16], [-1.25, 0.25], [-0.95, 0.31], [-0.52, 0.33]],
-    cage: { y: 1.4, zr: -0.54, zf: 0.2, x: 0.33, x1: 0.28 }, eng: { n: 4, z: 0.78, dz: 0.11, x: 0.2, y: 0.6, v8: 0 }, nerf: [0.46, -0.32], col: [0.47, 0.37, 0.08]
+    cage: { y: 1.4, zr: -0.54, zf: 0.2, x: 0.33, x1: 0.28 }, eng: { n: 4, z: 0.78, dz: 0.11, x: 0.2, y: 0.6, v8: 0 }, nerf: [0.46, -0.32], col: [0.47, 0.37, 0.08], pose: { hip: [0, 0.408, -0.11], feet: [0.07, 0.345, 0.62], gros: 0, trou: 1 }
   };
   function openCar(K, S, winged) {
     const { L, box, pair, tube, sym, cyl, curve, body, acc } = K, [fx, fz, fr, fw, fj] = S.f, [rx, rz, rr, rw, rj] = S.r, [rxr, ry] = S.rail, H = S.head, y0 = curve(S.hoodTop)(S.cow);
@@ -174,7 +175,7 @@ const Terre = (() => {
       K.grid(g, (x, y, z) => pt(s, (y - bot) / (sd(z) - bot), z, [s, 0, 0]), [s, 0, 0], 1, 0, INNER); if (L > 1) tube(g.map((r) => r[3]).filter((p, i) => L > 2 ? i % 2 === 0 || i === m : i % 3 === 0 || i === m), 0.012, DARK);          // bord roulé de l'échancrure
     }
     K.grid([[[-S.hw, bot, S.ck], [S.hw, bot, S.ck]], [[-S.hw, bot, S.cow], [S.hw, bot, S.cow]], [[-0.3, bot, S.nose - 0.3], [0.3, bot, S.nose - 0.3]]], DARK, [0, -1, 0], 1, 0, INNER);          // plancher
-    K.grid([[[-S.hw, bot, S.cow - 0.01], [S.hw, bot, S.cow - 0.01]], [[-S.hw, y0 - 0.02, S.cow - 0.012], [S.hw, y0 - 0.02, S.cow - 0.012]]], INNER, [0, 0, -1], 1);          // cloison
+    const yc = L > 2 && S.pose.trou ? S.hoodBot[0][1] - 0.02 : bot; K.grid([[[-S.hw, yc, S.cow - 0.01], [S.hw, yc, S.cow - 0.01]], [[-S.hw, y0 - 0.02, S.cow - 0.012], [S.hw, y0 - 0.02, S.cow - 0.012]]], INNER, [0, 0, -1], 1, 0, BLACK);          // cloison ; trou : ouverte en bas, les jambes passent dessous
     K.pod({ z: [S.tail, S.ck + 0.04], w: S.tankW, top: S.tankTop, bot: S.tankBot, e: 3, ease: 1, paint: pt, caps: [null, INNER] });
     if (L > 1) { const zc = mix(S.tail, S.ck, 0.62), t = curve(S.tankTop)(zc); cyl('y', 0.06, 0.03, 0.12, t, zc, CHROME, 14); for (const z of [mix(S.tail, S.ck, 0.35), mix(S.tail, S.ck, 0.75)]) { const W = curve(S.tankW)(z) + 0.006, T0 = curve(S.tankTop)(z) + 0.004, B0 = curve(S.tankBot)(z), P = []; for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12, c = Math.cos(a), q = Math.sin(a), k = (Math.abs(c) ** 3 + q ** 3) ** (-1 / 3); P.push([W * c * k, (T0 + B0) / 2 + (T0 - B0) / 2 * q * k, z]); } tube(P, 0.007, GUN); } }          // bouchon et sangles du réservoir
 
@@ -209,7 +210,8 @@ const Terre = (() => {
 
     running(K, { f: S.f, r: S.r, rail: S.rail, zf: S.cow + 0.06, zr: S.ck + 0.3, hx: S.hw - 0.02, fs: [0.24, curve(S.hoodTop)(fz + 0.2) - 0.1], rs: [C.x - 0.02, S.ck < -0.7 ? 0.96 : 0.84, C.zr - 0.05], arm: [S.hw + 0.03, y0 - 0.2, S.cow - 0.08] });
 
-    K.driver(H, S.wheel[0], S.wheel[1], 0.92); if (L > 1) { box(0.34, 0.11, 0.04, 0, y0 - 0.1, S.cow - 0.03, BLACK); if (L > 2) { cyl('z', 0.035, 0.012, -0.08, y0 - 0.1, S.cow - 0.054, SCREEN, 14); cyl('z', 0.03, 0.012, 0.03, y0 - 0.1, S.cow - 0.054, CHROME, 12); for (const x of [0.09, 0.12]) box(0.012, 0.02, 0.025, x, y0 - 0.1, S.cow - 0.06, YEL); } }
+    K.driver(H, S.wheel[0], S.wheel[1], 0.92, 0, S.pose); if (L > 2) { const ch = S.hoodBot[0][1] - bot + 0.02, cy = (S.hoodBot[0][1] + bot) / 2; for (const s of [1, -1]) box(0.012, ch, 0.32, s * (rxr - 0.02), cy, S.cow + 0.15, DARK); box(2 * rxr - 0.04, ch, 0.012, 0, cy, S.cow + 0.31, DARK); }          // caisson des pieds, sous le capot
+    if (L > 1) { box(0.34, 0.11, 0.04, 0, y0 - 0.1, S.cow - 0.03, BLACK); if (L > 2) { cyl('z', 0.035, 0.012, -0.08, y0 - 0.1, S.cow - 0.054, SCREEN, 14); cyl('z', 0.03, 0.012, 0.03, y0 - 0.1, S.cow - 0.054, CHROME, 12); for (const x of [0.09, 0.12]) box(0.012, 0.02, 0.025, x, y0 - 0.1, S.cow - 0.06, YEL); } }
     /* joints et attaches rapides du capot */
     { const hw = curve(S.hoodW), yb = (z) => mix(curve(S.hoodBot)(z), curve(S.hoodTop)(z), 0.3); K.seam([[S.cow + 0.03, yb(S.cow)], [S.cow + 0.5, yb(S.cow + 0.5)]], (z) => hw(z) + 0.001); if (L > 2) for (const s of [1, -1]) for (const z of [S.cow + 0.08, S.cow + 0.28, S.cow + 0.48]) cyl('x', 0.013, 0.01, s * (hw(z) + 0.003), yb(z) + 0.05, z, CHROME, 8); }
 
@@ -272,7 +274,7 @@ const Terre = (() => {
     K.grid(line(zr, zf + 0.05, Math.max(1, N)).map((z) => [-1, -0.55, 0, 0.55, 1].map((u) => [u * xr, yr + 0.03 * (1 - u * u), z])), (x, y, z) => pt(x, 1, z, [0, 1, 0]), [0, 1, 0], 1, 0, INNER); if (L > 1) tube([[-xr, yr, zf + 0.05], [0, yr + 0.03, zf + 0.05], [xr, yr, zf + 0.05]], 0.012, DARK);
     for (const s of [1, -1]) K.grid(line(0, 1, Math.max(2, N)).map((u) => [0, 0.5, 1].map((k) => { const z = mix(mix(-1.85, -0.86, u), mix(zr, -0.62, u), k ** 0.9); return [s * mix(Xr - 0.03, xr, k), mix(top(z) - 0.01, yr, k), z]; })), body, [s, 0.1, 0], 1, 0, INNER);
     if (L > 2) { const P = (x, k) => [x, mix(0.9, yr - 0.03, k), mix(0.42, zf - 0.04, k)]; for (const x of [0, 0.16, 0.32, -0.16]) tube([P(x, 0), P(x, 1)], 0.0045, GUN); for (const k of [0.3, 0.7]) tube([P(-0.42, k), P(0.42, k)], 0.0045, GUN); }
-    K.driver([0, 1.08, -0.45], 0.88, 0.0, 1); if (L > 1) { box(0.6, 0.13, 0.05, 0, 0.8, 0.46, BLACK); for (const [x, q] of [[-0.12, 0.045], [0, 0.035], [0.1, 0.035]]) { cyl('z', q, 0.012, x, 0.8, 0.43, CHROME, 14); cyl('z', q * 0.84, 0.014, x, 0.8, 0.429, BLACK, 14); } box(0.12, 0.07, 0.01, 0.23, 0.8, 0.43, SCREEN); }
+    K.driver([0, 1.08, -0.45], 0.88, 0.0, 1, 0, { hip: [0, 0.469, -0.36] }); if (L > 1) { box(0.6, 0.13, 0.05, 0, 0.8, 0.46, BLACK); for (const [x, q] of [[-0.12, 0.045], [0, 0.035], [0.1, 0.035]]) { cyl('z', q, 0.012, x, 0.8, 0.43, CHROME, 14); cyl('z', q * 0.84, 0.014, x, 0.8, 0.429, BLACK, 14); } box(0.12, 0.07, 0.01, 0.23, 0.8, 0.43, SCREEN); }
     /* joints : portière, capot, attaches */
     K.seam([[0.34, 0.8], [0.32, y1 + 0.05]], (z, y) => X + 0.002 - 0.03 * ((y - y1) / (top(z) - y1)) ** 2); K.seam([[-0.5, 0.88], [-0.52, y1 + 0.05]], (z, y) => X + 0.002 - 0.03 * ((y - y1) / (top(z) - y1)) ** 2);
     if (L > 2) for (const s of [1, -1]) { for (const z of [-0.7, -0.35, 0, 0.35, 0.7]) for (const y of [y1 + 0.04, top(z) - 0.03]) cyl('x', 0.011, 0.008, s * (X + 0.002 - 0.03 * ((y - y1) / (top(z) - y1)) ** 2), y, z, CHROME, 6); for (const z of [1.28, 1.7]) cyl('y', 0.014, 0.012, s * (hw(z) - 0.07), ht(z) + 0.002, z, CHROME, 8); }
@@ -330,7 +332,7 @@ const Terre = (() => {
     box(0.36, 0.1, 0.07, 0, 0.83, 0.17, DARK); if (L > 1) { cyl('z', 0.04, 0.012, 0.08, 0.84, 0.13, CHROME, 14); cyl('z', 0.034, 0.014, 0.08, 0.84, 0.128, SCREEN, 14); cyl('z', 0.018, 0.02, -0.08, 0.84, 0.13, BELT, 8); tube([[0.29, 0.72, -0.24], [0.31, 0.92, -0.16]], 0.01, CHROME); cyl('y', 0.022, 0.04, 0.312, 0.935, -0.155, BLACK, 8); }
     tube([[0, 0.6, 0.2], [0, 1.0, 0.03]], 0.018, GUN);
     K.driver([0, 1.5, -0.5], 1.03, -0.02, 0.92, 1);
-    if (!CarLOD.park) { const suit = suitCol(acc); if (L < 1) pair(0.12, 0.4, 0.3, 0.28, 0.62, -0.05, suit); else if (L < 2) { sym([[0.1, 0.86, -0.42], [0.25, 0.95, -0.14], [0.3, 0.86, 0.0]], 0.066, suit); sym([[0.3, 0.88, -0.01], [0.33, 0.62, 0.06], [0.35, 0.46, 0.04]], 0.052, suit); pair(0.09, 0.08, 0.25, 0.355, 0.43, 0.1, BLACK); }
+    if (!CarLOD.park && !K.vif) { const suit = suitCol(acc); if (L < 1) pair(0.12, 0.4, 0.3, 0.28, 0.62, -0.05, suit); else if (L < 2) { sym([[0.1, 0.86, -0.42], [0.25, 0.95, -0.14], [0.3, 0.86, 0.0]], 0.066, suit); sym([[0.3, 0.88, -0.01], [0.33, 0.62, 0.06], [0.35, 0.46, 0.04]], 0.052, suit); pair(0.09, 0.08, 0.25, 0.355, 0.43, 0.1, BLACK); }
       else for (const s of [1, -1]) { const hp = [s * 0.1, 0.87, -0.4], kn = [s * 0.31, 0.93, -0.02], an = [s * 0.35, 0.5, 0.03]; K.limb(hp, kn, 0.09, 0.066, suit); B.addGeo(new THREE.SphereGeometry(0.078, L > 2 ? 12 : 8, L > 2 ? 8 : 5), new THREE.Matrix4().makeTranslation(...kn), () => K.trim, 0); K.limb(kn, an, 0.064, 0.05, suit); K.limb([s * 0.346, 0.55, 0.026], [s * 0.355, 0.41, 0.03], 0.057, 0.052, BLACK); B.addGeo(CarFinish.rbox(0.1, 0.075, 0.25, 0.025), new THREE.Matrix4().makeTranslation(s * 0.355, 0.43, 0.1), () => BLACK, 0); } }
     return K.B.build();
   }
