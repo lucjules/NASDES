@@ -15,50 +15,52 @@
    la manche r de l'histoire est la manche r de la carrière, la dernière (la finale) est la dernière de la carrière.
    Rien ici ne touche à l'écran : les scènes passent par le lecteur de 15zq (Game.histPlay), appelé par 15-game.js.
    ===================================================================== */
+const ENFANT = () => !!Game.career && Game.career.cat === 'kart' && Game.career.age < 18;          // une carrière de karting peut commencer à l'âge adulte
 const RECIT_SCENES = [
-  { id: 'm_win1', at: 'tilleuls', cards: [
-    { w: 'sam', t: 'Première victoire. Je garde le bouchon du réservoir. Ne demande pas pourquoi.' },
-    { w: 'lou', t: 'Lou Mercier, du journal. Trois mots pour ta première victoire ?' },
+  { id: 'm_win1', at: '@ici', cards: [
+    { w: 'sam', d: { cam: 'deux', avec: ['lou', 'odile'], g: 'montre', obj: 'bouchon', v: { sourire: 0.9, haut: 0.3 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { sourire: 0.95 } } } }, t: 'Première victoire. Je garde le bouchon du réservoir. Ne demande pas pourquoi.' },
+    { w: 'lou', d: { cam: 'epaule', g: 'parle', obj: 'micro', v: { sourire: 0.5, haut: 0.4 } }, t: 'Lou Mercier, du journal. Trois mots pour ta première victoire ?' },
     { w: 'hero', ask: [
-      { t: 'Le travail de l\'équipe.', fx: { sam: 1, rep: 1 }, then: [{ w: 'lou', t: 'Modeste. Les lecteurs aiment ça.' }] },
-      { t: 'La première d\'une longue série.', fx: { rep: 2, riv: 1 }, then: [{ w: 'lou', t: 'Je l\'écris tel quel. Tu me le paieras si tu as tort.' }] },
-      { t: 'Je n\'ai pas encore réalisé.', fx: { odile: 1 }, then: [{ w: 'odile', t: 'Réalise vite. Dimanche prochain, ils voudront te la reprendre.' }] }
+      { t: 'Le travail de l\'équipe.', fx: { sam: 1, rep: 1 }, then: [{ w: 'lou', d: { cam: 'gros', g: 'pouce', v: { sourire: 0.6 } }, t: 'Modeste. Les lecteurs aiment ça.' }] },
+      { t: 'La première d\'une longue série.', fx: { rep: 2, riv: 1 }, then: [{ w: 'lou', d: { cam: 'gros', g: 'parle', obj: 'carnet', v: { sourire: 0.45, haut: 0.5 } }, t: 'Je l\'écris tel quel. Tu me le paieras si tu as tort.' }] },
+      { t: 'Je n\'ai pas encore réalisé.', fx: { odile: 1 }, then: [{ w: 'odile', d: { cam: 'gros', g: 'bras_croises', v: { sourire: 0.35 } }, t: 'Réalise vite. Dimanche prochain, ils voudront te la reprendre.' }] }
     ] }
   ] },
-  { id: 'm_pod1', at: 'tilleuls', cards: [
-    { w: 'odile', t: 'Ton premier podium. Regarde bien la marche : la prochaine fois, vise celle du milieu.' },
-    { w: 'sam', t: 'Le champagne, c\'est pour les grands. Toi, tu as droit à une bouteille d\'eau tiède. Bravo.' }
+  { id: 'm_pod1', at: '@ici', cards: [
+    { w: 'odile', d: { cam: 'deux', g: 'pointe', v: { sourire: 0.6 }, qui: { h: { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95 } } } }, t: 'Ton premier podium. Regarde bien la marche : la prochaine fois, vise celle du milieu.' },
+    { if: () => ENFANT(), w: 'sam', d: { cam: 'gros', g: 'tient_devant', obj: 'eau', v: { sourire: 0.8, haut: 0.2 } }, t: 'Le champagne, c\'est pour les grands. Toi, tu as droit à une bouteille d\'eau tiède. Bravo.' },
+    { if: () => !ENFANT(), w: 'sam', d: { cam: 'gros', g: 'tient_devant', obj: 'eau', v: { sourire: 0.8, haut: 0.2 } }, t: 'Le champagne est resté au frais. Moi, je t\'ai gardé une bouteille d\'eau tiède. Bravo.' }
   ] },
   { id: 'm_title', at: 'gala', cards: [
-    { t: 'Le titre se joue au dernier drapeau. Puis plus rien : un silence, et tout le garage qui crie en même temps.' },
-    { w: 'sam', t: 'Champion. Je vais devoir repeindre ton numéro.' },
-    { w: 'lou', t: 'Le titre en poche. Qu\'est-ce qui vient ensuite ?' },
+    { d: { cam: 'estrade', avec: ['sam', 'lou'] }, t: 'Le titre se joue au dernier drapeau. Puis plus rien : un silence, et tout le garage qui crie en même temps.' },
+    { w: 'sam', d: { cam: 'deux', g: 'leve', v: { sourire: 0.95 }, qui: { h: { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95 } } } }, t: 'Champion. Je vais devoir repeindre ton numéro.' },
+    { w: 'lou', d: { cam: 'epaule', g: 'parle', obj: 'micro', v: { sourire: 0.5, haut: 0.4 } }, t: 'Le titre en poche. Qu\'est-ce qui vient ensuite ?' },
     { w: 'hero', ask: [
-      { t: 'Monter d\'un cran.', fx: { rep: 2 }, then: [{ w: 'lou', t: 'Les écuries d\'au-dessus lisent mon journal. Enfin, j\'espère.' }] },
-      { t: 'Défendre ce titre.', fx: { sam: 1 }, then: [{ w: 'sam', t: 'Alors on recommence lundi. Pas avant : je dors.' }] }
+      { t: 'Monter d\'un cran.', fx: { rep: 2 }, then: [{ w: 'lou', d: { cam: 'gros', g: 'parle', v: { sourire: 0.6 } }, t: 'Les écuries d\'au-dessus lisent mon journal. Enfin, j\'espère.' }] },
+      { t: 'Défendre ce titre.', fx: { sam: 1 }, then: [{ w: 'sam', d: { cam: 'gros', g: 'main_coeur', v: { sourire: 0.7 } }, t: 'Alors on recommence lundi. Pas avant : je dors.' }] }
     ] }
   ] },
   { id: 'm_slump', at: 'maison', cards: [
-    { t: 'Trois courses sans rien. Le téléphone sonne moins. Les messages de l\'écurie sont plus courts.' },
-    { w: 'odile', t: 'Une mauvaise passe, ça ne se répare pas en appuyant plus fort. Qu\'est-ce que tu changes ?' },
+    { d: { cam: 'pilote', avec: ['odile'], qui: { h: { g: 'telephone', v: { triste: 0.6 }, vers: [-0.2, 0.8, 0.2] } } }, t: 'Trois courses sans rien. Le téléphone sonne moins. Les messages de l\'écurie sont plus courts.' },
+    { w: 'odile', d: { cam: 'large', g: 'parle', v: { fronce: 0.2 }, qui: { h: { g: 'repos', obj: '', v: { triste: 0.4 } } } }, t: 'Une mauvaise passe, ça ne se répare pas en appuyant plus fort. Qu\'est-ce que tu changes ?' },
     { w: 'hero', ask: [
-      { t: 'Je reviens aux bases : freiner, tourner, accélérer.', fx: { odile: 1, flag: 'sl_base' }, then: [{ w: 'odile', t: 'Bien. Les bases, c\'est ce qui reste quand tout le reste lâche.' }] },
-      { t: 'Je travaille les réglages avec l\'équipe.', fx: { sam: 1, flag: 'sl_set' }, then: [{ w: 'sam', t: 'Enfin quelqu\'un qui me pose des questions avant de tout casser.' }] },
-      { t: 'Ce n\'est que de la malchance.', fx: { odile: -1, flag: 'sl_luck' }, then: [{ w: 'odile', t: 'La chance, on se la fabrique. Ou pas.' }] }
+      { t: 'Je reviens aux bases : freiner, tourner, accélérer.', fx: { odile: 1, flag: 'sl_base' }, then: [{ w: 'odile', d: { cam: 'gros', v: { sourire: 0.35 } }, t: 'Bien. Les bases, c\'est ce qui reste quand tout le reste lâche.' }] },
+      { t: 'Je travaille les réglages avec l\'équipe.', fx: { sam: 1, flag: 'sl_set' }, then: [{ w: 'sam', at: '@sport', d: { cam: 'deux', g: 'essuie', v: { sourire: 0.5 } }, t: 'Enfin quelqu\'un qui me pose des questions avant de tout casser.' }] },
+      { t: 'Ce n\'est que de la malchance.', fx: { odile: -1, flag: 'sl_luck' }, then: [{ w: 'odile', d: { cam: 'gros', v: { fronce: 0.4 } }, t: 'La chance, on se la fabrique. Ou pas.' }] }
     ] }
   ] },
-  { id: 'm_mate', at: 'docks', cards: [
-    { t: 'Ton coéquipier est devant toi une fois de plus. Au briefing, l\'écurie ne regarde plus que lui.' },
-    { w: 'sam', t: 'Ils parlent de consignes d\'équipe. Pour lui. Tu veux que je dise quelque chose ?' },
+  { id: 'm_mate', at: '@ici', cards: [
+    { d: { cam: 'large', avec: ['sam'], qui: { h: { g: 'bras_croises', v: { triste: 0.4, fronce: 0.2 } } } }, t: 'Ton coéquipier est devant toi une fois de plus. Au briefing, l\'écurie ne regarde plus que lui.' },
+    { w: 'sam', d: { cam: 'epaule', g: 'parle', v: { fronce: 0.25 } }, t: 'Ils parlent de consignes d\'équipe. Pour lui. Tu veux que je dise quelque chose ?' },
     { w: 'hero', ask: [
-      { t: 'Non. Je réponds sur la piste.', fx: { rep: 1, flag: 'mt_track' }, then: [{ w: 'sam', t: 'C\'est la seule réponse qu\'ils écoutent.' }] },
-      { t: 'Oui. Je veux les mêmes chances.', fx: { team: -1, flag: 'mt_talk' }, then: [{ w: 'sam', t: 'Je le dis. Ils ne vont pas aimer. Mais ils vont l\'entendre.' }] },
-      { t: 'Je vais lui parler moi-même.', fx: { team: 1, flag: 'mt_mate' }, then: [{ w: 'sam', t: 'À l\'ancienne. Un café, deux chaises, pas de micro.' }] }
+      { t: 'Non. Je réponds sur la piste.', fx: { rep: 1, flag: 'mt_track' }, then: [{ w: 'sam', d: { cam: 'gros', g: 'poing', v: { sourire: 0.5 } }, t: 'C\'est la seule réponse qu\'ils écoutent.' }] },
+      { t: 'Oui. Je veux les mêmes chances.', fx: { team: -1, flag: 'mt_talk' }, then: [{ w: 'sam', d: { cam: 'gros', g: 'hanches', v: { fronce: 0.2 } }, t: 'Je le dis. Ils ne vont pas aimer. Mais ils vont l\'entendre.' }] },
+      { t: 'Je vais lui parler moi-même.', fx: { team: 1, flag: 'mt_mate' }, then: [{ w: 'sam', d: { cam: 'gros', g: 'pouce', v: { sourire: 0.6 } }, t: 'À l\'ancienne. Un café, deux chaises, pas de micro.' }] }
     ] }
   ] },
-  { id: 'm_move', at: 'valmont', cards: [
-    { t: 'Nouveau contrat signé. Une autre combinaison, un autre garage, d\'autres têtes.' },
-    { w: 'odile', t: 'On ne change pas d\'écurie pour être tranquille. On en change pour apprendre plus vite. Ne l\'oublie pas.' }
+  { id: 'm_move', at: '@sport', cards: [
+    { d: { cam: 'large', avec: ['odile'], qui: { h: { g: 'mains_dos', v: { haut: 0.4, sourire: 0.3 } } } }, t: 'Nouveau contrat signé. Une autre combinaison, un autre garage, d\'autres têtes.' },
+    { w: 'odile', d: { cam: 'epaule', g: 'parle', v: { sourire: 0.25 } }, t: 'On ne change pas d\'écurie pour être tranquille. On en change pour apprendre plus vite. Ne l\'oublie pas.' }
   ] }
 ];
 
@@ -159,7 +161,7 @@ const Recit = (() => {
     if (!S) return null;
     const st = c.rc, r = { rank: +rank, teo: +tv, w: +w, pod: +pod }, g = Hist.goals(Object.assign({}, st, { att: +att }), key);
     const e = { key, S, r, pts: +pts, g, chk: Hist.check(g, r, S), title: title === '1', outcome, dr: +dr };
-    return { e, at: HIST_VEN[S.cal[S.cal.length - 1]] ? HIST_VEN[S.cal[S.cal.length - 1]].at : 'tilleuls', cards: [].concat(e.title && E.title ? E.title : [], E[outcome] || E.ok || []) };
+    return { e, at: (S.cat || 'kart') === 'kart' ? '@fin' : HIST_VEN[S.cal[S.cal.length - 1]] ? HIST_VEN[S.cal[S.cal.length - 1]].at : 'tilleuls', cards: [].concat(e.title && E.title ? E.title : [], E[outcome] || E.ok || []) };
   }
   function next(c) {
     if (!on(c)) return null; const st = sync(c), stage0 = st.stage;

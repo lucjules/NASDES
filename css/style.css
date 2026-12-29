@@ -1259,6 +1259,25 @@ body.inmenu #hradio{display:none}
 .hsat{position:absolute;top:clamp(14px,3vmin,30px);left:clamp(16px,3vw,36px);font:800 clamp(14px,2.4vmin,18px) var(--fd);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.78);text-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
 #hscene.asking .hstext{display:none}
 .hsask .btn{display:flex;align-items:center}
+/* discussions en 3D : l'image prend tout l'écran, le texte tient en bas sur un dégradé, sans cadre ni portrait */
+#hsnoir{position:fixed;inset:0;z-index:14;background:#05070c;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s;pointer-events:none}
+#hsnoir.on{opacity:1;visibility:visible;transition:opacity .22s}
+body.sc3 #hub,body.sc3 #hud,body.sc3 #m2,body.sc3 #season,body.sc3 #careers,body.sc3 #title,body.sc3 #hint,body.sc3 #toast,body.sc3 #touch,body.sc3 #mbar{visibility:hidden!important}
+#hscene.attend .hsbox,#hscene.attend .hsat,#hscene.attend .hspass{opacity:0}
+.hsbox,.hsat,.hspass{transition:opacity .25s}
+.hspass{position:absolute;top:clamp(10px,2.4vmin,24px);right:clamp(12px,3vw,34px);min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:rgba(8,12,24,.55);border:1px solid rgba(255,255,255,.22);color:#f1f4fa;font:700 clamp(13px,2.1vmin,16px) var(--fd);z-index:2}
+.hspass:hover{background:rgba(8,12,24,.85)}#hscene.asking .hspass{display:none}
+#hscene.d3{padding:0}#hscene.d3 .hsdec,#hscene.d3 .hspor{display:none}
+#hscene.d3::before{background:linear-gradient(180deg,rgba(4,7,14,.42) 0,rgba(4,7,14,0) 14%,rgba(4,7,14,0) 58%,rgba(4,7,14,.62) 78%,rgba(4,7,14,.9) 100%)}
+#hscene.d3 .hsbox{width:100%;justify-content:center;padding:0 clamp(16px,5vw,80px) clamp(14px,3.4vmin,34px)}
+#hscene.d3 .hsmain{background:none;border:0;box-shadow:none;border-radius:0;max-width:1020px;min-height:0;padding:0;gap:8px;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+#hscene.d3 .hswho{display:flex;align-items:baseline;gap:12px}#hscene.d3 .hswho small{margin:0;color:#c3cbda}
+#hscene.d3 .hstext{font-size:clamp(17px,3vmin,25px);min-height:2.9em;max-width:none}
+#hscene.d3 .hsask{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+#hscene.d3 .hsask .btn{background:rgba(8,12,24,.74);border:1px solid rgba(255,255,255,.24);text-shadow:none}#hscene.d3 .hsask .btn:hover{border-color:var(--y);background:rgba(20,28,48,.9)}
+#hscene.d3.narr .hswho{display:none}#hscene.d3.bilan::before{background:rgba(4,7,14,.5)}
+#hscene.d3.bilan .hsbox{padding:20px}#hscene.d3.bilan .hsmain{background:rgba(8,12,24,.86);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:20px 26px;text-shadow:none}
+.hrpor img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .hor{font:800 12px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:center;padding:6px 0 2px}
 /* lot 11 : endurance, horloge de course et barre du relais du coéquipier */
 #enduClock{display:none;position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:29;padding:5px 12px;border-radius:12px;background:rgba(10,14,26,.72);border:1px solid rgba(255,255,255,.16);font-size:12px;white-space:nowrap;pointer-events:none}

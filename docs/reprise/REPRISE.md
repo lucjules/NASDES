@@ -32,7 +32,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 5. Personnages | **PRÊTS pour les autres fils** ; **en ligne** en entier : mécaniciens, pilotes au volant des 25 sports, visage du joueur, fluidité mesurée | PR 151, 153, 157, 178, 185, 192, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
-| 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
+| 8. Discussions, kart | **En ligne** | PR 161, `docs/SCENES.md` |
 | 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; endurance et hypercars en cours | PR 159, 188 et la suivante, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
 | 11. Avant le départ | Pas commencé | |
@@ -40,7 +40,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | **En ligne** | PR 180, 182, 184 et celle du Derby, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
-| 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
+| 16. Discussions, autres sports | **Commencé** | `docs/SCENES.md` |
 | 17. Aides, volant, replay | **En ligne** ; retour de force à valider sur un vrai volant | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md`, `docs/VOLANT.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
@@ -56,7 +56,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 
 | Pull request | Branche | Contenu |
 | --- | --- | --- |
-| 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
 
@@ -177,9 +176,14 @@ Ajouté dans un module du fil 1 : les dents gardent leur détail fin au niveau 1
 
 ### Fil 8. Discussions en 3D
 
-Lots 8, 16. **En attente.** Branche de départ : `claude/project-thread-hs2r8c` (PR 161). Part quand le fil 1 a mis les personnages en ligne.
+Lots 8, 16. **Pris le 29 décembre 2026.** Branche de départ : `claude/project-thread-hs2r8c` (PR 161). Mode d'emploi : `docs/SCENES.md`.
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise :
+- Lot 8 (PR 161) : toute la saison de kart en 3D (prologue, trois saisons, glace, gala, moments de carrière, bilans), onze lieux, « Passer », sons. L'image noire venait d'un vrai défaut : un menu resté ouvert dessous coupait le dessin. Les textes suivent maintenant le vrai calendrier (nombre de manches et de karts, piste de la finale), et le champagne « pour les grands » n'est dit qu'à un enfant. Vu en Hyper Max, en qualité basse, en anglais et au téléphone simulé.
+
+Reste : lot 16, les 24 autres sports, un ou deux par pull request.
+
+Pour les autres fils : `S.voiture`, `S.foule`, `O.auto`, `O.maison`, `O.fourgon` (`js/06m-plateau.js`) servent à tout décor à part. Modifié chez un autre fil : `js/16-main.js` dessine la discussion avant `Game.render`.
 
 ### Fil 9. Grille et garage de qualifications
 
@@ -226,10 +230,7 @@ Rien n'est codé.
 5. Fluidité : **mesurée** (`docs/PERSONNAGES.md`, « Coût »). Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 
 ### Lots 8 et 16 : discussions en 3D
-1. PR 161 : trouver pourquoi l'image reste noire quand la scène tourne toute seule. C'est peut-être un vrai défaut.
-2. Regarder et corriger chaque lieu du kart en Hyper Max. Un seul essai a été fait, aux Tilleuls, en qualité basse.
-3. Mettre en scène la saison de kart et corriger ses textes : « six manches » quand il y en a cinq, et le champagne « pour les grands ».
-4. Mettre le kart en ligne, puis faire les autres sports, chacun avec son lieu, ses gens et son histoire.
+Le kart est fait (PR 161). Lot 16 : chaque autre sport a son lieu, ses gens et son histoire, un ou deux sports par pull request, dans l'ordre et avec les outils de `docs/SCENES.md`.
 
 ### Lots 9 et 10 : arrivées
 Le kart et le moteur sont faits (PR 159). Écrire les autres fiches, sport par sport, en suivant « Ajouter un sport » de `docs/ARRIVEES.md` ; quand les 25 en ont une, retirer `PodiumAncien` (`js/15zf-extras.js`).

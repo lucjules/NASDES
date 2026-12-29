@@ -11,7 +11,7 @@ function frame(now) {
   try {
     if ((!Game.paused || Game.runPaused) && raw > 1e-4) Game.update(Math.min(raw, 0.05));          // runPaused : course en ligne, la course continue pendant la pause (15zzv-salon.js)
     Volant.frame(raw);          // retour de force : aussi en pause, pour qu'il se coupe (08b-volant.js)
-    GpuTime.begin(Game.renderer); Game.render(); GpuTime.end();          // refonte R15 : temps GPU en développement (F3)
+    GpuTime.begin(Game.renderer); if (!Scene3D.image()) Game.render(); GpuTime.end();          // une discussion en 3D passe avant tout le reste (un menu resté ouvert dessous coupait Game.render : image noire) ; refonte R15 : temps GPU en développement (F3)
     Game.adapt(raw);
   } catch (err) { running = false; console.error(err); fatal(T('Erreur : ') + err.message); }
 }
