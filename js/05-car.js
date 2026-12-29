@@ -228,8 +228,7 @@ function carPerf(car, out) {
   const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK, F = car.fx || SETUP_FX;          // F : poids de chaque réglage dans ce sport (05z-sports.js)
   let g = C.grip, vm = 1, ac = 1, br = 1;
   const wet = Weather.wet > 0 ? wetAt(car) : 0;          // humidité sous la voiture : la trajectoire sèche avant le reste
-  if (car.comp === 3) g *= lerp(C.dry, 1 - C.wet * wet * Phys.wetK, smooth01(wet / 0.55));            // pneus pluie : peu d'adhérence sur le sec, très bons sur le mouillé
-  else if (wet > 0.015) { const w = wet * Phys.wetK; g *= 1 - C.wet * w; g *= 1 - Phys.aqua * 0.22 * w * clamp((v - 50) / 25, 0, 1); }   // slicks sous la pluie + aquaplaning à haute vitesse
+  g *= compWet(C, wet, v, Phys.wetK, Phys.aqua, P.wetK || 1);
   if (Phys.temp) g *= tireTempGrip(car);
   if (car.gd || car.sf) g *= 1 - (Phys.sim ? 1 : 0.6) * (0.14 * (car.gd || 0) + 0.08 * (car.sf || 0));          // pneus salis par l'herbe, ou gomme brûlée par une glissade (stepCar)
   if (P.rainK) g *= 1 + P.rainK * wet;
@@ -402,7 +401,7 @@ function stepCar(car, h) {
     const wet = Weather.wet > 0 ? wetAt(car) : 0;          // des pneus pluie s'épargnent en roulant dans l'humide, à côté de la trajectoire sèche
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
     let wm = C.wear * Phys.wearK * (S ? setupWear(S, F, KS) : 1);
-    if (car.comp === 3) wm *= 1 + 1.2 * clamp((0.36 - wet) / 0.12, 0, 1);                                                       // pneus pluie sur le sec : ils fondent
+    wm *= fond(C, wet);                                                       // pneus pluie sur le sec : ils fondent
     car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk + 3 * car.lockK + 1.5 * (car.spinK || 0)) * h);
     /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 300 m environ sur la piste ; une glissade la brûle,
        elle revient en quelques secondes. Rien sur la terre battue ni en drift, où l'on roule ainsi ; une voiture d'époque, qui glisse toujours, le sent moins */
