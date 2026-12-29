@@ -24,7 +24,7 @@ Object.assign(TRACKS, {
   /* une usine arrêtée le soir : on roule entre les machines, puis une rampe raide mène à une passerelle qui repasse au-dessus du premier virage */
   usine: Object.assign({}, TRACKS.halle, { id: 'usine', name: 'Usine Haute', width: 8, lapEst: 31, speedGoal: 30, field: 9, gripK: 0.98, asph: [0x6a6560, 0x65605b], etages: true,
     niveaux: [[8, 0, 0], [8, 1, 4.5], [14, 0, 4.5], [16, 0.9, 0]],
-    salle: { record: 'Contremaître Kovac', h: 11.5, marge: [9, 9, 9, 14], ciel: 'usine', echo: [0.45, 0.62, 2600], lum: [0.66, 1.14], pas: 16, pend: 1.6, sol: 0x847a6e, mur: 0x9c8a74, bande: 0xd9822b, plafond: 0x6a6258, blocs: [0xf2b134, 0x2a2d32], filet: 0xffa040,
+    salle: { record: 'Contremaître Kovac', h: 11.5, marge: [9, 9, 9, 14], ciel: 'usine', echo: [0.45, 0.62, 2600], lum: [0.66, 1.14], pas: 16, pend: 0.9, sol: 0x847a6e, mur: 0x9c8a74, bande: 0xd9822b, plafond: 0x6a6258, blocs: [0xf2b134, 0x2a2d32], filet: 0xffa040,
       pont: 0x59606a, garde: 0xf2b134, liser: 0xffa040, tole: [0x8b929b, 0x7d848d] },
     segs: [['S', 84], ['A', 90, 9, 0], ['S', 6], ['A', 90, 9, 0], ['S', 22], ['A', -90, 9, 0], ['S', 4], ['A', -90, 9, 0], ['S', 40], ['A', -90, 9, 0], ['S', 16], ['A', -90, 9, 0], ['S', 60], ['A', -90, 9, 0], ['S', 8], ['A', 90, 9, 0], ['S', 22], ['A', 90, 11, 0], ['S', 18], ['A', 90, 9, 0]] })
 });
@@ -89,17 +89,49 @@ const Etages = (() => {
     const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: srgbTex(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, fog: false }), L.length), M = new THREE.Matrix4(); L.forEach(([x, y, z, r], i) => m.setMatrixAt(i, M.makeRotationY(r).setPosition(x, y, z))); m.computeBoundingSphere(); m.userData.noLift = m.userData.plain = true; parent.add(m);
   }
 
+  /* voitures garées : une coque arrondie par sorte (berline, citadine, haute), peinte à part du reste (vitres, roues, feux) ; toutes les voitures d'une sorte en deux dessins.
+     L : [x, y, z, cap, sorte, peinture, lumière] */
+  const SORTES = [          // demi-coque : [z, haut, demi-largeur, bas] de l'arrière à l'avant ; toit : ceinture, hauteur, z des quatre coins [bas arrière, haut arrière, haut avant, bas avant], demi-largeur en bas et en haut ; roues : rayon, z arrière, z avant
+    { c: [[-2.2, 0.66, 0.7, 0.42], [-2.1, 0.88, 0.81, 0.3], [-1.45, 0.94, 0.87, 0.24], [-0.3, 0.92, 0.88, 0.22], [0.85, 0.9, 0.88, 0.22], [1.55, 0.8, 0.86, 0.24], [2.05, 0.68, 0.79, 0.3], [2.2, 0.52, 0.68, 0.38]], t: [0.89, 1.4, [-1.75, -0.95, 0.2, 1.05], 0.8, 0.61], r: [0.32, -1.32, 1.36] },
+    { c: [[-1.78, 0.66, 0.68, 0.42], [-1.7, 0.94, 0.78, 0.3], [-1.1, 0.97, 0.82, 0.24], [0.1, 0.94, 0.83, 0.22], [0.95, 0.9, 0.82, 0.22], [1.4, 0.8, 0.79, 0.26], [1.72, 0.64, 0.73, 0.32], [1.82, 0.5, 0.64, 0.38]], t: [0.9, 1.47, [-1.66, -1.4, 0.3, 1.12], 0.75, 0.6], r: [0.3, -1.12, 1.18] },
+    { c: [[-2.15, 0.76, 0.76, 0.5], [-2.07, 1.04, 0.86, 0.38], [-1.4, 1.08, 0.91, 0.32], [0, 1.06, 0.92, 0.3], [1, 1.03, 0.91, 0.3], [1.6, 0.96, 0.89, 0.32], [2.02, 0.84, 0.83, 0.38], [2.14, 0.62, 0.72, 0.46]], t: [1.01, 1.68, [-2.02, -1.75, 0.3, 1.1], 0.84, 0.68], r: [0.37, -1.3, 1.32] }
+  ];
+  function sorte(q) {
+    const P = [], I = [], n = 11, W1 = [1, 1, 1], VI = C(0x141a21), CA = C(0x15171b), G = new GeoBuilder(), M = new THREE.Matrix4(), quad = (a, b, c, d, col, h) => G.quad(a, b, c, d, col, h);
+    for (const [z, h, w, b] of q.c) for (let k = 0; k < n; k++) { const e = k < 5 ? k : 10 - k, sd = k < 5 ? -1 : 1, m = (b + h) / 2; P.push(...(k === 5 ? [0, h + 0.03, z] : [sd * w * [0.86, 0.97, 1, 0.97, 0.86][e], [b, b + 0.09, m, h - 0.08, h][e], z])); }
+    const m = q.c.length; for (let j = 0; j < m - 1; j++) for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, a = j * n + k, b = j * n + k2, c = a + n, d = b + n; I.push(a, c, b, b, c, d); } for (let k = 1; k < n - 1; k++) { I.push(0, k, k + 1); const e = (m - 1) * n; I.push(e, e + k + 1, e + k); }
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g = g.toNonIndexed();
+    /* pavillon et montants peints ; vitres sombres un peu en retrait */
+    const [y0, y1, [a, b, c, d], w0, w1] = q.t, T = new GeoBuilder(), pt = (sd, u, z0, z1, e) => [sd * (lerp(w0, w1, u) + e), lerp(y0, y1, u), lerp(z0, z1, u)];
+    T.quad([-w1, y1, b], [-w1, y1, c], [0, y1 + 0.035, c - 0.03], [0, y1 + 0.035, b + 0.03], W1, UP); T.quad([w1, y1, b], [w1, y1, c], [0, y1 + 0.035, c - 0.03], [0, y1 + 0.035, b + 0.03], W1, UP);
+    for (const [z0, z1, s] of [[a, b, -1], [d, c, 1]]) { quad([-w0, y0, z0], [w0, y0, z0], [w1, y1, z1], [-w1, y1, z1], VI, [0, 0.4, s]); }
+    for (const sd of [-1, 1]) { const N = [sd, 0.3, 0], Z = [a, b, c, d]; quad(pt(sd, 0, a, b, 0), pt(sd, 1, a, b, 0), pt(sd, 1, d, c, 0), pt(sd, 0, d, c, 0), VI, N);
+      const mt = (z0, z1, l) => T.quad(pt(sd, 0, z0 - l / 2, z1 - l / 2, 0.012), pt(sd, 1, z0 - l / 2, z1 - l / 2, 0.012), pt(sd, 1, z0 + l / 2, z1 + l / 2, 0.012), pt(sd, 0, z0 + l / 2, z1 + l / 2, 0.012), W1, N); mt(Z[0] + 0.1, Z[1] + 0.06, 0.24); mt(Z[3] - 0.05, Z[2] - 0.03, 0.09); mt(lerp(a, d, 0.5) - 0.08, lerp(b, c, 0.47), 0.09); for (const [z0, z1, s] of [[a, b, -1], [d, c, 1]]) { const o = s * 0.02; T.quad(pt(sd, 0, z0 + o, z1 + o, -0.07), pt(sd, 1, z0 + o, z1 + o, -0.06), pt(sd, 1, z0 + o, z1 + o, 0.012), pt(sd, 0, z0 + o, z1 + o, 0.012), W1, [0, 0.4, s]); }
+      T.quad([sd * w1, y1, b], [sd * w1, y1, c], [sd * (w1 + 0.012), y1 - 0.06, c + 0.02], [sd * (w1 + 0.012), y1 - 0.06, b - 0.02], W1, N); }
+    /* passages de roue, roues et jantes ; phares, feux, plaques, bas de caisse */
+    const CY = new THREE.CylinderGeometry(1, 1, 1, 14).rotateZ(Math.PI / 2), DQ = new THREE.CircleGeometry(1, 14), lw = Math.max(...q.c.map((v) => v[2])), bx = (x, y, z, sx, sy, sz, col) => G.addGeo(new THREE.BoxGeometry(sx, sy, sz), M.makeTranslation(x, y, z), () => col, 0), r = q.r[0];
+    const disque = (sd, x, z, k, col) => { M.makeRotationY(sd * Math.PI / 2).scale(new THREE.Vector3(k, k, 1)).setPosition(sd * x, r, z); G.addGeo(DQ, M, () => col, 0); };
+    for (const z of [q.r[1], q.r[2]]) for (const sd of [-1, 1]) { disque(sd, lw + 0.004, z, r + 0.05, C(0x0b0c0e)); G.addGeo(CY, M.makeScale(0.2, r, r).setPosition(sd * (lw - 0.08), r, z), () => C(0x1d1e21), 0); disque(sd, lw + 0.024, z, r * 0.66, C(0x9aa1a8)); disque(sd, lw + 0.028, z, r * 0.24, C(0x3a3f45)); }
+    const av = q.c[q.c.length - 2], ar = q.c[1]; for (const sd of [-1, 1]) { bx(sd * av[2] * 0.68, av[1] - 0.13, av[0] + 0.055, 0.32, 0.1, 0.12, C(0xe4ebef)); bx(sd * ar[2] * 0.82, ar[1] - 0.13, ar[0] + 0.03, 0.3, 0.17, 0.2, C(0xa81f26)); bx(sd * (w0 + 0.1), y0 + 0.07, d - 0.24, 0.16, 0.12, 0.09, CA); }
+    bx(0, av[3] + 0.1, q.c[q.c.length - 1][0] - 0.05, 1.0, 0.13, 0.16, CA); bx(0, ar[1] - 0.24, q.c[0][0] + 0.03, 0.5, 0.11, 0.08, C(0xe8e6da)); bx(0, 0.24, (q.r[1] + q.r[2]) / 2, lw * 1.7, 0.12, q.r[2] - q.r[1] - 0.7, CA);
+    const TG = T.build(); TG.computeVertexNormals(); const H = new THREE.BufferGeometry(); H.setAttribute('position', new THREE.Float32BufferAttribute([...g.attributes.position.array, ...TG.attributes.position.array], 3)); H.setAttribute('normal', new THREE.Float32BufferAttribute([...g.attributes.normal.array, ...TG.attributes.normal.array], 3));
+    const R = G.build(); return [H, R];
+  }
+  function garees(parent, L) {
+    const M = new THREE.Matrix4(), K = new THREE.Color();
+    SORTES.forEach((q, j) => { const l = L.filter((v) => v[4] === j); if (!l.length) return; const [H, R] = sorte(q);
+      for (const [g, mat, col] of [[H, new THREE.MeshPhongMaterial({ shininess: 60, specular: 0x30343a }), 1], [R, new THREE.MeshLambertMaterial({ vertexColors: true }), 0]]) { const m = new THREE.InstancedMesh(g, mat, l.length); l.forEach(([x, y, z, r, , p, lu], i) => { m.setMatrixAt(i, M.makeRotationY(r).setPosition(x, y, z)); if (col) { const v = linArr(p); K.setRGB(v[0] * lu, v[1] * lu, v[2] * lu); } else K.setRGB(lu, lu, lu); m.setColorAt(i, K); }); m.computeBoundingSphere(); m.userData.noLift = m.userData.plain = true; parent.add(m); } });
+  }
+
   Object.assign(Salles.DECOR, {
     parking(c) {
-      const { H, S, LV, put, put3, glow, lit, rnd, parent, BOX, CYL, D } = c, Q = H.dalle, DK = C(0x22262c), TY = C(0x17191d), VE = C(S.bande), WH = C(0xe8edf0), PEINT = [0x8d2b32, 0x2d4f86, 0xb9bec4, 0x3b4046, 0x6d7f5a, 0xc9a24a, 0xe6e8ea, 0x5b3f63].map(C);
+      const { H, S, LV, put, put3, glow, lit, rnd, parent, BOX, CYL } = c, Q = H.dalle, VE = C(S.bande), WH = C(0xe8edf0), PEINT = [0xb9bec4, 0x4a5057, 0xe6e8ea, 0x8d2b32, 0x2d4f86, 0x7b828a, 0x23272c, 0xdfe2e4, 0xb58f3c, 0x5f7466].map(C);
       /* voitures garées, sur les deux niveaux, dans leurs cases peintes */
-      const auto = (x, y, z, r, k) => { const col = lit(PEINT[(rnd(k, 71) * PEINT.length) | 0], x, z, 1, y), ux = Math.sin(r), uz = Math.cos(r), P = (l, a) => [x + uz * l + ux * a, z - ux * l + uz * a], B1 = (l, h, a, sx, sy, sz, cl) => { const p = P(l, a); put(BOX, p[0], y + h, p[1], sx, sy, sz, r, cl); }, hb = rnd(k, 73) < 0.4 ? 0.12 : 0;
-        B1(0, 0.55, 0, 1.72, 0.46, 4.1, col); B1(0, 0.83, 0.05, 1.62, 0.12, 3.7, col); B1(0, 1.1 + hb / 2, -0.25, 1.42, 0.44 + hb, 2.1, C(0x1b2128)); B1(0, 1.35 + hb, -0.28, 1.36, 0.07, 1.7, col); if (LV < 1) return; B1(0, 0.36, 2.03, 1.6, 0.2, 0.12, DK); B1(0, 0.36, -2.03, 1.6, 0.2, 0.12, DK); for (const e of [-0.62, 0.62]) { B1(e, 0.66, 2.05, 0.34, 0.14, 0.05, C(0xdfe6ea)); B1(e, 0.7, -2.05, 0.3, 0.14, 0.05, C(0x8f1f24)); }
-        for (const e of [-0.8, 0.8]) for (const a of [-1.28, 1.28]) { const p = P(e, a); put3(CYL, p[0], y + 0.31, p[1], 0.62, 0.2, 0.62, 0, r, Math.PI / 2, TY); } };
-      const zt = H.tz1 - 9, hx = H.tx1 - 11; let n = 0;
+      const auto = (x, y, z, r, k) => { const l = lit([1, 1, 1], x, z, 1, y)[0]; AU.push([x, y, z, r, rnd(k, 73) < 0.42 ? 0 : rnd(k, 73) < 0.75 ? 1 : 2, PEINT[(rnd(k, 71) * PEINT.length) | 0], l]); }, AU = [];
+      const zt = H.tz1 - 9, hx = H.tx1 - 11;
       for (const [y, a, b] of [[0, -1, 1.2], [Q.y, Q.y - 0.6, Q.y + 1]]) for (let x = H.x0 + 3; x < H.x1 - 2; x += 2.75) for (let z = H.z0 + 2.9; z < zt; z += 5.6) {
         if (passe(H, x, z, Track.HW + 4.2, a, b) || (y ? [[-1.3, -2.6], [1.3, -2.6], [-1.3, 2.6], [1.3, 2.6]].some(([u, w]) => !Q.a(x + u, z + w)) : passe(H, x, z, Track.HW + 3.4, 1.2, 2.4) || Math.hypot(x - hx, z - H.tz0 - 11) < 15 || (z > H.tz1 - 22 && x < H.tx0 + 10))) continue;
-        const k = Math.round(x * 13 + z * 7 + y * 5); for (const e of [-1.37, 1.37]) put(BOX, x + e, y + 0.005, z, 0.09, 0.02, 4.8, 0, lit(WH, x, z, 0.9, y)); if (H.poteaux.some((p) => Math.abs(p[0] - x) < 1.2 && Math.abs(p[1] - z) < 2.6) || rnd(k, 75) > 0.62) continue; auto(x, y, z, rnd(k, 77) < 0.5 ? 0 : Math.PI, k); n++; }
+        const k = Math.round(x * 13 + z * 7 + y * 5); for (const e of [-1.37, 1.37]) put(BOX, x + e, y + 0.005, z, 0.09, 0.02, 4.8, 0, lit(WH, x, z, 0.9, y)); if (H.poteaux.some((p) => Math.abs(p[0] - x) < 1.2 && Math.abs(p[1] - z) < 2.6) || rnd(k, 75) > 0.62) continue; auto(x, y, z, rnd(k, 77) < 0.5 ? 0 : Math.PI, k); } garees(parent, AU);
       /* le noyau de l'hélice : un gros pilier rond, une bande de couleur par mètre et demi, de la lumière qui monte */
       { const xh = H.tx1 - 11 , zh = H.tz0 + 11; const G2 = new THREE.CylinderGeometry(0.5, 0.5, 1, 28); put(G2, xh, H.h / 2, zh, 8.4, H.h, 8.4, 0, lit(C(S.mur), xh, zh, 0.9)); for (let y = 0.9; y < H.h - 0.4; y += 1.5) put(G2, xh, y, zh, 8.5, 0.34, 8.5, 0, VE); if (LV >= 1) for (let k = 0; k < 40; k++) { const a = k / 40 * TAU * 1.5; glow(xh + Math.cos(a) * 4.27, 0.8 + k * 0.19, zh + Math.sin(a) * 4.27, 0.12, 0.12, 0.7, -a, C(S.liser)); } }
       /* numéros d'étage aux murs, sorties de secours, tuyaux et gaines au plafond bas */
