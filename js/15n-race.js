@@ -55,7 +55,7 @@ const Starts = {
   mode(G) {
     const D = G.curDisc || DISC.stock, sp = G.special, normal = !sp && !(typeof Tuto !== 'undefined' && Tuto.on);
     if (!normal) return 'grid';
-    const st = D.start || 'rolling';
+    const st = G.qm && G.qm.old ? 'flag' : D.start || 'rolling';          // Ronde des Anciennes : le starter et son drapeau
     if (st === 'single') return 'single';
     if (st === 'flag') return 'flag';
     return st === 'standing' ? (Save.opt.formation ? 'formation' : 'standing') : (Save.opt.formation ? 'rollform' : 'rolling');

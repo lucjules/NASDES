@@ -17,6 +17,7 @@
    field   nombre de voitures ; start : 'roll' (lancé), 'grid' (arrêté, aux feux) ou 'sport' (comme la catégorie : drapeau du starter pour les tondeuses) ; weather : 0 sec, 1 variable, 2 pluie ; dur : false si la durée ne se choisit pas
    rows    3 : grille et tour de lancement par rangs de trois (Starts.wide, 15n-race.js) ; deco : ce qu'on voit et entend en plus autour de la piste (js/15zzzr-ambiances.js)
    endu    relais, classes et heures (15zz-endurance.js), selon la catégorie ; ct : catégorie dont les patrons te remarquent
+   old     1 : image, sons et gens d'époque ; ni radio ni place à l'écran, le panneau des stands seulement. show : prix du public, pour chaque virage passé en fumée
    cup     nom de la coupe ; gift : ce que donne la victoire, { k: 'helm' | 'liv', name } (dessins : 05d-livery.js) */
 const EPREUVES = [
   { id: 'peupliers', name: 'Les 24 Heures des Peupliers', when: 'Le jour, la nuit, l\'aube', col: '#ffb020', ico: 'moon', cats: ['hyper', 'gt'], tracks: ['sarthe', 'ring', 'foret'], skies: ['day', 'day', 'day'],
@@ -41,7 +42,13 @@ const EPREUVES = [
     tryTxt: 'Reconnaître la route : une montée libre', lv: 1, mo: [5, 6, 7, 8], start: 'grid', field: 6, weather: 0, ct: 'cat', cup: 'Coupe du Belvédère', gift: { k: 'helm', name: 'Sommets' } },
   { id: 'as', name: 'Le Duel des As', when: 'Un soir, dans un stade', col: '#ffd23f', ico: 'as', cats: ['legends'], tracks: ['stadium'], skies: ['night'], kind: 'duels', dur: false, same: 1, deco: ['flammes', 'plein'],
     txt: 'Huit pilotes, un par sport, et huit voitures identiques. Il manquait quelqu\'un pour le tien. Viens prouver que ce n\'était pas la voiture.', rule: 'Une poursuite : vous partez chacun d\'un côté du stade. Le premier qui boucle ses tours passe, l\'autre rentre chez lui.',
-    lv: 1, conf: 60, mo: [9, 10, 11, 1, 2], start: 'grid', field: 2, weather: 0, cup: 'Coupe des As', gift: { k: 'helm', name: 'Quatre as' } }
+    lv: 1, conf: 60, mo: [9, 10, 11, 1, 2], start: 'grid', field: 2, weather: 0, cup: 'Coupe des As', gift: { k: 'helm', name: 'Quatre as' } },
+  { id: 'anciennes', name: 'La Ronde des Anciennes', when: 'Comme en 1970', col: '#d9a066', ico: 'chrono', cats: [['gp', 'gp70'], ['stock', 'sk70'], ['hyper', 'en70']], tracks: ['cypres', 'parc', 'ring'], skies: ['golden', 'day', 'dusk'], old: 1, deco: ['pellicule', 'paille', 'banderole'],
+    txt: 'Un collectionneur ouvre son garage une fois par an. Il cherche des mains sûres pour ses voitures des années 70, et il t\'a noté sur son carnet.', rule: 'Ni radio, ni classement à l\'écran : ton stand te montre un panneau à chaque passage. Le reste, tu le sens dans le volant.',
+    mini: { name: 'Les trois rondes', span: 'weeks' }, lv: 1, conf: 55, mo: [2, 3, 4, 8, 9], start: 'sport', field: 18, weather: 0, ct: 'retro', cup: 'Coupe des Anciennes', gift: { k: 'liv', name: 'Années 70' } },
+  { id: 'geants', name: 'Le Tour des Géants', when: 'La nuit, entre les fumigènes', col: '#c08bff', ico: 'camion', cats: ['heavy'], tracks: ['port', 'city', 'urbain'], skies: ['night', 'night', 'night'], show: 1, deco: ['talus', 'fumigenes', 'plein'],
+    txt: 'Seize camions de cinq tonnes, la nuit, et des milliers de gens dans les virages. Ils ne viennent pas pour les chronos. Ils viennent pour la fumée.', rule: 'Chaque virage passé en fumée lève le public et rapporte une prime. Freine tard, fais glisser, mais reste devant.',
+    mini: { name: 'Les trois circuits', span: 'weeks' }, lv: 1, mo: [5, 6, 7, 8, 9], start: 'roll', field: 16, weather: 0, ct: 'heavy', cup: 'Coupe des Géants', gift: { k: 'liv', name: 'Grand routier' } }
 ];
 const EPREUVE = {}; for (const e of EPREUVES) EPREUVE[e.id] = e;
 /* ce que le gagnant porte : casques (numéro du décor, CUSTOM.HPAT) et livrées (LIVERY.PATTERNS), ouverts par meta.kit['ep_' + id] */
@@ -120,10 +127,10 @@ const Epreuves = (() => {
   const base = (c) => (Patron.on(c) ? Patron.W(c) * 0.45 : Argent.ref(c) * 0.16), PAY = [0, 1, 0.65, 0.45, 0.3, 0.25, 0.2, 0.18, 0.16, 0.14, 0.12];
   const prize = (c, r, mini) => Argent.round(base(c) * (r > 0 ? PAY[r] || 0.1 : 0.05) * (mini ? 1.2 : 1));
   /* résultat d'une manche ; order : les numéros des voitures dans l'ordre d'arrivée (0 : le joueur). Rend ce qui a été gagné */
-  function score(c, e, rank, order) {
+  function score(c, e, rank, order, show) {          // show : virages applaudis (prix du public : 4 % d'une victoire chacun, dix au plus)
     const ev = EPREUVE[e.id], I = get(c), r = { id: e.id, rank, k: e.k, n: rounds(e), money: 0, done: false, champ: 0, cup: 0, gift: false, ct: '' };
     e.res.push(rank); e.p = 0; e.g = 0; delete e.t;
-    if (order.length) { r.money += prize(c, rank); }
+    if (order.length) { r.money += prize(c, rank); if (show > 0) { r.show = Argent.round(prize(c, 1) * 0.04 * Math.min(10, show)); r.money += r.show; } }
     if (e.mini) order.forEach((id, i) => { if (PTS[i]) e.pts[id] = (e.pts[id] || 0) + PTS[i]; });
     const pay = () => { Inter.book(c, 'inv', r.money); c.money += r.money; return r; };          // sa ligne dans « Mon compte » et dans le bilan de la saison
     if (e.mini && e.k < 2) { e.k++; return pay(); }
