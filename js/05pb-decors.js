@@ -35,11 +35,37 @@ const Decors = (() => {
     for (let k = 0; k + 1 < P.length; k++) { const ax = P[k][0], az = P[k][1], dx = P[k + 1][0] - ax, dz = P[k + 1][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), e = (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2; if (e < b) b = e; }
     return Math.sqrt(b);
   }
+  /* l'eau (lac, rivière, bassin, mer) : petites vagues qui avancent, et le ciel de l'heure qui s'y reflète en vue rasante. Avant : un aplat de peinture bleue */
+  function eau(col) {
+    const m = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide }); m.userData.grain = true;
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = Decor.U.uTime;
+      sh.vertexShader = 'varying vec3 vEau;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEau = ( modelMatrix * vec4( position, 1.0 ) ).xyz;');
+      sh.fragmentShader = 'varying vec3 vEau;\nuniform float uTime;\nfloat he( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }\nvec3 ve( vec2 p ) { vec2 i = floor( p ), f = fract( p ), u = f * f * ( 3.0 - 2.0 * f ), d = 6.0 * f * ( 1.0 - f ); float a = he( i ), b = he( i + vec2( 1, 0 ) ), c = he( i + vec2( 0, 1 ) ), e = he( i + vec2( 1, 1 ) ), k = a - b - c + e; return vec3( a + ( b - a ) * u.x + ( c - a ) * u.y + k * u.x * u.y, d.x * ( b - a + k * u.y ), d.y * ( c - a + k * u.x ) ); }\n' + sh.fragmentShader
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+vec3 vw = cameraPosition - vEau; float de = length( vw ), pr = 1.0 / ( 1.0 + de * de * 0.0006 );
+vec3 w1 = ve( vEau.xz * vec2( 0.9, 0.55 ) + vec2( uTime * 0.5, uTime * 0.22 ) ), w2 = ve( vEau.zx * vec2( 2.1, 1.5 ) + vec2( - uTime * 0.6, uTime * 0.45 ) ), w3 = ve( vEau.xz * 0.06 + uTime * 0.02 );
+vec3 nE = normalize( vec3( - ( w1.y * 0.16 + w2.z * 0.13 ) * pr, 1.0, - ( w1.z * 0.13 + w2.y * 0.15 ) * pr ) ); normal = normalize( ( viewMatrix * vec4( nE, 0.0 ) ).xyz );
+float rz = pow( 1.0 - clamp( dot( vw / de, nE ), 0.0, 1.0 ), 4.0 );`)
+        .replace('#include <opaque_fragment>', `outgoingLight *= 0.72 + 0.3 * w3.x + 0.22 * ( w1.x - 0.5 ) * pr;
+#ifdef USE_FOG
+outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * pr ), 0.08 + 0.62 * rz );
+#endif
+#include <opaque_fragment>`);
+    };
+    m.customProgramCacheKey = () => 'eau'; return m;
+  }
+  /* lac de l'infield : rive irrégulière, bord de vase, roseaux (avant : une ellipse bleu ciel posée dans l'herbe) */
+  function lac(parent, level) {
+    const lr = clamp(Track.R1 * 0.3, 22, 60), n = level >= 2 ? 72 : 36, ray = (a, k) => k + 0.07 * Math.sin(a * 3 + 1.3) + 0.045 * Math.sin(a * 5 + 4) + 0.025 * Math.sin(a * 11), disc = (k, d) => { const p = [0, 0, 0], ix = []; for (let q = 0; q < n; q++) { const a = q * TAU / n, r = ray(a, k); p.push(Math.cos(a) * (2.3 * lr * r + d), 0, Math.sin(a) * (lr * r + d)); ix.push(0, 1 + (q + 1) % n, 1 + q); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
+    const vase = new THREE.Mesh(disc(0.9, 1.7), new THREE.MeshLambertMaterial({ color: 0x6b6040 })), m = new THREE.Mesh(disc(0.9, 0), eau(0x2c6a80)); vase.position.y = -0.33; m.position.y = -0.29; parent.add(vase); parent.add(m);
+    if (level < 1) return; const pj = {}; for (let q = 0, N = [0, 40, 110, 200][level]; q < N; q++) { const a = (q + hash2(q, 3) * 0.8) / N * TAU; if (Math.sin(a * 4 + 0.8) + 0.5 * Math.sin(a * 9) < 0.05) continue; const r = ray(a, 0.9), d = 0.4 + hash2(q, 5) * 1.8, x = Math.cos(a) * (2.3 * lr * r + d), z = Math.sin(a) * (lr * r + d); Track.project(x, z, pj); if (Math.abs(pj.lat) < Track.infLat + 4) continue; Arbres.add(x, z, 14, 1.3 + hash2(q, 7) * 0.9, [1, 1, 1]); }
+  }
   function water(R, parent) {
     const pos = [], idx = [], P = R.P, W = R.w / 2 + 5;
     for (let k = 0; k < P.length; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; pos.push(P[k][0] + nx * W, EAU_Y, P[k][1] + nz * W, P[k][0] - nx * W, EAU_Y, P[k][1] - nz * W); if (k) idx.push(k * 2 - 2, k * 2, k * 2 - 1, k * 2 - 1, k * 2, k * 2 + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3a7f9c, roughness: 0.14, metalness: 0.05, side: THREE.DoubleSide })); m.userData.noLift = true; parent.add(m);
+    const m = new THREE.Mesh(g, eau(0x35708a)); m.userData.noLift = true; parent.add(m);
   }
 
   /* =================== le sol : appelé pour chaque sommet du terrain (05h-tracks3.js) =================== */
@@ -54,6 +80,8 @@ const Decors = (() => {
     }
     return h;
   }
+  /* un arbre posé ici aurait-il les pieds dans la rivière ? (avant : 164 sapins et feuillus au milieu de l'eau du Circuit de la Rivière) */
+  const noye = () => { const R = river(); return R && ((x, z) => riverDist(R, x, z) < R.w / 2 + 6); };
   /* cases interdites au pays : l'eau et ses berges, le bassin du port, la mer de Port-Azur */
   function masque(cx, cz) {
     const d = Track.def, R = river();
@@ -220,7 +248,7 @@ const Decors = (() => {
     tri: { lieu(k) { const f = Track.frame(segS(Track.def, 4, 0.5), {}), lat = Track.wallLat - 46, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz), y = Paysage.groundY(x, z); part(k, 'dome', x, y - 1, z, 100, 12, 56, r, rgb(0x4f9a4c)); k.claim(x, z, 60, 6);
       for (const [a, H] of [[-24, 19], [0, 27], [24, 19]]) { const p = K().loc(x, z, r, a, 0), y0 = y + (a ? 4.6 : 6); box(k, p[0], y0 - 1, p[1], 4.6, 2.4, 4.6, r, STONE2); box(k, p[0], y0, p[1], 1.9, H, 1.9, r, STONE); box(k, p[0], y0 + H * 0.66, p[1], H * 0.52, 1.9, 1.7, r, STONE); } } },
     /* Short track du Pré-Fleuri : le pré est en fleurs */
-    short: { lieu(k) { flowers(k, [500, 1600, 3200, 4500][k.LV]); } },
+    short: { lieu(k) { flowers(k, [500, 1800, 4000, 6000][k.LV]); } },
     /* Terre battue des Saules : saules pleureurs autour de l'étang */
     dirt: { lieu(k) { const lr = clamp(Track.R1 * 0.3, 22, 60); for (let q = 0; q < 14; q++) { const a = q * TAU / 14 + 0.2, x = Math.cos(a) * (2.3 * lr + 15), z = Math.sin(a) * (lr + 14), c = k.at(x, z); if (c < 0 || k.G.marg[c] < 4) continue; willow(k, x, z, 8 + K().R() * 3); } } },
     /* Forêt des Brumes : nappes de brume entre les arbres */
@@ -228,19 +256,37 @@ const Decors = (() => {
       const n = [0, 14, 26, 36][k.LV], m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xdfe6e8, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), f = {}, R = K().R;
       for (let q = 0; q < n; q++) { const s = (q + R() * 0.6) / n * Track.total; Track.frame(s, f); const lat = (q & 1 ? 1 : -1) * (Track.HW + 18 + R() * 34), x = f.x + f.lx * lat, z = f.z + f.lz * lat, w = 50 + R() * 40; M.makeRotationY(f.th + (R() - 0.5) * 1.2 + (q % 3 ? Math.PI / 2 : 0)); M.scale(new THREE.Vector3(w, 13 + R() * 9, 1)); M.setPosition(x, Paysage.groundY(x, z) + 3 + R() * 2, z); m.setMatrixAt(q, M); } m.frustumCulled = false; m.renderOrder = 2; m.userData.noLift = true; const CB = new THREE.Color(0xdfe6e8); m.onBeforeRender = (r, sc) => { if (sc.fog) m.material.color.copy(sc.fog.color).lerp(CB, 0.55 * Math.min(1, sc.fog.color.getHSL(HSL).l * 1.6)); }; k.out.add(m); } }          // la brume prend la lumière de l'heure (avant : des murs blancs en pleine nuit)
   }, HSL = {};
+  /* bords de la rivière : roseaux au ras de l'eau, et de temps en temps un saule pleureur */
+  function berges(k, R) {
+    if (k.LV < 1) return; const P = R.P, W = R.w / 2;
+    for (let q = 1; q < P.length; q++) { const l = Math.hypot(P[q][0] - P[q - 1][0], P[q][1] - P[q - 1][1]) || 1, nx = -(P[q][1] - P[q - 1][1]) / l, nz = (P[q][0] - P[q - 1][0]) / l; for (const sd of [1, -1]) {
+      if (q % 6 === (sd > 0 ? 2 : 5) && hash2(q, 9 + sd) < 0.7) { const d = W + 15 + hash2(q, 5) * 5, x = P[q][0] + nx * d * sd, z = P[q][1] + nz * d * sd; if (k.libre(x, z, 7)) willow(k, x, z, 9 + hash2(q, 7) * 3); }
+      if (vn1(q * 0.3 + sd * 40) < 0.42) continue; for (let e = 0; e < [0, 2, 4, 6][k.LV]; e++) { const t = hash2(q * 9 + e, sd + 3), u = -1 + hash2(q * 11 + e, sd + 5) * 4, x0 = lerp(P[q - 1][0], P[q][0], t), z0 = lerp(P[q - 1][1], P[q][1], t); for (let d = W + 3; d < W + 14; d += 1.5) { const x = x0 + nx * (d + u * 0.3) * sd, z = z0 + nz * (d + u * 0.3) * sd, y = Paysage.groundY(x, z); if (y < EAU_Y - 0.15) continue; Arbres.add(x, z, 14, 1.3 + hash2(q + e, 13) * 0.9, [1, 1, 1], y - 0.12); break; } } } }
+  }
+  const vn1 = (x) => { const i = Math.floor(x), t = x - i; return lerp(hash2(i, 71), hash2(i + 1, 71), t * t * (3 - 2 * t)); };
   function belvedere(k, seg, fr, off) {          // terrasse à balustrade et kiosque à colonnes, tournés vers le pays
     const s = segS(Track.def, seg, fr), f = Track.frame(s, {}); for (const sd of [1, -1]) { const lat = sd > 0 ? Barriers.inner(s) + off : Barriers.outer(s) - off, x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (!k.libre(x, z, 8)) continue; const y = Paysage.groundY(x, z);
       part(k, 'cyl', x, y - 6, z, 24, 7.2, 24, 0, STONE); for (let q = 0; q < 20; q++) { const a = q * TAU / 20; box(k, x + Math.sin(a) * 11.4, y + 1.2, z + Math.cos(a) * 11.4, 3.3, 1, 0.35, a, STONE2); } for (let q = 0; q < 8; q++) { const a = q * TAU / 8; part(k, 'cyl', x + Math.sin(a) * 5, y + 1.2, z + Math.cos(a) * 5, 0.8, 7, 0.8, 0, WH); } part(k, 'cyl', x, y + 8.2, z, 12.4, 1.1, 12.4, 0, STONE); part(k, 'dome', x, y + 9.3, z, 11.6, 9, 11.6, 0, rgb(0x6f9a8a)); part(k, 'cone', x, y + 13.6, z, 0.8, 3, 0.8, 0, rgb(0xd9a62e)); k.claim(x, z, 16, 6); return; } }
   function cypress(k, x, z, h) { Arbres.add(x, z, 3, h, [0.42, 0.52, 0.42], Paysage.groundY(x, z) - 0.15); }
-  function willow(k, x, z, h) { if (!Tribunes.treeOk(x, z, h * 0.5)) return; const y = Paysage.groundY(x, z), A = rgb(0x7f9f4a), B = rgb(0x6a8c3e); part(k, 'cyl', x, y - 0.3, z, 0.9, h * 0.6, 0.9, 0, WOOD); part(k, 'dome', x, y + h * 0.55, z, h * 1.05, h * 0.75, h * 1.05, 0, A); for (let q = 0; q < 14; q++) { const a = q * TAU / 14, l = h * (0.42 + 0.14 * (q % 3)); box(k, x + Math.sin(a) * h * 0.47, y + h * 0.6 - l, z + Math.cos(a) * h * 0.47, h * 0.17, l, 0.25, a, q & 1 ? A : B); } k.claim(x, z, 5, 6); }
-  function flowers(k, n) { const R = K().R, m = new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 0.34, 4, 1, true).rotateX(Math.PI), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), C = new THREE.Color(), PAL = [0xe8384f, 0xf6d23a, 0xffffff, 0xb06be0, 0xff8fc0]; let f = {}; let q = 0;          // dans la pelouse, entre la piste et le muret intérieur, et un peu au-delà
-    for (let t = 0; t < n * 6 && q < n; t++) { const s = R() * Track.total, l0 = Track.apronLat + 3, l1 = Track.infLat + 26; if (nearPit(s, 40)) continue; Track.frame(s, f); const lt = l0 + R() * (l1 - l0), col = PAL[(R() * PAL.length) | 0];
-      for (let b = 0; b < 11 && q < n; b++) { const lat = Math.max(l0, lt + (R() - 0.5) * 6), ds = (R() - 0.5) * 9, x = f.x + f.lx * lat + Math.sin(f.th) * ds, z = f.z + f.lz * lat + Math.cos(f.th) * ds; if (Math.abs(lat - Track.infLat) < 1.2) continue; M.makeTranslation(x, 0.16 + R() * 0.12, z); m.setMatrixAt(q, M); m.setColorAt(q++, C.setHex(col)); } } m.count = q; m.computeBoundingSphere(); m.userData.noLift = true; k.out.add(m); }
+  function willow(k, x, z, h) { if (!Tribunes.treeOk(x, z, h * 0.5)) return; const e = 0.9 + K().R() * 0.2; Arbres.add(x, z, 10, h * 1.25, [e, e, e * 0.92], Paysage.groundY(x, z) - 0.15); k.claim(x, z, 5, 6); }
+  /* le pré en fleurs : par taches d'une même couleur ; chaque fleur a sa tige, ses feuilles et une corolle ouverte vers le ciel, un peu penchée (avant : de grands cônes à quatre pans, la pointe en bas) */
+  function flowers(k, n) {
+    const R = K().R, V = [], T = [], fan = (P, a, b, c) => P.push(...a, ...b, ...c); let f = {}, q = 0;
+    for (let i = 0; i < 5; i++) { const a = i * TAU / 5, w = 0.5, r = 1; fan(V, [0, 0.72, 0], [Math.sin(a - w) * r, 0.97, Math.cos(a - w) * r], [Math.sin(a + w) * r, 0.97, Math.cos(a + w) * r]); }          // cinq pétales en coupe
+    fan(T, [-0.09, -0.6, 0.04], [0.09, -0.6, -0.04], [0, 0.74, 0]); fan(T, [0, -0.5, 0], [0.45, 0.05, 0.62], [0.35, 0.3, 0.88]);          // tige, feuille
+    const geo = (P, nor) => { const g = new THREE.BufferGeometry(), N = new Float32Array(P.length); for (let i = 0; i < P.length; i += 3) { N[i] = P[i] * nor; N[i + 1] = 1; N[i + 2] = P[i + 2] * nor; } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g; };
+    const m = new THREE.InstancedMesh(geo(V, 0.35), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), n), t = new THREE.InstancedMesh(geo(T, 0.2), new THREE.MeshLambertMaterial({ color: 0x4d7a35, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), VP = new THREE.Vector3(), VS = new THREE.Vector3(), C = new THREE.Color(), PAL = [0xd93a3f, 0xf0c93a, 0xf6f4ee, 0xa56bd0, 0xf08ab4];
+    for (let e = 0; e < n * 6 && q < n; e++) {          // dans la pelouse, entre la piste et le muret intérieur, et un peu au-delà
+      const s = R() * Track.total, l0 = Track.apronLat + 3, l1 = Track.infLat + 26; if (nearPit(s, 40)) continue; Track.frame(s, f); const lt = l0 + R() * (l1 - l0), col = PAL[(R() * PAL.length) | 0], rr = 2 + R() * 4;
+      for (let b = 0, nb = 16 + rr * 5; b < nb && q < n; b++) { const a = R() * TAU, d = Math.sqrt(R()) * rr, lat = Math.max(l0, lt + Math.cos(a) * d), ds = Math.sin(a) * d * 1.7, x = f.x + f.lx * lat + Math.sin(f.th) * ds, z = f.z + f.lz * lat + Math.cos(f.th) * ds; if (Math.abs(lat - Track.infLat) < 1.2) continue;
+        const z0 = 0.17 + R() * 0.1; Q.setFromEuler(E.set((R() - 0.5) * 0.7, R() * TAU, (R() - 0.5) * 0.7)); M.compose(VP.set(x, 0.12 + R() * 0.14, z), Q, VS.set(z0, 0.38, z0)); m.setMatrixAt(q, M); t.setMatrixAt(q, M); m.setColorAt(q++, C.setHex(R() < 0.9 ? col : PAL[(R() * PAL.length) | 0])); } }
+    for (const o of [m, t]) { o.count = q; o.computeBoundingSphere(); o.userData.noLift = true; k.out.add(o); }
+  }
 
   /* =================== appels du paysage =================== */
   function avant(k) {
     const F = FICHE[Track.def.id]; k.libre = (x, z, m) => { const c = k.at(x, z); return c >= 0 && k.G.marg[c] >= (m || 0) && !(k.G.block[c] & 14); };          // libre de tout sauf du petit décor
-    const R = river(); if (R) water(R, k.out); if (F && F.lieu) F.lieu(k);
+    const R = river(); if (R) { water(R, k.out); berges(k, R); } if (F && F.lieu) F.lieu(k);
     if (k.P.bati) quartiers(k, k.P.bati);
   }
   function apres(k) { const F = FICHE[Track.def.id]; if (F && F.apres) F.apres(k); }
@@ -357,5 +403,5 @@ const Decors = (() => {
     for (const s of L.s) { let c = gen || (vert ? 'v' : ''); if (!gen) for (const z of zs) { if (z.end || z.flag === 'none') continue; const d = Track.wrapDelta(s, z.s); if (d > -300 && d < 30) c = 'j'; else if (d >= 30 && d < 330 && c !== 'j') c = 'v'; } key += !c || (c !== 'v' && !on) ? '-' : c; }
     if (key === L.key) return; L.key = key; for (let k = 0; k < L.s.length; k++) L.m.setColorAt(k, FEUX[key[k]] || ETEINT); L.m.instanceColor.needsUpdate = true;
   }
-  return { sol, masque, vue, avant, apres, panneaux, jalons, feux, droites, freinages, river, bornes: [], postes: [], mats: [], tours: [], FICHE };
+  return { eau, lac, noye, sol, masque, vue, avant, apres, panneaux, jalons, feux, droites, freinages, river, bornes: [], postes: [], mats: [], tours: [], FICHE };
 })();

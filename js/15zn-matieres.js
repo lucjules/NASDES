@@ -132,7 +132,7 @@ const TrackState = (() => {
   }
   /* image : un ruban sur toute la largeur de la piste, qui multiplie la couleur du revêtement (gomme : plus sombre ; gravillons : grains sombres) */
   const VS = 'varying vec2 vUv; varying vec3 vWP; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; uniform float uGrain; uniform vec2 uTrk; varying vec2 vUv; varying vec3 vWP;\n' +
+  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; uniform float uGrain; uniform float uSol; uniform vec2 uTrk; varying vec2 vUv; varying vec3 vWP;\n' +
     'float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n' +
     'float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }\n' +
     'float trait(float d, float w, float px) { return (1.0 - smoothstep(w, w + max(px, 0.01), abs(d))) * min(1.0, w * 2.0 / max(px, 0.001)); }\n' +
@@ -152,14 +152,23 @@ const TrackState = (() => {
     '  float st1 = vn(vec2(q.x * 7.0, q.y * 0.05)) * 0.6 + vn(vec2(q.x * 19.0, q.y * 0.11)) * 0.4; asp += (0.1 + 0.6 * st.r) * (st1 - 0.5) * (1.0 - smoothstep(0.05, 0.2, px.x)) * 0.55;\n' +
     '  float bf = smoothstep(0.24, 0.42, st.r) * step(0.62, h21(vec2(floor(q.y / 27.0), 21.0))), yy = fract(q.y / 27.0), sk = h21(vec2(floor(q.y / 27.0), 5.0)) * 1.2 - 0.6; for (int k = 0; k < 2; k++) { float xs = (vUv.x - 0.5) * uTrk.x - (h21(vec2(floor(q.y / 27.0), 31.0)) - 0.5) * 3.0 - sk * yy + (k == 0 ? 0.75 : -0.75); asp += 0.26 * bf * trait(xs, 0.1, px.x) * smoothstep(0.0, 0.25, yy) * (1.0 - smoothstep(0.75, 1.0, yy)) * (0.6 + 0.4 * vn(vec2(q.x * 30.0, q.y * 0.4))); }\n' +
     '  asp *= (1.0 - 0.7 * uWet); }\n' +
+    /* terre (saules, fougères et sols, lot 12) : ornières le long de la piste, traces de pneus à crampons, mottes et cailloux de près, plaques humides ;
+       glace : longues rayures des clous et bandes polies par les pneus. Avant : un aplat flou, sans rien pour sentir la vitesse */
+    ' vec3 teinte = vec3(1.0); float terre = uSol > 1.5 ? 0.0 : uSol > 0.5 ? 1.0 : 1.0 - smoothstep(0.35, 0.65, st.a); if (terre > 0.0 || uSol > 1.5) { vec2 q = vec2((vUv.x - 0.5) * uTrk.x, vUv.y * uTrk.y); float px = max(fwidth(q.x), 0.002), py = min(fwidth(vWP.x) + fwidth(vWP.z), 4.0), n1 = 1.0 - smoothstep(0.08, 0.3, px), wob = (vn(vec2(q.y * 0.035, 7.0)) - 0.5) * 2.4;\n' +
+    '  if (terre > 0.0) { float o1 = vn(vec2((q.x + wob) * 1.5, q.y * 0.022)), o2 = vn(vec2((q.x + wob * 0.6) * 5.2, q.y * 0.07)), o3 = vn(vec2(q.x * 15.0, q.y * 0.3)); float so = 0.34 * smoothstep(0.5, 0.85, o1) + n1 * (0.3 * smoothstep(0.45, 0.8, o2) + 0.18 * o3) + 0.16 * smoothstep(0.45, 0.8, vn(q * vec2(0.22, 0.07) + 30.0));\n' +
+    '   for (int k = 0; k < 4; k++) { float K = float(k), xs = (q.x - (h21(vec2(K, 3.0)) - 0.5) * uTrk.x * 0.7 - (vn(vec2(q.y * 0.016 + K * 9.0, K)) - 0.5) * 5.0), a = abs(abs(xs) - 0.8), on = smoothstep(0.42, 0.6, vn(vec2(q.y * 0.02, K * 5.0 + 60.0))), cr = 0.55 + 0.45 * step(0.0, sin(q.y * 34.0 + abs(a) * 26.0)) * (1.0 - smoothstep(0.03, 0.12, py)); so += 0.3 * on * trait(a, 0.13, px) * cr; }\n' +
+    '   vec2 mq = vWP.xz * 7.0, mc = floor(mq), mo = 0.28 + 0.44 * vec2(h21(mc + 1.7), h21(mc + 9.1)), md = mq - mc - mo; float mr = 0.08 + 0.2 * h21(mc + 4.4), pr = 1.0 - smoothstep(10.0, 34.0, d), bord = smoothstep(0.25, 0.48, abs(vUv.x - 0.5)); so += pr * step(0.72 - 0.35 * bord, h21(mc + 2.0)) * (0.42 * (1.0 - smoothstep(mr * 0.7, mr, length(md + vec2(0.05, 0.05)))) - 0.3 * (1.0 - smoothstep(mr * 0.5, mr * 0.75, length(md))));\n' +
+    '   so = 0.55 * (1.0 - exp(-1.9 * so)); asp += terre * so * (1.0 - 0.6 * uWet); teinte = mix(teinte, mix(vec3(1.0), vec3(0.94, 0.97, 1.06), clamp(so, 0.0, 1.0)), terre); }\n' +
+    '  if (uSol > 1.5) { float so = 0.1 * smoothstep(0.4, 0.8, vn(vec2((q.x + wob) * 1.1, q.y * 0.03))); for (int k = 0; k < 3; k++) { float K = float(k), s = 2.2 + K * 1.7, a = q.x * s + (vn(vec2(q.y * 0.05, K + 3.0)) - 0.5) * (5.0 + 3.0 * K), c = floor(a); so += 0.14 * step(0.55, h21(vec2(c, floor(q.y / 40.0 + h21(vec2(c, K)))))) * trait((fract(a) - 0.5) / s, 0.012 + 0.012 * K, px); }\n' +
+    '   vec2 g = vWP.xz * 0.45 + (vn(vWP.xz * 1.3) - 0.5) * 0.6; float cr = abs(vn(g) - 0.5); so += 0.22 * (1.0 - smoothstep(0.004, 0.012 + px * 0.25, cr)) * (1.0 - smoothstep(0.02, 0.1, px)); asp += so; teinte = mix(teinte, vec3(0.8, 0.93, 1.06), clamp(so * 1.6, 0.0, 1.0)); } }\n' +
     ' float f = 1.0 - (asp + 0.5 * st.r * (1.0 - 0.75 * (1.0 - exp(-6.0 * uWet)) * (1.0 - st.b)) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
-    ' f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(vec3(f), 1.0); }';
+    ' f = clamp(f, 0.12, 1.0); f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(min(vec3(f) * teinte, 1.0), 1.0); }';
   let mat = null;
   function buildMesh(G) {
     if (mesh) { if (mesh.parent) mesh.parent.remove(mesh); mesh.geometry.dispose(); }
-    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 }, uGrain: { value: 1 }, uTrk: { value: new THREE.Vector2(12, 4000) } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 }, uGrain: { value: 1 }, uSol: { value: 0 }, uTrk: { value: new THREE.Vector2(12, 4000) } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
       blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    mat.uniforms.tState.value = tex; mat.uniforms.uGrain.value = Track.dirt || Track.def.surface === 'ice' ? 0 : 1; mat.uniforms.uTrk.value.set(2 * hw, Track.total);
+    mat.uniforms.tState.value = tex; mat.uniforms.uGrain.value = Track.dirt || Track.def.surface === 'ice' ? 0 : 1; mat.uniforms.uSol.value = Track.def.surface === 'ice' ? 2 : Track.dirt ? 1 : 0; mat.uniforms.uTrk.value.set(2 * hw, Track.total);          // 1 : terre, 2 : glace ; rallycross : la carte (canal alpha) dit où est la terre
     /* mêmes rangées que l'asphalte (04-world.js, un pas de 2,5 m) et, sur une piste relevée, assez de colonnes pour rester à plat
        là où l'inclinaison change : avant (pas de 4 m, 4 colonnes), la couche passait par endroits sous l'asphalte ou sous les
        traces de gomme (jusqu'à 20 cm dans la Cuvette), et la gomme disparaissait par triangles */

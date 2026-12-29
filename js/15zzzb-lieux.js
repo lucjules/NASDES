@@ -55,10 +55,10 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
       if (MAX) for (let k = 0; k < 12; k++) { const i = (k * 43 + 21) % N, p = (k & 1 ? inner : outer)(i, 9 + rnd(k, 9) * 8); if (clear(p[0], p[2], 4)) put3(c, CYL6, p[0], 0.3, p[2], 0.6, 5 + rnd(k, 11) * 3, 0.6, 0, rnd(k, 13) * 6, Math.PI / 2, TRUNK); }          // troncs couchés
     },
     ombre(c) {
-      const { N, LV, MAX, rnd, put, inner, outer, clear, DODE, CONE, parent } = c, LEAF = [0x2f5a2c, 0x3a6431, 0x274d27, 0x46703a].map(rgb), FIR = rgb(0x1f4029), MOSS = rgb(0x4f7a34), STONE = rgb(0x6a6f66), FERN = rgb(0x3f7a33);
+      const { N, LV, MAX, rnd, put, inner, outer, clear, DODE, parent } = c, LEAF = [0x2f5a2c, 0x3a6431, 0x274d27, 0x46703a].map(rgb), FIR = rgb(0x1f4029), MOSS = rgb(0x4f7a34), STONE = rgb(0x6a6f66);
       woods(c, [160, 380, 700, 980][LV], LV >= 2 ? 4 : 3, 5, 8, (x, z, a, b) => { const h = 14 + b * 12; if (a < 0.45) pineAt(c, x, z, h * 1.15, FIR, false); else leafyAt(c, x, z, h, LEAF[(b * 4) | 0]); });
       for (let k = 0; k < [8, 18, 30, 44][LV]; k++) { const i = (k * 37 + 5) % N, p = (k & 1 ? inner : outer)(i, 2 + rnd(k, 3) * 10), s = 0.8 + rnd(k, 5) * 2.4; if (clear(p[0], p[2], 2)) put(DODE, p[0], s * 0.3, p[2], s * 1.2, s * 0.75, s, rnd(k, 7) * 6, (cx, cy, cz, nx, ny) => (ny > 0.35 ? MOSS : STONE)); }          // rochers moussus
-      if (LV >= 2) for (let k = 0; k < [0, 0, 40, 80][LV]; k++) { const i = (k * 29 + 11) % N, p = (k & 1 ? inner : outer)(i, 1.5 + rnd(k, 15) * 6); if (clear(p[0], p[2], 1.2)) put(CONE, p[0], 0.35, p[2], 1.5, 0.7, 1.5, rnd(k, 17) * 6, FERN); }          // fougères
+      fougeres(c, [0, 40, 110, 200][LV], 2, 18, 15);
       bleachers(c, 0.06, -1, STEEL, 20); if (LV >= 1) bleachers(c, 0.55, 1, STEEL, 16);
       jokerMark(c);
       if (LV >= 2) {          // nappes de brume dans le vallon (transparentes, sans écriture de profondeur)

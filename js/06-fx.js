@@ -218,7 +218,7 @@ const CarFx = (() => {
   function soils() {
     const d = Track.def; if (key === d) return SOIL; key = d;
     const P = d.pal || {}, g = rgb(P.grass ? P.grass[0] : 0x3aa25b), green = g[1] > g[0] * 1.08 && g[1] > g[2] * 1.08, white = Math.min(g[0], g[1], g[2]) > 0.85, tan = [0.93, 0.79, 0.6];
-    const base = rgb(Track.dirt && d.asph ? d.asph[0] : 0x7a5333), ice = d.surface === 'ice';
+    const base = rgb(Track.dirt && d.asph ? d.asph[0] : 0x86664a), ice = d.surface === 'ice';
     SOIL = {
       dirt: { c: mix(base, tan, 0.72), m: mix(base, [0.2, 0.12, 0.07], 0.35), dust: 1.3, grit: 1.3, a: 0.6, sz: 1.35 },
       grass: green ? { c: [0.7, 0.62, 0.44], m: mix(g, [0.26, 0.17, 0.09], 0.6), dust: 1.2, grit: 2, a: 0.55, sz: 1.3 } : white ? { c: [0.94, 0.96, 1], m: [0.9, 0.94, 1], dust: 1.3, grit: 1, a: 0.42 } : { c: mix(g, [0.95, 0.85, 0.68], 0.3), m: mix(g, [0.3, 0.24, 0.18], 0.4), dust: 1.3, grit: 0.8, a: 0.38 },
