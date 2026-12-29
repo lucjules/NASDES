@@ -1493,7 +1493,7 @@ const Game = {
       { if (p.rank !== this._rkC) { this._rkC = p.rank; this._rkT = this.time; } if (this._rkS == null || this.time - this._rkT >= 0.6 || R.state !== 'green' || p.finished) this._rkS = p.rank; }          // audit 6 : la place affichée attend 0,6 s de stabilité (avant : elle clignotait dans les pelotons)
       { const e = p.ers != null ? p.ers : p.energy, eb = $('erBar'); if (eb.hidden !== (e == null)) eb.hidden = e == null;
         if (e != null) { const w = Math.round(e) + '%', ef = $('erFill'), c = e < 12 ? 'low' : p.attackT > 0 || (p.ers != null && p.ersMode === 2) ? 'use' : p.ers != null && p.ersMode === 0 ? 'rec' : ''; if (ef._w !== w) { ef._w = w; ef.style.width = w; $('dialE').style.strokeDasharray = parseInt(w, 10) + ' 200'; } if (ef.className !== c) { ef.className = c; $('dialE').setAttribute('class', c); } } }          // batterie : bleu, orange quand on la dépense à fond, vert quand on recharge
-      { const B = document.body.classList, o = this.profile.opt, ck = ChaseCam.mode === 3 && !o.ckhud && R.state !== 'menu' && !p.gone, tw = $('tower'), nt = ck || tw.classList.contains('lhide') || tw.classList.contains('pcache'), mono = !!this.curDisc && MONO.has(this.curDisc.body);          // ck : vue Cockpit, écran presque vide (la voiture a ses propres compteurs) ; notower : la place et les écarts passent dans l'encart des tours
+      { const B = document.body.classList, o = this.profile.opt, ck = ChaseCam.mode === 3 && !o.ckhud && R.state !== 'menu' && !p.gone, tw = $('tower'), nt = ck || tw.classList.contains('lhide') || tw.classList.contains('pcache'), mono = !!this.curDisc && MONO.has(this.curDisc.body) && !B.contains('touch');          // ck : vue Cockpit, écran presque vide (la voiture a ses propres compteurs) ; notower : la place et les écarts passent dans l'encart des tours
         if (B.contains('ck') !== ck) B.toggle('ck', ck); if (B.contains('notower') !== nt) B.toggle('notower', nt); const sb = $('spdBox').classList; if (sb.contains('mono') !== mono) sb.toggle('mono', mono); }
       set('posN', 'P' + this._rkS); set('posT', '/' + N);
       set('lapNo', this.qm && this.qm.id === 'elim' ? T('EN PISTE : {n}', { n: this.elimLive().length }) : T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
@@ -1570,7 +1570,7 @@ const Game = {
       return '+' + Math.max(0, this.time - R.greenTime + (R.tOff || 0) - lead.finishTime + Math.max(0, d) / (Track.total / (lap(lead) || lap(c) || lapRace(Track.def, this.curDisc)))).toFixed(1);          // même allure pour tous : l'ordre des écarts suit celui des voitures (avant : le 14e pouvait afficher un écart plus petit que le 13e)
     }
     const d = lead.dist - c.dist;
-    return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);
+    return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + Math.max(0, d / v).toFixed(1);
   },
   drawTower() { Classement.tower(this); Classement.chrono(this); },          // refonte R1 : tous les pilotes, écart ou intervalle, gomme, arrêts, état (js/15zzb-classement.js)
   /* seul face au chrono ou en leçon : ni place, ni vainqueur, ni pilote du jour (avant : « VICTOIRE ! 1er sur 22 », même sans médaille) */

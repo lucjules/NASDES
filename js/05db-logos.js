@@ -18,14 +18,14 @@ const LOGOS = (() => {
     { ax: 2, sg: -1, r: [0, -1], u: [1, 1], big: [1.1, 0.26], n: 2, small: 0.34 }, { ax: 2, sg: 1, r: [0, 1], u: [1, 1], big: [0.9, 0.2], n: 1, small: 0.3 }
   ];
   /* relief de la voiture vu d'un côté : D la hauteur de la tôle dans chaque case, F : 1 libre, 0 non */
-  function relief(V, g, dec) {
+  function relief(V, g, dec, head) {
     const P = g.attributes.position.array, A = g.attributes.aMtl ? g.attributes.aMtl.array : null, mk = g.userData.mask, pt = g.userData.part, ax = V.ax, a = V.r[0], b = V.u[0], n = P.length / 9;
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (let i = 0; i < P.length; i += 3) { a0 = Math.min(a0, P[i + a]); a1 = Math.max(a1, P[i + a]); b0 = Math.min(b0, P[i + b]); b1 = Math.max(b1, P[i + b]); }
     const nx = Math.ceil((a1 - a0) / C), ny = Math.ceil((b1 - b0) / C), D = new Float32Array(nx * ny).fill(-1e9), F = new Uint8Array(nx * ny), Q = new Uint8Array(nx * ny);
     for (let t = 0; t < n; t++) {
       const o = t * 9, e1a = P[o + 3] - P[o], e1b = P[o + 4] - P[o + 1], e1c = P[o + 5] - P[o + 2], e2a = P[o + 6] - P[o], e2b = P[o + 7] - P[o + 1], e2c = P[o + 8] - P[o + 2];
       const N = [e1b * e2c - e1c * e2b, e1c * e2a - e1a * e2c, e1a * e2b - e1b * e2a], f = N[ax] * V.sg, l = Math.hypot(N[0], N[1], N[2]); if (!(f > 1e-9)) continue;
-      const m = A ? A[t * 3] : 0, good = f / l > UP && (m < 0.5 || (m > 1.5 && m < 2.5)) && (!(mk && mk[t * 3] < 0.5 && !(pt && pt[t * 3])) || Math.max(Math.abs(P[o]), Math.abs(P[o + 3]), Math.abs(P[o + 6])) < 0.3);          // roues : sans logo ; le pilote, au milieu, en porte sur sa combinaison ; les pièces détachables (aileron, lame) en portent
+      const m = A ? A[t * 3] : 0, casque = head && Math.abs(P[o] - head[0]) < 0.17 && Math.abs(P[o + 1] - head[1]) < 0.18 && Math.abs(P[o + 2] - head[2]) < 0.21, good = !casque && f / l > UP && (m < 0.5 || (m > 1.5 && m < 2.5)) && (!(mk && mk[t * 3] < 0.5 && !(pt && pt[t * 3])) || Math.max(Math.abs(P[o]), Math.abs(P[o + 3]), Math.abs(P[o + 6])) < 0.3);          // roues : sans logo ; le pilote, au milieu, en porte sur sa combinaison ; les pièces détachables (aileron, lame) en portent ; le casque, trop rond, non : la plaque dépassait devant lui (vues Embarquées)
       const x1 = P[o + a], y1 = P[o + b], x2 = P[o + 3 + a], y2 = P[o + 3 + b], x3 = P[o + 6 + a], y3 = P[o + 6 + b], d = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3); if (Math.abs(d) < 1e-10) continue;
       const i0 = Math.max(0, Math.ceil((Math.min(x1, x2, x3) - a0) / C - 0.5)), i1 = Math.min(nx - 1, Math.floor((Math.max(x1, x2, x3) - a0) / C - 0.5)), j0 = Math.max(0, Math.ceil((Math.min(y1, y2, y3) - b0) / C - 0.5)), j1 = Math.min(ny - 1, Math.floor((Math.max(y1, y2, y3) - b0) / C - 0.5));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -73,12 +73,12 @@ const LOGOS = (() => {
     out.push({ P, t, ix, main, part: R.Q[(j0 + (h >> 1)) * nx + i0 + (w >> 1)] });
   }
   /* toutes les places d'une carrosserie */
-  function slots(g, dec, lod) {          // lod : détail des voitures ; 0 : la marque principale seule, 1 : deux partenaires par côté au plus
+  function slots(g, dec, lod, head) {          // lod : détail des voitures ; 0 : la marque principale seule, 1 : deux partenaires par côté au plus
     const P = g.attributes.position.array; let hh = P.length | 0; for (const A of [P, dec || []]) for (let i = 0; i < A.length; i += A === P ? 101 : 7) hh = (hh * 31 + Math.round(A[i] * 500)) | 0;
     const key = hh + ':' + Math.min(lod, 2); if (seen.has(key)) return seen.get(key);
     const out = [];
     for (const V of VIEWS) {
-      const R = relief(V, g, dec), take = (q) => { for (let j = Math.max(0, q[1] - 1); j < Math.min(R.ny, q[1] + q[3] + 1); j++) for (let i = Math.max(0, q[0] - 1); i < Math.min(R.nx, q[0] + q[2] + 1); i++) R.F[j * R.nx + i] = 0; };
+      const R = relief(V, g, dec, head), take = (q) => { for (let j = Math.max(0, q[1] - 1); j < Math.min(R.ny, q[1] + q[3] + 1); j++) for (let i = Math.max(0, q[0] - 1); i < Math.min(R.nx, q[0] + q[2] + 1); i++) R.F[j * R.nx + i] = 0; };
       let S = sums(R), w0 = 0;
       for (let w = Math.round(V.big[0] / C); w >= V.big[1] / C; w -= Math.max(1, Math.round(w * 0.07))) { const q = find(R, S, w, V); if (q) { patch(R, V, q, true, out, lod); take(q); w0 = w; break; } }
       if (!w0 || lod <= 0) continue; const most = lod === 1 ? Math.min(2, V.n) : V.n;
@@ -88,7 +88,7 @@ const LOGOS = (() => {
   }
   /* maillage des logos d'une voiture ; B : ses marques, la principale d'abord */
   function geometry(car, B) {
-    const dp = car.decals && car.decals.geometry && car.decals.geometry.attributes.position, L = slots(car.geo, dp ? dp.array : null, CarLOD.lv), pos = [], uv = [], idx = [], part = []; let k = 0;
+    const dp = car.decals && car.decals.geometry && car.decals.geometry.attributes.position, L = slots(car.geo, dp ? dp.array : null, CarLOD.lv, HEAD_LOG || car.head), pos = [], uv = [], idx = [], part = []; let k = 0;
     if (!L.length) return null;
     for (const s of L) {
       if (s.main) k = 0; const r = Marques.uv(B[s.main ? 0 : 1 + (k++ % Math.max(1, B.length - 1))] != null ? B[s.main ? 0 : 1 + ((k - 1) % Math.max(1, B.length - 1))] : B[0], true), n = pos.length / 3;

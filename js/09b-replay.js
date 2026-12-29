@@ -103,6 +103,13 @@ const BCam = {
       V.o.set(m.x, m.y, m.z).applyMatrix4(M); V.d.set(0, -0.4, 1).transformDirection(M); V.rc.set(V.o, V.d); const q = V.rc.intersectObject(car.bodyMesh, false)[0];
       if (!q || q.distance > 1.2) break; m.z += 0.25;
     }
+    if (wing) {          // arceau et grillage (sprint car) : la caméra passe devant les barres ; elle était dedans, un tube noir au milieu de la route et un montant devant la voiture suivante
+      let least = 1e9, z0 = m.z; for (let k = 0; k <= 14; k++) {
+        let n = 0; for (const x of [0, 0.34]) for (const yaw of [-0.3, -0.15, 0, 0.15, 0.3]) for (const dy of [0.1, 0, -0.1]) { V.o.set(m.x + x, m.y - (x ? 0.1 : 0), z0 + k * 0.1).applyMatrix4(M); V.d.set(yaw, dy, 1).transformDirection(M); V.rc.set(V.o, V.d); const q = V.rc.intersectObject(car.bodyMesh, false)[0]; if (q && q.distance < 1.1) n++; }
+        if (n < least) { least = n; m.z = z0 + k * 0.1; }
+      }
+      m.z += 0.05;
+    }
     return m;
   },
   onboard(car, cam) {
