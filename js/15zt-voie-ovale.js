@@ -162,7 +162,7 @@ HIST_SCENES.push(
     { w: 'marcel', t: HT('Voilà ta voiture. Une Legends : un coupé des années trente à l\'échelle cinq huitièmes, avec un moteur de moto. Elle danse.', 'Here\'s your car. A Legends: a 1930s coupé at five-eighths scale, with a motorbike engine. She dances.') },
     { w: 'sam', t: HT('Surprise. Odile a demandé à Marcel de me prendre aussi. Je crois qu\'elle voulait garder un œil sur toi.', 'Surprise. Odile asked Marcel to take me on too. I think she wanted to keep an eye on you.') },
     { w: 'claire', at: 'bureau', t: HT('Claire Dumas, agent. Je m\'occupe des contrats et des sponsors. Toi, tu t\'occupes de tourner à gauche.', 'Claire Dumas, agent. I handle contracts and sponsors. You handle turning left.') },
-    { w: 'marcel', t: HT('Dix manches sur les ovales courts. L\'objectif : {goals}. La finale se court à Vieux béton, de nuit. Quatorze tours.', 'Ten rounds on short ovals. The target: {goals}. The final is at Old Concrete, at night. Fourteen laps.') },
+    { w: 'marcel', t: HT('{nr} manches sur les ovales courts. L\'objectif : {goals}. La finale : {fin}.', '{nr} rounds on short ovals. The target: {goals}. The final: {fin}.') },
     { w: 'marcel', t: HT('Ici, on se touche. Le pare-chocs sert à pousser, pas à démolir. Celui qui démolit, on ne l\'invite plus.', 'Here, we rub. The bumper is for nudging, not wrecking. Wreck people and you stop getting invited.') }
   ] },
   { id: 'a1_vic', k: 'a1', on: 'post', r: 1, at: 'ovale', cards: [
@@ -193,15 +193,15 @@ HIST_SCENES.push(
     ] }
   ] },
   { id: 'a1_vic2', k: 'a1', on: 'pre', r: 10, at: 'ovale', cards: [
-    { t: HT('Finale du Championnat des Ovales Courts. Vieux béton, de nuit, quatorze tours. Les tribunes sont pleines, les projecteurs bourdonnent.', 'Short Oval Championship final. Old Concrete, at night, fourteen laps. The stands are full, the floodlights hum.') },
+    { t: HT('Finale du Championnat des Ovales Courts. {next}. Les tribunes sont pleines, les projecteurs bourdonnent.', 'Short Oval Championship final. {next}. The stands are full, the floodlights hum.') },
     { if: (st) => st.rel.vic >= 1, w: 'vic', t: HT('Au départ, je te laisse le bas de la piste. Après, chacun pour soi. C\'est comme ça qu\'on fait, ici.', 'At the start, I\'ll leave you the low line. After that, every driver for themselves. That\'s how it\'s done here.') },
     { if: (st) => st.rel.vic < 1, w: 'vic', t: HT('Ce soir, la poussière est à moi. Ne le prends pas mal.', 'Tonight the dust is mine. Don\'t take it personally.') },
-    { w: 'marcel', t: HT('Le béton bosse à l\'entrée des virages. Garde un peu de marge, et laisse les autres sauter.', 'The concrete is bumpy into the corners. Keep some margin, and let the others jump.') }
+    { w: 'marcel', t: HT('La piste bosse à l\'entrée des virages. Garde un peu de marge, et laisse les autres sauter.', 'The track is bumpy into the corners. Keep some margin, and let the others jump.') }
   ] },
 
   /* ===== A2 · Late models ===== */
   { id: 'a2_new', k: 'a2', on: 'pre', r: 1, at: 'garage', cards: [
-    { t: HT('Seize ans. La late model est plus lourde, plus large, plus bruyante. Le V8 fait trembler les vitres du garage.', 'Sixteen. The late model is heavier, wider, louder. The V8 rattles the garage windows.') },
+    { t: HT('{age} ans. La late model est plus lourde, plus large, plus bruyante. Le V8 fait trembler les vitres du garage.', '{age} years old. The late model is heavier, wider, louder. The V8 rattles the garage windows.') },
     { if: (st) => st.team === 'perrin', w: 'claire', t: HT('Perrin Compétition te fournit la voiture. Marcel reste ton conseiller : il l\'a exigé. Personne n\'a osé dire non.', 'Perrin Compétition supplies the car. Marcel stays your adviser: he insisted. Nobody dared say no.') },
     { w: 'marcel', t: HT('Avec une late model, on pousse aux relances. Pare-chocs contre pare-chocs, tu poses ton nez et tu pousses celui de devant vers la sortie. Doucement.', 'With a late model, you push on restarts. Bumper to bumper, you put your nose on the car ahead and push it out of the corner. Gently.') },
     { w: 'marcel', t: HT('Objectif : {goals}. Vic monte aussi en late models. Évidemment.', 'Target: {goals}. Vic is moving up to late models too. Of course.') },
@@ -227,7 +227,7 @@ HIST_SCENES.push(
     ] },
     { w: 'marcel', t: HT('Il te le rendra. Il rend toujours. La question, c\'est quand.', 'He\'ll pay you back. He always does. The question is when.') }
   ] },
-  { id: 'a2_teo', k: 'a2', on: 'post', r: 7, at: 'maison', cards: [
+  { id: 'a2_teo', k: 'a2', on: 'post', r: 7, at: 'maison', tel: 1, cards: [
     { t: HT('Un message de Téo, avec une photo : un casque doré posé sur une monoplace bleue.', 'A message from Téo, with a photo: a gold helmet resting on a blue single-seater.') },
     { w: 'teo', t: HT('Première victoire en Formule régionale. Ici, quand on freine, on freine pour de vrai. Et toi, tu tournes toujours à gauche ?', 'First win in regional formula. Here, when we brake, we really brake. And you, still turning left?') },
     { w: 'hero', ask: [
@@ -238,17 +238,17 @@ HIST_SCENES.push(
 
   /* ===== A4 · Camions ===== */
   { id: 'a4_new', k: 'a4', on: 'pre', r: 1, at: 'garage', cards: [
-    { t: HT('Dix-huit ans. Le camion pèse une tonne et demie, il a une benne couverte et un aileron en lame. De l\'intérieur, on dirait un salon qui fait trois cents chevaux de trop.', 'Eighteen. The truck weighs a tonne and a half, with a covered bed and a blade spoiler. From inside, it feels like a living room with three hundred horsepower too many.') },
+    { t: HT('{age} ans. Le camion pèse une tonne et demie, il a une benne couverte et un aileron en lame. De l\'intérieur, on dirait un salon qui fait trois cents chevaux de trop.', '{age} years old. The truck weighs a tonne and a half, with a covered bed and a blade spoiler. From inside, it feels like a living room with three hundred horsepower too many.') },
     { w: 'sam', t: HT('Je suis ton ingénieur, maintenant. Officiellement. J\'ai même un casque radio neuf. Une tonne et demie : freine plus tôt que tu ne crois, et laisse-le rouler.', 'I\'m your race engineer now. Officially. I even have a new headset. A tonne and a half: brake earlier than you think, and let it roll.') },
     { w: 'nils', t: HT('Nils Ferrand. Mon grand-père a gagné ici, mon père aussi. Toi, tu viens du kart, c\'est ça ? C\'est mignon.', 'Nils Ferrand. My grandfather won here, my father too. You came from karting, right? That\'s cute.') },
     { w: 'hero', ask: [
       { t: HT('Et toi, tu viens de ta famille.', 'And you came from your family.'), fx: { nils: -1, riv: 0, flag: 'nils_cheek' }, then: [{ w: 'nils', t: HT('Exact. Et ma famille gagne.', 'Exactly. And my family wins.') }] },
       { t: HT('On se verra sur la piste.', 'See you on track.'), fx: { nils: 1 }, then: [{ w: 'nils', t: HT('Sur la piste, je ne vois que mes rétroviseurs. Mais d\'accord.', 'On track, I only see my mirrors. But fine.') }] }
     ] },
-    { w: 'claire', at: 'bureau', t: HT('Douze manches, des grands ovales, un roval et deux passages au Superspeedway. Objectif : {goals}.', 'Twelve rounds, big ovals, a roval and two trips to the Superspeedway. Target: {goals}.') }
+    { w: 'claire', at: 'bureau', t: HT('{nr} manches, du petit ovale au très grand. Objectif : {goals}.', '{nr} rounds, from the small oval to the very big one. Target: {goals}.') }
   ] },
-  { id: 'a4_speed', k: 'a4', on: 'pre', r: 5, at: 'speedway', cards: [
-    { t: HT('Superspeedway. Des lignes droites interminables, des virages relevés à douze degrés, et le compteur qui ne s\'arrête plus de monter.', 'Superspeedway. Endless straights, corners banked at twelve degrees, and a speedometer that never stops climbing.') },
+  { id: 'a4_speed', k: 'a4', on: 'pre', r: 5, tr: 'super|tri|inter|interc|brique|ring', at: 'speedway', cards: [
+    { t: HT('{next}. Des lignes droites interminables, des virages relevés comme un mur, et le compteur qui ne s\'arrête plus de monter.', '{next}. Endless straights, corners banked like a wall, and a speedometer that never stops climbing.') },
     { w: 'sam', t: HT('Ici, sans personne devant toi, la voiture se traîne. Dans le peloton, pare-chocs contre pare-chocs, elle vole. L\'aspiration, c\'est la course.', 'Here, with nobody ahead of you, the truck crawls. In the pack, bumper to bumper, it flies. The draft is the race.') },
     { w: 'sam', t: HT('Le plus dur, c\'est de rester dans la file. Tu vas avoir envie de sortir. Attends.', 'The hardest part is staying in line. You\'ll want to pull out. Wait.') },
     { w: 'hero', ask: [
@@ -256,7 +256,7 @@ HIST_SCENES.push(
       { t: HT('Je vais chercher la tête tout de suite.', 'I\'m going for the lead straight away.'), fx: { rep: 1, flag: 'pack_attack' }, then: [{ w: 'sam', t: HT('Alors emmène quelqu\'un avec toi. Sans aide, tu vas reculer.', 'Then take someone with you. Without help, you\'ll go backwards.') }] }
     ] }
   ] },
-  { id: 'a4_speed2', k: 'a4', on: 'post', r: 5, at: 'speedway', cards: [
+  { id: 'a4_speed2', k: 'a4', on: 'post', r: 5, tr: 'super|tri|inter|interc|brique|ring', at: 'speedway', if: (st) => !!st.seen.a4_speed, cards: [
     { t: HT('Dans la ligne droite opposée, le compteur affiche un chiffre que tu n\'avais jamais vu. Tes mains l\'ont senti avant tes yeux.', 'On the back straight, the dash shows a number you\'d never seen. Your hands felt it before your eyes did.') },
     { w: 'sam', t: HT('Bienvenue dans le monde des grands ovales. Ça ne s\'oublie pas.', 'Welcome to the world of big ovals. You don\'t forget it.') }
   ] },
@@ -270,7 +270,7 @@ HIST_SCENES.push(
 
   /* ===== A5 · Stock-car ===== */
   { id: 'a5r_new', k: 'a5r', on: 'pre', r: 1, at: 'garage', cards: [
-    { t: HT('Vingt ans. La stock-car : presque cinq mètres, un V8 qui vibre jusque dans les dents, des sponsors partout et un numéro sur le toit.', 'Twenty. The stock car: almost five metres, a V8 that vibrates into your teeth, sponsors everywhere and a number on the roof.') },
+    { t: HT('{age} ans. La stock-car : presque cinq mètres, un V8 qui vibre jusque dans les dents, des sponsors partout et un numéro sur le toit.', '{age} years old. The stock car: almost five metres, a V8 that vibrates into your teeth, sponsors everywhere and a number on the roof.') },
     { if: (st) => st.team === 'aubry', w: 'marcel', t: HT('Je n\'avais plus construit de stock-car depuis trente ans. Elle est un peu vieille école. Moi aussi.', 'I hadn\'t built a stock car in thirty years. She\'s a bit old school. So am I.') },
     { if: (st) => st.team === 'varenne', w: 'helene', t: HT('Hélène Varenne. Ici, on gagne proprement ou on ne gagne pas. La voiture est en ordre, l\'équipe aussi. Et toi ?', 'Hélène Varenne. Here, we win clean or we don\'t win. The car is ready, the team too. Are you?') },
     { w: 'sam', t: HT('Les courses sont coupées en manches : des points aux dix premiers à chaque fin de manche. Même une mauvaise course peut rapporter.', 'Races are split into stages: points for the top ten at the end of each stage. Even a bad race can pay.') },
@@ -282,12 +282,12 @@ HIST_SCENES.push(
     { w: 'odile', t: HT('Tu freines toujours tard. Marcel a raison : ici, ça s\'appelle du courage. Ne le perds pas.', 'You still brake late. Marcel is right: here, that\'s called courage. Don\'t lose it.'), fx: { odile: 1 } }
   ] },
   { id: 'a5n_new', k: 'a5n', on: 'pre', r: 1, at: 'speedway', cards: [
-    { t: HT('Division Nationale. Vingt-deux voitures, quatorze manches, et des tribunes qui ne sont plus jamais vides.', 'National division. Twenty-two cars, fourteen rounds, and stands that are never empty anymore.') },
+    { t: HT('Division Nationale. {nk} voitures, {nr} manches, et des tribunes qui ne sont plus jamais vides.', 'National division. {nk} cars, {nr} rounds, and stands that are never empty anymore.') },
     { w: 'nils', t: HT('Toi encore. Tu sais que dans ma famille, on ne perd pas deux saisons de suite contre la même personne ?', 'You again. You know that in my family we don\'t lose two seasons in a row to the same person?') },
     { w: 'claire', t: HT('Objectif : {goals}. Les premiers montent en Élite. Je n\'ai pas besoin de te dire ce que ça veut dire.', 'Target: {goals}. The top finishers go to the Elite. I don\'t need to tell you what that means.') }
   ] },
-  { id: 'a5n_teo', k: 'a5n', on: 'post', r: 4, at: 'maison', cards: [
-    { w: 'teo', t: HT('J\'ai regardé ta course. Vingt-deux voitures à trente centimètres les unes des autres. C\'est de la folie.', 'I watched your race. Twenty-two cars thirty centimetres apart. That\'s madness.') },
+  { id: 'a5n_teo', k: 'a5n', on: 'post', r: 4, at: 'maison', tel: 1, cards: [
+    { w: 'teo', t: HT('J\'ai regardé ta course. {nk} voitures à trente centimètres les unes des autres. C\'est de la folie.', 'I watched your race. {nk} cars thirty centimetres apart. That\'s madness.') },
     { w: 'teo', t: HT('Moi, je teste en Grand Prix la semaine prochaine. Si je suis pris, on ne se verra plus que de loin.', 'I\'m testing in Grand Prix next week. If they take me, we\'ll only see each other from a distance.') },
     { w: 'hero', ask: [
       { t: HT('Tu seras pris. Je le sais.', 'They\'ll take you. I know it.'), fx: { teo: 1 }, then: [{ w: 'teo', t: HT('… Tu dis ça pour être gentil.', '…You\'re saying that to be nice.') }, { w: 'hero', t: HT('Non. Je le dis parce que tu freines bien.', 'No. I\'m saying it because you brake well.') }] },
@@ -304,17 +304,17 @@ HIST_SCENES.push(
   ] },
   { id: 'a5e_new', k: 'a5e', on: 'pre', r: 1, at: 'speedway', cards: [
     { t: HT('L\'Élite. Les meilleures voitures, les meilleurs pilotes, des caméras partout. Ton portrait est sur l\'affiche, en petit, dans un coin.', 'The Elite. The best cars, the best drivers, cameras everywhere. Your face is on the poster, small, in a corner.') },
-    { w: 'claire', t: HT('Seize manches. Après la douzième, les huit premiers entrent en phase finale : tout le monde repart à mille points, plus dix par victoire. Quatre manches pour le titre.', 'Sixteen rounds. After the twelfth, the top eight enter the playoffs: everyone resets to a thousand points, plus ten per win. Four rounds for the title.') },
+    { w: 'claire', t: HT('{nr} manches. Vers la fin, les huit premiers entrent en phase finale : tout le monde repart à mille points, plus dix par victoire. Et on joue le titre là-dessus.', '{nr} rounds. Late in the season, the top eight enter the playoffs: everyone resets to a thousand points, plus ten per win. And the title is decided from there.') },
     { w: 'marcel', t: HT('Objectif : {goals}. Moi, je veux juste te voir dans les huit. Le reste, c\'est du bonus.', 'Target: {goals}. Me, I just want to see you in the eight. The rest is a bonus.') },
     { w: 'nils', t: HT('L\'Élite, c\'est chez moi. Bienvenue. Ne touche à rien.', 'The Elite is my home. Welcome. Don\'t touch anything.') }
   ] },
-  { id: 'a5e_po', k: 'a5e', on: 'post', r: 12, at: 'speedway', cards: [
+  { id: 'a5e_po', k: 'a5e', on: 'post', at: 'speedway', if: () => !!Game.career && (Game.career.chase || []).length > 0, cards: [
     { if: (st) => { const c = Hist.careerOf(st); return !!c && Career.rankOf(c, 0) <= 8; }, w: 'claire', t: HT('Tu es dans les huit. La phase finale commence. Tout le monde repart à égalité, ou presque : tes victoires valent dix points d\'avance chacune.', 'You\'re in the eight. The playoffs begin. Everyone restarts level, or nearly: each of your wins is worth a ten-point head start.') },
-    { if: (st) => { const c = Hist.careerOf(st); return !c || Career.rankOf(c, 0) > 8; }, w: 'claire', t: HT('Pas dans les huit. La phase finale se jouera sans toi. Il reste quatre manches pour gagner des courses, et pour leur gâcher la fête.', 'Not in the eight. The playoffs will go on without you. Four rounds left to win races, and to spoil their party.') },
-    { w: 'sam', t: HT('Quatre manches. On ne change rien à la voiture. On change juste d\'humeur.', 'Four rounds. We don\'t change the car. We just change the mood.') }
+    { if: (st) => { const c = Hist.careerOf(st); return !c || Career.rankOf(c, 0) > 8; }, w: 'claire', t: HT('Pas dans les huit. La phase finale se jouera sans toi. Il reste {rest} manches pour gagner des courses, et pour leur gâcher la fête.', 'Not in the eight. The playoffs will go on without you. {rest} rounds left to win races, and to spoil their party.') },
+    { w: 'sam', t: HT('{rest} manches. On ne change rien à la voiture. On change juste d\'humeur.', '{rest} rounds. We don\'t change the car. We just change the mood.') }
   ] },
   { id: 'a5e_last', k: 'a5e', on: 'grid', r: 16, at: 'speedway', cards: [
-    { t: HT('Dernière manche de l\'Élite. Le soleil descend sur le Superspeedway. Quarante mille personnes, et la même question dans toutes les têtes.', 'Last round of the Elite. The sun is setting over the Superspeedway. Forty thousand people, and the same question on every mind.') },
+    { t: HT('Dernière manche de l\'Élite. {next}, au soleil couchant. Quarante mille personnes, et la même question dans toutes les têtes.', 'Last round of the Elite. {next}, at sunset. Forty thousand people, and the same question on every mind.') },
     { w: 'marcel', t: HT('Fais la course que tu sais faire. Le titre, il viendra ou il ne viendra pas. La course, elle, est à toi.', 'Run the race you know how to run. The title will come or it won\'t. The race is yours.') }
   ] },
 
@@ -389,12 +389,12 @@ Object.assign(HIST_END, {
 
 /* ---------- messages (boîte du QG) ---------- */
 Object.assign(HIST_MAIL, {
-  a1: ['Marcel Aubry', HT('Ovales courts', 'Short ovals'), HT('Dix manches en Legends, finale de nuit à Vieux béton. Rendez-vous au garage à sept heures. Apporte des gants.', 'Ten rounds in Legends, night final at Old Concrete. Garage at seven. Bring gloves.')],
-  a2: ['Claire Dumas', HT('Late models', 'Late models'), HT('Dix manches, des ovales plus grands, des voitures plus lourdes. Les relances se gagnent au pare-chocs.', 'Ten rounds, bigger ovals, heavier cars. Restarts are won with the bumper.')],
-  a4: ['Sam', HT('Camions', 'Trucks'), HT('Douze manches, deux au Superspeedway. Une tonne et demie : freine tôt, sors fort, et reste dans l\'aspiration.', 'Twelve rounds, two at the Superspeedway. A tonne and a half: brake early, exit hard, stay in the draft.')],
-  a5r: ['Claire Dumas', HT('Stock-car · Régionale', 'Stock car · Regional'), HT('Douze manches, courses en manches avec points. Les premiers montent en Nationale.', 'Twelve rounds, stage racing with points. The top finishers move up to National.')],
-  a5n: ['Claire Dumas', HT('Stock-car · Nationale', 'Stock car · National'), HT('Quatorze manches. Les premiers montent en Élite. Les sponsors regardent.', 'Fourteen rounds. The top finishers move up to the Elite. Sponsors are watching.')],
-  a5e: ['Claire Dumas', HT('Stock-car · Élite', 'Stock car · Elite'), HT('Seize manches, phase finale après la douzième : huit pilotes, mille points chacun, dix de plus par victoire.', 'Sixteen rounds, playoffs after the twelfth: eight drivers, a thousand points each, ten more per win.')]
+  a1: ['Marcel Aubry', HT('Ovales courts', 'Short ovals'), HT('Une saison en Legends sur les ovales courts. Rendez-vous au garage à sept heures. Apporte des gants.', 'A season in Legends on short ovals. Garage at seven. Bring gloves.')],
+  a2: ['Claire Dumas', HT('Late models', 'Late models'), HT('Des ovales plus grands, des voitures plus lourdes. Les relances se gagnent au pare-chocs.', 'Bigger ovals, heavier cars. Restarts are won with the bumper.')],
+  a4: ['Sam', HT('Camions', 'Trucks'), HT('De grands ovales. Une tonne et demie : freine tôt, sors fort, et reste dans l\'aspiration.', 'Big ovals. A tonne and a half: brake early, exit hard, stay in the draft.')],
+  a5r: ['Claire Dumas', HT('Stock-car · Régionale', 'Stock car · Regional'), HT('Des courses en manches avec points. Les premiers montent en Nationale.', 'Stage racing with points. The top finishers move up to National.')],
+  a5n: ['Claire Dumas', HT('Stock-car · Nationale', 'Stock car · National'), HT('Les premiers montent en Élite. Les sponsors regardent.', 'The top finishers move up to the Elite. Sponsors are watching.')],
+  a5e: ['Claire Dumas', HT('Stock-car · Élite', 'Stock car · Elite'), HT('Une phase finale en fin de saison : huit pilotes, mille points chacun, dix de plus par victoire.', 'Playoffs late in the season: eight drivers, a thousand points each, ten more per win.')]
 });
 
 /* ---------- trophées de la voie (plan §10) ---------- */

@@ -1397,7 +1397,14 @@ body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres
 #tvIntro .tvgrid div.me{background:rgba(255,210,63,.92);color:#0b1020}
 #tvIntro .tvgrid b{width:22px;font:800 14px var(--fd);text-align:right}#tvIntro .tvgrid i{width:4px;height:16px;border-radius:2px}
 #tvIntro .tvgrid small{font:700 12px var(--fd);opacity:.8;min-width:20px}#tvIntro .tvgrid span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tvIntro .tvskip{position:absolute;right:max(20px,3vw);bottom:max(14px,3vh);padding:6px 12px;border-radius:999px;background:rgba(6,10,22,.8);color:#dfe5f3;font-size:13px;display:flex;gap:6px;align-items:center}
+#tvIntro .tvskip,#passe{position:absolute;right:max(20px,3vw);bottom:max(14px,3vh);padding:10px 18px;border:1.5px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(6,10,22,.86);color:#fff;font:700 16px var(--fd);display:flex;gap:8px;align-items:center;cursor:pointer;min-height:44px;box-sizing:border-box}
+#tvIntro .tvskip:hover,#passe:hover{background:rgba(24,34,62,.94);border-color:var(--y)}
+#passe{position:fixed;z-index:24;display:none;right:auto;left:50%;bottom:max(20px,5vh);transform:translateX(-50%)}#passe.on{display:flex}body.replay #passe,body.photo #passe,body.podium #passe{display:none}
+#passe kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;border:1px solid #3a4666;background:#141b30;font:700 11px var(--fd)}#passe .pb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:#4d9dff;color:#0b1020;font:800 12px var(--fd);font-style:normal}
+#tvIntro .tvdit{max-width:430px;font-size:18px;line-height:1.3;color:#fff}#tvIntro .tvdit em{display:block;font:700 13px var(--fd);font-style:normal;letter-spacing:.04em;color:#b9c4dc;margin-bottom:3px}
+body.touch #tvIntro .tvskip kbd,body.touch #passe kbd{display:none}
+#tvIntro.vieux{backdrop-filter:sepia(.6) saturate(.8) contrast(1.06)}
+#tvIntro .tvcompte{position:absolute;left:50%;top:14%;transform:translateX(-50%);font:800 italic clamp(90px,24vmin,220px)/1 var(--fd);color:var(--y);text-shadow:0 6px 30px rgba(0,0,0,.55);opacity:0}#tvIntro .tvcompte.on{animation:tvCompte .78s ease-out}@keyframes tvCompte{0%{opacity:0;scale:1.7}18%{opacity:1;scale:1}75%{opacity:1}100%{opacity:0;scale:.92}}
 #tvIntro .tvskip kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;border:1px solid #3a4666;background:#141b30;font:700 11px var(--fd)}
 #tvIntro .tvskip .pb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:10px;background:#3ddc84;color:#0b1020;font:800 11px var(--fd);font-style:normal}
 @keyframes tvIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}@keyframes tvFondu{from{opacity:0}to{opacity:1}}
