@@ -316,7 +316,7 @@ const Game = {
        éclats et rayures (15s-pitlife.js), sauts (15t-tracks4.js), stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js),
        position de départ pour la physique et débris (15zr-physique2.js), soirée de terre (15zx-terre.js) */
     this.ambStart(); this.enduStart();          // les relais après l'ambiance : elle remettait le ciel à zéro, et le jour ne passait jamais en endurance
-    this.catsStart(); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
+    this.catsStart(); Proches.arme(this); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
     Flashback.reset();          // flashback : rien à rembobiner au départ, compteur remis à zéro (15zzl-flashback.js)
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */

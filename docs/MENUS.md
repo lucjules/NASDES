@@ -51,7 +51,7 @@ n'y est plus : « Quitter la carrière » y ramène.
 | **Course** | la voiture dans son garage, la prochaine course, un seul gros bouton ; à droite, l'objectif de l'écurie, les études de la voiture, la place au championnat |
 | **Voiture** | voiture et livrée, points de l'écurie et priorité de développement, études, technique |
 | **Saison** | calendrier, classement (pilotes et constructeurs), journal, messages, palmarès, objectifs et trophées |
-| **Contrat et argent** | contrat, mon argent (« Comptes » pour un patron), offres et écuries, sponsor, autres catégories, mon pilote (« Écurie et argent » pour un pilote-patron) |
+| **Contrat et argent** | contrat, mon argent (« Comptes » pour un patron), offres et écuries, sponsor, autres catégories, mon pilote (« Écurie et argent » pour un pilote-patron). Ce n'est plus une page de texte : on s'y promène dans le local de l'écurie, chaque page est un endroit (`docs/LOCAL.md`) |
 
 **Le gros bouton dit toujours la suite** : Qualifications, puis Course (ou Course sprint). « Préparer » ouvre les réglages, les pneus, les séances
 à simuler, le niveau et les aides. Le gros bouton n'est pas sur les autres pages, et Entrée n'y lance jamais la course.
@@ -92,9 +92,9 @@ La barre des menus reste en bas, sauf sur téléphone, depuis un salon en ligne 
 
 `Showroom` (`js/15zl-accueil.js`) assemble trois morceaux :
 
-- le décor (`js/06f-garage.js`) : atelier, garage d'usine ou tente au paddock selon la catégorie. Servantes à tiroirs, panneau d'outils, râtelier, cric, compresseur (ou bouteilles d'air), desserte, moteur sur son support, étagères, rideau métallique, bureau des ingénieurs. Un seul maillage. L'étagère et le moteur sont retirés au niveau « Bas » ;
+- le décor (`js/06f-garage.js`) : atelier, garage d'usine ou tente au paddock selon la catégorie. **En carrière, c'est le local de l'écurie, à son niveau** (`docs/LOCAL.md`). Servantes à tiroirs, panneau d'outils, râtelier, cric, compresseur (ou bouteilles d'air), desserte, moteur sur son support, étagères, rideau métallique, bureau des ingénieurs. Un seul maillage. L'étagère et le moteur sont retirés au niveau « Bas » ;
 - l'enseigne et le râtelier sont au milieu du mur du fond, et le garage se centre dans la place laissée par les cartes de droite (`hcards`, `js/15zl-accueil.js`). Mur libre pour des logos : fond, de x = 2,9 à 7,9, entre 2,4 et 3,6 m de haut ;
-- les mécaniciens (`js/06e-mecanos.js`) : une seule peau habillée, recalculée à chaque image (dos qui se courbe, coudes et genoux arrondis, plis), tissu peint (`cloth`), visage, mains à cinq doigts. Une main se décrit par l'objet tenu : `{ p : point, f : sens des doigts, n : sens de la paume, k : prise }` ; le bras suit. Si le bras est trop court, le personnage se penche ;
+- les mécaniciens (`js/06e-mecanos.js`) : le vrai corps du jeu et la tenue de leur sport (`docs/PERSONNAGES.md`) ; au niveau Bas, une peau plus simple dessinée dans ce fichier. Une main se décrit par l'objet tenu : `{ p : point, f : sens des doigts, n : sens de la paume, k : prise }` ; le bras suit. Si le bras est trop court, le personnage se penche ;
 - le pistolet se pose sur l'écrou lu sur la voiture (`hub.nut`), son tuyau finit sur la prise d'air (`BoxDecor.OUT`). Banc : `node tools/harness/mecanos.js` (écrou, tuyau, mains, pieds, et les arrêts aux stands) ;
 - la voiture, vide : personne au volant, sauf dans la vue « Casque ».
 

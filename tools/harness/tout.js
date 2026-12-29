@@ -114,6 +114,7 @@ const G = {
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },
+    { n: 'local', c: H + 'local.js --out=%c', t: 400, d: 70, r: 1 },          // le local en cinq niveaux, les travaux, la visite
     { n: 'creation', c: H + 'creation.js', t: 300, d: 60, r: 2 },          // créer son écurie en huit étapes
     { n: 'journal', c: H + 'journal.js --out=%c', t: 300, d: 53, r: 2 },
     { n: 'developpement', c: H + 'developpement.js', t: 600, d: 29, r: 2 },
@@ -150,7 +151,7 @@ const G = {
   image: [
     { n: 'tribunes', c: A + 'tribunes.js', t: 720, d: 300, r: 1 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600, d: 438 },
-    { n: 'mecanos', c: H + 'mecanos.js', t: 300, d: 138, r: 1 },
+    { n: 'mecanos', c: H + 'mecanos.js', t: 600, d: 360, r: 1 },
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
     { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
@@ -175,7 +176,7 @@ const G = {
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, d: 64, r: 2, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
-    { n: 'salles', c: H + 'salles.js', t: 600, d: 200, r: 1 },
+    { n: 'salles-1', c: H + 'salles.js --only=soiree,enligne,halle,cinema', t: 600, d: 200, r: 1 }, { n: 'salles-2', c: H + 'salles.js --only=etages,parking,usine', t: 900, d: 260, r: 1 },
     { n: 'route-1', c: H + 'route.js --part=1/2', t: 400, d: 65, r: 1 },
     { n: 'route-2', c: H + 'route.js --part=2/2', t: 400, d: 81, r: 1 },
     { n: 'doigt', c: H + 'doigt.js --out=%c', t: 400, d: 125, r: 1 },
@@ -229,6 +230,7 @@ const TABLE = [
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/05-car|05b-mech|10-ai|audio2|zzd-radio|schema|tele|classement|flashback|15-game|07-pit/, ['enchainements']],
   [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],
+  [/salles|etages|soiree|comptoir|03-track/, ['salles']],
   [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|strategie|assist/, ['tenir']], [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|10-ai|10b-ligne/, ['batterie-fe']],
   [/05-car|cats2|15n-race|physique2/, ['piste-gp']],
   [/epoques|05-car|05b-mech|05m-reel|05c-|quick|intersaison|15n-race/, ['epoques']],
@@ -236,12 +238,13 @@ const TABLE = [
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/moteurs|patron|concepts|ecurie|career|save/, ['mon-ecurie']],
   [/creation|toi|accueil|moteurs|patron|career|perso|sponsor/, ['creation']],
+  [/loca(l|ux)|garage|accueil|13i-dev|13o-temps|patron|ecurie/, ['local']],
   [/ecurie|patron|13p-moteurs/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],
-  [/public|tribunes|pitlife|figures|07-pit|03b-pits/, ['public']],
+  [/public|tribunes|pitlife|figures|proches|07-pit|03b-pits/, ['public']],
   [/06[ghij]-|^perso|tools.perso/, ['perso']], [/06[ghijk]-|^perso|tools.perso|05[tuvx]|05va|05c-bodies|05s-modeles|05ze|15q-custom|15l-ambiance/, ['pilotes']],
-  [/06[cef]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
+  [/06[cefghijl]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/04g-barriers|03-track|05h-tracks3/, ['effets', 'chevauchements']],          // dégagements : le bac à gravier doit rester là où le banc des effets le cherche
   [/sound|audio|moteurs|05s-modeles/, ['son']],

@@ -20,7 +20,7 @@ if (await Perso.load()) {                 // vrai si le corps est arrivé ; faux
 
 **Tenues** (`tenue.type`) : pilote (`motif` 0 à 5), pilote_ouverte (haut ouvert, sous-vêtement), meca, meca_course, polo, tshirt (`motif: 1` rayé), chemise et chemisette (à carreaux, unies avec `motif: 1`), veste (`motif` 1 bicolore, 2 matelassée), costume, salopette. Réglages : `c1`, `c2`, `c3`, `pant` (pantalon), `gants` (couleur), `pieds` (couleur), `chaussure` 'bottine' ou 'godillot', `logos` (numéros de `Marques`), `num`, `nom`, `sale` 0 à 1.
 
-**Coiffes** (une, ou un tableau) : casquette (`c1`, `c2`, `vis`, `logo`, `envers`, `filet`), integral (`c1`, `c2`, `c3`, `motif` 0 à 5, `leve` : visière levée 0 à 1, `visiere` : teinte ; ensuite `p.coiffe.userData.visiere(k)`), ouvert (lunettes d'aviateur), audio, bonnet, chapeau (`cow: false` : bord plat), lunettes (soleil). `p.head` accepte tout autre objet, en mètres dans le repère du corps debout.
+**Coiffes** (une, ou un tableau) : casquette (`c1`, `c2`, `vis`, `logo`, `envers`, `filet`), integral (`c1`, `c2`, `c3`, `motif` 0 à 5, `leve` : visière levée 0 à 1, `visiere` : teinte ; ensuite `p.coiffe.userData.visiere(k)`), ouvert (lunettes d'aviateur), audio, bonnet, chapeau (`cow: false` : bord plat), lunettes (soleil), chantier (casque d'ouvrier). `p.head` accepte tout autre objet, en mètres dans le repère du corps debout.
 
 **Gestes** (`Perso.GESTES`) : repos, ecoute, parle, bras_croises, hanches, mains_dos, poches, salue, applaudit, acclame, poing, leve, tient_devant, ramasse, secoue, arrose, boit, pointe, pouce, victoire, mains_tete, pleure, hausse, main_coeur, priere, telephone, radio, tablette, casque_bras, embrasse, porte, pousse, danse, marche, court, saute, assis, dort, volant, genou, accroupi, accoude, montre, essuie, cornes, filme, pneu. Certains gestes apportent leur objet (gobelet, téléphone, tablette, caméra, pneu) ; `objet: false` le retire. `p.geste(nom, options)` fond depuis le précédent ; `options.plus(pose, p)` retouche la pose (règles en tête de `js/06h-gestes.js`). `p.pose(pose)` pose sans animer.
 
@@ -59,6 +59,15 @@ if (Pilotes.prend(L, { hip: [x, y, z], wheel: [x, y, z, rayon, inclinaison], fee
 Régler une pose : `node tools/perso/studio.js dossier --disc=sprint` donne une planche de près et mesure ce qui traverse la tôle (points roses). `node tools/perso/en-course.js` montre la même chose en course, avec le coût. Banc : `node tools/harness/pilotes.js` (tous les modèles, trois carrures, volant droit et braqué).
 
 **Piège** : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html` ; il entoure `rebuildCar` et `Game.render`, donc après tous ceux qui les changent.
+
+## Aux stands, au garage et au bord de la piste
+
+Rien à appeler non plus. Les mécaniciens, les gens des garages et les commissaires restent des `Fig` (angles et points tenus) ; c'est la caméra qui décide de leur corps.
+
+- **Près de la caméra** (16 m, niveau Très haut et plus) : `js/06l-proches.js` joue la même pose avec le vrai corps. `Fig.set`, `Fig.hand`, `Fig.at` et `Fig.low` s'utilisent comme avant. Une réserve de douze corps, faite une fois pendant un chargement, sert à tous ; une nouvelle tenue se peint en 1,5 ms, une à la fois. L'arrêt au stand passe avant les garages.
+- **Au garage des menus** (`js/06e-mecanos.js`, dès le niveau Moyen) : `Mecanos.habille(m, Mecanos.fiche(sport, 0 à 2, c1, c2, logos))`. Les poses (`kneel`, `stand`, `engineer`, `wheelJob`, `polish`) mènent le corps par les mains, les pieds et le bassin : trop loin de l'objet il se penche, trop près il recule, et le genou d'appui se pose au sol.
+- **Qui ?** L'équipe de chaque sport vient de `Profils.E` : combinaison et casque en Grand Prix, polo et jean au kart, chemise à carreaux en late model. `Proches.helm()` dit s'ils portent un casque.
+- Banc : `node tools/harness/mecanos.js` (garage, puis arrêt aux stands de loin et de tout près : main sur le pistolet, douille sur l'écrou, personne sous la piste).
 
 ## Coût
 

@@ -39,12 +39,12 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md` |
-| 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md` |
+| 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides et replays gardés **en ligne** ; photo, vent et volant à faire | PR 155, `docs/AIDES.md` ; PR 156, `docs/REPLAYS.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
-| 19. Kart en salle, deux étages | **Codé**, à vérifier puis à mettre en ligne | Branche `claude/kart-deux-etages`, `docs/SALLES-RESTE.md` |
-| 20. Variété du kart | Pas commencé, deux tracés prêts | `docs/SALLES-RESTE.md` |
+| 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
+| 20. Variété du kart | **Commencé** | Branche `claude/kart-variete`, `docs/SALLES-RESTE.md` |
 | 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
 
@@ -90,8 +90,9 @@ if (await Perso.load()) {                                                     //
 
 En ligne depuis la reprise :
 - PR 157 : ton pilote a un vrai corps dans le kart, la tondeuse, les sprint cars, les midgets, les modifieds et les poids lourds ; casques sculptés ; banc `pilotes`.
+- PR 178 : le vrai corps pour les mécaniciens du garage des menus, l'équipe de ton arrêt, les gens des garages et les commissaires, dans la tenue de leur sport (`js/06l-proches.js`, `js/06e-mecanos.js`). Vu en Hyper Max. Bancs `mecanos`, `public`, `image`, `perso`.
 
-Reste, dans cet ordre : mécaniciens du garage et des stands, voitures fermées et monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
+Reste, dans cet ordre : pilotes des voitures fermées et des monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
 
 ### Fil 2. Création d'écurie, points et local
 
@@ -103,7 +104,14 @@ En ligne depuis la reprise :
 - Lot 7, les noms : Points, Pièces à dépenser, Confiance de l'écurie (ou Cote auprès des fans pour un patron), Ton argent, avec leur symbole, en français et en anglais (`docs/POINTS.md`).
 - Lot 7, l'écran d'après-course : ta place, puis les points, les pièces, la confiance et l'argent qui montent l'un après l'autre, avec la raison et le détail (`js/15zzzp-bilan.js`).
 
-Reste : le lot 15.
+- Lot 15 (PR 177) : le local en cinq niveaux visibles (camionnette, garage loué, atelier, usine, siège), derrière la page Course, l'accueil et la création. Écurie et argent est
+  devenue une visite : chaque ancienne page est un endroit, avec sa fiche et ses gens. Agrandir ouvre un chantier de 5 à 16 jours, avec ses ouvriers et ses bâches ; à la fin, la
+  toile tombe. Vu en Hyper Max, en qualité basse, au téléphone simulé (debout et couché) et en anglais. Pas essayé : un vrai téléphone, une vraie manette.
+
+Reste : rien dans ces trois lots. Idées pour plus tard : le sigle et le blason sur l'écran de course ; des mécaniciens du garage avec le corps des personnages (fil 1).
+
+Pour les autres fils : le niveau du local se lit avec `Local.lv(career)`, les pièces et leur place avec `Locaux.plan(niveau)`. Un lieu de discussion à l'écurie (fil 8) peut s'en servir.
+Ajouté dans un module du fil 1 : la coiffe `chantier` (`js/06i-tenues.js`).
 
 À savoir pour les autres fils : le visage du joueur est `career.driver.look`. `Profils.joueur(career, sport)` et `Toi.of(career)` le lisent tous les deux : pas de deuxième réglage.
 Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : garder les deux.
@@ -129,9 +137,12 @@ Reste : saules, fougères et arbres en bacs en volume, puis les autres défauts 
 
 Lots 18, 19, 20. **Pris le 27 décembre 2026.** Une pull request par lot.
 
-En ligne depuis la reprise : le lot 18 (PR 164). Halle aux Palettes, Vieux Cinéma (tracé refait : le premier virage ne bouchonne plus), kart électrique, soirée avec accueil et comptoir, écho, course en ligne en salle.
+En ligne depuis la reprise :
+- Lot 18 (PR 164) : Halle aux Palettes, Vieux Cinéma (tracé refait : le premier virage ne bouchonne plus), kart électrique, soirée avec accueil et comptoir, écho, course en ligne en salle.
 
-Reste : le lot 19 est codé sur `claude/kart-deux-etages` (Parking Moins-Deux et Usine Haute), à vérifier en jeu ; puis le lot 20. Pas essayé : un vrai téléphone.
+- Lot 19 (PR 176) : plusieurs étages par circuit, Parking Moins-Deux et Usine Haute. Les 82 circuits d'avant sont identiques, vingt tours sans changer d'étage par erreur.
+
+Reste : le lot 20, commencé sur `claude/kart-variete`. Pas essayé : un vrai téléphone.
 
 ### Fil 6. Épreuves sur invitation
 
@@ -217,16 +228,13 @@ Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage 
 1. Fait : les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre (PR 162).
 2. Ajouter les sept autres : 500 du Grand Ovale, Montée du Belvédère, Duel des As, Ronde des Anciennes, 6 Heures des Tondeuses, Tour des Géants, Derby d'Hiver.
 
-### Lot 15 : ton local
-Pas commencé. Cinq niveaux visibles, de la camionnette au siège, qui remplacent les pages de texte. À faire après les lots 6 et 7.
-
 ### Lot 17 : volant, vent, replays, photo
 Fait : replays gardés après avoir fermé le jeu. Reste : réglages photo, vent selon la vue, retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
 
 ### Lots 18 à 20 : kart en salle
 Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md`.
 1. Lot 18 : fini, PR 164.
-2. Lot 19, branche `claude/kart-deux-etages` : plusieurs étages par circuit, Parking Moins-Deux et Usine Haute. Contrôler que les circuits d'avant ne changent pas.
+2. Lot 19 : fini, PR 176.
 3. Lot 20 : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, soirées d'hiver. La Nuit des Deux Étages passe par le système d'invitations du lot 13.
 
 ### Tests

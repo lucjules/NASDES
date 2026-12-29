@@ -29,6 +29,7 @@
     dayCard(cr, e) {
       if (e.k === 'ok') return '<div class="hnew ok"><b>' + T('Amélioration montée : {p}', { p: escH(e.name) }) + '</b><span>' + escH(e.fx.join(' · ')) + '</span>' + chip('go:car:car', T('Choisir la suivante ▸')) + '</div>';
       if (e.k === 'fail') { const p = Dev.job(cr, e.d); return p ? '<div class="hnew bad"><b>' + T('Amélioration décevante : {p}', { p: escH(e.name) }) + '</b><span>' + T('Elle repart à l\'atelier : prête le {d}.', { d: Temps.endOf(cr, p) }) + '</span>' + (Dev.canRush(cr, p) ? chip('dv:rush:' + e.d, T('Réparer en 2 jours') + ' · ' + fmtMoney(Dev.rushPrice(cr, p))) : '') + '</div>' : ''; }
+      if (e.k === 'local') return '<div class="hnew ok"><b>' + T('Travaux finis : {l}', { l: T(Local.name(Local.lv(cr))) }) + '</b><span>' + T('Tout est prêt, il n\'attend que toi.') + '</span>' + chip('go:money:contract', T('Visiter ▸'), true) + '</div>';
       if (e.k === 'spon' && cr.sponsorOffers.length) return '<div class="hnew"><b>' + T('Des sponsors te font une offre') + '</b><span>' + T('Un seul pour la saison : compare les objectifs.') + '</span>' + chip('go:money:sponsor', T('Voir les offres ▸'), true) + '</div>';
       return '';
     },

@@ -53,7 +53,7 @@ const Ghost = (() => {
   /* le tour de l'ami en [distance depuis la ligne, temps] : l'écart affiché en course se compte contre lui (15g-ui.js) */
   function times(g) {
     const o = {}, L = []; let s0 = 0, d = 0;
-    for (let i = 0; i < g.length; i += 6) { Track.project(g[i] / 20, g[i + 2] / 20, o, i ? s0 : null); d += Track.wrapDelta(o.s, s0); s0 = o.s; if (!L.length || d > L[L.length - 1][0]) L.push([d, i / 6 * DT]); }
+    for (let i = 0; i < g.length; i += 6) { Track.project(g[i] / 20, g[i + 2] / 20, o, i ? s0 : null, g[i + 1] / 20); d += Track.wrapDelta(o.s, s0); s0 = o.s; if (!L.length || d > L[L.length - 1][0]) L.push([d, i / 6 * DT]); }
     return L.length > 20 ? L : null;
   }
   const on = (G) => G.special && G.special.id === 'ta' && key;

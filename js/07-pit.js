@@ -69,7 +69,7 @@ const PitCrew = (() => {
     const t0 = 0.3, t1 = nT ? Math.max(t0 + 0.7, tyreT) : t0, jackOn = nT > 0 || dmg > 8;
     const tDown = jackOn ? Math.min(D - 0.12, Math.max(t1 + 0.08, dmg > 8 ? D - 0.35 : 0)) : 0;
     const lift = wait || !jackOn ? 0 : ss((t - 0.22) / 0.18) * (1 - ss((t - tDown) / 0.12));
-    const suit = car.color != null ? car.color : 0x3b6fd8, helm = 0xf2f4f7, rel = !wait && t >= D - 0.32;
+    const suit = car.color != null ? car.color : 0x3b6fd8, helm = Proches.helm(), rel = !wait && t >= D - 0.32;
     const pi = gs * NP, wi = gs * NW, run = (tt) => (wait ? 0 : 1 - ss((tt - 0.05) / t0));
     for (let k = 0; k < NP; k++) props.setMatrixAt(pi + k, ZERO);
     for (let k = 0; k < NW; k++) wheels.setMatrixAt(wi + k, ZERO);
@@ -84,7 +84,7 @@ const PitCrew = (() => {
         const hubDs = sS * wb / 2, side = (u) => (both && u > 0.5 ? -1 : 1) * sL;
         /* la vraie roue de la voiture : sa place, son rayon et sa face, pour que l'outil et les mains tombent dessus */
         const wOf = (sl) => { let b = null, n = -1; (car.wheels || []).forEach((w, k) => { if (Math.sign(w.x) === sl && w.z * sS > 0 && (!b || Math.abs(w.z) > Math.abs(b.z))) { b = w; n = k; } }); return b ? { n, ds: b.z, y: b.y, l: Math.abs(b.x) } : { n: -1, ds: hubDs, y: 0.33 * wk, l: hw - 0.04 }; };
-        const wx = (sl) => { const w = wOf(sl); return X(w.ds + sS * 0.12, sl * (w.l + 0.86)); }, wz = (sl) => { const w = wOf(sl); return Z(w.ds + sS * 0.12, sl * (w.l + 0.86)); };
+        const pres = (w) => w.l + 0.7 + 0.16 * clamp((w.y - 0.14) / 0.16, 0, 1), wx = (sl) => { const w = wOf(sl); return X(w.ds + sS * 0.12, sl * pres(w)); }, wz = (sl) => { const w = wOf(sl); return Z(w.ds + sS * 0.12, sl * pres(w)); };          // petite roue de kart : il s'agenouille plus près
         const hx = (sl) => X(hubDs, sl * (hw - 0.1)), hz = (sl) => Z(hubDs, sl * (hw - 0.1));
         const waitX = X(hubDs + sS * 0.3, sL > 0 ? wallDl : wallDl - 0.9), waitZ = Z(hubDs + sS * 0.3, sL > 0 ? wallDl : wallDl - 0.9);
         if (wait) { pose(i, waitX, gy, waitZ, yawTo(waitX, waitZ, ox, oz), 0.86 - 0.04 * Math.max(0, bob), 0.12, -0.15, 0.15, -0.5, -0.5, suit, helm); continue; }
@@ -254,8 +254,8 @@ const PitCrew = (() => {
       b.to.forEach((m, j) => {
         const i = stall * PER + j, k = b.t - m.wait, u = m.d > 0.05 ? k * 4.4 / m.d : 1; if (m.fini) return; busy = true;
         const suit = j === 7 ? 0xffd23f : b.suit;
-        if (k < 0) { const g = j % 3 === 0; pose(i, m.x, m.y, m.z, m.yaw, 0.88, 0.04, -0.06, 0.06, g ? -2.9 + Math.sin(b.t * 11) * 0.2 : -0.2, -0.2, suit, 0xf2f4f7); }          // un sur trois lève le poing vers la voiture
-        else if (u < 1) { const R4 = RUN(b.t * 13 + j, 0.75), x = lerp(m.x, m.wx, u), z = lerp(m.z, m.wz, u); pose(i, x, m.y, z, Math.atan2(m.wx - m.x, m.wz - m.z), 0.87, 0.14, R4[0], R4[1], R4[2], R4[3], suit, 0xf2f4f7); }
+        if (k < 0) { const g = j % 3 === 0; pose(i, m.x, m.y, m.z, m.yaw, 0.88, 0.04, -0.06, 0.06, g ? -2.9 + Math.sin(b.t * 11) * 0.2 : -0.2, -0.2, suit, Proches.helm()); }          // un sur trois lève le poing vers la voiture
+        else if (u < 1) { const R4 = RUN(b.t * 13 + j, 0.75), x = lerp(m.x, m.wx, u), z = lerp(m.z, m.wz, u); pose(i, x, m.y, z, Math.atan2(m.wx - m.x, m.wz - m.z), 0.87, 0.14, R4[0], R4[1], R4[2], R4[3], suit, Proches.helm()); }
         else { m.fini = true; off(i); }
       });
       if (!busy) back.delete(stall);
