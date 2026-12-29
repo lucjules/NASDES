@@ -45,7 +45,7 @@ const SLIDE_DEG = { drift: 46, sprint: 26, midget: 28, dirt: 20, rx: 26, derby: 
 function applyDiscipline(car, d) {
   const D0 = d || DISCIPLINES[0], k = D0.kf && !Phys.real && typeof KartFun !== 'undefined' && KartFun.active() ? D0.kf : D0.k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
   P.aero = d && d.era ? d.aero : AERO_OF[(d || DISCIPLINES[0]).id] || 0; P.stab = d && d.era ? d.stab : STAB_OF[(d || DISCIPLINES[0]).id] || null; P.slide = SLIDE_DISC.has((d || DISCIPLINES[0]).id);
-  P.slDeg = SLIDE_DEG[(d || DISCIPLINES[0]).id] || 0; P.drift = (d || DISCIPLINES[0]).scoring === 'drift';
+  P.slDeg = SLIDE_DEG[(d || DISCIPLINES[0]).id] || 0; P.drift = (d || DISCIPLINES[0]).scoring === 'drift'; P.wetK = Sport.of((d || DISCIPLINES[0]).id).tyres === 'one' && !P.drift ? 0.5 : 1;          // wetK : pneu unique, taillé pour tous les temps ; le drift garde ses semi-slicks et glisse davantage
   P.vMax *= k.vMax; P.accel *= k.accel; P.grip *= k.grip * (dirt && k.dirt ? k.dirt : 1); P.brake *= k.brake; P.wear *= k.wear; P.draftK = (P.draftK || 1) * k.draft;
   setVehDim(car, (d || DISCIPLINES[0]).body); car.mass = Math.max(car.minMass, (car.mass || CFG.car.mass) + k.mass); car.inertia = carInertia(car);         // taille et poids réels du véhicule
   for (const x of ['dirty', 'pwr', 'lag', 'loose', 'flat', 'ersK', 'pushV', 'pushA']) { if (d && d.drive && d.drive[x]) P[x] = d.drive[x]; else delete P[x]; }          // conduite de l'époque (05y-epoques.js) ; rien ne reste de la précédente

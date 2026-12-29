@@ -62,6 +62,7 @@ const Nav = (() => {
   /* le bouton le plus proche dans une direction (dx, dy) */
   function move(dx, dy) {
     const list = cands(); if (!list.length) return false;
+    const f = document.activeElement; if (!live(cur) && f && f.dataset && f.dataset.nav === 'first' && list.includes(f)) cur = f;          // l'écran a déjà choisi son point de départ (avant-course)
     if (!live(cur) || !list.includes(cur)) { focus(primary(list)); return true; }
     const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bs = Infinity;
