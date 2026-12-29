@@ -39,7 +39,7 @@ Profils.equipe('stock', n, { c1, c2, logos });                                  
 Profils.autour('kart', n);                                                                  // mère, père, petite sœur, papi…
 ```
 
-`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le visage et le corps du joueur, réglés à la création de l'écurie, sont dans `carriere.driver.look` ; `Toi.fiche` (`js/13q-toi.js`) les traduit en fiche, et `Profils.joueur` passe par elle : il n'y a qu'un seul visage du joueur.
+`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le visage et le corps du joueur, réglés à la création de l'écurie, sont dans `carriere.driver.look` ; `Toi.fiche` (`js/13q-toi.js`) les traduit en fiche, et `Profils.joueur` passe par elle : il n'y a qu'un seul visage du joueur. Il se retouche au garage, onglet Pilote, « Visage et corps » (`Game.visageGo`, `js/15zzzo-creation.js`) : la même étape que la création, sans le nom ni l'âge ; rien n'est changé avant ENREGISTRER.
 
 **Accessoires** (`acc`, liste) : minerve, cotes (protège-côtes), gilet (presse), echarpe, cape, badge, medaille, sangles (retenue des bras). Chacun accepte `{ type, c1, c2 }` et épouse la carrure.
 
@@ -73,6 +73,9 @@ Rien à appeler non plus. Les mécaniciens, les gens des garages et les commissa
 - Banc : `node tools/harness/mecanos.js` (garage, puis arrêt aux stands de loin et de tout près : main sur le pistolet, douille sur l'écrou, personne sous la piste).
 
 ## Coût
+
+**Au volant**, mesuré le 29 décembre 2026 en Hyper Max, sans carte graphique (22 voitures) : environ +4 % de triangles et 20 dessins de plus, 0,05 ms de calcul par image, aucun temps de chargement en plus. Un adversaire : 5 400 triangles à moins de 12 m, 1 650 au-delà. Une pose figée pèse 0,35 Mo, et 24 au plus sont gardées.
+
 
 | Niveau (`p.lod(n)`) | Triangles | Usage |
 |---|---|---|
