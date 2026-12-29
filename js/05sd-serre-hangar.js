@@ -74,20 +74,20 @@ SALLES.push('serre', 'hangar'); TRACK_ORDER.push('serre', 'hangar'); addTracks('
   Salles.VIE.serre = (G, dt) => { if (!gouttes) return; const k = Weather.verre; gouttes.visible = k > 0.05; if (!gouttes.visible) return; gouttes.material.opacity = 0.4 + 0.55 * k; const o = gouttes.material.map.offset; o.y = (o.y + dt * (0.35 + 0.5 * k)) % 1; };
 
   /* une plante à grandes feuilles (bananier, strelitzia) : des lames qui montent puis retombent */
-  function grande(nf, seed) {
+  function grande(nf, seed, ns = 5) {          // ns : morceaux par feuille (3 au fond des massifs, où l'on ne voit pas le pli)
     const P = [], K = [], N = [], V1 = C(0x2f7a35), V2 = C(0x79b84a), R = (a) => hash2(seed * 7 + a, 19), tri = (a, b, c, k) => { P.push(...a, ...b, ...c); for (const v of [a, b, c]) { const l = Math.hypot(v[0], 0.8, v[2]) || 1; N.push(v[0] / l, 0.8 / l, v[2] / l); } const q = linArr(k); for (let i = 0; i < 3; i++) K.push(q[0], q[1], q[2]); };
     for (let f = 0; f < nf; f++) {
       const a = f / nf * TAU * 1.62 + R(f) * 0.5, up = 0.55 + 0.45 * R(f + 40), l = 0.75 + 0.35 * R(f + 80), cs = Math.cos(a), sn = Math.sin(a), k = lerp(0, 1, R(f + 120)), col = [0, 1, 2].map((i) => lerp(V1[i], V2[i], k)), dk = col.map((v) => v * 0.78);
       const pt = (t, s) => { const r = l * (0.12 + 0.62 * t * t + 0.1 * t), y = up * (1.35 * t - 0.62 * t * t * t), w = 0.17 * Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94)) ** 0.7; return [cs * r - sn * w * s, y - Math.abs(s) * w * 0.35, sn * r + cs * w * s]; };
-      for (let j = 1; j < 6; j++) { const t0 = (j - 0.2) / 6, t1 = (j + 0.8) / 6; for (const s of [-1, 1]) { tri(pt(t0, 0), pt(t0, s), pt(t1, s), s < 0 ? col : dk); tri(pt(t0, 0), pt(t1, s), pt(t1, 0), s < 0 ? col : dk); } } tri(pt(0.02, -0.12), pt(0.02, 0.12), pt(0.2, 0), dk);
+      for (let j = 0; j < ns; j++) { const t0 = (0.8 + j / ns * 5) / 6, t1 = (0.8 + (j + 1) / ns * 5) / 6; for (const s of [-1, 1]) { tri(pt(t0, 0), pt(t0, s), pt(t1, s), s < 0 ? col : dk); tri(pt(t0, 0), pt(t1, s), pt(t1, 0), s < 0 ? col : dk); } } tri(pt(0.02, -0.12), pt(0.02, 0.12), pt(0.2, 0), dk);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); return g;
   }
   /* une touffe de fleurs : des feuilles basses et une douzaine de fleurs */
   function fleurs(seed) {
     const L = [], M = new THREE.Matrix4(), R = (a) => hash2(seed * 11 + a, 23), pet = [], q = (g, k) => { const c = linArr(k), a = []; for (let i = 0; i < g.attributes.position.count; i++) a.push(c[0], c[1], c[2]); g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); return g; };
-    for (let i = 0; i < 7; i++) { const a = R(i) * TAU, r = 0.32 * Math.sqrt(R(i + 20)); L.push(q(new THREE.SphereGeometry(0.17, 6, 4).applyMatrix4(M.makeScale(1, 0.75, 1).setPosition(Math.cos(a) * r, 0.12, Math.sin(a) * r)).toNonIndexed(), C(i & 1 ? 0x3f7f3c : 0x2f6a34))); }
-    for (let i = 0; i < 13; i++) { const a = R(i + 60) * TAU, r = 0.4 * Math.sqrt(R(i + 90)); pet.push(new THREE.SphereGeometry(0.055, 5, 3).applyMatrix4(M.makeScale(1, 0.6, 1).setPosition(Math.cos(a) * r, 0.27 + 0.07 * R(i + 130), Math.sin(a) * r)).toNonIndexed()); }
+    for (let i = 0; i < 6; i++) { const a = R(i) * TAU, r = 0.32 * Math.sqrt(R(i + 20)); L.push(q(new THREE.SphereGeometry(0.18, 5, 3).applyMatrix4(M.makeScale(1, 0.75, 1).setPosition(Math.cos(a) * r, 0.12, Math.sin(a) * r)).toNonIndexed(), C(i & 1 ? 0x3f7f3c : 0x2f6a34))); }
+    for (let i = 0; i < 13; i++) { const a = R(i + 60) * TAU, r = 0.4 * Math.sqrt(R(i + 90)); pet.push(new THREE.SphereGeometry(0.06, 4, 2).applyMatrix4(M.makeScale(1, 0.6, 1).setPosition(Math.cos(a) * r, 0.27 + 0.07 * R(i + 130), Math.sin(a) * r)).toNonIndexed()); }
     return [unir(L), unir(pet)];
   }
   Salles.DECOR.serre = (c) => {
@@ -109,11 +109,11 @@ SALLES.push('serre', 'hangar'); TRACK_ORDER.push('serre', 'hangar'); addTracks('
     for (const [x, z, k] of bed) {
       const d = bord(x, z), u = x + (rnd(k, 13) - 0.5) * 0.8, v = z + (rnd(k, 15) - 0.5) * 0.8, lu = lit([1, 1, 1], x, z)[0], T = VG[(rnd(k, 17) * 3) | 0].map((q) => q * lu);
       if (d > 4.2 && rnd(k, 19) < 0.3 && !pal.some((p) => (p[0] - x) ** 2 + (p[1] - z) ** 2 < 26)) { const h = 5 + rnd(k, 21) * 2.4; pal.push([x, z]); Arbres.add(u, v, 9, h, [1, 1, 1], 0.1); }
-      if (d > 2.9 && rnd(k, 23) < 0.5 * dens) GR.push([u, 0.12, v, rnd(k, 25) * TAU, 1.1 + rnd(k, 27) * (d > 5 ? 1.9 : 0.7), T, (rnd(k, 29) * 3) | 0]); else if (d > 2.6 && rnd(k, 31) < 0.42 * dens) Arbres.add(u, v, 5, 0.8 + rnd(k, 33) * 0.7, Arbres.tint(5, [0.34, 0.52, 0.27]), 0.1);
+      if (d > 2.9 && rnd(k, 23) < 0.5 * dens) GR.push([u, 0.12, v, rnd(k, 25) * TAU, 1.1 + rnd(k, 27) * (d > 5 ? 1.9 : 0.7), T, (rnd(k, 29) * 3) | 0, d > 6 ? 3 : 5]); else if (d > 2.6 && rnd(k, 31) < 0.42 * dens) Arbres.add(u, v, 5, 0.8 + rnd(k, 33) * 0.7, Arbres.tint(5, [0.34, 0.52, 0.27]), 0.1);
       if (d < 5.5 && rnd(k, 35) < 0.8 * dens) FL.push([u, 0.13, v, rnd(k, 37) * TAU, 0.9 + rnd(k, 39) * 0.5, ROSE[(rnd((x / 9) | 0, (z / 9) | 0) * 5) | 0], (rnd(k, 41) * 2) | 0]);
     }
     const gm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), fm = new THREE.MeshLambertMaterial({ vertexColors: true });
-    for (let j = 0; j < 3; j++) instances(parent, grande([9, 12, 7][j], j + 1), gm, GR.filter((q) => q[6] === j)); for (let j = 0; j < 2; j++) { const [a, b] = fleurs(j + 1), L = FL.filter((q) => q[6] === j); instances(parent, a, fm, L.map((q) => q.slice(0, 5))); instances(parent, b, fm, L); }
+    for (let j = 0; j < 3; j++) for (const ns of [5, 3]) instances(parent, grande([9, 12, 7][j], j + 1, ns), gm, GR.filter((q) => q[6] === j && q[7] === ns)); for (let j = 0; j < 2; j++) { const [a, b] = fleurs(j + 1), L = FL.filter((q) => q[6] === j); instances(parent, a, fm, L.map((q) => q.slice(0, 5))); instances(parent, b, fm, L); }
     /* pots suspendus sous les tirants, guirlandes le long des chéneaux (elles restent allumées à la finale) */
     const n = Math.max(3, Math.round((H.x1 - H.x0) / 10.5)), w = (H.x1 - H.x0) / n; for (let i = 0; i < n; i++) for (let z = H.z0 + 10, k = 0; z < H.z1 - 8; z += 10, k++) { const x = H.x0 + (i + 0.5) * w; if (LV < 1) break; for (const e of [-w / 4, w / 4]) { if (rnd(i * 9 + k, 43 + e) < 0.45) continue; const y = H.h - 1.25; put(CYL, x + e, y, z, 0.5, 0.34, 0.5, 0, POT); put(BOX, x + e, y + 0.72, z, 0.02, 1.1, 0.02, 0, C(0x6b6f6b)); PO.push([x + e, y - 0.35, z, rnd(i, k) * TAU, 0.75, [0.95, 1, 0.9], 0]); } }
     instances(parent, grande(11, 9), gm, PO);
