@@ -68,10 +68,10 @@ const Pilote = (() => {
   const h2hOf = (c) => { const d = dcOf(c); if (!d.h2h || d.h2h.s !== c.season) d.h2h = { s: c.season, q: [0, 0], r: [0, 0] }; return d.h2h; };
   /* ---------- après une séance ---------- */
   function afterQualy(c, myPos, matePos, n) {
-    if (!on(c) || !myPos) return; const d = dcOf(c), h = h2hOf(c);
+    if (!on(c) || !myPos) return 0; const d = dcOf(c), h = h2hOf(c);
     if (myPos === 1) d.poles = { s: c.season, n: (d.poles && d.poles.s === c.season ? d.poles.n : 0) + 1 };
     if (matePos) h.q[myPos < matePos ? 0 : 1]++;
-    devGain(c, 'q', myPos, n || NC);
+    return devGain(c, 'q', myPos, n || NC);
   }
   /* course : duel avec le coéquipier, confiance de ton écurie (et un peu des autres quand tu brilles) */
   function afterRace(c, order, rank, out) {
@@ -82,7 +82,7 @@ const Pilote = (() => {
     d.recog[d.team] = clamp(d.recog[d.team] + Math.round((z - 0.45) * 6), 0, 100);
     if (my && my <= 3) TEAMS.forEach((t, i) => { if (i !== d.team) d.recog[i] = clamp(d.recog[i] + (my === 1 ? 2 : 1), 0, 100); });
     const gr = Argent.grant(c); d.dev.pts += gr;          // finitions, lot 4 : dotation de l'écurie, plus forte pour les moins bien classées
-    return { mate: mr, beatMate: !!(my && (!mr || my < mr)), dev: devGain(c, 'race', my, n) + gr };
+    const got = devGain(c, 'race', my, n); return { mate: mr, beatMate: !!(my && (!mr || my < mr)), dev: got + gr, race: got, grant: gr };
   }
   /* pièces à dépenser gagnées pour ton écurie : à chaque qualification et à chaque course, plus si tu finis devant. Sans
      qualifications dans la série, la course compte pour les deux */
@@ -190,5 +190,5 @@ const Pilote = (() => {
     d.legacy.from = Math.min(d.legacy.from || 5, 4);
     return credits;
   }
-  return { WINTER, LADDERS, GOALS, offerFor, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, devGain, endSeason, accept, moveCat, migrate };
+  return { WINTER, KEEP, LADDERS, GOALS, offerFor, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, devGain, endSeason, accept, moveCat, migrate };
 })();
