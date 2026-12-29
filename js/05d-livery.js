@@ -9,7 +9,7 @@ const LIVERY = {
     { id: 'fade', name: 'Dégradé', need: 'first_finish' }, { id: 'flame', name: 'Flammes', need: 'first_win' }, { id: 'bolt', name: 'Éclair', need: 'rain_win' },
     { id: 'chevron', name: 'Chevrons', need: 'podium10' }, { id: 'checker', name: 'Damier', need: 'wins5' }, { id: 'side', name: 'Flancs', need: 'promo1' },
     { id: 'zones3', name: 'Trois zones', need: null }, { id: 'fadeV', name: 'Dégradé vertical', need: null }, { id: 'fadeD', name: 'Dégradé diagonal', need: null },
-    { id: 'jour24', name: 'Vingt-quatre heures', need: 'kit_ep_peupliers' }          // gagnées dans une épreuve sur invitation (13p-epreuves.js)
+    { id: 'jour24', name: 'Vingt-quatre heures', need: 'kit_ep_peupliers' }, { id: 'ovale500', name: 'Grand Ovale', need: 'kit_ep_ovale' }          // gagnées dans une épreuve sur invitation (13p-epreuves.js)
   ],
   FONTS: [{ name: 'Course', f: 'italic 900 64px "Arial Black",Impact,Arial,sans-serif', need: null }, { name: 'Étroite', f: '900 70px Impact,"Arial Narrow",sans-serif', need: null },
     { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' },
@@ -43,6 +43,7 @@ function helmTone(x, y, z, s, col) {
     if (hp === 10) { const k = 0.5 + 0.5 * Math.sin(ly * 26 + 0.6), g = 0.42 + 0.55 * k; return Math.abs(ly + 0.01) < 0.02 ? c1 : [g * 0.95, g * 0.98, Math.min(1, g * 1.06)]; }          // chrome : reflets clairs et sombres, un filet de couleur
     if (hp === 11) { const a = Math.atan2(lx, (cz - z) / s) * 5 / Math.PI + ly * 14, b = Math.atan2(lx, (cz - z) / s) * 5 / Math.PI - ly * 14, k = Math.floor(a) * 7 + Math.floor(b) * 13, f = Math.abs(Math.sin(k * 12.9898) * 43758.5) % 1; return Math.min(a - Math.floor(a), b - Math.floor(b)) < 0.1 ? [0.97, 0.99, 1] : [0.3 + 0.5 * f, 0.62 + 0.34 * f, 0.86 + 0.14 * f]; }          // cristal de glace : facettes bleutées
     if (hp === 12) { const q = (cz - z) / s, h = clamp((ly + 0.09) / 0.2 + 0.18 * Math.sin(q * 42 + lx * 30) * Math.sin(lx * 51), 0, 1); return h < 0.33 ? mix3([1, 0.86, 0.3], [0.96, 0.4, 0.08], h * 3) : h < 0.66 ? mix3([0.96, 0.4, 0.08], [0.4, 0.06, 0.05], h * 3 - 1) : mix3([0.4, 0.06, 0.05], [0.05, 0.04, 0.05], h * 3 - 2); }          // braises : du jaune au menton au noir du sommet
+    if (hp === 13) { const a = Math.atan2(lx, (cz - z) / s), h = 0.012 + 0.05 * Math.abs(Math.sin(a * 9)) + 0.03 * Math.abs(Math.sin(a * 23 + 1)), k = Math.floor(a * 7) * 7 + Math.floor(ly * 30) * 13; return ly < h - 0.05 ? [0.36, 0.23, 0.12] : ly < h + 0.05 ? (Math.abs(Math.sin(k * 12.9898) * 43758.5) % 1 > 0.9 ? [1, 0.95, 0.75] : [0.3, 0.68, 0.2]) : c1; }          // gazon : la terre au menton, l'herbe et ses pâquerettes, puis ta couleur
     return c1;
   };
 }
@@ -60,6 +61,7 @@ function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
       case 'fadeV': { const t = smooth01((yMid + 0.45 - cy) / 0.6); return t < 0.5 ? mix3(body, acc, t * 2) : mix3(acc, z3, t * 2 - 1); }
       case 'fadeD': return mix3(body, acc, smooth01((cz * 0.55 - cy * 1.1 + 1.6) / 3.0));
       case 'jour24': { const t = clamp((1.9 - cz) / 3.8, 0, 1), n = [0.05, 0.07, 0.2], d = [0.98, 0.62, 0.22]; if (side && cy > yMid - 0.07 && cy < yMid - 0.01) return acc; return t < 0.35 ? mix3(body, d, t / 0.35) : t < 0.6 ? mix3(d, n, (t - 0.35) / 0.25) : (Math.sin(cx * 91.7 + cz * 47.3) * 43758.5 % 1 > 0.93 ? [0.95, 0.96, 1] : n); }          // le jour devant, le couchant au milieu, la nuit et ses étoiles derrière
+      case 'ovale500': { const W = [0.97, 0.97, 0.95]; if (cz > 1.3) return W; if (cz < -1.5) return acc; if (top) return Math.abs(cx) < 0.2 ? acc : Math.abs(cx) < 0.42 ? W : body; return side && cy < yMid ? (cy > yMid - 0.1 ? W : acc) : body; }          // nez blanc, double bande bordée de blanc, arrière à ta seconde couleur
       case 'none': return body;
       case 'half': return cz > 0.1 ? body : acc;
       case 'fade': return mix3(body, acc, smooth01((-cz + 1.6) / 3.6));

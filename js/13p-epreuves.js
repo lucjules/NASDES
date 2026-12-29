@@ -14,7 +14,8 @@
    mini    { name, span } : 'days' trois manches le même week-end ; 'weeks' trois dimanches libres de suite. Absent : pas de mini-championnat
    lv      niveau de carrière demandé (CAT_LV, 15k) ; conf : ou cette confiance de l'écurie (cote des fans pour un patron, docs/POINTS.md) ; mo : mois possibles (0 janvier) ; kart : invitation envoyée d'abord aux karts
    kind    'race' (défaut), 'heats' (manche, repêchage, finale)…
-   field   nombre de voitures ; start : 'roll' (lancé) ou 'grid' (arrêté) ; weather : 0 sec, 1 variable, 2 pluie ; dur : false si la durée ne se choisit pas
+   field   nombre de voitures ; start : 'roll' (lancé), 'grid' (arrêté, aux feux) ou 'sport' (comme la catégorie : drapeau du starter pour les tondeuses) ; weather : 0 sec, 1 variable, 2 pluie ; dur : false si la durée ne se choisit pas
+   rows    3 : grille et tour de lancement par rangs de trois (Starts.wide, 15n-race.js) ; deco : ce qu'on voit et entend en plus autour de la piste (js/15zzzr-ambiances.js)
    endu    relais, classes et heures (15zz-endurance.js), selon la catégorie ; ct : catégorie dont les patrons te remarquent
    cup     nom de la coupe ; gift : ce que donne la victoire, { k: 'helm' | 'liv', name } (dessins : 05d-livery.js) */
 const EPREUVES = [
@@ -27,7 +28,14 @@ const EPREUVES = [
     mini: { name: 'Les trois lacs', span: 'days' }, lv: 0, mo: [2, 3, 8, 9, 10], kart: 1, start: 'grid', field: 12, weather: 0, ct: 'rx', cup: 'Trophée des Glaces', gift: { k: 'helm', name: 'Cristal de glace' } },
   { id: 'terre', name: 'La Nuit de la Terre', when: 'La finale part à minuit', col: '#ff7a3c', ico: 'flame', cats: ['sprint'], tracks: ['dirt', 'dirt4', 'vieuxchene'], skies: ['night', 'night', 'night'], kind: 'heats',
     txt: 'Vingt voitures, une piste de terre et des gradins pleins jusqu\'au dernier rang. Personne ne dort avant la finale.', rule: 'Une manche courte : les quatre premiers vont en finale. Raté ? Il reste le repêchage, deux places à prendre.',
-    mini: { name: 'Les trois soirs', span: 'days' }, lv: 1, mo: [4, 5, 6, 7, 8], start: 'roll', field: 10, weather: 0, ct: 'sprint', cup: 'Coupe de Minuit', gift: { k: 'helm', name: 'Braises' } }
+    mini: { name: 'Les trois soirs', span: 'days' }, lv: 1, mo: [4, 5, 6, 7, 8], start: 'roll', field: 10, weather: 0, ct: 'sprint', cup: 'Coupe de Minuit', gift: { k: 'helm', name: 'Braises' } },
+  { id: 'ovale', name: 'Les 500 du Grand Ovale', when: 'Dix rangs de trois, départ lancé', col: '#ff5a4a', ico: 'ovale', cats: ['indy'], tracks: ['giant'], skies: ['golden'], rows: 3, deco: ['ballons', 'plein'],
+    txt: 'Trente monoplaces, des tribunes pleines depuis l\'aube et une voiture sans pilote : la nôtre. Le volant est à toi, si tu n\'as pas peur des murs.', rule: 'Dix rangs de trois au départ lancé, et presque tout le tour à fond. Seul, tu perds de la vitesse ; dans l\'aspiration, tu passes.',
+    lv: 2, conf: 65, mo: [4, 5, 6], start: 'roll', field: 30, weather: 0, ct: 'indy', cup: 'Coupe du Grand Ovale', gift: { k: 'liv', name: 'Grand Ovale' } },
+  { id: 'tondeuses', name: 'Les 6 Heures des Tondeuses', when: 'De 14 h au coucher du soleil', col: '#8bd450', ico: 'herbe', cats: ['mower'], tracks: ['lawn'], skies: ['day'], deco: ['fanfare', 'plein'],
+    txt: 'Il manque un pilote à l\'équipe du village. Le règlement tient sur une nappe : six heures, deux pilotes, une tondeuse. La fanfare joue de toute façon.', rule: 'Six heures en accéléré, à deux sur la même tondeuse : tu pars, ta coéquipière prend le relais, tu finis au coucher du soleil.',
+    lv: 0, mo: [5, 6, 7, 8], kart: 1, start: 'sport', weather: 0, cup: 'Tondeuse d\'or', gift: { k: 'helm', name: 'Gazon' },
+    endu: () => ({ st: ['me', 'mate', 'me'], who: [null, 'Odette Gazon', null], start: 14, hours: 6, mk: 0.86 }) }
 ];
 const EPREUVE = {}; for (const e of EPREUVES) EPREUVE[e.id] = e;
 /* ce que le gagnant porte : casques (numéro du décor, CUSTOM.HPAT) et livrées (LIVERY.PATTERNS), ouverts par meta.kit['ep_' + id] */
