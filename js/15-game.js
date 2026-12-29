@@ -124,7 +124,7 @@ const Game = {
     $('newc').addEventListener('input', (e) => { if (e.target.id !== 'ncSkill') return; this.nc.skill = +e.target.value; const v = $('ncSkillV'); if (v) v.textContent = this.nc.skill + ' · ' + skillName(this.nc.skill); });
     $('hub').addEventListener('pointerdown', (e) => { const t = e.target.closest ? e.target.closest('[data-ht],[data-hs],[data-hx],[data-pn]') : null; if (!t) return; e.preventDefault(); if (t.dataset.ht) this.hubGo(t.dataset.ht); else if (t.dataset.hs) { const [a, b] = t.dataset.hs.split(':'); this.hubSubTab[a] = b; this.renderHub(); $('hubBody').scrollTop = 0; } else if (t.dataset.hx) this.hubAct(t.dataset.hx, t); else this.panelAct(t.dataset.pn); });
     $('hub').addEventListener('input', (e) => { if (e.target.id !== 'hubSkill') return; this.career.skill = +e.target.value; const v = $('hubSkillV'); if (v) v.textContent = this.career.skill + ' · ' + skillName(this.career.skill); });
-    $('hub').addEventListener('change', (e) => { if (e.target.id === 'hubSkill') { this.applyOptions(); this.persist(); } }); tap('ncBack', () => { this.nc = null; this.hideNewc(); this.showCareers(); });
+    $('hub').addEventListener('change', (e) => { if (e.target.id === 'hubSkill') { this.applyOptions(); this.persist(); } }); tap('ncBack', () => { if (this.nc && this.nc.edit) { this.visageFin(false); return; } this.nc = null; this.hideNewc(); this.showCareers(); });
     tap('seGo', () => this.seasonNext());          // audit 8 (lot J) : écran suivant de l'intersaison
     tap('calBack', () => this.closeCalib());
     tap('suBack', () => this.closeSetup());
