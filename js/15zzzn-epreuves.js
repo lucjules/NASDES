@@ -11,6 +11,7 @@ const EV_ICO = {          // dessins de 24 × 24, tracés d'un seul trait
   helm: 'M3 14a9 9 0 0 1 18 0v4H9l-6-2zM11 12h10M11 12c0 2 1 3 3 3h7',
   ovale: 'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM9 10h6a2 2 0 0 1 0 4H9a2 2 0 0 1 0-4zM12 3v3M12 18v3', herbe: 'M3 21h18M5 21c0-5-1-8-3-10M8 21c0-7 1-11 4-15M12 21c0-5 1-8 4-10M16 21c0-4 2-7 5-8M10 21c0-3-1-6-2-8',
   mont: 'M2 20 9 7l4 6 2-3 7 10zM9 7V3l4 1.5L9 6M7 11l2 1.5 2-1.5', as: 'M12 2 5 11a3.6 3.6 0 0 0 6 4l-1.5 6h5L13 15a3.6 3.6 0 0 0 6-4z',
+  chrono: 'M12 8a7 7 0 1 0 .01 0M12 8V4M9.5 3h5M12 15l3-3M18 8l1.5-1.5', camion: 'M2 6h11v10H2zM13 9h5l4 4v3h-9zM6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   cup: 'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 6 4.5 6M17 5h4c0 4-2 6-4.5 6M12 14v4M8 21h8M9 18h6'
 };
 const invPos = (c) => (c.out && !c.derbyOut ? 200 : 0) + (c.finishPos || 100 + c.rank);          // place à l'arrivée, pénalités comprises
@@ -88,7 +89,7 @@ Object.assign(Game, {
     this.persist(); this.daysStop(); this.hideHub(); $('results').classList.remove('on');
     if (!this._qBak) this._qBak = Save.quick.last; Save.quick.last = q; Save.clearOver();
     this.endSpecial(); this.setMode('quick'); this.trackOverride = null; this.raceDiscId = null; this.champRun = false;
-    this.qm = { id: 'inv', ev: e.id, trk: Epreuves.track(e), k: e.k, p: e.p, tr: tr ? 1 : 0, min: e.min, rows: ev.rows || 2, ids, endu: tr ? null : this.invEndu(e), tag: tr ? 'ESSAI' : P ? P.name : ev.name, last: !P || e.p === (ev.kind === 'climb' ? 1 : 2) };
+    this.qm = { id: 'inv', ev: e.id, trk: Epreuves.track(e), k: e.k, p: e.p, tr: tr ? 1 : 0, min: e.min, rows: ev.rows || 2, old: ev.old || 0, show: ev.show && !tr ? { n: 0, t: 0, on: false } : null, ids, endu: tr ? null : this.invEndu(e), tag: tr ? 'ESSAI' : P ? P.name : ev.name, last: !P || e.p === (ev.kind === 'climb' ? 1 : 2) };
     if (ev.kind === 'climb') this.qm.top = ev.top; if (ev.kind === 'duels' && !tr) { this.qm.duel = Epreuves.foe(e); this.qm.ids = [this.qm.duel]; }
     this.startRace(); this.race.state = 'menu'; this.beginRace();
   },
@@ -109,8 +110,13 @@ Object.assign(Game, {
     if (f.ai) { f.ai.skill = clamp(EV_DUELS[Q.p].lvl + (a.k - 0.6) * 0.5, 0.1, 1); AI.tune(f.ai); f.ai.lat = f.ai.baseLat = f.pj.lat; } Q.said = false;
   },
   /* à chaque pas (Game.qmTick) */
-  invTick() {
+  invTick(dt) {
     const Q = this.qm, R = this.race, p = this.player; if (R.state !== 'green' || p.finished) return;
+    if (Q.show && !R.rolling) {          // prix du public : un virage passé en fumée (glissade ou gros freinage)
+      const S = Q.show, r = Track.cornerRadius(p.pj.s, 0), v = Math.hypot(p.vx, p.vz), in_ = r < 110 || Track.cornerRadius(Track.wrap(p.pj.s + 45), 0) < 110;
+      if (in_) { S.on = true; if (v > 9 && !p.out && Math.abs(p.pj.lat) < Track.HW + 2 && (Math.abs(sideSpeed(p)) > 2.6 || p.brk > 0.55 || p.lockT > 0)) S.t += dt; }
+      else if (S.on) { S.on = false; if (S.t > 0.7 && S.n < 10) { S.n++; this.toast(T('Le virage se lève ! Prix du public : {n} sur 10', { n: S.n }), 1800); Foule.evt(this, p.pj.s, 1, 4); Sfx.cheer && Sfx.cheer(); } S.t = 0; }
+    }
     if (Q.top) {
       const t = this.time - R.greenTime, m = Q.marks && Q.marks[Q.mk], d = Math.max(0, Math.round((Q.top - p.dist) / 10) * 10); Q.hud.lap = T('SOMMET : {d} m', { d });
       if (m && p.dist >= m[0]) {          // temps de passage : ton écart au meilleur, et ta place provisoire
@@ -129,7 +135,7 @@ Object.assign(Game, {
     if (Q.tr || !e || Q.did) return; Q.did = true;
     const R = this.report.inv, k = Epreuves.kind(e); R.part = e.p; R.e = e; if (k === 'climb' || k === 'duels') { this.invStep(cr, e, k, R, rank, out); return; } delete R.part; this.checkTrophies(null, rank, out, p);
     if (Epreuves.heats(e) && e.p < 2) { R.part = e.p; R.nx = Epreuves.heat(e, rank); if (R.nx) { this.persist(); return; } }
-    R.r = Epreuves.score(cr, e, Epreuves.heats(e) && e.p === 1 ? 10 + (rank || 10) : rank, this.invOrder()); R.e = e;          // repêchage raté : classé derrière les finalistes
+    R.r = Epreuves.score(cr, e, Epreuves.heats(e) && e.p === 1 ? 10 + (rank || 10) : rank, this.invOrder(), Q.show ? Q.show.n : 0); R.e = e;          // repêchage raté : classé derrière les finalistes
     this.invGift(R.r, Q.ev);
     this.persist(); this.c4Trophies();
   },
@@ -160,7 +166,7 @@ Object.assign(Game, {
     else if (R.nx) { set('resTitle', T(R.nx === 'final' ? 'QUALIFIÉ !' : 'REPÊCHAGE')); h += '<div class="note"><b>' + T(R.nx === 'final' ? 'Tu es en finale. Elle part à minuit.' : 'Il reste une chance : les deux premiers du repêchage vont en finale.') + '</b></div>'; set('againTxt', T(R.nx === 'final' ? 'LA FINALE' : 'LE REPÊCHAGE')); }
     else if (x) {
       if (R.w) set('resTitle', T(R.won ? 'TOURNOI GAGNÉ !' : 'DUEL PERDU')); else if (R.tab) set('resTitle', T(r.rank === 1 ? 'VICTOIRE !' : 'AU SOMMET')); else if (R.part === 1) set('resTitle', T('ÉLIMINÉ'));
-      const cl = Endu.on && Endu.on.cls; h += g(cl ? T('Ta place en {c}', { c: T(cl) }) : T('Ta place'), (R.tab ? !r.rank : !R.w && r.out) ? T('Abandon') : !R.tab && !R.w && R.part === 1 ? T('pas de finale') : ord(r.rank), r.out ? 'neg' : '') + (x.money ? g(T('Prix de l\'épreuve'), '+' + fmtMoney(x.money), 'tot') : '');
+      const cl = Endu.on && Endu.on.cls; h += g(cl ? T('Ta place en {c}', { c: T(cl) }) : T('Ta place'), (R.tab ? !r.rank : !R.w && r.out) ? T('Abandon') : !R.tab && !R.w && R.part === 1 ? T('pas de finale') : ord(r.rank), r.out ? 'neg' : '') + (x.show ? g(T('dont le prix du public ({n} virages)', { n: Math.round(this.qm.show ? this.qm.show.n : 0) }), '+' + fmtMoney(x.show)) : '') + (x.money ? g(T('Prix de l\'épreuve'), '+' + fmtMoney(x.money), 'tot') : '');
       if (R.e.mini) h += '<h3 style="margin-top:12px">' + escH(T(ev.mini.name)) + ' · ' + T(x.done ? 'classement final' : 'après {a} manches sur 3', { a: x.k + 1 }) + '</h3>' + this.invTable(this.root.career, R.e, 6);
       if (x.done) h += '<div class="evgain">' + (x.cup ? '<div>' + evIcon('cup') + '<b>' + escH(T(ev.cup)) + '</b><small>' + T(['', 'La coupe rejoint ta vitrine', 'La coupe d\'argent rejoint ta vitrine', 'La coupe de bronze rejoint ta vitrine'][x.cup]) + '</small></div>' : '') +
         (x.gift ? '<div>' + evIcon(ev.ico) + '<b>' + escH(T(ev.gift.name)) + '</b><small>' + T(ev.gift.k === 'helm' ? 'Nouveau casque, à choisir dans Livrée' : 'Nouvelle livrée, à choisir dans Livrée') + '</small></div>' : '') +
@@ -182,7 +188,7 @@ Object.assign(Game, {
     this.invBack(); return true;
   },
   invBack() {
-    Ambiances.clear(); document.body.classList.remove('evclimb'); $('results').classList.remove('on'); $('btnGarage').style.display = ''; if (this.paused) this.setPause(false);
+    Ambiances.clear(); document.body.classList.remove('evclimb', 'evold'); $('results').classList.remove('on'); $('btnGarage').style.display = ''; if (this.paused) this.setPause(false);
     this.setMode('career'); this.linkCareer(); this.gridMode = null; this.hubTab = 'home'; this.enterHub(); return true;
   },
   /* la coupe d'intersaison : elle aussi une invitation, avant la première course */
@@ -215,5 +221,9 @@ Object.assign(I18N.en, {
   'Seul contre la montre, de la barrière au sommet. Deux montées, la meilleure compte.': 'Alone against the clock, from the gate to the summit. Two runs, the best one counts.', 'Reconnaître la route : une montée libre': 'Learn the road: one free run', 'Coupe du Belvédère': 'Belvedere Cup', 'Sommets': 'Summits', 'Première montée': 'First run', 'Deuxième montée': 'Second run', 'SOMMET : {d} m': 'SUMMIT: {d} m', 'SOMMET': 'SUMMIT', 'altitude {n} m': 'altitude {n} m', 'CHRONO': 'TIMING',
   'Ton temps': 'Your time', 'PREMIÈRE MONTÉE': 'FIRST RUN', 'DEUXIÈME MONTÉE': 'SECOND RUN', '{r} montée : {t}': '{r} run: {t}', 'Première': 'First', 'Deuxième': 'Second', 'Pas de temps pour cette montée': 'No time for this run', 'Il te reste une montée. Seul ton meilleur temps compte.': 'You have one run left. Only your best time counts.', 'AU SOMMET': 'AT THE SUMMIT', 'Temps': 'Time',
   'Le Duel des As': 'The Duel of Aces', 'Un soir, dans un stade': 'One night, in a stadium', 'Huit pilotes, un par sport, et huit voitures identiques. Il manquait quelqu\'un pour le tien. Viens prouver que ce n\'était pas la voiture.': 'Eight drivers, one per sport, and eight identical cars. Yours had nobody. Come and prove it was not the car.', 'Une poursuite : vous partez chacun d\'un côté du stade. Le premier qui boucle ses tours passe, l\'autre rentre chez lui.': 'A pursuit: you each start from one side of the stadium. The first to complete their laps goes through, the other goes home.',
-  'Coupe des As': 'Aces Cup', 'Quatre as': 'Four aces', '{t} : {n}, {s}': '{t}: {n}, {s}', 'Tu l\'as rattrapé ! Finis ce tour': 'You caught them! Finish this lap', 'Il t\'a rattrapé : c\'est perdu': 'They caught you: it is over'
+  'Coupe des As': 'Aces Cup', 'Quatre as': 'Four aces', '{t} : {n}, {s}': '{t}: {n}, {s}', 'Tu l\'as rattrapé ! Finis ce tour': 'You caught them! Finish this lap', 'Il t\'a rattrapé : c\'est perdu': 'They caught you: it is over',
+  'La Ronde des Anciennes': 'The Classic Run', 'Comme en 1970': 'Just like in 1970', 'Un collectionneur ouvre son garage une fois par an. Il cherche des mains sûres pour ses voitures des années 70, et il t\'a noté sur son carnet.': 'A collector opens his garage once a year. He needs safe hands for his cars from the 70s, and your name is in his notebook.',
+  'Ni radio, ni classement à l\'écran : ton stand te montre un panneau à chaque passage. Le reste, tu le sens dans le volant.': 'No radio, no standings on screen: your pit shows you a board every lap. The rest, you feel through the wheel.', 'Les trois rondes': 'The three runs', 'Coupe des Anciennes': 'Classic Cup', 'Années 70': 'Seventies',
+  'Le Tour des Géants': 'The Giants\' Tour', 'La nuit, entre les fumigènes': 'At night, between the flares', 'Seize camions de cinq tonnes, la nuit, et des milliers de gens dans les virages. Ils ne viennent pas pour les chronos. Ils viennent pour la fumée.': 'Sixteen five-ton trucks, at night, and thousands of people in the corners. They do not come for lap times. They come for the smoke.',
+  'Chaque virage passé en fumée lève le public et rapporte une prime. Freine tard, fais glisser, mais reste devant.': 'Every corner taken in smoke gets the crowd on its feet and pays a bonus. Brake late, slide, but stay in front.', 'Les trois circuits': 'The three circuits', 'Coupe des Géants': 'Giants\' Cup', 'Grand routier': 'Long hauler', 'Le virage se lève ! Prix du public : {n} sur 10': 'The corner is on its feet! Crowd prize: {n} out of 10', 'dont le prix du public ({n} virages)': 'including the crowd prize ({n} corners)'
 });

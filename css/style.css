@@ -1222,6 +1222,13 @@ body.inmenu #hradio{display:none}
 #enduClock b{font:800 13px var(--fd);letter-spacing:.06em;color:#ffd23f;margin-right:2px}
 #enduBar{display:none;position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:rgba(10,14,26,.82);border:1px solid rgba(255,255,255,.18);font-size:12.5px;backdrop-filter:blur(6px)}
 #enduBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#7fd8ff}#enduBar .qchips{margin:0}
+body.evold #stage canvas{filter:sepia(.42) saturate(.82) contrast(1.06) brightness(1.03)}
+body.evold :is(#tower,#relative,#pos,#lapSec,#gaps,#delta,#drsTag,#wx){display:none!important}
+#pellicule{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(40,22,6,.5) 100%)}
+#pellicule i{position:absolute;inset:-60px;opacity:.16;mix-blend-mode:overlay;animation:pellicule .6s steps(6) infinite}
+@keyframes pellicule{0%{transform:translate(0,0)}20%{transform:translate(-24px,14px)}40%{transform:translate(18px,-22px)}60%{transform:translate(-12px,-16px)}80%{transform:translate(26px,20px)}100%{transform:translate(0,0)}}
+@media (prefers-reduced-motion:reduce){#pellicule i{animation:none}}
+body:is(.inmenu,.replay,.photo,.resopen) #pellicule i{animation:none}
 body.evclimb :is(#tower,#relative,#lapSec,.sub:has(#lapLast),.sub:has(#lapBest)){display:none!important}
 body.endurace #enduClock{display:block}body.endumate #enduBar{display:flex}body.endumate #touch{display:none}
 body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit #enduBar,body.photo #enduClock,body.photo #enduBar,body.replay #enduClock,body.replay #enduBar,#results.on~#enduClock,#results.on~#enduBar,body.paused #enduBar{display:none}
@@ -2164,6 +2171,7 @@ body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
 .hday.evt{border-color:#7fd6ff}.hday.evt i{color:#7fd6ff}.evmid{color:var(--ev);font-weight:700}
 /* téléphone : la lettre prend la largeur et la place de la frise, ses trois réponses sont visibles sans faire défiler */
 @media (max-height:520px){#hub.home:has(.lettre) :is(#hubDays,.hside,.hnews>:not(.lettre)){display:none}.hnews:has(.lettre){width:100%}.hnews>.lettre{display:grid;grid-template-columns:auto auto 1fr;gap:4px 18px}.hnews>.lettre>:is(small,b,.evtxt,.evwin,.evans){grid-column:1/-1}.hnews>.lettre .evtxt{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.hnews>.lettre .evrow>small{min-width:0}.hnews>.lettre .chip{padding:5px 12px}.evans .chip small{display:inline;margin-left:6px}}
+@media (max-height:520px){.hnews>.lettre{grid-template-columns:minmax(0,1fr) auto}.hnews>.lettre .evrow{flex-wrap:nowrap;min-width:0;grid-column:auto}.hnews>.lettre .evrow:only-of-type,.hnews>.lettre .evrow:has(.chip:nth-child(4)){grid-column:1/-1}.hnews>.lettre .evrow .qchips{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.hnews>.lettre .evrow .chip{flex:none;white-space:nowrap}.evcard.today .evwin{display:none}.evcard.today .chip{padding:5px 12px}}
 @media (max-height:520px){.evcard>.evico{width:26px;height:26px;top:6px}.evcard .evrule{display:none}.evrow>small{min-width:70px}}
 /* logo d'une marque (04a-marques.js) : cartes de contrat, choix du logo au garage */
 .mq{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:2px 0 6px}
