@@ -1379,6 +1379,7 @@ body.summary #rpTrack,body.summary #rpSpeed,body.summary #rpMkPrev,body.summary 
 body.replay #hlAsk,body.photo #hlAsk,body.inmenu #hlAsk{display:none!important}
 #resGains .hl{display:flex;flex-direction:column;gap:3px;padding:8px 10px;margin:10px 0 0;border-left:4px solid #ff4d4f;background:rgba(255,77,79,.08);border-radius:4px 8px 8px 4px}
 #resGains .hl small{font:800 11px var(--fd,inherit);letter-spacing:.1em;color:#ff7a7c}
+#resGains .hl .hlb{display:flex;flex-wrap:wrap;gap:8px}
 #resGains .hl .hlgo{align-self:flex-start;margin:2px 0 4px}
 #resGains .hlr{display:grid;grid-template-columns:44px auto 1fr;gap:8px;align-items:baseline;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:12px}
 #resGains .hlr:hover,#resGains .hlr:focus,#resGains .hlr.navf{background:rgba(255,255,255,.08)}
@@ -2221,3 +2222,9 @@ body.camset :is(#pause,#hud,#touch,#banner,#toast,#help,#warn,#mirror,#flagFrame
 @media (max-height:460px){.rbp{padding:4px 12px}.rb{padding:4px 10px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){.rbil>*{animation:none!important}}
 .qrow.qpc{display:flex;align-items:center;gap:10px}.qrow.qpc em{color:#6fb7ff;font-weight:800;font-style:normal;margin-left:auto}
+/* replays gardés (js/15zzzo-replays.js) */
+.rjk.done,#rpKeep.done{opacity:.75;pointer-events:none}
+body.rejeu #rpKeep,body.summary #rpKeep,body.irq #rpKeep{display:none}
+.rjr>div:not(.chip){flex:1 1 auto;min-width:0}.rjr span{font-weight:800;font-size:16px}.rjr small{line-height:1.4}.rjr .chip{flex:none;margin:0}.rjr .trk{width:84px;height:54px}.rjr .trk path{stroke:var(--y);stroke-width:6}
+#panel .cols:has(.rjn){flex-direction:column;overflow:auto}#panel .cols:has(.rjn)>div{flex:none;overflow:visible}
+@media (max-width:620px){.rjr{flex-wrap:wrap}.rjr>div:not(.chip){flex:1 1 60%}}

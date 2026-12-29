@@ -41,7 +41,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md`, même branche |
 | 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
-| 17. Aides, volant, replay | Aides **en ligne** ; volant, vent, replays gardés et photo pas commencés | PR 155, `docs/AIDES.md` ; PR 156, branche `claude/project-thread-tx0lot`, `docs/SUITE-VOLANT-REPLAYS.md` |
+| 17. Aides, volant, replay | Aides et replays gardés **en ligne** ; photo, vent et volant à faire | PR 155, `docs/AIDES.md` ; PR 156, `docs/REPLAYS.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **Écrit**, tests à finir puis à mettre en ligne | PR 164, branche `claude/project-thread-evzbdw`, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | Pas commencé, tracés prêts | `docs/SALLES-RESTE.md`, même branche |
 | 20. Variété du kart | Pas commencé, deux tracés prêts | `docs/SALLES-RESTE.md`, même branche |
@@ -56,7 +56,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 
 | Pull request | Branche | Contenu |
 | --- | --- | --- |
-| 156 | `claude/project-thread-tx0lot` | Note seulement : volant, vent, replays, photo (17) |
 | 157 | `claude/project-thread-q3cq2q` | Pilote au volant (5) |
 | 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
 | 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
@@ -146,9 +145,10 @@ En ligne depuis la reprise : rien encore.
 
 ### Fil 10. Volant, replays gardés et photo
 
-Lot 17. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-tx0lot` (PR 156).
+Lot 17. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-tx0lot` (PR 156). Une pull request par point.
 
-En ligne depuis la reprise : rien encore.
+- Replays gardés : en ligne (PR 156, `docs/REPLAYS.md`). Limite 20 replays et 60 Mo, effaçables. Pas essayé : un vrai téléphone, un replay d'une course en ligne.
+- Réglages photo, bruit du vent, retour de force du volant : à faire, dans cet ordre (`docs/SUITE-VOLANT-REPLAYS.md`).
 
 ### Fil 11. Contrôle final en jeu
 
@@ -209,7 +209,7 @@ Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage 
 Pas commencé. Cinq niveaux visibles, de la camionnette au siège, qui remplacent les pages de texte. À faire après les lots 6 et 7.
 
 ### Lot 17 : volant, vent, replays, photo
-Retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant), vent selon la vue, replays gardés après avoir fermé le jeu, réglages photo. Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md` (PR 156).
+Fait : replays gardés après avoir fermé le jeu. Reste : réglages photo, vent selon la vue, retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
 
 ### Lots 18 à 20 : kart en salle
 Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md` sur la branche `claude/project-thread-evzbdw`.

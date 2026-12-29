@@ -17,7 +17,7 @@ const FUN = {
 };
 
 const KartFun = (() => {
-  const active = () => !!(Game.qm ? Game.qm.id === 'fun' : Game.netRun && Game.netFun);          // course rapide, ou salon en ligne réglé sur Kart fun
+  const active = () => !!(Game.special && Game.special.id === 'rejeu' ? Game.special.fun : Game.qm ? Game.qm.id === 'fun' : Game.netRun && Game.netFun);          // course rapide, ou salon en ligne réglé sur Kart fun
   const run = { drifts: 0, pads: 0 };          // turbos du joueur dans la course
   let on = false;          // le circuit construit est-il celui du mode ? (Game.setTrack)
 

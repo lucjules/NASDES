@@ -37,7 +37,7 @@ const Game = {
     this.root = Save.load(); this.linkCareer(); this.profile = this.root; ChaseCam.mode = this.profile.opt.cam;
     this.player = new Car({ id: 0, num: 24, name: 'Toi', tag: 'TOI', color: 0xffc400, accent: 0x161b2e });
     const myName = () => (this.mode === 'career' && this.career && this.career.started ? Patron.ace(this.career) || (this.career.driver && this.career.driver.name) || '' : '');
-    Object.defineProperty(this.player, 'name', { get: () => (Duo.on ? T('Joueur {n}', { n: 1 }) : myName() || T('Toi')), configurable: true }); Object.defineProperty(this.player, 'tag', { get: () => (Duo.on ? 'J1' : myName() ? myName().split(' ').pop().slice(0, 3).toUpperCase() : T('TOI')), configurable: true });      // le nom du joueur suit la langue
+    Object.defineProperty(this.player, 'name', { get: () => this.player.rjNm || (Duo.on ? T('Joueur {n}', { n: 1 }) : myName() || T('Toi')), configurable: true }); Object.defineProperty(this.player, 'tag', { get: () => (Duo.on ? 'J1' : myName() ? myName().split(' ').pop().slice(0, 3).toUpperCase() : T('TOI')), configurable: true });      // le nom du joueur suit la langue
     const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
     this.playerCtrl = (car, dt) => {
       const R = this.race;
@@ -138,7 +138,7 @@ const Game = {
     tap('btnReplay', () => this.openReplay());
     tap('rpPlay', () => this.replayPlay()); tap('rpSpeed', () => this.replaySpeed()); tap('rpCam', () => this.replayCam()); tap('rpPrev', () => this.replayFocus(-1)); tap('rpNext', () => this.replayFocus(1)); tap('rpMkPrev', () => this.replayMark(-1)); tap('rpMkNext', () => this.replayMark(1));
     tap('rpPhoto', () => this.openPhoto(Replay.P.fcar || this.player)); tap('rpClose', () => this.closeReplay());
-    $('resGains').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-hl]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); if (x.dataset.hl === 'sum') this.openSummary(); else this.openMoment(x.dataset.hl); });          // R10 : résumé et temps forts
+    $('resGains').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-hl]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); if (x.dataset.hl === 'sum') this.openSummary(); else if (x.dataset.hl === 'keep') Rejeux.keep(); else this.openMoment(x.dataset.hl); });          // R10 : résumé et temps forts
     tap('phPrev', () => this.photoTarget(-1)); tap('phNext', () => this.photoTarget(1)); tap('phShot', () => { Photo.shot = true; }); tap('phClose', () => this.closePhoto());
     $('rpMarks').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-i]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); this.replayGoMark(+x.dataset.i); });
     /* replay complet au clavier : « [ » « ] » repère précédent / suivant, « , » « . » plus lent / plus vite (e.key : la touche telle qu'imprimée, AZERTY compris) */
@@ -163,13 +163,13 @@ const Game = {
       if (c.dataset.sa) this.settingsAct(c.dataset.sa, c); else this.setOpt(c.dataset.k, +c.dataset.v);
     });
     $('calRows').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.chip') : null; if (!c) return; e.preventDefault(); if (c.dataset.act) this.calAct(c.dataset.act); else if (c.dataset.k) this.setOpt(c.dataset.k, +c.dataset.v); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && !this.overlayOpen() && this.race.state !== 'menu') this.setPause(true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && Rejeux.now) { Replay.P.playing = false; return; } if (document.hidden && !this.overlayOpen() && this.race.state !== 'menu') this.setPause(true); });
     /* autre fenêtre devant le jeu (Alt+Tab, deuxième écran) : les touches sont lâchées et la voiture partait seule dans le mur ; pause.
        En ligne, la course continue de toute façon : on ne prend pas le volant au joueur pour un clic à côté */
     window.addEventListener('blur', () => setTimeout(() => { const s = this.race.state; if (!document.hasFocus() && !this.paused && !this.netRun && !this.overlayOpen() && !Photo.on && !Replay.on.v && (s === 'grid' || s === 'countdown' || s === 'green' || s === 'qualy')) this.setPause(true); }, 120));
     /* Ctrl rétrograde et W accélère : Ctrl+W ferme l'onglet, et le navigateur ne laisse pas l'empêcher ; il demande au moins confirmation */
     window.addEventListener('beforeunload', (e) => { if (Input.ctrl && this.race.state === 'green' && !this.paused && !this.overlayOpen()) { e.preventDefault(); e.returnValue = ''; } });
-    const portraitPause = () => { if (Input.state.touch && innerHeight > innerWidth && !this.paused && this.race.state !== 'menu' && !document.body.classList.contains('inmenu') && !this.overlayOpen()) this.setPause(true); };          // téléphone tourné en vertical pendant la course : pause (un message demande de le tourner)
+    const portraitPause = () => { if (Input.state.touch && innerHeight > innerWidth && !this.paused && !Rejeux.now && this.race.state !== 'menu' && !document.body.classList.contains('inmenu') && !this.overlayOpen()) this.setPause(true); };          // téléphone tourné en vertical pendant la course : pause (un message demande de le tourner)
     window.addEventListener('resize', () => { this.resize(); portraitPause(); });
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     if (/[?&]debug=1/.test(location.search)) document.body.classList.add('debug');
@@ -320,7 +320,7 @@ const Game = {
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */
   raceSky() {
     if (this.mode === 'career' && this.venue) return this.venue.sky;
-    const sp = this.special; if (sp && sp.daily && sp.daily.sky) return sp.daily.sky;
+    const sp = this.special; if (sp && sp.daily && sp.daily.sky) return sp.daily.sky; if (sp && sp.sky) return sp.sky;
     return !sp && this.mode === 'quick' ? Save.quick.last.sky : 'day';
   },
   playerSetup() { return this.mode === 'career' ? this.profile.setup : SETUP_BASE; },          // hors carrière : réglages de base
@@ -1642,7 +1642,7 @@ const Game = {
     if (!Replay.available() || (!L.length && Replay.length < 20)) { if (b) b.remove(); return; }
     const key = Moments.count + ':' + Replay.length.toFixed(1);
     if (this._hlKey !== key) { this._hlKey = key; this._hlDur = Moments.plan(this).reduce((a, c) => a + (c.t1 - c.t0) / c.sp, 0); }
-    const h = '<small>' + T('TEMPS FORTS') + '</small><div class="btn sm hlgo" role="button" data-hl="sum">▶ ' + T('RÉSUMÉ') + ' · ' + Math.round(this._hlDur) + ' s</div>'
+    const h = '<small>' + T('TEMPS FORTS') + '</small><div class="hlb"><div class="btn sm hlgo" role="button" data-hl="sum">▶ ' + T('RÉSUMÉ') + ' · ' + Math.round(this._hlDur) + ' s</div>' + Rejeux.keepHtml() + '</div>'
       + L.map((m) => { const l = Moments.line(this, m); return '<div class="hlr k-' + m.k + '" role="button" data-hl="' + m.id + '"><em>' + l.at + '</em><b>' + escH(l.what) + '</b><span>' + escH(l.who) + '</span></div>'; }).join('');
     if (!b) { rg.insertAdjacentHTML('beforeend', '<div class="hl"></div>'); b = rg.querySelector('.hl'); }
     if (b._h !== h) { b._h = h; b.innerHTML = h; }
@@ -1725,11 +1725,11 @@ const Game = {
     if (NetRace.live && !NetRace.ended) { this.toast('La rediffusion s\'ouvre quand tout le monde est arrivé', 2600); return false; }          // en ligne, elle figeait la course : chez l'hôte, les voitures des autres joueurs s'arrêtaient net sur la piste de ses amis
     const irq = how === 'irq';
     if (!irq) { $('results').classList.remove('on'); if (typeof Skid !== 'undefined') Skid.clear(); }          // R10 : ancienne surcouche de 15zf-extras.js (traces de pneus effacées)
-    this._rpOrder = this.cars.slice().sort((a, b) => a.rank - b.rank);
+    this._rpOrder = this.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank);          // avant : ◀ ▶ suivait aussi les voitures absentes, la caméra partait dans le vide
     this._irq = irq ? this.carSnap() : null; this._irqH = irq ? Amb.heatSnap() : null;
     if (!Replay.start(this, clips, irq)) { this._irq = null; if (!irq) $('results').classList.add('on'); return false; }
     document.body.classList.add('replay'); document.body.classList.toggle('summary', !!clips); document.body.classList.toggle('irq', irq);
-    $('replay').classList.add('on'); Sound.hold(true); Sound.hold(false); this._rpT = 0; this._rpEnd = 0; this.replayMarks(); this.updateReplayUi(1, true); return true;
+    $('replay').classList.add('on'); Rejeux.paint(); Sound.hold(true); Sound.hold(false); this._rpT = 0; this._rpEnd = 0; this.replayMarks(); this.updateReplayUi(1, true); return true;
   },
   /* audit 8 (lot H) : le replay a le son (avant : muet). Régime, gaz et rapport se déduisent de la vitesse enregistrée ; on entend la course depuis la caméra */
   replaySound(dt) {
@@ -1761,6 +1761,7 @@ const Game = {
     if (!irq) Replay.seek(Replay.length, this);                             // les voitures retrouvent leur position finale
     Replay.stop(this); if (irq) { this.carRestore(irq); Amb.heatLoad(this._irqH); }                        // ralenti instantané : exactement l'état d'avant
     document.body.classList.remove('replay', 'summary', 'irq'); $('replay').classList.remove('on'); Sound.hold(this.paused); Moments.capTick(this);
+    if (Rejeux.now) { if (!silent) Rejeux.leave(); return; }          // replay gardé : retour à la liste
     ChaseCam.snap(); ChaseCam.update(this.player, 0.016, this.camera);
     if (!silent && this.race.state === 'finished') $('results').classList.add('on');
   },
