@@ -29,7 +29,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
 | 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, tests verts, à finir de vérifier puis à mettre en ligne | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
-| 5. Personnages | Base **en ligne** ; pilote au volant **en ligne** dans les voitures ouvertes ; le reste avance | PR 151, 153, 157, `docs/PERSONNAGES.md` |
+| 5. Personnages | **PRÊTS pour les autres fils** ; pilote au volant **en ligne** dans les voitures ouvertes ; mécaniciens et voitures fermées en cours | PR 151, 153, 157, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
@@ -68,14 +68,31 @@ Chaque fil tient à jour **sa** partie, et seulement la sienne : ce qui est en l
 
 ### Fil 1. Personnages
 
-Lot 5. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-q3cq2q` (PR 157). Premier : les fils 7, 8 et 9 s'en servent.
+Lot 5. **Pris le 27 décembre 2026**, repris le 29. Une pull request par morceau.
+
+**PERSONNAGES PRÊTS.** Les fils 7 (podiums), 8 (discussions) et 9 (grille et garage) peuvent s'en servir dès maintenant : tout est en ligne.
+
+Mode d'emploi (détail : `docs/PERSONNAGES.md`) :
+
+```js
+Perso.fin(Game.lookLevel() >= 2);                                             // avant make : matières fines
+if (await Perso.load()) {                                                     // faux : garder les anciennes figures
+  const toi = Perso.make(Profils.joueur(Game.career, 'kart', { casque: false }));  // le visage réglé par le joueur (driver.look)
+  const rival = Perso.make(Profils.pilote('kart', 3, { c1, c2, logos }));     // toujours le même pour un même numéro
+  const meca = Perso.make(Profils.equipe('kart', 0, { c1, c2, logos })), mere = Perso.make(Profils.autour('kart', 0));
+  await Perso.images(); scene.add(toi.root); toi.geste('salue'); toi.visage({ sourire: 0.7 });
+  // à chaque image : toi.update(dt) ; à la fin : toi.dispose()
+}
+```
+
+- Créer pendant un fondu, jamais en course (30 à 80 ms par personne). `lod(1)` en pied, `lod(0)` pour un visage en gros plan, `lod(2)` au-delà de 10 m.
+- Les gestes (`Perso.GESTES`), les objets tenus (`p.tient`, `p.entre`) et les accessoires sont dans la documentation. Un geste ou une tenue qui manque s'ajoute dans `js/06h-gestes.js` ou `js/06i-tenues.js`, au plus petit.
+- Un seul visage du joueur : `career.driver.look`. Ne pas en créer un deuxième.
 
 En ligne depuis la reprise :
 - PR 157 : ton pilote a un vrai corps dans le kart, la tondeuse, les sprint cars, les midgets, les modifieds et les poids lourds ; casques sculptés ; banc `pilotes`.
 
-Reste : mécaniciens du garage et des stands, voitures fermées et monoplaces, retoucher son visage après la création, fluidité.
-
-Déjà utilisable par tous : `Perso` et `Profils` (`docs/PERSONNAGES.md`).
+Reste, dans cet ordre : mécaniciens du garage et des stands, voitures fermées et monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
 
 ### Fil 2. Création d'écurie, points et local
 
