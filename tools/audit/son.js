@@ -21,7 +21,8 @@ const f1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
 
 /* ---------- dans la page ---------- */
 function inPage() {
-  const SR = 44100, G = window.NASDES.Game; G.update = () => {}; G.render = () => {}; G.simStep = () => {};
+  const SR = 44100, G = window.NASDES.Game; running = false;          // la boucle du jeu (16-main.js) s'arrête : remplacer G.update ne suffit pas, l'anti-triche le remettait en place et l'ovation du départ tombait au milieu d'une mesure
+  G.update = () => {}; G.render = () => {}; G.simStep = () => {};
   const SU = Sound.update, SF = Sfx.update; Sound.update = () => {}; Sfx.update = () => {}; Sound.chime = Sound.horn = () => {}; window.__su = SU; window.__sf = SF;          // la boucle du jeu ne touche plus au son : seul le banc le pilote, et le carillon d'un menu ne tombe plus au milieu d'une mesure
   window.__son = {
     SR,
@@ -99,11 +100,12 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
       const { page, ctx } = await open(), T = 3.5;
       const SEG = [['Poursuite proche', { m: 0 }], ['Poursuite loin', { m: 1 }], ['Capot', { m: 2 }], ['Cockpit fermé', { m: 3 }], ['Cockpit ouvert', { m: 3, kind: 'f1' }], ['Nez', { m: 4 }], ['Embarquée', { m: 5 }], ['Embarquée décalée', { m: 6 }],
         ['nez 25 m/s', { m: 4, v: 25 }], ['nez 50 m/s', { m: 4, v: 50 }], ['nez 85 m/s', { m: 4, v: 85 }], ['à l\'arrêt', { m: 4, v: 0 }], ['vent de face', { m: 4, wz: -12 }], ['vent de dos', { m: 4, wz: 12 }], ['vent de côté', { m: 4, v: 40, wx: 15 }], ['aspiration', { m: 4, draft: 1 }], ['réglage à 0', { m: 4, vol: 0 }], ['réglage à 50', { m: 4, vol: 50 }], ['qualifications', { m: 4, st: 'qualy' }], ['moteur seul', { m: 4, eng: 1 }]];
-      out.G = await page.evaluate(async ([SEG, T]) => {
+      out.G = await page.evaluate(async ([SEG, T, GR]) => {
         const S = window.__son, G = window.NASDES.Game, p = S.car({}), o = G.profile.opt; G.cars.forEach((c) => { if (c !== p) c.gone = true; }); Sound.setMix({ eng: 1, fx: 1, mus: 0 }); Weather.rain = 0; Track.stands = [];
+        let h = GR; Math.random = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };          // les mêmes rafales à chaque passage : on compare des vues, pas des coups de vent
         const r = window.__last = await S.run(SEG.length * T, (t) => { const q = SEG[Math.min(SEG.length - 1, Math.floor(t / T))][1]; S.car({ kind: q.kind || 'gt', v: q.v == null ? 70 : q.v, rpm: 0.9, thr: 1 }); p.draft = q.draft || 0; Weather.windX = q.wx || 0; Weather.windZ = q.wz || 0; ChaseCam.mode = q.m; o.vvent = q.vol == null ? 100 : q.vol; G.race.state = q.st || 'green'; if (q.eng) { o.vvent = 0; __su(p, [p], true, false); } __sf(G, 1 / 60); });
         ChaseCam.mode = 0; o.vvent = 100; Weather.windX = Weather.windZ = 0; return { err: r.err, S: SEG.map(([n], i) => ({ n, l: S.look(r.L, i * T + 1.4, i * T + T - 0.05), r: S.look(r.R, i * T + 1.4, i * T + T - 0.05) })) };
-      }, [SEG, T]); await wav(page, 'vent'); await ctx.close();
+      }, [SEG, T, +arg('rafales', 1)]); await wav(page, 'vent'); await ctx.close();
     },
     async C() {
       const { page, ctx } = await open();
