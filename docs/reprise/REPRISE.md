@@ -39,7 +39,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md` |
-| 15. Ton local | **En ligne** | PR 176, `docs/LOCAL.md` |
+| 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides et replays gardés **en ligne** ; photo, vent et volant à faire | PR 155, `docs/AIDES.md` ; PR 156, `docs/REPLAYS.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
@@ -104,7 +104,7 @@ En ligne depuis la reprise :
 - Lot 7, les noms : Points, Pièces à dépenser, Confiance de l'écurie (ou Cote auprès des fans pour un patron), Ton argent, avec leur symbole, en français et en anglais (`docs/POINTS.md`).
 - Lot 7, l'écran d'après-course : ta place, puis les points, les pièces, la confiance et l'argent qui montent l'un après l'autre, avec la raison et le détail (`js/15zzzp-bilan.js`).
 
-- Lot 15 (PR 176) : le local en cinq niveaux visibles (camionnette, garage loué, atelier, usine, siège), derrière la page Course, l'accueil et la création. Écurie et argent est
+- Lot 15 (PR 177) : le local en cinq niveaux visibles (camionnette, garage loué, atelier, usine, siège), derrière la page Course, l'accueil et la création. Écurie et argent est
   devenue une visite : chaque ancienne page est un endroit, avec sa fiche et ses gens. Agrandir ouvre un chantier de 5 à 16 jours, avec ses ouvriers et ses bâches ; à la fin, la
   toile tombe. Vu en Hyper Max, en qualité basse, au téléphone simulé (debout et couché) et en anglais. Pas essayé : un vrai téléphone, une vraie manette.
 

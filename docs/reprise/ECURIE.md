@@ -6,7 +6,7 @@ Tout est fait. Ce fichier garde seulement les pièges.
 - **Créer son écurie en huit étapes** (lot 6, PR 166). Notice : `docs/CARRIERE.md`, « Créer son écurie ». Code : `js/15zzzo-creation.js`, `js/13q-toi.js`,
   `js/15zl-accueil.js`. Bancs : `creation`, `patron-ui`.
 - **Les points** (lot 7, PR 172 et 173). Notice : `docs/POINTS.md`. Banc : `carriere-vraie`.
-- **Le local en cinq niveaux** (lot 15, PR 176). Notice : `docs/LOCAL.md`. Banc : `local`.
+- **Le local en cinq niveaux** (lot 15, PR 177). Notice : `docs/LOCAL.md`. Banc : `local`.
 
 Peut attendre : le sigle et le blason sur l'écran de course.
 
