@@ -24,11 +24,11 @@ const Proches = (() => {
     Perso.fin(G.lookLevel() >= 2); while (S.length < N) un(); prep = false; const c = G.player; if (c && c.color != null) for (let j = 0; j < 8; j++) habit(Fig.RANGES.pit[0] + j, c.color, c.accent, (c.spo || [-1])[0], null, true);
   }
   /* la tenue et la coiffe d'une personne : commissaire en orange ; aux stands, l'équipe de son sport (combinaison et casque, polo, salopette…) */
-  function qui(i) { const R = Fig.RANGES; if (i < R.garage[0]) return [{ type: 'meca', gants: 0x1b1d22 }, 'casquette']; const L = i < R.pit[0] ? roles : stand, r = L[(i - (i < R.pit[0] ? R.garage[0] : R.pit[0])) % L.length]; return [r[1], (i < R.pit[0] && r[3] === 'integral') || !r[3] ? 'casquette' : typeof r[3] === 'string' ? r[3] : r[3].type]; }
-  function habit(i, c1, c2, br, pant, tout) {
-    const q = Object.assign({ c1, c2, c3: 0xf0f2f5, logos: br >= 0 ? [br] : [] }, qui(i)[0]); if (pant != null && q.type === 'meca' && q.pant == null) q.pant = pant; if (q.gants == null) q.gants = 0x1b1d22; q.manches = 'longues';
+  function qui(i, o) { if (o && o.hab) return o.hab; /* sur la grille, la fiche du sport habille chacun (15zzhb-grilles.js) */ const R = Fig.RANGES; if (i < R.garage[0]) return [{ type: 'meca', gants: 0x1b1d22 }, 'casquette']; const L = i < R.pit[0] ? roles : stand, r = L[(i - (i < R.pit[0] ? R.garage[0] : R.pit[0])) % L.length]; return [r[1], (i < R.pit[0] && r[3] === 'integral') || !r[3] ? 'casquette' : typeof r[3] === 'string' ? r[3] : r[3].type]; }
+  function habit(i, c1, c2, br, pant, tout, o) {
+    const q = Object.assign({ c1, c2, c3: 0xf0f2f5, logos: br >= 0 ? [br] : [] }, qui(i, o)[0]); if (pant != null && q.type === 'meca' && q.pant == null) q.pant = pant; if (q.gants == null) q.gants = 0x1b1d22; q.manches = 'longues';
     const k = JSON.stringify(q); let m = DRESS.get(k); if (m) return m; const now = performance.now(); if (!tout && now - paintT < 30) return null; paintT = now;          // une toile toutes les deux images au plus : peindre prend 1,5 ms
-    m = Tenues.material(Tenues.of(q), Perso.finOn(), 512); DRESS.set(k, m); if (DRESS.size > 24) DRESS.delete(DRESS.keys().next().value); return m;
+    m = Tenues.material(Tenues.of(q), Perso.finOn(), 512); DRESS.set(k, m); if (DRESS.size > 40) DRESS.delete(DRESS.keys().next().value); return m;
   }
   function chapeau(s, o, genre) {          // casque de la couleur donnée, casquette ou rien ; chaque corps garde les siens
     const casq = o.helm == null ? 0xf2f4f7 : o.helm, c1 = casq >= 0 ? casq : o.capCol != null ? o.capCol : o.suit, k = casq === -2 ? '' : (casq >= 0 ? 'integral' : genre) + '|' + c1 + '|' + o.acc; if (s.dk === k) return; s.dk = k; if (s.hat) s.hat.visible = false; s.hat = null; const ferme = casq >= 0; s.p.skin.visible = !ferme; if (s.p.hair) s.p.hair.visible = !ferme;
@@ -64,14 +64,14 @@ const Proches = (() => {
   }
   /* Fig.set appelle ici ; d2 : distance à la caméra, au carré. Vrai : le corps joue ce personnage, Fig ne le dessine pas */
   function prend(i, o, d2) {
-    const k = AT.get(i), G = Game; if (d2 > (k != null ? OUT * OUT : IN * IN) || !on(G)) { if (k != null) off(i); return false; }
+    const k = AT.get(i), G = Game; if (d2 > (k != null ? OUT * OUT : IN * IN) || o.loin || !on(G)) { if (k != null) off(i); return false; }
     if (prep && Perso.ok && G.race && G.race.state !== 'green' && performance.now() - paintT > 150) { paintT = performance.now(); Perso.fin(G.lookLevel() >= 2); un(); prep = S.length < N; }          // corps arrivé après le chargement : la réserve se remplit sur la grille
     if (!S.length) return false;
-    let s = k != null ? S[k] : null, j = k; const br = o.br == null ? -1 : o.br, tk = o.suit + '|' + o.acc + '|' + br;
-    if (!s || s.tk !== tk) { const m = habit(i, o.suit == null ? 0x3b6fd8 : o.suit, o.acc == null ? 0x1b2130 : o.acc, br, i < Fig.RANGES.garage[0] ? o.pants : null); if (!m) { if (s) off(i); return false; } if (!s) { j = S.findIndex((q) => q.i < 0 && q.g === i % GENS); if (j < 0) j = S.findIndex((q) => q.i < 0); if (j < 0 && i >= Fig.RANGES.pit[0]) { j = S.findIndex((q) => q.i < Fig.RANGES.pit[0]); if (j >= 0) off(S[j].i); } if (j < 0) return false;          // réserve pleine : l'arrêt passe avant les gens des garages
+    let s = k != null ? S[k] : null, j = k; const br = o.br == null ? -1 : o.br, tk = o.suit + '|' + o.acc + '|' + br + (o.hab ? '|' + o.hab[0].type + o.hab[0].pant : '');
+    if (!s || s.tk !== tk) { const m = habit(i, o.suit == null ? 0x3b6fd8 : o.suit, o.acc == null ? 0x1b2130 : o.acc, br, i < Fig.RANGES.garage[0] ? o.pants : null, false, o); if (!m) { if (s) off(i); return false; } if (!s) { j = S.findIndex((q) => q.i < 0 && q.g === i % GENS); if (j < 0) j = S.findIndex((q) => q.i < 0); if (j < 0 && i >= Fig.RANGES.pit[0]) { j = S.findIndex((q) => q.i < Fig.RANGES.pit[0]); if (j >= 0) off(S[j].i); } if (j < 0) return false;          // réserve pleine : l'arrêt passe avant les gens des garages
       s = S[j]; s.i = i; s.neuf = 1; s.u = null; AT.set(i, j); } s.tk = tk; s.p.cloth.material = m; }
-    chapeau(s, o, qui(i)[1]); const p = s.p, now = G.time || 0, dt = s.u == null ? 0 : clamp(now - s.u, 0, 0.1); s.u = now;          // l'heure de la course : en pause ou au retour en arrière, il est posé d'un coup
-    p.lod(d2 < 30 ? 1 : 2); p.root.visible = true; p.root.position.set(o.x, o.y || 0, o.z); p.root.rotation.y = s.yaw = o.yaw || 0; s.hip = o.hip == null ? 0.86 : o.hip; const sh = d2 < 200; if (s.sh !== sh) { s.sh = sh; p.ombre(sh); }
+    chapeau(s, o, qui(i, o)[1]); const p = s.p, now = G.time || 0, dt = s.u == null ? 0 : clamp(now - s.u, 0, 0.1); s.u = now;          // l'heure de la course : en pause ou au retour en arrière, il est posé d'un coup
+    p.lod(d2 < 30 && o.fin !== false ? 1 : 2); p.root.visible = true; p.root.position.set(o.x, o.y || 0, o.z); p.root.rotation.y = s.yaw = o.yaw || 0; s.hip = o.hip == null ? 0.86 : o.hip; const sh = d2 < 200; if (s.sh !== sh) { s.sh = sh; p.ombre(sh); }
     joue(s, o, dt); return true;
   }
   function off(i) { const k = AT.get(i); if (k == null) return; AT.delete(i); S[k].i = -1; S[k].p.root.visible = false; }
@@ -81,5 +81,7 @@ const Proches = (() => {
   function low(i) { const p = de(i).p, s = p.s; p.root.updateMatrixWorld(true); let y = 9; for (const [b, r] of [['shinL', 0.062], ['shinR', 0.062], ['toeL', 0.022], ['toeR', 0.022]]) y = Math.min(y, v.setFromMatrixPosition(p.bones[b].matrixWorld).y - r * s); return y; }
   /* ce que porte l'équipe aux stands dans ce sport, de près comme de loin : casque intégral, ou casquette (−1) */
   const helm = () => (stand && stand[0][3] !== 'integral' ? -1 : 0xf2f4f7);
-  return { arme, helm, prend, off, hand, at, low, has: (i) => AT.has(i), add(sc) { scene = sc; for (const s of S) sc.add(s.p.root); }, get n() { return AT.size; }, reserve: S };
+  /* peint d'avance la tenue d'une personne qu'on va filmer (grille) */
+  const prepare = (i, p) => { if (S.length) habit(i, p.suit, p.acc, p.br, null, true, p); };
+  return { arme, helm, prepare, prend, off, hand, at, low, has: (i) => AT.has(i), add(sc) { scene = sc; for (const s of S) sc.add(s.p.root); }, get n() { return AT.size; }, reserve: S };
 })();

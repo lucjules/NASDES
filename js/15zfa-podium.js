@@ -162,7 +162,7 @@ const Podium = (() => {
     const cat = discOf(G), L = c.livery || {}, logos = SOBRES.has(cat) ? [] : (c.spo || []).filter((k) => k >= 0).slice(0, 3), c1 = L.suit >= 0 ? L.suit : c.color, cr = G.career || {}, d = cr.driver || {};
     if (second) { const F = Profils.pilote(cat, (c.id | 0) + 61, { c1, c2: c.accent, c3: 0xf0f2f5, logos }); F.tenue = Object.assign({}, F.tenue, { nom: null }); F.acc = F.acc.filter((k) => k !== 'minerve' && k !== 'sangles'); return (D.duo.fiche && D.duo.fiche(F, c)) || F; }          // l'équipier
     const F = c === G.player ? Profils.joueur(Object.assign({}, cr, { logos, driver: Object.assign({}, d, { suit: [c1, c.accent], num: c.num, name: d.name || '' }) }), cat, { casque: false }) : Profils.pilote(cat, (c.id | 0) + 1, { c1, c2: c.accent, c3: 0xf0f2f5, logos, num: c.num, nom: c.name });
-    F.tenue = Object.assign({}, F.tenue, { nom: null }); F.acc = F.acc.filter((k) => k !== 'minerve' && k !== 'sangles'); return (D.pilote && D.pilote(F, c)) || F;          // descendu de voiture : ni minerve ni sangles
+    F.tenue = Object.assign({}, F.tenue, { nom: null }); F.acc = F.acc.filter((k) => k !== 'minerve' && k !== 'sangles'); return (D && D.pilote && D.pilote(F, c)) || F;          // descendu de voiture : ni minerve ni sangles
   }
   const keyOf = (G) => { const p = G.player, L = p.livery || {}; return [discOf(G), G.trackId, Look.level, Night.on, p.color, p.accent, L.suit, L.hc1, p.name, (p.spo || []).join(), G.career ? 1 : 0, Perso.ok, I18N.lang].join('|'); };
   function clear() { if (on) end(); for (const g of gens.concat(drv, duo)) if (g && g.p) g.p.dispose(); gens = []; drv = []; duo = []; if (FL) FL.dispose(); FL = null; if (K) K.dispose(); K = null; if (figs) { for (let i = 0; i < 20; i++) figs.off(i); figs.used = 0; } step = 0; spec = null; }
@@ -249,7 +249,7 @@ const Podium = (() => {
   }
   /* scene : une arrivée de ce moteur est à l'image ; on : elle, ou l'ancienne fête d'un sport sans fiche (PodiumAncien, 15zf-extras.js) */
   const A0 = PodiumAncien, P0 = { prepStep: (G, c) => (neuf(G) ? prepStep(G, c) : A0.prepStep(G)), pending: (G) => (neuf(G) ? pending(G) : A0.pending(G)), end() { end(); if (A0.on) A0.end(); }, update(dt) { update(dt); if (A0.on) A0.update(dt); } };
-  return { ...P0, start, frame, finishStep, lamps, clear, park, ficheOf, neuf, fiche, Fx: FXK, stage, get scene() { return on; }, get dedans() { return !!(on && C.podium && D.dedans && D.dedans(C)); }, get on() { return on || A0.on; }, get style() { return on ? style : A0.style; }, get t() { return on ? t : A0.t; }, get T() { return C ? C.T : 0; }, get C() { return C; }, get prepMs() { return on || prepMs.length ? prepMs.slice() : A0.prepMs; }, get focus() { return stage.position; }, kitRetour(f) { KR = Fete.kit(C.fin); f(KR); KR.done(); stage.add(KR.g); return KR; } };
+  return { ...P0, start, frame, finishStep, lamps, clear, park, construit, ficheOf, neuf, fiche, Fx: FXK, stage, get scene() { return on; }, get dedans() { return !!(on && C.podium && D.dedans && D.dedans(C)); }, get on() { return on || A0.on; }, get style() { return on ? style : A0.style; }, get t() { return on ? t : A0.t; }, get T() { return C ? C.T : 0; }, get C() { return C; }, get prepMs() { return on || prepMs.length ? prepMs.slice() : A0.prepMs; }, get focus() { return stage.position; }, kitRetour(f) { KR = Fete.kit(C.fin); f(KR); KR.done(); stage.add(KR.g); return KR; } };
 })();
 
 {

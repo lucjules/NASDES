@@ -219,6 +219,8 @@ const FILES = [
   'js/15zzf-pilote.js',
   'js/15zzg-nav.js',
   'js/15zzh-tele.js',
+  'js/15zzha-grille.js',
+  'js/15zzhb-grilles.js',
   'js/15zzi-temps-forts.js',
   'js/15zzj-garage.js',
   'js/15zzk-robustesse.js',
