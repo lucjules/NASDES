@@ -406,7 +406,7 @@ const Patron = (() => {
         if (!k || !(Dev.state(c, k) === 'gap' ? Dev.copy(c, k) : Dev.start(c, k, { br: k === 'u:body' && Career2.useless(c, 'pass') ? 2 : 1 }))) break;
       }
       const L = [];          // un seul gros achat à la fois, le moins cher d'abord
-      if (!c.rd.fw && (c.rd.fac | 0) < facMax(c)) L.push([facPrice(c) * 0.8, facPrice(c), () => Dev.buyFac(c) && say('{lab} : niveau {n}.', { lab: P.lab, n: c.rd.fac })]);
+      if (!c.rd.fw && (c.rd.fac | 0) < facMax(c)) L.push([facPrice(c) * 0.8, facPrice(c), () => Dev.buyFac(c) && say('Travaux lancés : {lab}, dans {n} jours.', { lab: Local.name(Local.lvOf(c, c.rd.fac)), n: Local.works(c).l })]);
       for (const p of ['tech', 'eng']) if (staffLv(c, p) < STAFF.max) L.push([staffPrice(c, p), staffPrice(c, p), () => staffUp(c, p) === 'ok' && say('{lab} : niveau {n}.', { lab: STAFF[p].name, n: c.staff[p] })]);
       const x = L.sort((p, q) => p[0] - q[0]).find((q) => fits(c, q[1])); if (x && left() > x[1]) x[2]();
     }
