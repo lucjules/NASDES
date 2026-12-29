@@ -36,7 +36,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 9. Arrivées, première partie | **Commencé** : kart seulement | PR 159, branche `claude/project-thread-xhsrfc`, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé | Même branche que le lot 9 |
 | 11. Avant le départ | Pas commencé | |
-| 12. Nature et piste | **Commencé**, bien avancé | PR 158, branche `claude/project-thread-agponm`, `docs/NATURE.md` |
+| 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md`, même branche |
 | 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md` |
@@ -58,7 +58,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | --- | --- | --- |
 | 156 | `claude/project-thread-tx0lot` | Note seulement : volant, vent, replays, photo (17) |
 | 157 | `claude/project-thread-q3cq2q` | Pilote au volant (5) |
-| 158 | `claude/project-thread-agponm` | Arbres, herbe, asphalte, repères (12) |
 | 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
 | 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
 | 164 | `claude/project-thread-evzbdw` | Kart en salle, un étage (18, 19, 20) |
@@ -107,7 +106,9 @@ En ligne depuis la reprise : rien encore.
 
 Lot 12. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-agponm` (PR 158).
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise (PR 158) : arbres en volume qui ne tournent plus, dans tous les décors ; herbe et asphalte refaits ; postes numérotés avec panneau lumineux, drapeaux et tours de télévision le long des lignes droites ; lumière de nuit qui laisse à la piste sa vraie couleur.
+
+Reste : saules, fougères et arbres en bacs en volume, puis les autres défauts du même genre (objet plat ou qui flotte, coupure de décor, sol trop lisse).
 
 ### Fil 5. Kart en salle
 
@@ -197,10 +198,8 @@ Rien n'est codé.
 Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage en qualifications, arrêts aux stands revus en images, et un bouton pour passer tout ce qui retarde le départ. Commencer par la grille (`js/15zzh-tele.js`, `docs/PRESENTATION.md`), puis le garage (`docs/QUALIFICATIONS.md`). Utiliser `Profils`. Peu de personnages détaillés : la marge de triangles est faible.
 
 ### Lot 12 : nature et piste
-1. PR 158 : regarder les repères des lignes droites (postes numérotés, drapeaux, tours de télévision), jamais vus.
-2. Regarder les arbres de nuit, sous la pluie, en écran partagé, dans le rétroviseur et au replay.
-3. Refaire en volume les saules, les fougères et les arbres en bacs.
-4. Mesurer la fluidité en Hyper Max, lancer les bancs (aucun lancé), mettre en ligne.
+1. Refaire en volume les saules, les fougères et les arbres en bacs.
+2. Chercher les autres défauts du même genre : objet plat ou qui flotte, coupure de décor visible, sol trop lisse.
 
 ### Lots 13 et 14 : épreuves sur invitation
 1. Fait : les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre (PR 162).

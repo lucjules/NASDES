@@ -196,6 +196,7 @@ function tranche(all, spec) {
 const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workflows\/bancs|^vendor\//;          // sert à tous les bancs : tout est relancé
 const TABLE = [
+  [/05pa-arbres|05pb-decors/, ['image', 'plafonds']],          // aucun arbre sur la piste, aucun ne tourne
   [/15zh-details|05p-paysage|05-car|05t-stock|05d-livery|05db-logos|04a-marques|15q-custom|15x-editor|15ze-editor2|harness\/image/, ['image']],
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],

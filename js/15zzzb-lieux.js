@@ -46,7 +46,7 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
       const { N, LV, MAX, rnd, put, inner, outer, clear, SPH, DODE } = c, TRUNK = rgb(0x8a5a3a), CROWN = [0x2f5a32, 0x3a6a3a, 0x355f2f].map(rgb), PINE = rgb(0x2c5233), SAND = [0xd8c08a, 0xcdb582, 0xe2cc9c].map(rgb);
       woods(c, [120, 300, 560, 820][LV], LV >= 2 ? 3 : 2, 7, 9, (x, z, a, b) => {          // pins parasols (tronc nu, couronne plate) et pins sylvestres
         const h = 13 + b * 8;
-        if (a < 0.65) { if (!Tribunes.treeOk(x, z, h * 0.26)) return; put(CYL6, x, h * 0.36, z, h * 0.04, h * 0.72, h * 0.04, 0, TRUNK); put(SPH, x, h * 0.8, z, h * 0.5, h * 0.2, h * 0.5, 0, leafShade(CROWN[(b * 3) | 0], h * 0.7, h * 0.2)); }
+        if (a < 0.65) { if (!Tribunes.treeOk(x, z, h * 0.26)) return; Arbres.add(x, z, 8, h, Arbres.tint(8, CROWN[(b * 3) | 0])); }
         else pineAt(c, x, z, h, PINE, false);
       });
       for (let k = 0; k < [6, 12, 20, 28][LV]; k++) { const i = (k * 61 + 13) % N, p = (k & 1 ? inner : outer)(i, 3 + rnd(k, 3) * 6), s = 2 + rnd(k, 5) * 3; if (clear(p[0], p[2], 2.5)) put(DODE, p[0], 0, p[2], s * 1.4, 0.35, s, rnd(k, 7) * 6, SAND[k % 3]); }          // bancs de sable
@@ -159,8 +159,8 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
   const tower = (c, us, side, d) => spot(c, us, side, d, 5, 5, (x, z, r) => { const { put, BOX } = c;
     put(BOX, x, 9, z, 3.2, 18, 3.2, r, rgb(0xd8dde3)); put(BOX, x, 19.2, z, 5, 2.4, 5, r, (cx, cy, cz, nx, ny) => (ny > 0.5 ? DARK : rgb(0x9fc3d8)));
     for (let k = 0; k < 8; k++) put(BOX, x, 3 + k * 1.7, z, 3.3, 1.1, 3.3, r, k & 1 ? rgb(0xffd23f) : WH); });
-  const marshals = (c, n) => { const { N, put, outer, clear, free, BOX, yaw } = c, OR = rgb(0xff7a1a); for (let k = 0; k < n; k++) { for (let t = 0; t < 6; t++) { const i = c.wrapI(Math.round((k + 0.5) / n * N) + t * 7); if (!free(i, 10)) continue;
-    const p = outer(i, 2.5), r = yaw(i); if (!clear(p[0], p[2], 1.5)) continue; put(BOX, p[0], 1.1, p[2], 1.6, 2.2, 1.6, r, WH); put(BOX, p[0], 2.35, p[2], 2.0, 0.3, 2.0, r, OR); put(CYL6, p[0] + 0.6, 3.4, p[2], 0.06, 2, 0.06, 0, GREY); put(BOX, p[0] + 1.1, 4.0, p[2], 0.9, 0.6, 0.03, r, rgb(0xffd23f)); break; } } };
+  const marshals = (c, n) => { const { N, put, outer, clear, free, BOX, yaw } = c, OR = rgb(0xff7a1a); for (let k = 0; k < n; k++) { for (let t = 0; t < 6; t++) { const i = c.wrapI(Math.round((k + 0.5) / n * N) + t * 7); if (!free(i, 10) || Decors.postes.some((p) => Math.abs(Track.wrapDelta(p[0], i * c.ds)) < 90)) continue;          // les postes numérotés tiennent les lignes droites (05pb-decors.js)
+    const p = outer(i, 2.5), r = yaw(i); if (!clear(p[0], p[2], 1.5)) continue; put(BOX, p[0], 1.1, p[2], 1.6, 2.2, 1.6, r, WH); put(BOX, p[0], 2.35, p[2], 2.0, 0.3, 2.0, r, OR); break; } } };          // sans drapeau : un jaune planté là toute la course annonçait un danger qui n'existait pas
   Object.assign(THEMES3, {
     /* Short track du Pré-Fleuri (soir) : projecteurs sur poteaux, tentes d'équipes dans la pelouse */
     prefleuri(c) { poles(c, c.LV >= 1 ? 60 : 120, 3); tents(c, [3, 5, 7, 9][c.LV], 8); },
@@ -220,8 +220,8 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
       { const p = at(-70, -12); for (const [u, v] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(BOX, p[0] + u, 5, p[1] + v, 0.4, 10, 0.4, 0, DARK); put(CYL, p[0], 12, p[1], 7, 5, 7, 0, rgb(0x8a5a3a)); put(CONE, p[0], 15.4, p[1], 7.8, 2, 7.8, 0, rgb(0x5a5f68)); }          // château d'eau
       poles(c, c.LV >= 1 ? 50 : 100, 3); tents(c, [2, 4, 5, 6][c.LV], 6); },
     /* Terre du Vieux-Chêne : le grand chêne au milieu, la grange rouge et ses silos, projecteurs, bottes de paille */
-    vieuxchene(c) { const { put, BOX, CYL, SPH, N, rnd, outer, clear, free, yaw } = c, B1 = rgb(0x6a4a30), LEAF = [rgb(0x4f7f35), rgb(0x5a8a3a), rgb(0x47752f)], q = Track.project(0, 0, {});
-      if (Math.abs(q.lat) > Track.infLat + 14) { put(CYL, 0, 4.5, 0, 2.6, 9, 2.6, 0, B1); for (const [x, y, z, s] of [[0, 14, 0, 15], [6, 11.5, 2, 10], [-6, 12, -2, 11], [1, 11.5, 6, 10], [-1, 12, -6, 10]]) put(SPH, x, y, z, s, s * 0.7, s, 0, leafShade(LEAF[(Math.abs(x) + y | 0) % 3], 8, 10)); }          // le vieux chêne
+    vieuxchene(c) { const { put, BOX, CYL, SPH, N, rnd, outer, clear, free, yaw } = c, q = Track.project(0, 0, {});
+      if (Math.abs(q.lat) > Track.infLat + 14) Arbres.add(0, 0, 1, 24, Arbres.tint(1, rgb(0x4f7f35)));          // le vieux chêne
       spot(c, [0.62, 0.68, 0.56, 0.75], -1, 46, 26, 14, (x, z, r) => { const RED = rgb(0x9a3226), RF = rgb(0x5a5f68), A = [Math.cos(r), -Math.sin(r)]; put(BOX, x, 4, z, 22, 8, 13, r, RED); put(BOX, x, 9, z, 23, 2.4, 9, r, RF); put(BOX, x, 10.8, z, 23.2, 1.4, 4.4, r, RF); put(BOX, x + Math.sin(r) * 6.6, 2.8, z + Math.cos(r) * 6.6, 5, 5.6, 0.2, r, WH);
         for (const m of [15, 20.5]) { put(CYL, x + A[0] * m, 7, z + A[1] * m, 5, 14, 5, 0, rgb(0xb9bfc6)); put(SPH, x + A[0] * m, 14, z + A[1] * m, 5, 3, 5, 0, rgb(0x9aa3ad)); } });
       poles(c, c.LV >= 1 ? 55 : 110, 3); tents(c, [2, 3, 4, 5][c.LV], 7);

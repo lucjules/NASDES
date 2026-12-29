@@ -14,7 +14,7 @@ Object.assign(TRACKS, {
     rails: { kind: 'armco', near: 2, run: 'gravel', depth: 8 },
     segs: [['S', 450], ['A', 90, 45, 0], ['S', 260], ['A', -165, 24, 0], ['S', 230], ['A', 165, 26, 0], ['S', 327.395], ['A', 70, 80, 0], ['A', -40, 60, 0], ['S', 180], ['A', 110, 50, 0], ['S', 730.505], ['A', 60, 70, 0], ['A', 70, 90, 0]],
     hills: [[0.27, 34, 0.085], [0.45, 26, 0.08], [0.66, 12, 0.07]] },
-  urbain: { id: 'urbain', aiR: 14, name: 'Quartier des Halles', width: 13, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 5, lapEst: 62, speedGoal: 52, theme: 'urban', noLake: true, asph: [0x3a3f47, 0x363b43],
+  urbain: { id: 'urbain', aiR: 14, name: 'Quartier des Halles', width: 13, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 5, lapEst: 62, speedGoal: 52, theme: 'urban', noLake: true, asph: [0x595b5f, 0x56595c],
     pal: { grass: [0xa9adb3, 0xa2a6ac], talus: 0x8d9198, ground: 0x7d8189, hills: [0x8f9aa8, 0x99a3b0, 0x86919f, 0xa1aab6], peaks: 0.45, trees: 'none' },
     segs: [['S', 420], ['A', 90, 30, 0], ['S', 200], ['A', -90, 28, 0], ['S', 140], ['A', 90, 30, 0], ['S', 260], ['A', 90, 35, 0], ['S', 375.381], ['A', -25, 40, 0], ['A', 50, 40, 0], ['A', -25, 40, 0], ['S', 180], ['A', 90, 30, 0], ['S', 513], ['A', 90, 40, 0]] },
   bowl: { id: 'bowl', name: 'Cuvette de Granit', width: 18, bankDeg: 30, bankRamp: 40, apron: 3, apronOuter: 0, wallGap: 1, infield: 26, lapEst: 18.5, speedGoal: 52, theme: 'bowl', bankBonus: 0.9,
@@ -31,7 +31,7 @@ Object.assign(TRACKS, {
     rails: { kind: 'armco', near: 3, run: 'gravel', depth: 14 },
     segs: [['S', 500], ['A', 75, 70, 0], ['S', 196.077], ['A', -60, 240, 0], ['S', 96.077], ['A', 120, 45, 0], ['S', 531.763], ['A', 105, 60, 0], ['S', 857.724], ['A', -30, 80, 0], ['A', 150, 55, 0]],          // audit 8, lot C : le virage 3 passe de 60 à 240 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
     tunnels: [[2, 0.12, 0.88], [4, 0.1, 0.9]], gorge: { seg: 6, f: 0.5, w: 70 }, hills: [[0.42, 17, 0.1], [0.2, 8, 0.05]] },
-  desert: { id: 'desert', aiR: 14, name: 'Mirage', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 60.5, speedGoal: 68, theme: 'desert', noLake: true, terrain: true, asph: [0x48443f, 0x44403b],
+  desert: { id: 'desert', aiR: 14, name: 'Mirage', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 60.5, speedGoal: 68, theme: 'desert', noLake: true, terrain: true, asph: [0x5e5a53, 0x5a564f],
     pal: { grass: [0xd9b77f, 0xd2b078], talus: 0xc9a46a, ground: 0xd6b27a, hills: [0xb8693e, 0xc27a4a, 0xa95f38, 0xcc8a58], mesa: true, trees: 'none', rise: 10, dunes: 9, rock: 0xc98f5c },
     rails: { kind: 'armco', near: 6, run: 'gravel', depth: 26 },
     segs: [['S', 800], ['A', 60, 120, 0], ['S', 300], ['A', 120, 60, 0], ['S', 786.296], ['A', -45, 100, 0], ['A', 90, 70, 0], ['S', 427.84], ['A', 135, 80, 0], ['S', 200]],
@@ -41,7 +41,7 @@ Object.assign(TRACKS, {
     rails: { kind: 'armco', near: 3, run: 'gravel', depth: 12 },
     segs: [['S', 380], ['A', 70, 50, 0], ['A', -50, 60, 0], ['S', 200], ['A', 120, 40, 0], ['S', 57.059], ['A', -80, 45, 0], ['A', 100, 50, 0], ['S', 150], ['A', 60, 80, 0], ['S', 511.779], ['A', 140, 45, 0]],
     hills: [[0.26, 8, 0.06], [0.46, 12, 0.07], [0.72, 9, 0.06]] },
-  port: { id: 'port', aiR: 14, name: 'Docks du Levant', width: 16, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 3, wallGap: 2, infield: 10, lapEst: 56.5, speedGoal: 54, theme: 'port', noLake: true, asph: [0x3d4148, 0x393d44],
+  port: { id: 'port', aiR: 14, name: 'Docks du Levant', width: 16, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 3, wallGap: 2, infield: 10, lapEst: 56.5, speedGoal: 54, theme: 'port', noLake: true, asph: [0x5c5e62, 0x595b5f],
     pal: { grass: [0x9a9ea3, 0x94989d], talus: 0x7d8186, ground: 0x878b91, hills: [0x7f8c99, 0x8996a2, 0x76838f, 0x93a0ab], peaks: 0.6, trees: 'none' },
     segs: [['S', 600], ['A', 90, 35, 0], ['S', 250], ['A', 90, 35, 0], ['S', 350], ['A', -90, 30, 0], ['S', 150], ['A', 90, 30, 0], ['S', 200], ['A', 90, 40, 0], ['S', 440], ['A', 90, 50, 0]] }
 });
@@ -258,17 +258,13 @@ function trouerSol(ground) {
     if (B2.p.length) { const m = new THREE.Mesh(B2.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.userData.noLift = true; parent.add(m); }
   };
 }
-/* arbres réutilisables : sapin (3 étages), feuillu (boule), sapin enneigé ; le feuillage s'assombrit vers le bas et dessous (plan 2027, lot 4) */
+/* arbres du décor des lieux : sapin (enneigé ou non) et feuillu, en volume (05pa-arbres.js) ; leafShade reste pour les massifs taillés */
 const leafShade = (col, y0, H) => (cx, cy, cz, nx, ny) => { const k = (0.7 + 0.32 * clamp((cy - y0) / H, 0, 1)) * (ny < -0.25 ? 0.74 : 1); return [col[0] * k, col[1] * k, col[2] * k]; };
 function pineAt(c, x, z, h, col, snowy) {
-  if (!Tribunes.treeOk(x, z, h * 0.32)) return;
-  const { put, CYL, CONE } = c; put(CYL, x, h * 0.12, z, h * 0.06, h * 0.24, h * 0.06, 0, [0.42, 0.29, 0.18]);
-  for (let k = 0; k < (c.LV >= 2 ? 3 : 2); k++) { const r = h * (0.32 - k * 0.08), y = h * (0.34 + k * 0.22); put(CONE, x, y, z, r * 2, h * 0.36, r * 2, k, snowy && k === 2 ? [0.94, 0.96, 1] : snowy ? (cx, cy, cz, nx, ny) => (ny > 0.55 ? [0.92, 0.95, 1] : col) : leafShade(col, h * 0.2, h * 0.8)); }
+  if (Tribunes.treeOk(x, z, h * 0.32)) Arbres.add(x, z, snowy ? 6 : 2, h, Arbres.tint(snowy ? 6 : 2, col));
 }
 function leafyAt(c, x, z, h, col) {
-  if (!Tribunes.treeOk(x, z, h * 0.35)) return;
-  const { put, CYL, SPH } = c; put(CYL, x, h * 0.25, z, h * 0.07, h * 0.5, h * 0.07, 0, [0.4, 0.3, 0.2]);
-  put(SPH, x, h * 0.68, z, h * 0.62, h * 0.55, h * 0.62, 0, leafShade(col, h * 0.42, h * 0.55)); if (c.LV >= 2) put(SPH, x + h * 0.14, h * 0.82, z - h * 0.1, h * 0.4, h * 0.36, h * 0.4, 0, leafShade(col.map((v) => v * 1.08), h * 0.42, h * 0.55));
+  if (Tribunes.treeOk(x, z, h * 0.35)) Arbres.add(x, z, hash2(x, z) < 0.4 ? 1 : 0, h, Arbres.tint(0, col));
 }
 /* la ville continue derrière les tribunes (avant : la grande tribune et ses alentours étaient posés dans un grand vide gris) : une rangée
    d'immeubles, dont on voit les étages hauts au-dessus du public */
