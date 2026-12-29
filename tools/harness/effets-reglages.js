@@ -82,8 +82,8 @@ const L = require('./lib.js');
   const all = await page.evaluate(() => {
     const G = NASDES.Game, seen = new Set(), out = {}, grab = () => document.querySelectorAll('[data-k]').forEach((e) => seen.add(e.dataset.k));
     G.setMode(null); G.titleOpen = true; Save.opt.drs = 2; G.showSettings(); for (const g of SET_GROUPS) { G.setGroup = g.id; G.renderSettings(); grab(); } G.closeSettings(); G.renderCalib(); grab();
-    const ailleurs = new Set(['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg', 'galaQ']);          // course rapide et carrière ; galaQ : jamais un réglage à l'écran
-    out.miss = SETTINGS.filter((S) => !seen.has(S.key) && !ailleurs.has(S.key) && !['touch', 'pad', 'mouse', 'motion', 'post'].includes(S.only) && !S.dep).map((S) => S.key);
+    const ailleurs = new Set(['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg', 'galaQ']);          // course rapide et carrière ; galaQ : jamais un réglage à l'écran ; ffb : avec un volant connecté (retour-force.js le vérifie)
+    out.miss = SETTINGS.filter((S) => !seen.has(S.key) && !ailleurs.has(S.key) && !['touch', 'pad', 'ffb', 'mouse', 'motion', 'post'].includes(S.only) && !S.dep).map((S) => S.key);
     const keep = Object.assign({}, Save.opt); Object.assign(Save.opt, { p2p: 0, limits: 0, redflag: 0, chaos: 2, drs: 1 });
     const see = () => { const o = Save.raceOpt(G); return [o.p2p, o.limits, o.redflag, o.chaos, o.drs].join(''); };
     out.solo = see(); G.netRun = true; out.net = see(); G.netRun = false; G.startSpecial('ta'); out.ta = see(); out.mist = Diff.mist; G.endSpecial(); Object.assign(Save.opt, keep); G.applyOptions(); out.mist1 = Diff.mist; return out;

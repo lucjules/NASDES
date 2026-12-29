@@ -70,7 +70,7 @@ const Game = {
     }
 
     Input.setKeys(Save.keys); Object.assign(Input.padMap, Save.pad);
-    Input.init(); MiniMap.init(); Sound.setVolume(volOf(this.profile.opt.vol, 60));
+    Input.init(); Volant.init(); MiniMap.init(); Sound.setVolume(volOf(this.profile.opt.vol, 60));
     window.addEventListener('pointerdown', Sound.gesture, { capture: true, passive: true });
     document.addEventListener('pointerdown', (e) => { const b = e.target && e.target.closest ? e.target.closest('.btn,.chip,.opt,.kcard,.buy') : null; if (b) Sound.beep(b.classList.contains('btn') ? 740 : 880, 0.045, 0.06, 'triangle'); }, { passive: true }); window.addEventListener('keydown', Sound.gesture, { capture: true });   // navigateurs : l'audio démarre après un geste
     Input.on('camera', () => {
@@ -79,7 +79,7 @@ const Game = {
       this.toast(T('Caméra : {n}', { n: T(ChaseCam.next()) })); this.profile.opt.cam = ChaseCam.mode; this.persist();
     });
     Input.on('reset', () => this.replacePlayer());
-    Input.on('padconnect', () => this.toast(T('Manette connectée : {n}', { n: String(Input.state.padName).slice(0, 28) }), 2200));
+    Input.on('padconnect', () => { const v = Volant.invite; this.toast(v ? T('Volant reconnu. Retour de force : Réglages, Commandes') : T('Manette connectée : {n}', { n: String(Input.state.padName).slice(0, 28) }), v ? 4200 : 2200); });
     Input.on('paddisconnect', () => this.toast(T('Manette déconnectée'), 1500));
     Input.on('mirror', () => this.toggleMirror());
     Input.on('gearUp', () => this.shiftGear(1)); Input.on('gearDown', () => this.shiftGear(-1));
@@ -1111,7 +1111,7 @@ const Game = {
     const rank = (S) => { const l = RG[gOf(S)], i = l ? l.indexOf(S.key) : -1; return i < 0 ? 999 : i; };
     const list = SETTINGS.map((S, i) => [S, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map((x) => x[0]);
     for (const S of list) {
-      if (!groups.includes(gOf(S)) || (!this.titleOpen && ((S.only === 'quick' && career) || (S.only === 'career' && !career))) || (S.only === 'touch' && !touch) || (S.only === 'pad' && !Input.state.pad) || (S.only === 'mouse' && typeof MouseWheel !== 'undefined' && !MouseWheel.fine()) || (S.only === 'motion' && !Input.tiltOk()) || (S.only === 'post' && Gfx.conf(o).look < 3) || (S.dep && !S.dep(o))) continue;          // effets d'image : seulement aux niveaux qui les calculent (Hyper, Hyper Max)
+      if (!groups.includes(gOf(S)) || (!this.titleOpen && ((S.only === 'quick' && career) || (S.only === 'career' && !career))) || (S.only === 'touch' && !touch) || (S.only === 'pad' && !Input.state.pad) || (S.only === 'mouse' && typeof MouseWheel !== 'undefined' && !MouseWheel.fine()) || (S.only === 'ffb' && !Volant.pret) || (S.only === 'motion' && !Input.tiltOk()) || (S.only === 'post' && Gfx.conf(o).look < 3) || (S.dep && !S.dep(o))) continue;          // effets d'image : seulement aux niveaux qui les calculent (Hyper, Hyper Max)
       h += '<div class="srow"><div class="sl"><b>' + T(S.label) + (S.type === 'range' ? ' : <span class="srv">' + o[S.key] + (S.unit || '') + '</span>' : '') + '</b>' + (S.hint ? '<small>' + T(S.hint) + '</small>' : '') + '</div><div class="chips">';
       if (S.type === 'range') { h += '<input type="range" class="srange" min="0" max="100" step="1" value="' + o[S.key] + '" data-k="' + S.key + '" aria-label="' + T(S.label) + '">'; S.opts.forEach((p) => { h += '<div class="chip' + (o[S.key] === p[0] ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + p[0] + '" role="button">' + T(p[1]) + '</div>'; }); }
       else S.opts.forEach((t, i) => { if (S.maxFn && i > S.maxFn()) return; h += '<div class="chip' + (o[S.key] === i ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + i + '" role="button">' + T(t) + '</div>'; });
@@ -1157,14 +1157,14 @@ const Game = {
       for (const a of Save.KEY_ACTIONS) h += '<div class="srow"><div class="sl"><b>' + T(NAMES[a]) + '</b></div><div class="chips"><div class="chip" data-act="key:' + a + '" role="button">' + Input.keyLabel(a) + '</div>' + (Save.keys[a] ? '<div class="chip" data-act="keyreset:' + a + '" role="button">↺</div>' : '') + '</div></div>';
     }
     if (pad) {
-      const m = Input.padMap;
+      const m = Input.padMap, avant = Volant.branche ? h : ''; if (avant) h = '';          // un volant : sa partie passe avant les touches du clavier
       h += '<h3 class="sech">' + T('MANETTE / VOLANT') + ' · ' + String(Input.state.padName).slice(0, 26) + '</h3>';
       h += '<div class="srow"><div class="sl"><b>' + T('Apprendre un volant de jeu') + '</b><small>' + T('Si ton volant n\'est pas reconnu : choisis un axe, puis bouge-le à fond') + '</small></div><div class="chips">' +
-        ['steer', 'gas', 'brake'].map((w) => '<div class="chip' + (m[w] ? ' on' : '') + '" data-act="learn:' + w + '" role="button">' + T({ steer: 'Direction', gas: 'Gaz', brake: 'Frein' }[w]) + '</div>').join('') + '<div class="chip" data-act="padreset" role="button">↺</div></div></div>';
+        ['steer', 'gas', 'brake'].map((w) => '<div class="chip' + (m[w] ? ' on' : '') + '" data-act="learn:' + w + '" role="button">' + T({ steer: 'Direction', gas: 'Gaz', brake: 'Frein' }[w]) + '</div>').join('') + '<div class="chip" data-act="padreset" role="button">↺</div></div></div>' + Volant.lignes(this) + avant;
     }
     if (Input.state.tilt === 'ok') h += '<div class="srow"><div class="sl"><b>' + T('Recentrer l\'inclinaison') + '</b><small>' + T('Tiens le téléphone comme en course, puis touche « Recentrer »') + '</small></div><div class="chips"><div class="chip" data-act="recenter" role="button">' + T('Recentrer') + '</div></div></div>';
     $('calRows').innerHTML = h;
-    $('calHint').textContent = pad ? T('Manette détectée : bouge le stick, appuie sur les gâchettes. La barre montre ce que le jeu reçoit.') : Input.state.tilt === 'ok' ? T('Tourne le téléphone comme un volant : la barre doit suivre. Règle ensuite l\'amplitude.') : touch ? T('Touche le volant (ou les flèches), GAZ et FREIN : la barre et les voyants doivent réagir. Règle ensuite la sensibilité et la taille.') : T('Appuie sur {k} : la barre doit suivre ta direction. Règle ensuite la sensibilité et le clavier.', { k: ['left', 'right', 'gas', 'brake'].map(Input.keyLabel).join(' ') });
+    $('calHint').textContent = pad && Volant.branche ? T('Volant détecté : tourne-le, appuie sur les pédales. La barre montre ce que le jeu reçoit.') : pad ? T('Manette détectée : bouge le stick, appuie sur les gâchettes. La barre montre ce que le jeu reçoit.') : Input.state.tilt === 'ok' ? T('Tourne le téléphone comme un volant : la barre doit suivre. Règle ensuite l\'amplitude.') : touch ? T('Touche le volant (ou les flèches), GAZ et FREIN : la barre et les voyants doivent réagir. Règle ensuite la sensibilité et la taille.') : T('Appuie sur {k} : la barre doit suivre ta direction. Règle ensuite la sensibilité et le clavier.', { k: ['left', 'right', 'gas', 'brake'].map(Input.keyLabel).join(' ') });
   },
   calAct(a) {
     const [kind, arg] = a.split(':');
@@ -1186,6 +1186,7 @@ const Game = {
       const chip = $('calRows').querySelector('[data-act="' + a + '"]'); if (chip) chip.textContent = arg === 'steer' ? T('Tourne le volant à fond…') : T('Appuie à fond sur la pédale…');
       Input.learnAxis(arg, () => { for (const k of ['steer', 'gas', 'brake']) { if (Input.padMap[k]) Save.pad[k] = JSON.parse(JSON.stringify(Input.padMap[k])); } Save.writeBox(); this.renderCalib(); });
     } else if (kind === 'padreset') { for (const k of ['steer', 'gas', 'brake']) { delete Input.padMap[k]; delete Save.pad[k]; } Save.writeBox(); this.renderCalib(); }
+    else if (kind === 'volant') Volant.act(arg);
     else if (kind === 'recenter') { Input.recenterTilt(); this.toast(T('Point zéro défini'), 1000); }
   },
   showCalib(back) { this.calibOpen = true; this.calibBack = back || null; if (back === 'settings') this.closeSettings(); document.body.classList.add('calib'); this.renderCalib(); $('calib').classList.add('on'); },
