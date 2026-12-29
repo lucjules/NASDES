@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   7b. RÉTROVISEUR, CAMÉRAS TV / HÉLICO, REPLAY DE FIN DE COURSE, MODE PHOTO
+   7b. RÉTROVISEUR, CAMÉRAS TV / HÉLICO, REPLAY DE FIN DE COURSE (photo : 09d-photo.js)
    ===================================================================== */
 
 /* ---------- rétroviseur : une vue arrière rendue dans une petite texture, puis affichée retournée comme dans un vrai miroir ---------- */
@@ -8,11 +8,12 @@ const Mirror = (() => {
   let rt = null, quadScene = null, quadCam = null, rear = null, on = false, odd = false;
   const W = 320, H = 96;
   function init() {
-    rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.SRGBColorSpace });
+    const k = Gfx.level && Gfx.level() >= 5 ? 1.5 : 1;          // Hyper et Hyper Max : assez fin pour le grand cadre
+    rt = new THREE.WebGLRenderTarget(W * k, H * k, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.SRGBColorSpace });
     quadScene = new THREE.Scene();
     quadCam = new THREE.OrthographicCamera(1, -1, 1, -1, 0, 1);                       // gauche/droite inversés : l'image est retournée horizontalement
     quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false, side: THREE.DoubleSide })));
-    rear = new THREE.PerspectiveCamera(48, W / H, 0.5, 2200);
+    rear = new THREE.PerspectiveCamera(48, W / H, 0.5, 4500);          // comme la caméra de course : plus court, le ciel (2 600 m) était coupé par un disque pâle au milieu
   }
   /* rect : position du cadre HTML (pixels CSS) ; le canvas occupe toute la fenêtre */
   function render(renderer, scene, car, rect) {
@@ -101,6 +102,13 @@ const BCam = {
     for (let i = 0; i < 9 && !wing && !open; i++) {          // toit trop long (camion) : on avance jusqu'à voir la piste au-dessus du bord
       V.o.set(m.x, m.y, m.z).applyMatrix4(M); V.d.set(0, -0.4, 1).transformDirection(M); V.rc.set(V.o, V.d); const q = V.rc.intersectObject(car.bodyMesh, false)[0];
       if (!q || q.distance > 1.2) break; m.z += 0.25;
+    }
+    if (wing) {          // arceau et grillage (sprint car) : la caméra passe devant les barres ; elle était dedans, un tube noir au milieu de la route et un montant devant la voiture suivante
+      let least = 1e9, z0 = m.z; for (let k = 0; k <= 14; k++) {
+        let n = 0; for (const x of [0, 0.34]) for (const yaw of [-0.3, -0.15, 0, 0.15, 0.3]) for (const dy of [0.1, 0, -0.1]) { V.o.set(m.x + x, m.y - (x ? 0.1 : 0), z0 + k * 0.1).applyMatrix4(M); V.d.set(yaw, dy, 1).transformDirection(M); V.rc.set(V.o, V.d); const q = V.rc.intersectObject(car.bodyMesh, false)[0]; if (q && q.distance < 1.1) n++; }
+        if (n < least) { least = n; m.z = z0 + k * 0.1; }
+      }
+      m.z += 0.05;
     }
     return m;
   },
@@ -240,33 +248,13 @@ const Replay = (() => {
     const k = v.a - Math.round(base / STEP); if (k < 1 || k > n) return false;
     n = k; acc = v.acc; const t = now(); events = events.filter((e) => e.t <= t); amb = amb.filter((a) => a[0] <= base + t); ev0 = 0; return true;
   }
+  /* vitesse d'une voiture à l'instant montré (m/s, x et z), même replay arrêté : le flou de vitesse des photos s'en sert (09d-photo.js) */
+  const vA = {}, vB = {};
+  function vitesse(i) { if (length() < STEP * 2) return [0, 0]; const t = clamp(P.t, STEP, length() - STEP); sample(i, t - STEP / 2, vA); sample(i, t + STEP / 2, vB); return vA.vis && vB.vis ? [(vB.x - vA.x) / STEP, (vB.z - vA.z) / STEP] : [0, 0]; }
   /* replays gardés (js/15zzzo-replays.js) : ce qu'il faut pour revoir la course plus tard, et le retour en mémoire */
   function grab() { held = true; return { CHUNK, NV, nc: ncars, n, base, chunks: chunks.slice(), events: events.map((e) => Object.assign({}, e)), amb: amb.slice() }; }
   function load(S, cars) { reset(cars); NV = S.NV; n = S.n; base = S.base; chunks = S.chunks; events = S.events || []; amb = S.amb || []; MAXN = Math.ceil(n / CHUNK) * CHUNK; }
   const bytes = () => chunks.reduce((a, c) => a + (c ? c.byteLength : 0), 0) + (spare ? spare.byteLength : 0);          // R10 : mémoire du tampon, bornée à MAXN images (25 min au plus ; R15 : et au plafond en octets)
   const mem = () => ({ bytes: bytes(), cap: MAXN * ncars * NV * 4, budget: CAP(), minutes: n * STEP / 60, maxMin: MAXN / CHUNK, events: events.length });          // refonte R15 : banc tools/harness/memoire.js
-  return { on, P, STEP, CHUNK, grab, load, get uid() { return uid; }, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, chase, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad };
+  return { on, P, STEP, CHUNK, grab, load, get uid() { return uid; }, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, chase, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad, vitesse };
 })();
-
-/* ---------- mode photo : caméra libre en orbite autour d'une voiture, capture en PNG ---------- */
-const Photo = {
-  on: false, yaw: 0.6, pitch: 0.22, dist: 11, fov: 55, target: null, shot: false,
-  begin(car) { this.on = true; this.target = car; this.yaw = car.th + Math.PI * 0.75; this.pitch = 0.22; this.dist = 11; this.fov = 55; document.body.classList.add('photo'); $('photo').classList.add('on'); },
-  end() { this.on = false; document.body.classList.remove('photo'); $('photo').classList.remove('on'); },
-  orbit(dx, dy) { this.yaw -= dx * 0.008; this.pitch = clamp(this.pitch + dy * 0.006, -0.05, 1.3); },
-  zoom(k) { this.dist = clamp(this.dist * k, 4, 60); },
-  apply(cam) {
-    const c = this.target; if (!c) return; const cp = Math.cos(this.pitch);
-    cam.position.set(c.x + Math.sin(this.yaw) * cp * this.dist, Math.max(0.6, c.y + 0.9 + Math.sin(this.pitch) * this.dist), c.z + Math.cos(this.yaw) * cp * this.dist); Plafonds.borne(cam.position, c); cam.lookAt(c.x, c.y + 0.9, c.z);
-    if (Math.abs(cam.fov - this.fov) > 0.1) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
-  },
-  save(canvas) {                // à appeler juste après le rendu, dans la même image
-    this.shot = false;
-    try {
-      canvas.toBlob((b) => {
-        if (!b) return; const a = document.createElement('a'), u = URL.createObjectURL(b);
-        a.href = u; a.download = (CFG.brand.slug || 'ovalia') + '-' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
-      }, 'image/png');
-    } catch (e) { console.warn(e); }
-  }
-};

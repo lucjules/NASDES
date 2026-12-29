@@ -100,7 +100,7 @@ const CarMap = (() => {
     let worstK = '', worst = 0;
     for (const k of PIECES) {
       const v = Z[k];
-      if (v > prev[k] + 1.5) { lastHit = now; blink[k] = now + 1.2; }
+      if (v > prev[k] + 3) { lastHit = now; blink[k] = now + 1.2; }
       radio(p, k, v);
       prev[k] = v;
       if (v > worst) { worst = v; worstK = k; }

@@ -19,7 +19,7 @@ const Proches = (() => {
   }
   /* au départ d'une course, sous l'écran de chargement : la réserve, puis la tenue de l'équipe du joueur */
   function arme(G) {
-    for (const i of [...AT.keys()]) off(i); roles = Profils.E[Profils.cle(G.curDisc ? G.curDisc.id : 'stock')]; const cq = roles.filter((r) => r[3] === 'integral'), tr = roles.filter((r) => !/radio|tablette|montre/.test(r[2])); stand = cq.length ? cq : tr.length ? tr : roles; DRESS.clear(); if (!on(G)) return;
+    for (const i of [...AT.keys()]) off(i); roles = Profils.E[G.qm && G.qm.old ? 'retro' : Profils.cle(G.curDisc ? G.curDisc.id : 'stock')]; const cq = roles.filter((r) => r[3] === 'integral'), tr = roles.filter((r) => !/radio|tablette|montre/.test(r[2])); stand = cq.length ? cq : tr.length ? tr : roles; DRESS.clear(); if (!on(G)) return;
     if (!Perso.ok) { if (!asked) { asked = 1; Perso.load().then((ok) => { if (!ok) asked = 0; }); } prep = true; return; }
     Perso.fin(G.lookLevel() >= 2); while (S.length < N) un(); prep = false; const c = G.player; if (c && c.color != null) for (let j = 0; j < 8; j++) habit(Fig.RANGES.pit[0] + j, c.color, c.accent, (c.spo || [-1])[0], null, true);
   }

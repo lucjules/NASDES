@@ -7,7 +7,7 @@
    Formats : voir 05i-tracks4.js (hl : collines, mx : terre, jk : tour joker, en segments). Lieux inventés.
    ===================================================================== */
 Object.assign(TRACKS, {
-  dirt3: { id: 'dirt3', name: 'Bullring de Terre Rouge', width: 18, bankDeg: 14, bankRamp: 40, apron: 3, apronOuter: 0, wallGap: 1, infield: 24, lapEst: 18.5, speedGoal: 38, surface: 'dirt', gripK: 0.64, theme: 'friday',
+  dirt3: { id: 'dirt3', name: 'Bullring de Terre Rouge', width: 18, bankDeg: 14, bankRamp: 40, apron: 3, apronOuter: 0, wallGap: 1, infield: 24, lapEst: 18.5, speedGoal: 38, surface: 'dirt', gripK: 0.64, theme: 'friday', asph: [0x96573c, 0x8f5138], pal: { apron: 0x7f4a34 },          // argile rouge : le nom le promet
     segs: [['S', 150], ['A', 180, 55, 1], ['S', 150], ['A', 180, 55, 1]], bumps: [[0.22, 0.1], [0.72, 0.1]] },
   dirt4: { id: 'dirt4', name: 'Ovale des Moissons', width: 22, bankDeg: 11, bankRamp: 60, apron: 3, apronOuter: 0, wallGap: 1, infield: 34, lapEst: 34, speedGoal: 50, surface: 'dirt', gripK: 0.68, theme: 'hills',
     segs: [['S', 420], ['A', 180, 125, 1], ['S', 420], ['A', 180, 125, 1]], bumps: [[0.12, 0.1], [0.38, 0.12], [0.62, 0.1], [0.88, 0.12]] },
