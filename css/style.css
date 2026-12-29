@@ -343,10 +343,10 @@ body.calib #touch{visibility:visible!important}
 /* ---------- Lot 5 : rétroviseur, replay, mode photo ---------- */
 #mirror{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(34vw,340px);aspect-ratio:320/96;box-sizing:border-box;border:3px solid #10152a;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.18);pointer-events:none;display:none;z-index:4}
 #mirror.on{display:block}
-#replay,#photo{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:6px;padding:8px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,8,18,.82) 38%);z-index:9;pointer-events:none}
-#replay.on,#photo.on{display:flex}
-#replay>*,#photo>*{pointer-events:auto}
-.rpTop,.phTop{font-weight:800;letter-spacing:.05em;font-size:14px;text-shadow:0 1px 3px #000;text-align:center}
+#replay{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:6px;padding:8px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,8,18,.82) 38%);z-index:9;pointer-events:none}
+#replay.on{display:flex}
+#replay>*{pointer-events:auto}
+.rpTop{font-weight:800;letter-spacing:.05em;font-size:14px;text-shadow:0 1px 3px #000;text-align:center}
 .rpTop b{color:var(--accent);font-style:italic;font-size:18px;letter-spacing:.1em}
 .rpBar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .rpBar .btn{margin:0;min-width:44px;min-height:42px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
@@ -363,9 +363,36 @@ body.calib #touch{visibility:visible!important}
 #rpMarks i.cur{height:13px;top:-2px;box-shadow:0 0 0 2px #fff}
 body.replay #hud,body.replay #touch,body.replay #flagFrame,body.replay #banner,body.replay #cash,body.replay #help,body.replay #assistTag,body.replay #warn,body.replay #results,body.replay #pause,body.replay #mirror,body.replay #toast,
 body.photo #hud,body.photo #touch,body.photo #flagFrame,body.photo #banner,body.photo #cash,body.photo #help,body.photo #assistTag,body.photo #warn,body.photo #results,body.photo #pause,body.photo #mirror,body.photo #toast{display:none!important}
-body.photo #replay{display:none}
-#photo{z-index:10}
-@media (max-height:460px){.rpTop,.phTop{font-size:12px}.rpBar .btn.sm{padding:6px 10px;font-size:12px}}
+body.photo :is(#replay,#tvg){display:none!important}
+/* mode photo (09d-photo.js) : réglages à droite, l'image reste libre à gauche ; au téléphone debout, en bas */
+#phCv,#phMire,#phEclair,#phTop,#photo{display:none}
+body.photo #phCv{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#photo.on{display:block}
+#photo .rpBar{position:fixed;left:0;right:0;bottom:0;padding:22px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,8,18,.8) 45%);z-index:11;pointer-events:none}
+#photo .rpBar>*{pointer-events:auto}
+#phName{min-width:120px;text-align:center;font-size:15px;text-shadow:0 1px 3px #000}
+#phShot{background:linear-gradient(90deg,#fff 0 var(--p,0%),var(--accent) var(--p,0%));color:#0b1020}
+#phPan{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:min(310px,42vw);max-height:calc(100vh - 100px);box-sizing:border-box;display:flex;flex-direction:column;border-radius:14px;background:rgba(8,11,22,.86);z-index:11;overflow:hidden}
+.phTabs{display:flex;flex:none;background:rgba(255,255,255,.06)}
+.phTab{flex:1;padding:12px 4px;text-align:center;font-weight:700;font-size:14px;cursor:pointer;border-bottom:3px solid transparent}
+.phTab.on{border-color:var(--accent);color:var(--accent)}
+.phRows{display:flex;flex-direction:column;gap:9px;padding:12px 14px 14px;overflow:auto;min-height:0}
+.phR{display:block}.phR[hidden]{display:none}
+.phR span{display:flex;justify-content:space-between;gap:8px;font-size:14px}.phR em{font-style:normal;font-weight:800;color:var(--accent)}
+.phR input{width:100%;margin:5px 0 0;accent-color:var(--accent)}
+.phC>b{display:block;margin-bottom:6px;font-size:14px}.phC .chip{padding:8px 10px}.phC .chip.on{background:var(--accent);color:#0b1020}
+.phRows small{font-size:12px;line-height:1.35;opacity:.75}
+#phPan .btn{margin:0}
+body.photo #phTop.on{display:block;position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:rgba(8,11,22,.86);font-weight:700;font-size:14px;z-index:12;pointer-events:none}
+body.phnu #photo{display:none}
+body.photo #phMire.on{display:block;position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border:2px solid var(--accent);border-radius:8px;box-sizing:border-box;pointer-events:none;z-index:4;opacity:0;animation:phmire .9s}
+@keyframes phmire{0%{opacity:0;transform:scale(1.5)}25%,70%{opacity:1;transform:none}100%{opacity:0}}
+body.photo #phEclair.on{display:block;position:fixed;inset:0;background:#fff;pointer-events:none;z-index:10;opacity:0;animation:pheclair .35s}
+@keyframes pheclair{0%{opacity:.7}100%{opacity:0}}
+@media (max-height:460px){#phPan{width:min(280px,40vw);max-height:calc(100vh - 74px);top:8px}.phTab{padding:8px 2px;font-size:13px}.phRows{gap:5px;padding:8px 12px 10px}.phRows small{display:none}.phR input{margin:1px 0 0}#photo .rpBar{padding-top:10px}#phName{min-width:70px;font-size:13px}}
+@media (orientation:portrait) and (max-width:760px){#phPan{left:8px;right:8px;top:auto;bottom:calc(168px + env(safe-area-inset-bottom));width:auto;max-height:34vh}#phName{min-width:0;flex:1 1 40%}#photo .rpBar .btn{flex:1 1 auto}}
+@media (prefers-reduced-motion:reduce){body.photo #phEclair.on{animation:none}}
+@media (max-height:460px){.rpTop{font-size:12px}.rpBar .btn.sm{padding:6px 10px;font-size:12px}}
 
 /* ---------- Lot 6 : radio d'équipe et commentateurs ---------- */
 #radio,#cast{position:fixed;left:50%;transform:translateX(-50%);width:min(46vw,460px);display:none;align-items:baseline;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(10,14,26,.84);border-left:4px solid var(--accent);font-size:13px;font-weight:700;line-height:1.25;pointer-events:none;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.4)}
