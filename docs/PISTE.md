@@ -9,7 +9,7 @@ Avant, toute la piste séchait d'un bloc en deux minutes. Maintenant, elle sèch
 - **Les pneus pluie** fondent sur le sec. Rouler dans l'humide en ligne droite les épargne.
 - **À l'écran**, l'asphalte mouillé brille et la partie sèche reste mate. Les flaques rétrécissent. Les gerbes d'eau et le bruit des pneus suivent l'endroit où roule la voiture.
 - **Les adversaires** reprennent des slicks chacun à son moment : l'agressif tente tôt, le prudent attend. Ils ne s'arrêtent plus pour gagner un ou deux tours.
-- **Au stand**, sans choix de ta part, l'équipe suit la piste : pneus pluie au-dessus de 30 % d'humidité, slicks en dessous. Tu peux préparer des pneus pluie avant l'averse, ils seront gardés. Un vieux choix de slicks est corrigé quand la pluie arrive (`Strat.autoComp`, banc `pneus-pluie`).
+- **Au stand**, sans choix de ta part, l'équipe suit la piste : pneus pluie au-dessus de 30 % d'humidité, slicks en dessous ; en Grand Prix, intermédiaires de 17 à 45 %, pluie au-delà. Tu peux préparer des pneus pluie avant l'averse, ils seront gardés. Un vieux choix de slicks est corrigé quand la pluie arrive (`Strat.autoComp`, banc `pneus-pluie`).
 - **Aucun nouveau message.** La page Météo de l'écran multifonction (MFD) ajoute une ligne « Trajectoire » pendant le séchage.
 
 ![Sous la pluie, puis la bande qui sèche](piste/mouillee-puis-seche.jpg)

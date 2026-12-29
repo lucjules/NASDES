@@ -15,6 +15,7 @@
      quali    qualifications au chrono possibles (sinon la grille vient des manches, du tirage au sort ou de la place choisie)
      laps     course comptée en tours (derby : au temps, le dernier qui roule)
      chrono   temps au tour utiles (derby et drift : on compte les dégâts ou les points, pas les secondes)
+     tyres    'free' slicks ou pluie, à changer au stand · 'grid' choisis sur la grille pour toute la course · 'one' un seul pneu, par tous les temps
      tyre     nom de la gomme unique, quand ce ne sont ni des slicks ni des pneus terre (Tyres.info, 04b-phys.js)
      maps     cartographies moteur et mélange réglables au volant
      bias     répartition de freinage réglable au volant
@@ -24,22 +25,22 @@
      obj      contrats de sponsors impossibles ou gratuits dans ce sport (OBJ, 12-save.js)
    ===================================================================== */
 const SPORT_ALL = ['df', 'press', 'camber', 'bal', 'stiff', 'bias', 'gear'], SPORT_NOWING = SPORT_ALL.filter((k) => k !== 'df');
-const SPORT_BASE = { contact: 1, yellow: true, blue: 'pen', wrong: true, stops: 'plan', quali: true, laps: true, chrono: true, tyre: '', maps: true, bias: true, setup: SPORT_ALL, fx: SETUP_FX, obj: [] };
+const SPORT_BASE = { contact: 1, yellow: true, blue: 'pen', wrong: true, stops: 'plan', quali: true, laps: true, chrono: true, tyres: 'free', tyre: '', maps: true, bias: true, setup: SPORT_ALL, fx: SETUP_FX, obj: [] };
 const SPORTS = (() => {
   const us = { contact: 1.4, blue: 'show' }, small = Object.assign({ stops: 'repair', maps: false, obj: ['nostop'] }, us);          // séries américaines ; petits ovales et terre
   const spec = { stops: 'repair', maps: false, obj: ['nostop'] };          // courses d'un seul relais, voiture sans cartographies
   return {
     gp: {}, fesp: { maps: false }, hyper: {}, proto: {}, gt: {}, indy: {},
-    freg: spec, tour: Object.assign({ contact: 1.2 }, spec), heavy: Object.assign({}, spec, { tyre: 'Pneus de camion', contact: 1.2, setup: SPORT_NOWING }), fe: Object.assign({}, spec),
+    freg: spec, tour: Object.assign({ contact: 1.2 }, spec), heavy: Object.assign({}, spec, { tyre: 'Pneus de camion', contact: 1.2, setup: SPORT_NOWING }), fe: Object.assign({}, spec, { tyres: 'one', tyre: 'Pneus toutes saisons' }),
     stock: us, truck: us, retro: Object.assign({}, us, { tyre: 'Pneus d\'époque', maps: false, bias: false, setup: ['press', 'camber', 'bal', 'stiff', 'gear'] }),
     late: small, smod: small, dirt: small, sprint: small,
     legends: Object.assign({}, small, { bias: false, setup: ['press', 'camber', 'bal', 'stiff', 'gear'] }), midget: Object.assign({}, small, { setup: SPORT_NOWING }),
-    rx: { contact: 1.5, tyre: 'Pneus mixtes', blue: 'show', stops: 'none', maps: false, setup: SPORT_NOWING, obj: ['nostop', 'draft'] },
-    kart: { contact: 0.45, stops: 'none', maps: false, setup: ['press', 'camber', 'bal', 'stiff', 'gear'], obj: ['nostop'] },
-    mower: { contact: 0.5, tyre: 'Pneus gazon', blue: 'show', stops: 'none', maps: false, bias: false, setup: ['press', 'gear'], obj: ['nostop', 'draft'] },
-    monster: { contact: 0, tyre: 'Pneus géants', yellow: false, blue: '', stops: 'none', quali: false, maps: false, bias: false, setup: ['press', 'stiff', 'gear'], obj: ['nostop', 'draft'] },
-    drift: { contact: 0, chrono: false, tyre: 'Semi-slicks', yellow: false, blue: '', stops: 'none', quali: false, maps: false, setup: SPORT_NOWING, obj: ['nostop', 'draft', 'pass', 'lap', 'led', 'top', 'podium'] },
-    derby: { contact: 0, chrono: false, tyre: 'Pneus de route', yellow: false, blue: '', wrong: false, stops: 'none', quali: false, laps: false, maps: false, bias: false, setup: ['press', 'gear'], obj: ['nostop', 'draft', 'pass', 'lap', 'led', 'finish', 'clean'] }
+    rx: { tyres: 'grid', contact: 1.5, tyre: 'Pneus mixtes', blue: 'show', stops: 'none', maps: false, setup: SPORT_NOWING, obj: ['nostop', 'draft'] },
+    kart: { tyres: 'grid', contact: 0.45, stops: 'none', maps: false, setup: ['press', 'camber', 'bal', 'stiff', 'gear'], obj: ['nostop'] },
+    mower: { tyres: 'one', contact: 0.5, tyre: 'Pneus gazon', blue: 'show', stops: 'none', maps: false, bias: false, setup: ['press', 'gear'], obj: ['nostop', 'draft'] },
+    monster: { tyres: 'one', contact: 0, tyre: 'Pneus géants', yellow: false, blue: '', stops: 'none', quali: false, maps: false, bias: false, setup: ['press', 'stiff', 'gear'], obj: ['nostop', 'draft'] },
+    drift: { tyres: 'one', contact: 0, chrono: false, tyre: 'Semi-slicks', yellow: false, blue: '', stops: 'none', quali: false, maps: false, setup: SPORT_NOWING, obj: ['nostop', 'draft', 'pass', 'lap', 'led', 'top', 'podium'] },
+    derby: { tyres: 'one', contact: 0, chrono: false, tyre: 'Pneus de route', yellow: false, blue: '', wrong: false, stops: 'none', quali: false, laps: false, maps: false, bias: false, setup: ['press', 'gear'], obj: ['nostop', 'draft', 'pass', 'lap', 'led', 'finish', 'clean'] }
   };
 })();
 const SPORT_FX = {

@@ -58,7 +58,21 @@ const VscDelta = {
 
 /* ---------- drapeau rouge : la grille, les pneus, le nouveau départ ---------- */
 const RedFlag = {
-  WAIT: 14, pick: null, tl: 0,
+  WAIT: 14, pick: null, tl: 0, averse: 0, at: null,
+  /* averse sur un ovale ou sur la terre : personne n'y court mouillé. La course attend, la piste est séchée (ou la terre retassée), puis on repart.
+     averse : probabilité, posée par startRace ; at : instant de l'averse (s de course), null s'il n'y en a pas. Sans tirage du hasard de la course */
+  plan(G) {
+    const h = mulberry32((G.seed ^ 0x2a1d5eed) >>> 0); this.at = this.averse > 0 && Save.raceOpt(G).redflag && !G.noCautions && G.race.laps >= 5 && h() < this.averse ? (0.3 + 0.35 * h()) * G.race.laps * lapRace(Track.def, G.curDisc) : null;
+  },
+  pluie(G) {
+    const R = G.race, W = Weather; if (this.at == null || R.state !== 'green' || R.rolling || R.red || R.redGrid) return;
+    const t = G.time - (R.wxT0 != null ? R.wxT0 : R.greenTime), ld = G.order.find((c) => !c.gone && !c.out);
+    if (t < this.at) return; this.at = null; if (!ld || R.laps - ld.lapNo < 2) return;          // plus qu'un tour : on finit
+    if (R.flag === 'yellow') { R.flag = 'green'; R.flagT = 0; R.cphase = ''; }
+    G.redFlag(true); W.plan.rainAt = 0; W.plan.rainEnd = 1e6; W.plan.peak = 0.8; W.rain = 0.35;
+  },
+  /* l'averse est passée, la piste est sèche */
+  sec() { const W = Weather; W.plan.rainAt = W.plan.rainEnd = -1; W.rain = W.wet = W.dry = 0; },
   /* nouveau départ arrêté : seulement si la série part arrêtée, hors ligne, sans autre humain sur l'écran */
   standing(G) { return Starts.arrested(G.startMode) && G.startMode !== 'flag' && !G.netRun && !(typeof Duo !== 'undefined' && Duo.on) && G.gridSlots.length > 1; },
   grid(G) {
@@ -75,19 +89,19 @@ const RedFlag = {
       c.place(g.s, g.lat); c.gpos = i + 1; c.dist = g.s + (base - late) * L; c.prevS = c.pj.s; c.lapIdx = Math.floor(c.dist / L); c.lapNo = Math.max(1, c.lapIdx + 1); c.lapPart = c.lapIdx >= 0;          // le tour interrompu n'est pas chronométré
       c.secIdx = Math.floor(c.dist * 3 / L); c.secOk = false; c.lapStart = G.time;
       c.stillT = 0; c.capV = 0; c.restartLat = null; c.blueT = 0; c._gx = null; c._jump = false; c._offT = 0; c.resetDamage(); c.gd = c.sf = 0;
-      if (c !== p) { const wet = Weather.lineWet() > 0.3; const deux = !wet && Tyres.two(G) && c.compsUsed && c.compsUsed.size < 2, k0 = c.comp; if (deux || c.tire > 0.2 || (c.comp === 3) !== wet) { c.comp = G.aiComp(); if (deux && c.comp === k0) c.comp = k0 === 1 ? 2 : 1; c.tire = 0; if (c.compsUsed) c.compsUsed.add(c.comp); } }
+      if (c !== p) { const wet = Tyres.best(Weather.lineWet()) != null; const deux = !wet && Tyres.two(G) && c.compsUsed && c.compsUsed.size < 2, k0 = c.comp; if (deux || c.tire > 0.2 || (!Tyres.locked(G) && Tyres.rain(c.comp) !== wet)) { if (!Tyres.locked(G)) c.comp = G.aiComp(); if (deux && c.comp === k0) c.comp = k0 === 1 ? 2 : 1; c.tire = 0; if (c.compsUsed) c.compsUsed.add(c.comp); } }
       c.tt = COMP[c.comp].topt - 22;
     });
     R.state = 'grid'; R.t = -this.WAIT; R.goTime = Starts.lightsGo(G);
     G.updateRanking(); this.pick = 'keep'; Flashback.reset(true); if (typeof Chatter !== 'undefined' && Chatter.queue) Chatter.queue.length = 0; ChaseCam.snap && ChaseCam.snap();
     if (p.out || p.gone) R.t = 0; else this.draw(G);
   },
-  opts(G) { return Tyres.list().filter((k) => !G.tyreSets || Trains.of(G, k).some((s) => !s.on)); },
+  opts(G) { return (Tyres.locked(G) ? [G.player.comp] : Tyres.list()).filter((k) => !G.tyreSets || Trains.of(G, k).some((s) => !s.on)); },
   draw(G) {
     const R = G.race, p = G.player; let el = $('redPanel'); if (!el) { el = document.createElement('div'); el.id = 'redPanel'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('[data-rf]'); if (b) this.act(Game, b.dataset.rf); }); }
     const O = this.opts(G), tile = (k, n, name, sub, i) => '<button type="button" class="ts' + (this.pick === k ? ' on' : '') + '" data-rf="' + k + '" style="--c:' + i.col + '"><kbd>' + n + '</kbd><b>' + i.letter + '</b><span>' + escH(name) + '</span><small>' + sub + '</small></button>';
     const cur = Tyres.info(p.comp);
-    el.innerHTML = '<h3>' + T('DRAPEAU ROUGE') + '</h3><p>' + T('Course interrompue. Voiture réparée, nouveau départ aux feux.') + '</p><p class="ps">' + T('Tu repars P{r}', { r: p.rank }) + ' · ' + T('{n} tours restants', { n: R.laps - p.lapIdx - 1 }) + '</p><div class="sets">'
+    el.innerHTML = '<h3>' + T('DRAPEAU ROUGE') + '</h3><p>' + T(R.redRain ? 'L\'averse est passée, la piste est sèche. Nouveau départ aux feux.' : 'Course interrompue. Voiture réparée, nouveau départ aux feux.') + '</p><p class="ps">' + T('Tu repars P{r}', { r: p.rank }) + ' · ' + T('{n} tours restants', { n: R.laps - p.lapIdx - 1 }) + '</p><div class="sets">'
       + tile('keep', 1, T('Garder'), T('usés à {n} %', { n: Math.round((p.tire || 0) * 100) }), cur)
       + O.map((k, i) => { const I = Tyres.info(k); return tile(String(k), i + 2, T(I.name), Trains.state(G, k) || T('neuf'), I); }).join('')
       + '</div><div class="gb"><div class="btn" role="button" data-rf="go">' + T('REPARTIR') + ' <span id="redT"></span></div></div>';

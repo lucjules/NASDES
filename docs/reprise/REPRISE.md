@@ -28,7 +28,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 1. Ce qui gâche l'image | **En ligne** | PR 147 et 152, `docs/IMAGE.md` |
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
-| 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, tests verts, à finir de vérifier puis à mettre en ligne | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
+| 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
 | 5. Personnages | **PRÊTS pour les autres fils** ; pilote au volant **en ligne** dans les voitures ouvertes ; mécaniciens et voitures fermées en cours | PR 151, 153, 157, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
@@ -58,7 +58,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | --- | --- | --- |
 | 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
 | 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
-| 165 | `claude/project-thread-5tfrl2` | Avant la course et pluie par sport (4) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
 
@@ -113,7 +112,10 @@ Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : 
 
 Lots 4, 3, contrôle du 2. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-5tfrl2` (PR 165).
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise :
+- Lot 4 (PR 165) : écran « Avant la course » (ciel, pluie tour par tour, plans comparés, pneus du départ), aussi pour les épreuves sur invitation sans relais ; kart et rallycross gardent leurs pneus toute la course ; intermédiaires en Grand Prix ; l'averse arrête la course sur ovale et sur terre. Vu en Hyper Max et au petit téléphone couché, pas sur un vrai téléphone.
+
+Reste : lot 3 (écran de course), puis la vérification des sept vues (lot 2).
 
 ### Fil 4. Arbres, nature et piste
 
@@ -179,12 +181,6 @@ En ligne depuis la reprise : rien encore.
 
 ### Lot 2 : caméras
 Regarder les sept vues en Hyper Max, dans plusieurs sports, sur ordinateur et téléphone. Relancer le banc `superpositions` : le rétroviseur s'affiche maintenant dans les vues Nez et Embarquées.
-
-### Lot 4 : avant la course
-Détail : `docs/AVANT-COURSE.md` sur la branche `claude/project-thread-5tfrl2` (PR 165). L'écran montre déjà le ciel, la pluie tour par tour, deux plans comparés et le choix des pneus. En kart, le choix vaut pour toute la course ; le Grand Prix a des intermédiaires ; sur ovale et sur terre, l'averse arrête la course.
-1. Intégrer main (il y a un conflit).
-2. Corriger deux bancs en échec : `weekend-1` (courses bloquées sur la grille, sans doute le bouton du nouvel écran) et `epoques-1` (contrôle des gommes, sans doute les intermédiaires). Causes non vérifiées.
-3. Lancer `anti-triche-1` et `2`, `weekend-2` à `4`, `tele`, `radio`, `superpositions`, `ui-en`, puis fusionner.
 
 ### Lot 3 : écran de course
 Rien n'est codé.
