@@ -5,7 +5,7 @@
       la fait passer de l'autre côté, volant droit et gaz coupés la remettent en ligne.
    B. Terre et rallycross : en virage, la caisse prend un angle visible ; en ligne droite, aucun.
    C. Drift en course : l'adversaire marque ses points avec un vrai angle de caisse.
-   D. Réservoirs : taille par catégorie, même durée d'un plein ; pas de carburant affiché en Formule électrique. Kart à boîte.
+   D. Réservoirs : taille par catégorie, même durée d'un plein ; jauge affichée quand elle sert, jamais en Formule électrique. Kart à boîte.
    Usage : node tools/harness/glisse.js   Code de sortie 1 s'il y a un échec. */
 const L = require('./lib.js');
 (async () => {
@@ -41,12 +41,15 @@ const L = require('./lib.js');
     let m = 0; const c = G.cars.find((x) => x !== G.player && !x.absent); for (let i = 0; i < 60 * 60; i++) { G.update(1 / 60); if (Math.hypot(c.vx, c.vz) > 14) m = Math.max(m, Math.abs(normAngle(Math.atan2(c.vx, c.vz) - c.th)) * 57.3); } return { m: Math.round(m), pts: c.driftPts, moi: G.player.driftPts };
   });
   ok(race.m >= 25 && race.pts > 100 && race.moi > 100, 'C. drift en course : adversaire ' + race.m + '° au plus, ' + race.pts + ' points (toi en pilote automatique : ' + race.moi + ')');
-  const tanks = await page.evaluate(() => { const G = Game; return DISCIPLINES.map((d) => { G.raceDiscId = d.id; G.trackOverride = d.tracks[0]; G.startRace(3); G.updateHud(1); return { id: d.id, t: FUEL.tank, own: d.id in FUEL.TANK, s: Math.round(FUEL.tank / FUEL.lps), plein: G.cars.every((c) => c.absent || c.fuel <= FUEL.tank + 1e-6), hud: getComputedStyle(document.getElementById('fuel')).display !== 'none', el: !!d.energy, r: Gearbox.n(G.player) }; }); });
+  const tanks = await page.evaluate(() => { const G = Game, vu = () => getComputedStyle(document.getElementById('fuel')).display !== 'none', marge = () => { const per = Strat.lapFuel(G, G.player); return per > 0 ? +(G.player.fuel / per - Strat.left(G, G.player)).toFixed(1) : 99; }; return DISCIPLINES.map((d) => { G.raceDiscId = d.id; G.trackOverride = d.tracks[0]; G.startRace(3); G.updateHud(1); return { id: d.id, t: FUEL.tank, own: d.id in FUEL.TANK, s: Math.round(FUEL.tank / FUEL.lps), plein: G.cars.every((c) => c.absent || c.fuel <= FUEL.tank + 1e-6), hud: vu(), el: !!d.energy, r: Gearbox.n(G.player), rf: !RaceK.noRefuel && Sport.of(G).stops === 'plan', marge: marge(), menu: MFD.infoOf(G, 2).includes(T('Marge à l\'arrivée')),
+      juste: (() => { const per = Strat.lapFuel(G, G.player); G.player.fuel = Math.min(G.player.fuel, per * (Strat.left(G, G.player) + 0.8)); G.updateHud(1); return vu(); })() }; }); });
   const T = Object.fromEntries(tanks.map((x) => [x.id, x]));
   ok(tanks.every((x) => (x.own || x.el) && x.s === 300 && x.plein), 'D. chaque catégorie a son réservoir, et un plein dure le même temps : ' + tanks.map((x) => x.id + ' ' + x.t).join(', '));
   ok(T.kart.t < 12 && T.mower.t < 8 && T.gp.t > 120, 'D. kart ' + T.kart.t + ' L, tondeuse ' + T.mower.t + ' L, Grand Prix ' + T.gp.t + ' L');
-  const sans = (x) => x.el || x.id === 'derby';          // derby : ni tour ni stand, l'essence ne dit rien
-  ok(tanks.every((x) => x.hud === !sans(x)), 'D. carburant affiché partout, sauf en Formule électrique et en derby' + tanks.filter((x) => x.hud === sans(x)).map((x) => ' · ' + x.id).join(''));
+  /* écran de course (docs/ECRAN.md) : une jauge seulement quand elle sert. Ravitaillement permis : toujours ; sinon, quand la marge à l'arrivée devient juste. Le menu rapide (page Moteur) la donne partout.
+     Jamais en Formule électrique ni en derby (ni tour ni stand, l'essence ne dit rien) */
+  const sans = (x) => x.el || x.id === 'derby', faux = tanks.filter((x) => (sans(x) ? x.hud || x.juste : !x.juste || !x.menu || x.hud !== (x.rf || x.marge < 1.5)));
+  ok(!faux.length && tanks.some((x) => x.rf) && tanks.some((x) => !x.rf && !x.hud), 'D. carburant : toujours affiché si l\'on peut ravitailler, sinon dès que la marge est juste ; partout dans le menu rapide ; jamais en Formule électrique ni en derby' + faux.map((x) => ' · ' + x.id + ' ' + JSON.stringify([x.rf, x.marge, x.hud, x.juste, x.menu])).join(''));
   ok(T.kart.r === 6, 'D. kart à boîte : ' + T.kart.r + ' rapports');
   for (const e of errs) { bad++; console.log('ÉCHEC  erreur de page : ' + e); }
   console.log(bad ? bad + ' échec(s)' : 'TOUT PASSE'); await br.close(); L.close(); process.exit(bad ? 1 : 0);

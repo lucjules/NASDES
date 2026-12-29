@@ -8,11 +8,12 @@ const Mirror = (() => {
   let rt = null, quadScene = null, quadCam = null, rear = null, on = false, odd = false;
   const W = 320, H = 96;
   function init() {
-    rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.SRGBColorSpace });
+    const k = Gfx.level && Gfx.level() >= 5 ? 1.5 : 1;          // Hyper et Hyper Max : assez fin pour le grand cadre
+    rt = new THREE.WebGLRenderTarget(W * k, H * k, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.SRGBColorSpace });
     quadScene = new THREE.Scene();
     quadCam = new THREE.OrthographicCamera(1, -1, 1, -1, 0, 1);                       // gauche/droite inversés : l'image est retournée horizontalement
     quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false, side: THREE.DoubleSide })));
-    rear = new THREE.PerspectiveCamera(48, W / H, 0.5, 2200);
+    rear = new THREE.PerspectiveCamera(48, W / H, 0.5, 4500);          // comme la caméra de course : plus court, le ciel (2 600 m) était coupé par un disque pâle au milieu
   }
   /* rect : position du cadre HTML (pixels CSS) ; le canvas occupe toute la fenêtre */
   function render(renderer, scene, car, rect) {
@@ -101,6 +102,13 @@ const BCam = {
     for (let i = 0; i < 9 && !wing && !open; i++) {          // toit trop long (camion) : on avance jusqu'à voir la piste au-dessus du bord
       V.o.set(m.x, m.y, m.z).applyMatrix4(M); V.d.set(0, -0.4, 1).transformDirection(M); V.rc.set(V.o, V.d); const q = V.rc.intersectObject(car.bodyMesh, false)[0];
       if (!q || q.distance > 1.2) break; m.z += 0.25;
+    }
+    if (wing) {          // arceau et grillage (sprint car) : la caméra passe devant les barres ; elle était dedans, un tube noir au milieu de la route et un montant devant la voiture suivante
+      let least = 1e9, z0 = m.z; for (let k = 0; k <= 14; k++) {
+        let n = 0; for (const x of [0, 0.34]) for (const yaw of [-0.3, -0.15, 0, 0.15, 0.3]) for (const dy of [0.1, 0, -0.1]) { V.o.set(m.x + x, m.y - (x ? 0.1 : 0), z0 + k * 0.1).applyMatrix4(M); V.d.set(yaw, dy, 1).transformDirection(M); V.rc.set(V.o, V.d); const q = V.rc.intersectObject(car.bodyMesh, false)[0]; if (q && q.distance < 1.1) n++; }
+        if (n < least) { least = n; m.z = z0 + k * 0.1; }
+      }
+      m.z += 0.05;
     }
     return m;
   },

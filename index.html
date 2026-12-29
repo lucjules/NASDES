@@ -24,27 +24,26 @@
 
 <div id="hud">
   <div id="left">
-    <div class="panel" id="spdBox"><div><span id="spd">0</span> <small id="spdUnit">km/h</small><b id="gearN">N</b></div><div id="rpm"><i id="rpmFill"></i></div><div id="erBar" hidden><i id="erFill"></i></div><div id="mech"></div><div id="gaps"><span id="gapA"></span><span id="gapB"></span></div><div id="surf"></div>
+    <div class="panel" id="spdBox"><svg id="dial" viewBox="0 0 160 160" aria-hidden="true"><linearGradient id="dialG" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="146" y2="0"><stop offset=".4" stop-color="#38e07b"/><stop offset=".68" stop-color="#ffd23f"/><stop offset=".86" stop-color="#ff4545"/></linearGradient><path class="f" pathLength="100" d="M33.3 126.7A66 66 0 1 1 126.7 126.7"/><path id="dialR" pathLength="100" d="M33.3 126.7A66 66 0 1 1 126.7 126.7"/><path class="c" pathLength="100" d="M33.3 126.7A66 66 0 1 1 126.7 126.7"/><path class="e" pathLength="100" d="M43.2 116.800A52 52 0 1 1 116.800 116.800"/><path id="dialE" pathLength="100" d="M43.2 116.800A52 52 0 1 1 116.800 116.800"/></svg><div><span id="spd">0</span> <small id="spdUnit">km/h</small><b id="gearN">N</b></div><div id="rpm"><i id="rpmFill"></i></div><div id="erBar" hidden><i id="erFill"></i></div><div id="mech"></div><div id="surf"></div>
       <div id="dmg"><span>DÉGÂTS</span> <b id="dmgPct">0%</b><div class="bar"><i id="dmgFill"></i></div></div>
-      <div id="tire"><span>PNEUS</span> <b id="tirePct">0%</b><div class="bar"><i id="tireFill"></i></div></div>
+      <div id="tire"><span>USURE PNEUS</span> <b id="tirePct">0%</b><div class="bar"><i id="tireFill"></i></div></div>
       <div id="fuel" style="display:none"><span>CARBURANT</span> <b id="fuelTxt"></b><div class="bar"><i id="fuelFill"></i></div></div></div>
     <div class="panel" id="tower"></div>
   </div>
   <div id="right"><div class="panel" id="lapBox">
     <div id="mode">COURSE</div>
-    <div id="pos"><span id="posN">P1</span><small id="posT">/22</small><small id="cuOn" hidden title="Rattrapage actif">⇡</small></div>
+    <div id="pos"><span id="posN">P1</span><small id="posT">/22</small><small id="cuOn" hidden title="Rattrapage actif">⇡</small></div><div id="gaps"><span id="gapA"></span><span id="gapB"></span></div>
     <div id="lapNo">TOUR 1/10</div>
-    <div id="lapCur">0:00.0</div>
+    <div class="lcr"><span id="delta"></span><div id="lapCur">0:00.0</div></div>
     <div id="lapSec" style="display:none"><i>S1</i><i>S2</i><i>S3</i></div>
     <div class="sub">Dernier <b id="lapLast">—</b></div>
     <div class="sub">Meilleur <b id="lapBest">—</b></div>
-    <div id="money"></div>
     <div id="pitLine"></div><div id="pitBar"><i id="pitFill"></i></div>
   </div><div class="panel" id="chrono" style="display:none"></div><div class="panel" id="wx"></div><canvas id="minimap"></canvas></div>
   <div id="hudBL"></div><div id="hudBR"></div>
 </div>
 <div id="mirror"></div>
-<div id="spotL" class="spot"></div><div id="spotR" class="spot"></div><div id="elimHud"></div><div id="funHud"></div><div id="delta"></div><div id="tyres"></div><div id="relative"></div><div id="standings"></div>
+<div id="spotL" class="spot"></div><div id="spotR" class="spot"></div><div id="elimHud"></div><div id="funHud"></div><div id="tyres"></div><div id="relative"></div><div id="standings"></div>
 <div id="tuto"><b id="tuStep"></b><span id="tuTxt"></span><div class="btn sm alt" id="tuSkip" role="button">PASSER LE TUTORIEL</div></div>
 <div id="duo1" class="duohud"></div><div id="duo2" class="duohud"></div><div id="duo3" class="duohud"></div><div id="duo4" class="duohud"></div>
 <div id="radio"><b></b><span></span></div><div id="cast"><b></b><span></span></div>
@@ -176,7 +175,7 @@
   <div class="btns"><div class="btn alt" id="btnReplay" role="button">REPLAY</div><div class="btn alt" id="btnGarage" role="button" data-nav="back">GARAGE</div><div class="btn" id="btnAgain" role="button"><span id="againTxt">COURSE SUIVANTE</span> <small>(Entrée)</small></div></div>
 </div></div>
 
-<div id="qualy"><b id="qySeg">QUALIFICATIONS</b><span id="qyClock"></span><span id="qyTxt"></span><span id="qySec"><i id="qyS1">S1</i><i id="qyS2">S2</i><i id="qyS3">S3</i></span><span id="qyDelta"></span><div class="btn sm alt" id="qySkip" role="button">PASSER</div></div>
+<div id="qualy"><div class="qyh"><b id="qySeg">QUALIFICATIONS</b><span id="qyClock"></span></div><div id="qyPos"></div><span id="qyTxt"></span><span id="qySec"><i id="qyS1">S1</i><i id="qyS2">S2</i><i id="qyS3">S3</i></span><span id="qyDelta"></span><div class="sub"><span>Dernier</span> <b id="qyLast">—</b></div><div class="sub"><span>Meilleur</span> <b id="qyBest">—</b></div><div class="btn sm alt" id="qySkip" role="button">PASSER</div></div>
 <div id="qres"><div class="box"><h2>QUALIFICATIONS</h2><div id="qrList"></div><div class="btns"><div class="btn" id="qrGo" role="button">AU DÉPART <small>(Entrée)</small></div></div></div></div>
 <div id="pitgame"><b id="pgStep"></b><div id="pgBar"><i id="pgZone"></i><i id="pgCursor"></i></div><small id="pgKey"></small></div>
 <div id="replay"><div class="rpTop"><b>REPLAY</b><span id="rpInfo"></span></div>

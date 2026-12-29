@@ -310,7 +310,7 @@ const Game = {
     /* R7 et R8 : anciennes surcouches, dans leur ordre : 15i-quick.js (rattrapage), 15n-race.js (type de départ, multi-classes, DRS),
        15o-rules2.js (lest, grille inversée, drapeau rouge), 15u-ui3.js (télémétrie, vibrations), 15za-joueur.js (barre d'aide),
        15zd-modes.js (derby, drift), 15zg-phone.js (DRS sur le côté), 15zk-finitions.js (faux départ, chargement) */
-    CatchUp.reset(this); this.raceStartSetup(); this.rulesStart(); Telem.reset(this); Telem.hide(); Rumble.reset(); this.showHelp(15); this.modesStart(); this.qmStart(); this.phoneStart();
+    CatchUp.reset(this); this.raceStartSetup(); this.rulesStart(); Telem.reset(this); Telem.hide(); Rumble.reset(); if (!(((this.root.meta || {}).cnt || {}).races >= 3)) this.showHelp(15); this.modesStart(); this.qmStart(); this.phoneStart();
     this.finStart();
     Tele.skip(); Tele.reset();          // R8 : nouvelle course : plus d'avant-course ni de bandeau en cours
     /* refonte R14 : suite des anciennes surcouches, dans leur ordre : ambiance (15l-ambiance.js), relais (15zz-endurance.js), règles des catégories (15p-cats2.js),
@@ -651,6 +651,7 @@ const Game = {
     const p = this.player, k = this.pitCtx();
     if (k === 'game') { PitGame.press(this); return; }
     if (k === 'lim') { p.limiter = !p.limiter; this.toast(p.limiter ? 'Limiteur activé' : 'Limiteur coupé', 1000); return; }
+    if (this.qualy && Input.state.touch) { MFD.toggle(this, 0); return; }          // au doigt : RENTRER est dans l'encart des qualifications, MENU ouvre le menu
     if (this.qualy || Duo.on) { this.togglePit(); return; }          // qualifications : retour au garage ; écran partagé : pas de place pour un menu par joueur
     MFD.toggle(this, 0);
   },
@@ -931,7 +932,6 @@ const Game = {
   passBonus() { return this.mode === 'career' && Argent.pilot(this.career) ? 0 : CFG.eco.passBonus * Diff.pay; },          // prime d'un dépassement : division, niveau, manche et économie de la catégorie (Diff.pay)
   passPay() { return Math.round(Math.min(this.passes, CFG.eco.passCap) * this.passBonus()); },          // audit 8 (lot G) : le montant affiché en course est celui qui est payé (avant : sans Diff.pay à l'écran, et l'économie de la catégorie comptée deux fois au règlement)
   ecoK() { return this.mode === 'career' && this.career && !this.special ? ecoOf(this.career) : 1; },          // audit 8 (lot J) : la prime d'abandon suit l'économie de la catégorie (les autres gains la reçoivent par Diff.pay)
-  liveEarned() { let t = this.passPay(); for (const o of this.sponsors) if (o.done && o.kind === 'live') t += o.reward; return t; },
   completeObj(o) {
     if (o.done) return; o.done = true;
     this.toast(T('{b} : objectif atteint ! +{m}', { b: o.brand, m: fmtMoney(o.reward) }), 2600); Sound.chime();
@@ -1490,19 +1490,21 @@ const Game = {
       this.hudT = 0;
       const p = this.player, set = (id, v) => { const el = $(id); if (el._v !== v) { el._v = v; el.textContent = v; } };
       set('spd', String(this.speedOut(Math.hypot(p.vx, p.vz))));
-      set('gearN', p.gear ? String(p.gear) : 'N'); { const rf = $('rpmFill'), w = Math.round(clamp(p.rpm || 0, 0, 1) * 100) + '%'; if (rf._w !== w) { rf._w = w; rf.style.width = w; rf.classList.toggle('red', (p.rpm || 0) > 0.95); } }
+      set('gearN', p.gear ? String(p.gear) : 'N'); { const rf = $('rpmFill'), w = Math.round(clamp(p.rpm || 0, 0, 1) * 100) + '%'; if (rf._w !== w) { rf._w = w; rf.style.width = w; rf.classList.toggle('red', (p.rpm || 0) > 0.95); const dr = $('dialR'); dr.style.strokeDasharray = parseInt(w, 10) + ' 200'; dr.setAttribute('class', (p.rpm || 0) > 0.95 ? 'x' : ''); } }          // monoplaces : le même régime en cadran (#dial)
       { const me = $('mech'); let t = '', cls = ''; if (p.flat) { t = T('CREVAISON'); cls = 'bad'; } else if (p.heat > 108) { t = T('MOTEUR {n} °C', { n: Math.round(p.heat) }); cls = p.heat > 122 ? 'bad' : 'warn'; } else if (p.pit && p.pit.wing) t = ''; else if (p.lost & 2) t = T(partLost(p, 1)); else if (p.lost & 4) t = T(partLost(p, 2));
         if (me._t !== t) { me._t = t; me.textContent = t; me.className = cls; me.style.display = t ? 'block' : 'none'; } }
       { if (p.rank !== this._rkC) { this._rkC = p.rank; this._rkT = this.time; } if (this._rkS == null || this.time - this._rkT >= 0.6 || R.state !== 'green' || p.finished) this._rkS = p.rank; }          // audit 6 : la place affichée attend 0,6 s de stabilité (avant : elle clignotait dans les pelotons)
       { const e = p.ers != null ? p.ers : p.energy, eb = $('erBar'); if (eb.hidden !== (e == null)) eb.hidden = e == null;
-        if (e != null) { const w = Math.round(e) + '%', ef = $('erFill'), c = e < 12 ? 'low' : p.attackT > 0 || (p.ers != null && p.ersMode === 2) ? 'use' : p.ers != null && p.ersMode === 0 ? 'rec' : ''; if (ef._w !== w) { ef._w = w; ef.style.width = w; } if (ef.className !== c) ef.className = c; } }          // batterie : bleu, orange quand on la dépense à fond, vert quand on recharge
+        if (e != null) { const w = Math.round(e) + '%', ef = $('erFill'), c = e < 12 ? 'low' : p.attackT > 0 || (p.ers != null && p.ersMode === 2) ? 'use' : p.ers != null && p.ersMode === 0 ? 'rec' : ''; if (ef._w !== w) { ef._w = w; ef.style.width = w; $('dialE').style.strokeDasharray = parseInt(w, 10) + ' 200'; } if (ef.className !== c) { ef.className = c; $('dialE').setAttribute('class', c); } } }          // batterie : bleu, orange quand on la dépense à fond, vert quand on recharge
+      { const B = document.body.classList, o = this.profile.opt, ck = ChaseCam.mode === 3 && !o.ckhud && R.state !== 'menu' && !p.gone, tw = $('tower'), nt = ck || tw.classList.contains('lhide') || tw.classList.contains('pcache'), mono = !!this.curDisc && MONO.has(this.curDisc.body) && !B.contains('touch');          // ck : vue Cockpit, écran presque vide (la voiture a ses propres compteurs) ; notower : la place et les écarts passent dans l'encart des tours
+        if (B.contains('ck') !== ck) B.toggle('ck', ck); if (B.contains('notower') !== nt) B.toggle('notower', nt); const sb = $('spdBox').classList; if (sb.contains('mono') !== mono) sb.toggle('mono', mono); }
       const QH = this.qm && this.qm.hud; set('posN', 'P' + (QH ? QH.pos : this._rkS)); set('posT', '/' + (QH ? QH.n : N));          // montée chronométrée : ta place provisoire et la distance jusqu'au sommet
       set('lapNo', QH ? QH.lap : this.qm && this.qm.id === 'elim' ? T('EN PISTE : {n}', { n: this.elimLive().length }) : T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap)); Classement.chips(this);
       { const lb = $('lapBest'), ob = !!(R.fl && R.fl.c === p); if (lb._ob !== ob) { lb._ob = ob; lb.classList.toggle('ob', ob); } }          // audit 8 (lot D) : ton meilleur tour en violet quand c'est le meilleur de la course
       set('surf', p.surface === 3 ? T('BAC À GRAVIER') : p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
-      set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T(KartFun.active() ? 'KART FUN' : !this.qm ? 'COURSE' : this.qm.id === 'elim' ? 'ÉLIMINATION' : this.qm.id === 'inv' ? this.qm.tag : this.qm.id === 'soir' ? SOIR.steps[this.qm.step] : DUEL.rounds[this.qm.r]).toUpperCase());
+      set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : R.state === 'green' && !this.qm && !KartFun.active() ? '' : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T(KartFun.active() ? 'KART FUN' : !this.qm ? 'COURSE' : this.qm.id === 'elim' ? 'ÉLIMINATION' : this.qm.id === 'inv' ? this.qm.tag : this.qm.id === 'soir' ? SOIR.steps[this.qm.step] : DUEL.rounds[this.qm.r]).toUpperCase());
       $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
       { let w = '', hard = false; const v = Math.hypot(p.vx, p.vz);
         if (this.profile.opt.hint && R.state === 'green' && !p.out && !p.pit && !p.finished && p.surface === 0 && v > 25) { const over = v - Assist.limit(p, 1.0); if (over > 1.5) { w = T(over > 7 ? 'FREINE !' : 'LÂCHE'); hard = over > 7; } }
@@ -1512,17 +1514,16 @@ const Game = {
       { const o = this.order, i = p.rank - 1, on = R.state === 'green' && !p.out && !p.finished, vr = Math.max(30, Math.hypot(p.vx, p.vz));
         const ah = on && i > 0 ? o[i - 1] : null, be = on && i < o.length - 1 ? o[i + 1] : null;
         const ga = ah && !ah.gone && !ah.out ? Math.max(0, (ah.dist - p.dist) / vr) : 99, gb = be && !be.gone && !be.out ? Math.max(0, (p.dist - be.dist) / vr) : 99;
-        set('gapA', ga < 60 ? '▲ ' + ah.tag + ' ' + ga.toFixed(1) + ' s' : ''); set('gapB', gb < 60 ? '▼ ' + be.tag + ' ' + gb.toFixed(1) + ' s' : ''); }
+        set('gapA', ga < 60 ? '▲ ' + ah.tag + ' ' + ga.toFixed(1) : ''); set('gapB', gb < 60 ? '▼ ' + be.tag + ' ' + gb.toFixed(1) : ''); }
       MiniMap.draw(this);
-      set('dmgPct', Math.round(p.dmg) + '%');
-      set('tirePct', Math.round(p.tire * 100) + ' %' + (Tyres.free() || Tyres.rain(p.comp) ? ' · ' : '') + (Tyres.free() || Tyres.rain(p.comp) ? Tyres.info(p.comp).letter : '') + (p.gd > 0.25 ? ' · ' + T('SALES') : p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
+      set('dmgPct', Math.round(p.dmg) + ' %'); { const e = $('dmg'), d = p.dmg >= 1 && !this.profile.opt.carmap ? '' : 'none'; if (e.style.display !== d) e.style.display = d; }          // une seule fois : le schéma de la voiture montre déjà les dégâts, pièce par pièce
+      set('tirePct', Math.round(p.tire * 100) + ' %' + ((Tyres.free() || Tyres.rain(p.comp)) && (document.body.classList.contains('notower') || $('tower').matches('.nt:not(.qt)')) ? ' · ' + Tyres.info(p.comp).letter : '') + (p.gd > 0.25 ? ' · ' + T('SALES') : p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
-      { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
-      { const fe = $('fuel'), on = Phys.fuel && RaceK.fuel > 0 && !this.derby; fe.style.display = on ? 'block' : 'none';          // sans essence (Formule électrique, usure coupée) : rien à montrer
-        if (on) { const per = Strat.lapFuel(this, p), laps = per > 0 ? p.fuel / per : 99; set('fuelTxt', FUEL.txt(p.fuel) + ' L' + (per > 0 ? ' · ' + T('{n} tours', { n: laps.toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') }) : '')); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
-      { const W = Weather, wx = W.rain > 0.08 ? T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T(Salles.ferme() ? 'EN SALLE' : 'SEC');
-        const hd = Weather.head(p), wind = W.windSpd >= 1 ? ' · ' + T('vent') + ' ' + Math.round(W.windSpd) + ' m/s ' + (hd > 1 ? '↓' : hd < -1 ? '↑' : '') : '';
-        set('wx', wx + ' · ' + T('piste') + ' ' + Math.round(W.tTrack) + ' °C' + wind); }
+      /* essence : ce qu'elle permet de rouler si l'on peut en remettre, sinon la marge à l'arrivée, et seulement quand elle est juste */
+      { const fe = $('fuel'), ok = Phys.fuel && RaceK.fuel > 0 && !this.derby, per = ok ? Strat.lapFuel(this, p) : 0, laps = per > 0 ? p.fuel / per : 99, rf = !RaceK.noRefuel && Sport.of(this).stops === 'plan', m = laps - Strat.left(this, p), on = ok && R.state !== 'qualy' && (rf || m < 1.5), dsp = on ? 'block' : 'none';
+        if (fe.style.display !== dsp) fe.style.display = dsp;
+        if (on) { const x = rf ? laps : m, low = rf ? laps < 1.5 : m < 0, mid = rf ? laps < 3 : m < 0.4; set('fuelTxt', (rf ? '' : m < 0 ? '−' : '+') + T(Math.abs(x) < 2 ? '{n} tour' : '{n} tours', { n: Math.abs(x).toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') })); const ff = $('fuelFill'); ff.style.width = Math.round(clamp(rf ? p.fuel / FUEL.tank : 0.35 + m * 0.4, 0, 1) * 100) + '%'; ff.style.background = low ? UIC.bad() : mid ? '#ffb020' : UIC.good(); } }
+      set('wx', this.wxLine());
       const pit = p.pit; let pl = '', fr = -1;
       if (p.pen && !pit) pl = T(p.pen.k === 'sg' ? 'STOP-AND-GO : stands avant le tour {n}' : 'PÉNALITÉ : stands avant le tour {n}', { n: p.pen.by + 1 });
       else if (this.boxDist != null && !pit) pl = T('Boîte : {d} m', { d: Math.max(0, Math.round(this.boxDist)) }) + (p.limiter ? ' · ' + T('LIMITEUR') : '');
@@ -1546,6 +1547,17 @@ const Game = {
     this.scoreHud(dt);          // R14 : derby (survivants, temps restant) et drift (écarts en points) : 15zd-modes.js, ancienne surcouche
   },
 
+  /* météo à l'écran : rien tant qu'il fait sec ; la pluie qui tombe, celle qui arrive et la piste mouillée (le reste est dans la page Météo du menu rapide) */
+  wxLine() {
+    const W = Weather, P = W.plan, R = this.race, p = this.player; if (Salles.on()) return '';
+    const t = R.state === 'green' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0, lap = p.lastLap > 0 && p.lastLap < 1e5 ? p.lastLap : lapRace(Track.def, this.curDisc), left = Strat.left(this, p), tr = (d) => Math.max(1, Math.round(d / lap));
+    const dans = (a, b, d) => (tr(d) < 2 ? T(a) : T(b, { n: tr(d) }));
+    if (W.rain > 0.08) { const d = P.rainEnd - t; return T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' + (d > 0 && d < 4 * lap && d < left * lap ? ' · ' + dans('fin dans 1 tour', 'fin dans {n} tours', d) : ''); }
+    const at = RedFlag.at != null && !R.redDone ? RedFlag.at : P.rainAt >= t && P.rainEnd > P.rainAt ? P.rainAt : null, d = at == null ? 0 : at - t;
+    if (d > 0 && d < 5 * lap && d < left * lap) return dans('Pluie dans 1 tour', 'Pluie dans {n} tours', d);
+    return W.lineWet() > 0.1 ? T('PISTE HUMIDE') + ' · ' + Math.round(W.lineWet() * 100) + ' %' : W.wet > 0.1 ? T('Hors trajectoire : mouillé') : '';
+  },
+
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */
   gapText(c) {
     const lead = this.order[0];
@@ -1561,7 +1573,7 @@ const Game = {
       return '+' + Math.max(0, this.time - R.greenTime + (R.tOff || 0) - lead.finishTime + Math.max(0, d) / (Track.total / (lap(lead) || lap(c) || lapRace(Track.def, this.curDisc)))).toFixed(1);          // même allure pour tous : l'ordre des écarts suit celui des voitures (avant : le 14e pouvait afficher un écart plus petit que le 13e)
     }
     const d = lead.dist - c.dist;
-    return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);
+    return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + Math.max(0, d / v).toFixed(1);
   },
   drawTower() { Classement.tower(this); Classement.chrono(this); },          // refonte R1 : tous les pilotes, écart ou intervalle, gomme, arrêts, état (js/15zzb-classement.js)
   /* seul face au chrono ou en leçon : ni place, ni vainqueur, ni pilote du jour (avant : « VICTOIRE ! 1er sur 22 », même sans médaille) */

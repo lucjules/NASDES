@@ -95,7 +95,7 @@ const SET_GROUPS = [
 const SET_FOLDS = {
   drive: [['drive2', 'Stands et départ', 'Mini-jeu, embrayage, voiture de sécurité']],
   ctrl: [['vib', 'Vibrations', 'Chocs, vibreurs, sauts, rapports, alertes']],
-  race: [['rules', 'Direction de course', 'Drapeau rouge, limites de piste'], ['drs', 'DRS et puissance', 'Ouverture, zones, force, push-to-pass'], ['carr', 'Carrière', 'Ordres d\'équipe, lest, grille inversée, interviews']],
+  race: [['rules', 'Direction de course', 'Drapeau rouge, limites de piste'], ['drs', 'DRS et puissance', 'À la touche ou automatique, push-to-pass'], ['carr', 'Carrière', 'Ordres d\'équipe, lest, grille inversée, interviews']],
   hud: [['hudc', 'Classement et écarts', 'Tour de classement, écarts, secteurs, delta'], ['hudv', 'Ma voiture', 'Pneus, schéma des dégâts, observateur'], ['tv', 'Retransmission télé', 'Avant-course, bandeaux, ralentis']],
   gfx: [['gfx2', 'Fluidité et batterie', 'Images par seconde, distance, test'], ['post', 'Effets d\'image', 'Vitesse, flou, halo, couleurs']],
   snd: [['voix', 'Radio et commentateurs', 'Ingénieur, bavardage, voix'], ['mus', 'Musique', 'Station, course, menus']]
@@ -104,7 +104,7 @@ const SET_REGROUP = {
   game: ['lang', 'units'],
   start: ['startLock', 'formation', 'qualyFmt'],
   rules: ['redflag', 'limits'],
-  drs: ['drs', 'drsGap', 'drsLap', 'drsZones', 'drsMin', 'drsK', 'drsRain', 'drsCat', 'p2p'],
+  drs: ['drs', 'p2p'],
   foes: ['chaos', 'aiAdapt', 'coach'],
   carr: ['teamOrders', 'ballast', 'revgrid', 'press'],
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg'],          // choisis en course rapide et en carrière : pas ici
@@ -116,7 +116,7 @@ const SET_REGROUP = {
   snd: ['vol', 'veng', 'vfx', 'vvent', 'vmus', 'vvoice'],
   voix: ['radio', 'chat', 'cast', 'vrate'],
   mus: ['station', 'racemusic', 'music'],
-  hud: ['hud', 'msgs', 'map', 'txt', 'cb', 'motion'],
+  hud: ['hud', 'msgs', 'map', 'ckhud', 'txt', 'cb', 'motion'],
   hudc: ['tower', 'twGap', 'chrono', 'relative', 'delta'],
   hudv: ['tyres', 'carmap', 'spot'],
   tv: ['prep', 'tvintro', 'tvgfx', 'irep'],

@@ -3,7 +3,7 @@
    15zn. MATIÈRES ET ÉTAT DE LA PISTE (plan 2027, lot 4)
    1. Matières : une texture de détail calculée une fois par la carte graphique au premier affichage (rien à télécharger),
       répétable sans raccord, lue en coordonnées du monde par le shader du décor (MATFX dans 04d-look.js) :
-        R : granulats de l'asphalte (cailloux, joints)       G : mottes (terre, sable, herbe rase)
+        R : granulats de l'asphalte (cailloux d'un centimètre ; avant, 3 cm et des joints noirs : un dallage, vu du nez ou d'un kart)       G : mottes (terre, sable, herbe rase)
         B : taches et fissures (béton, murs, rochers)        A : brins d'herbe
       Le shader reconnaît la matière à sa couleur et mêle deux lectures tournées l'une par rapport à l'autre :
       aucun motif ne se répète à vue. Moyen et plus, avec le Rendu 2027 ; relief éclairé par le soleil en Haut et plus.
@@ -27,9 +27,9 @@ const Mat = (() => {
     '  if (d < d1) { d2 = d1; d1 = d; id = hp(c, vec2(C), s + 29.0); } else if (d < d2) d2 = d; }\n' +
     ' return vec2(sqrt(d2) - sqrt(d1), id); }\n' +
     'void main() {\n vec2 u = vUv;\n' +
-    ' vec2 w = worley(u, 72.0, 1.0); float st = smoothstep(0.03, 0.14, w.x);\n' +
-    ' vec2 w2 = worley(u, 190.0, 5.0); float st2 = smoothstep(0.03, 0.12, w2.x);\n' +
-    ' float R = 0.42 + 0.34 * (w.y - 0.5) * st - 0.22 * (1.0 - st) + 0.14 * (w2.y - 0.5) * st2 - 0.08 * (1.0 - st2) + 0.12 * (fbmP(u, vec2(96.0), 3.0, 3) - 0.5);\n' +
+    ' vec2 w = worley(u, 150.0, 1.0); float st = smoothstep(0.03, 0.14, w.x);\n' +
+    ' vec2 w2 = worley(u, 330.0, 5.0); float st2 = smoothstep(0.03, 0.12, w2.x);\n' +
+    ' float R = 0.42 + 0.34 * (w.y - 0.5) * st - 0.12 * (1.0 - st) + 0.14 * (w2.y - 0.5) * st2 - 0.05 * (1.0 - st2) + 0.12 * (fbmP(u, vec2(96.0), 3.0, 3) - 0.5);\n' +
     ' float G = fbmP(u, vec2(6.0), 11.0, 6);\n' +
     ' float rid = 1.0 - abs(2.0 * fbmP(u, vec2(4.0), 23.0, 5) - 1.0);\n' +
     ' float B = 0.25 + 0.6 * fbmP(u, vec2(3.0), 17.0, 5) + 0.15 * fbmP(u, vec2(48.0), 19.0, 3) - 0.22 * smoothstep(0.975, 0.995, rid);\n' +
@@ -145,9 +145,9 @@ const TrackState = (() => {
     'float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }\n' +
     'float trait(float d, float w, float px) { return (1.0 - smoothstep(w, w + max(px, 0.01), abs(d))) * min(1.0, w * 2.0 / max(px, 0.001)); }\n' +
     'void main() { vec4 st = texture2D(tState, vUv); float d = length(vWP - cameraPosition), fade = 1.0 - smoothstep(160.0, 320.0, d);\n' +
-    /* gravillons : un grain rond et décalé dans une case sur trois (avant : la case entière, on voyait un damier) ; aucun sur la terre */
-    ' vec2 gp = vWP.xz * 13.0, gc = floor(gp), go = 0.3 + 0.4 * vec2(h21(gc + 3.1), h21(gc + 7.7)); float gz = 0.1 + 0.16 * h21(gc + 5.3);\n' +
-    ' float gr = uGrain * step(0.66, h21(gc)) * (1.0 - smoothstep(gz * 0.6, gz, length(gp - gc - go))) * smoothstep(0.04, 0.45, st.g) * (1.0 - smoothstep(12.0, 35.0, d));\n' +
+    /* gravillons : des miettes de gomme de 1 à 2 cm, allongées, chacune dans son sens, par plaques (avant : des ronds noirs de 4 cm partout, un tissu à pois vu du nez) ; aucun sur la terre */
+    ' vec2 gp = vWP.xz * 27.0, gc = floor(gp), go = 0.3 + 0.4 * vec2(h21(gc + 3.1), h21(gc + 7.7)); float gz = 0.12 + 0.2 * h21(gc + 5.3), ga = 6.28 * h21(gc + 9.1); vec2 gd = mat2(cos(ga), -sin(ga), sin(ga), cos(ga)) * (gp - gc - go) * vec2(0.9, 2.1);\n' +
+    ' float gr = uGrain * step(0.66, h21(gc)) * (1.0 - smoothstep(gz * 0.6, gz, length(gd))) * smoothstep(0.04, 0.45, st.g) * smoothstep(0.35, 0.65, vn(vWP.xz * 1.3)) * (1.0 - smoothstep(9.0, 25.0, d));\n' +
     /* vie de l'enrobé (refonte F1 25, lot 12), dans les coordonnées de la piste : x en travers, y le long (m). Bandes posées par la machine et leurs
        joints, reprises de chantier, fissures bouchées au goudron, stries de gomme dans le sens de la marche, traces de freinage sur la trajectoire */
     ' float asp = 0.0; if (uGrain > 0.0 && st.a > 0.5) { vec2 q = vec2((vUv.x - 0.5) * uTrk.x, vUv.y * uTrk.y), px = vec2(max(fwidth(q.x), 0.002), 0.0); px.y = min(fwidth(vWP.x) + fwidth(vWP.z), 4.0);\n' +
