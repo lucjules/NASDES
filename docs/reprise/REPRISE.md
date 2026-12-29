@@ -38,7 +38,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 11. Avant le départ | Pas commencé | |
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
-| 14. Épreuves, deuxième partie | **Commencé** : Grand Ovale, Tondeuses, Belvédère et Duel des As en ligne | Fin de `docs/EPREUVES.md` |
+| 14. Épreuves, deuxième partie | **En ligne**, sauf le Derby d'Hiver | Fin de `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides et replays gardés **en ligne** ; photo, vent et volant à faire | PR 155, `docs/AIDES.md` ; PR 156, `docs/REPLAYS.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
@@ -154,8 +154,9 @@ Pour le fil 5 (kart en salle) : ajouter une épreuve = une ligne dans `EPREUVES`
 
 - Lot 14 : les 500 du Grand Ovale (rangs de trois, ballons) et les 6 Heures des Tondeuses (relais, fanfare). Vu en Hyper Max. Le son de la fanfare est écrit mais n'a pas pu être écouté ici.
 - Lot 14 : la Montée du Belvédère (course de côte, deux montées) et le Duel des As (poursuite dans le stade). Au passage, le Stade des Titans a de vrais spectateurs à la place de boîtes de couleur (Très haut et Hyper Max).
+- Lot 14 : la Ronde des Anciennes (image et gens d'époque, panneau du stand) et le Tour des Géants (camions de nuit, fumée de couleur, prix du public). Lettre d'invitation lisible en entier sur un petit téléphone couché.
 
-Reste du lot 14 : Ronde des Anciennes et Tour des Géants (branche `claude/epreuves-anciennes-geants`), Derby d'Hiver, puis le calendrier (`mo`).
+Reste du lot 14 : le Derby d'Hiver et le calendrier (branche `claude/epreuves-derby-calendrier`).
 
 ### Fil 7. Podiums, un par sport
 

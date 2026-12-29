@@ -8,7 +8,7 @@
    3. chaque épreuve en vraie course : elle part, elle finit, on revient au QG, le championnat et la voiture sont intacts, les réglages de Course rapide aussi ;
    4. la même saison courue deux fois, avec et sans l'épreuve : mêmes courses, même championnat, même voiture ; seuls l'argent, les supporters et le palmarès changent ;
    5. la lettre, la page « Invitations » et le jour de l'épreuve s'affichent, en français et en anglais ; aucune erreur de page.
-   Usage : node tools/harness/epreuves.js [--ids=glaces,terre | --ids=temoin (partie 4 seule)]   Code de sortie 1 au moindre problème. */
+   Usage : node tools/harness/epreuves.js [--ids=glaces,terre | --ids=temoin (partie 4 seule) | --ids=temoin:as+derby]   Code de sortie 1 au moindre problème. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const FIX = fs.readFileSync(path.join(__dirname, 'fixtures', 'saves-v4', 'carriere.json'), 'utf8'), arg = (process.argv.find((a) => a.startsWith('--ids=')) || '').slice(6);
 let bad = 0; const fail = (m) => { bad++; console.log('  ✗ ' + m); }, ok = (m) => console.log('  ✓ ' + m), check = (c, m, x) => (c ? ok(m) : fail(m + (x === undefined ? '' : ' : ' + JSON.stringify(x))));
@@ -38,6 +38,8 @@ async function regles(br) {
         if (ask !== L.length || k || c.inv.h.length || L.some((e) => e.st !== 'no')) pb.push(id + ' : lettres ignorées ' + JSON.stringify([ask, k, L.map((e) => e.st)]));
       }
     }
+    /* le calendrier : un pilote de kart reçoit d'abord les tondeuses et les glaces ; en six saisons, chaque épreuve finit par arriver ; « quatre par saison » en donne quatre, trois au pire */
+    const vues = new Set(), dix = {}; let peu = 9; for (const cat of ['kart', 'stock', 'gt', 'indy']) for (const q of [2, 4]) { const vu = {}; for (let s = 1; s <= 6; s++) { const c = JSON.parse(JSON.stringify(base)); Object.assign(c, { cat, season: s, round: 0, t: null, storyKey: null, mgr: null, div: Math.min(2, s >> 1), seed: 77, inv: { q, s: 0, L: [], h: [], ct: {}, seen: Object.assign({}, vu) } }); const E = Epreuves.list(c); for (const e of E) { vu[e.id] = s; vues.add(e.id); } if (q === 4) peu = Math.min(peu, E.length); if (cat === 'kart' && s === 1 && q === 2) dix.kart = E.map((e) => e.id).sort().join(); } }
     const c = JSON.parse(JSON.stringify(base)); Object.assign(c, { round: 0, t: null, season: 2, storyKey: null, mgr: null }); Epreuves.get(c); Epreuves.setQ(c, 0); const zero = Epreuves.list(c).length;
     /* un mini-championnat sur trois dimanches, gagné, puis les gains */
     const e = window.poser('peupliers', { cat: 1 }), C = NASDES.Game.root.career; C.cat = 'stock'; const m0 = C.money; Epreuves.answer(C, e, 'mini'); const rs = e.rs.slice(), out = [];
@@ -48,10 +50,11 @@ async function regles(br) {
     const kinds = { a: t1.length === 12 && t1.findIndex((x) => !x.id) > 3 && t1.every((x, i) => !i || x.t >= t1[i - 1].t), b: t2[0].id === 0 && t2[0].t === 59, c: w[2].map((x) => x.length).join() === '8,4,2,1' && w.every((x) => x.every((l) => l.includes(0) && new Set(l).size === l.length)), d: lo.length === 4 && !lo[2].includes(0) && lo[1].includes(0) };
     const names = EPREUVES.map((ev) => [ev.name, ev.txt, ev.rule, ev.when, ev.cup].concat(ev.mini ? ev.mini.name : [], ev.gift ? ev.gift.name : [], ev.tryTxt || [])).flat().filter((x) => !I18N.en[x]);
     const trk = EPREUVES.map((ev) => ev.tracks.concat(ev.cats.map(Epreuves.catId))).flat().filter((x) => !TRACKS[x] && !CAT[x]);
-    return { kinds, pb: pb.slice(0, 8), n, zero, rs, last: out[2], pts: Epreuves.table(e)[0], pay: C.money > m0, ct: Epreuves.contacts(C, 2), heat: [a, b, g, a2, h2.g], names, trk, tot: EPREUVES.length };
+    return { cal: [vues.size, peu, dix.kart], kinds, pb: pb.slice(0, 8), n, zero, rs, last: out[2], pts: Epreuves.table(e)[0], pay: C.money > m0, ct: Epreuves.contacts(C, 2), heat: [a, b, g, a2, h2.g], names, trk, tot: EPREUVES.length };
   });
   console.log('1 et 2. Calendrier et gains'); console.log('    lettres par saison : ' + JSON.stringify(r.n));
   check(!r.pb.length, 'dimanches libres, jamais avant la finale, sauvegarde fidèle, lettres ignorées sans effet', r.pb);
+  check(r.cal[0] === r.tot && r.cal[1] >= 3 && r.cal[2] === 'glaces,tondeuses', 'les ' + r.tot + ' épreuves arrivent toutes, le kart commence par les tondeuses et les glaces', r.cal);
   check(r.zero === 0, 'réglage « Aucune » : aucune lettre'); check(r.rs.join() === '2,3,4', 'mini-championnat : trois dimanches de suite', r.rs);
   check(r.last.done && r.last.champ === 1 && r.last.cup === 1 && r.last.gift && r.pts.id === 0 && r.pts.p === 65 && r.pay, 'champion : coupe, livrée, argent', r.last); check(r.ct.length === 1, 'un patron t\'a remarqué', r.ct);
   check(r.heat[0] === 'rep' && r.heat[1] === 'final' && r.heat[2] > 8 && r.heat[3] === 'final' && r.heat[4] === 1, 'manche, repêchage, finale', r.heat);
@@ -121,16 +124,20 @@ async function course(br, id, cat, log) {
 }
 
 /* la même saison, deux fois : une fois en disant non, une fois en courant l'épreuve. Tout ce qui suit (courses simulées jusqu'au bilan) doit être pareil,
-   sauf ce que l'épreuve donne : l'argent, les supporters, son palmarès, les compteurs du profil */
+   sauf ce que l'épreuve donne : l'argent, les supporters (et ce que les sponsors paient pour eux), le contact d'un patron, son palmarès, les compteurs du profil */
 const HASARD = () => { let s = 1; window.graine = (n) => { s = n >>> 0 || 1; }; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const PERMIS = [/^career\.(money|fans|fansMax|played|inv\.|feed\.\d+\.l$|stats\.earned|fin(\.|$)|finPrev\.|summary\.fin|sponsorOffers\.\d+\.reward|parTitles)/, /^meta\.(cnt|cmd|champ|kit|ach)/];
+const PERMIS = [/^career\.(money|fans|fansMax|played|inv\.|feed\.\d+\.l$|stats\.earned|fin(\.|$)|finPrev\.|summary\.fin|sponsorOffers\.\d+\.(reward|per$)|parTitles|xoffers\.)/, /^meta\.(cnt|cmd|champ|kit|ach)/];
 async function temoin(br, id) {
   const run = async (yes) => {
     const { page: p, errs, ctx } = await L.open(br, 'fixedres=1&seed=1', { storage: { 'ovalia.save.v3': FIX }, init: HASARD }); await p.evaluate(FN); await L.estimeSolo(p);
     await p.evaluate(([id, yes]) => { const G = NASDES.Game, e = poser(id, { min: 3 }), c = G.root.career; graine(5); NASDES.Hist.auto = mulberry32(11); c.rules.rules = 'custom'; c.rules.pitmode = 0; Epreuves.answer(c, e, yes ? 'one' : 'no'); while (Temps.get(c).d < Epreuves.day(c, e)) Temps.step(c); G.enterHub(); if (yes) G.hubMain(); }, [id, yes]);
     if (yes) {
-      await p.waitForFunction(() => !Loader.busy && NASDES.Game.race.state !== 'menu', null, { timeout: 90000 });
-      for (let i = 0; i < 60; i++) { const q = await L.sim(p, 30, { dt: 1 / 30, drawEvery: 0 }); if (q.err || await p.evaluate(() => $('results').classList.contains('on'))) break; } await p.evaluate(() => NASDES.Game.invBack());
+      for (let k = 0; k < 4; k++) {          // toutes les parties de l'épreuve : manche, repêchage, finale, deuxième montée
+        await p.waitForFunction(() => !Loader.busy && NASDES.Game.race.state !== 'menu', null, { timeout: 90000 });
+        for (let i = 0; i < 60; i++) { const q = await L.sim(p, 30, { dt: 1 / 30, drawEvery: 0 }); if (q.err || await p.evaluate(() => { const E = Endu.on; if (E && E.drv === 'mate') E.spd = 99; return $('results').classList.contains('on'); })) break; }
+        if (!await p.evaluate(() => { const G = NASDES.Game, R = G.report && G.report.inv; if (!R || !R.nx) return false; G.invAgain(); return true; })) break;
+      }
+      await p.evaluate(() => NASDES.Game.invBack());
     }
     const o = await p.evaluate(() => {
       const G = NASDES.Game, c = G.career, s0 = c.season, out = [], snap = () => out.push(JSON.stringify({ career: G.root.career, meta: G.root.meta, opt: G.root.opt })); NASDES.Hist.auto = mulberry32(11); snap();
@@ -150,7 +157,7 @@ async function temoin(br, id) {
 
 (async () => {
   const br = await L.browser(); let jobs = [];
-  if (arg === 'temoin') { await temoin(br, 'glaces'); await br.close(); process.exit(bad ? 1 : 0); }
+  if (/^temoin/.test(arg)) { for (const id of (arg.split(':')[1] || 'glaces').split('+')) await temoin(br, id); await br.close(); process.exit(bad ? 1 : 0); }
   if (!arg) await regles(br);
   { const o = await page(br); jobs = await o.page.evaluate(() => EPREUVES.map((ev) => [ev.id, 0])); await o.ctx.close(); }
   if (arg) jobs = arg.split(',').map((x) => [x.split(':')[0], +x.split(':')[1] || 0]);

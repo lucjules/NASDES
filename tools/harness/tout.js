@@ -110,7 +110,7 @@ const G = {
     { n: 'pilote-3', c: H + 'pilote.js --cats=gt,rx', t: 900, d: 882, r: 2 },
     { n: 'recit-1', c: H + 'recit.js --skip=B,C,D', t: 600, d: 344, r: 2 },
     { n: 'recit-2', c: H + 'recit.js --skip=A', t: 600, d: 186, r: 2 },
-    { n: 'epreuves', c: H + 'epreuves.js', t: 600, d: 180, r: 2 },
+    { n: 'epreuves', c: H + 'epreuves.js', t: 900, d: 200, r: 2 },
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },

@@ -12,7 +12,7 @@
    cats    catégories prêtées, au choix du joueur s'il y en a plusieurs : 'kart', ou ['gp', 'gp70'] avec une époque
    tracks  circuit de l'épreuve, puis ceux du mini-championnat (trois en tout) ; skies : le ciel de chacun
    mini    { name, span } : 'days' trois manches le même week-end ; 'weeks' trois dimanches libres de suite. Absent : pas de mini-championnat
-   lv      niveau de carrière demandé (CAT_LV, 15k) ; conf : ou cette confiance de l'écurie (cote des fans pour un patron, docs/POINTS.md) ; mo : mois possibles (0 janvier) ; kart : invitation envoyée d'abord aux karts
+   lv      niveau de carrière demandé (CAT_LV, 15k) ; conf : ou cette confiance de l'écurie (cote des fans pour un patron, docs/POINTS.md) ; mo : mois possibles (0 janvier ; une saison va de mars, 2, à octobre, 9) ; kart : invitation envoyée d'abord aux karts
    kind    'race' (défaut), 'heats' (manche, repêchage, finale), 'climb' (seul contre la montre, deux montées ; top : l'arrivée, en mètres depuis la ligne), 'duels' (poursuite, trois duels de suite)
    field   nombre de voitures ; start : 'roll' (lancé), 'grid' (arrêté, aux feux) ou 'sport' (comme la catégorie : drapeau du starter pour les tondeuses) ; weather : 0 sec, 1 variable, 2 pluie ; dur : false si la durée ne se choisit pas
    rows    3 : grille et tour de lancement par rangs de trois (Starts.wide, 15n-race.js) ; deco : ce qu'on voit et entend en plus autour de la piste (js/15zzzr-ambiances.js)
@@ -39,10 +39,10 @@ const EPREUVES = [
     endu: () => ({ st: ['me', 'mate', 'me'], who: [null, 'Odette Gazon', null], start: 14, hours: 6, mk: 0.86 }) },
   { id: 'belvedere', name: 'La Montée du Belvédère', when: 'Au lever du jour, un par un', col: '#9fd0ff', ico: 'mont', cats: ['gt', 'tour', 'rx', 'kart', 'stock', 'endu', 'gp'], tracks: ['mont'], skies: ['dawn'], kind: 'climb', top: 1790, dur: false, deco: ['sommet', 'talus'],
     txt: 'La route du Belvédère est fermée depuis hier soir. Chacun monte seul, avec la voiture qu\'il veut. En haut : une table, du café et un chronomètre.', rule: 'Seul contre la montre, de la barrière au sommet. Deux montées, la meilleure compte.',
-    tryTxt: 'Reconnaître la route : une montée libre', lv: 1, mo: [5, 6, 7, 8], start: 'grid', field: 6, weather: 0, ct: 'cat', cup: 'Coupe du Belvédère', gift: { k: 'helm', name: 'Sommets' } },
+    tryTxt: 'Reconnaître la route : une montée libre', lv: 0, mo: [4, 5, 6, 7, 8], start: 'grid', field: 6, weather: 0, ct: 'cat', cup: 'Coupe du Belvédère', gift: { k: 'helm', name: 'Sommets' } },
   { id: 'as', name: 'Le Duel des As', when: 'Un soir, dans un stade', col: '#ffd23f', ico: 'as', cats: ['legends'], tracks: ['stadium'], skies: ['night'], kind: 'duels', dur: false, same: 1, deco: ['flammes', 'plein'],
     txt: 'Huit pilotes, un par sport, et huit voitures identiques. Il manquait quelqu\'un pour le tien. Viens prouver que ce n\'était pas la voiture.', rule: 'Une poursuite : vous partez chacun d\'un côté du stade. Le premier qui boucle ses tours passe, l\'autre rentre chez lui.',
-    lv: 1, conf: 60, mo: [9, 10, 11, 1, 2], start: 'grid', field: 2, weather: 0, cup: 'Coupe des As', gift: { k: 'helm', name: 'Quatre as' } },
+    lv: 1, conf: 60, mo: [3, 6, 7, 8, 9], start: 'grid', field: 2, weather: 0, cup: 'Coupe des As', gift: { k: 'helm', name: 'Quatre as' } },
   { id: 'anciennes', name: 'La Ronde des Anciennes', when: 'Comme en 1970', col: '#d9a066', ico: 'chrono', cats: [['gp', 'gp70'], ['stock', 'sk70'], ['hyper', 'en70']], tracks: ['cypres', 'parc', 'ring'], skies: ['golden', 'day', 'dusk'], old: 1, deco: ['pellicule', 'paille', 'banderole'],
     txt: 'Un collectionneur ouvre son garage une fois par an. Il cherche des mains sûres pour ses voitures des années 70, et il t\'a noté sur son carnet.', rule: 'Ni radio, ni classement à l\'écran : ton stand te montre un panneau à chaque passage. Le reste, tu le sens dans le volant.',
     mini: { name: 'Les trois rondes', span: 'weeks' }, lv: 1, conf: 55, mo: [2, 3, 4, 8, 9], start: 'sport', field: 18, weather: 0, ct: 'retro', cup: 'Coupe des Anciennes', gift: { k: 'liv', name: 'Années 70' } },
