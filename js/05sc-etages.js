@@ -17,7 +17,7 @@ Object.assign(CFG.career.skies, {
 Object.assign(TRACKS, {
   /* sous un immeuble : on part au moins deux, on se faufile sous une dalle basse, une hélice d'un tour et demi monte au moins un, et une longue rampe redescend au départ */
   parking: Object.assign({}, TRACKS.halle, { id: 'parking', name: 'Parking Moins-Deux', width: 7.5, lapEst: 43, speedGoal: 29, field: 9, gripK: 1, asph: [0x575c62, 0x52575d], etages: true,
-    niveaux: [[8, 1, 0], [9, 0.5, 2.05], [10, 0.02, 5.2], [18, 0.12, 5.2], [19, 0.97, 0]],
+    niveaux: [[8, 1, 0], [9, 0.5, 2.8], [10, 0.02, 5.2], [18, 0.12, 5.2], [19, 0.97, 0]],
     salle: { record: 'La Taupe', h: 9.4, marge: [9, 8, 8, 14], ciel: 'parking', echo: [0.5, 0.68, 3600], lum: [0.8, 1.16], lumBas: [0.74, 1.3], pas: 13, pend: 0.35, neon: true, lampe: 0xe8f6ff, sol: 0x7a8086, mur: 0x9aa3a8, bande: 0x1fa37a, plafond: 0x596067, blocs: [0x1fa37a, 0xe8eef0], filet: 0x3dffc0,
       dalle: { y: 5.2, x0: 22, x1: 86, z1: 47.5, ep: 0.5 }, pont: 0x8a9096, garde: 0xf2b134, liser: 0x3dffc0 },
     segs: [['S', 70], ['A', 90, 9, 0], ['S', 2], ['A', 90, 9, 0], ['S', 38], ['A', -90, 9, 0], ['S', 2.5], ['A', -90, 9, 0], ['S', 64], ['A', 540, 11, 0], ['S', 66], ['A', 90, 9, 0], ['S', 1.5], ['A', 90, 9, 0], ['S', 30], ['A', -90, 9, 0], ['S', 1], ['A', -90, 9, 0], ['S', 60], ['A', 180, 12, 0]] }),
