@@ -8,8 +8,9 @@
    Usage : node tools/harness/scenes.js [--only=A,B,C,D] [--lieu=tilleuls,docks] */
 const L = require('./lib.js'), fs = require('fs'), path = require('path'), arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const ONLY = arg('only', 'A,B,C,D').split(','), LIEU = arg('lieu', ''), KEY = 'ovalia.save.v3', SAVE = (lang) => ({ [KEY]: JSON.stringify({ v: 3, opt: { quality: 5, qv: 4, lang, tvintro: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
-/* les plans propres aux lieux, lus dans les fichiers des décors */
+/* les plans propres aux lieux et les mots peints sur leurs panneaux, lus dans les fichiers des décors */
 const JS = path.join(__dirname, '../../js'), CAMS = [...new Set(fs.readdirSync(JS).filter((f) => /^06[no]/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(JS, f), 'utf8').matchAll(/S\.cams\.(\w+)/g)].map((m) => m[1])))];
+const MOTS = [...new Set(fs.readdirSync(JS).filter((f) => /^06[no]/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(JS, f), 'utf8').matchAll(/\bT_?\('((?:[^'\\]|\\.)+)'\)/g)].map((m) => m[1].replace(/\\'/g, "'"))))];
 let bad = 0; const ko = (m) => { bad++; console.log('ÉCHEC  ' + m); }, ok = (m) => console.log('OK     ' + m);
 const ST = `(cat, stage) => { const G = NASDES.Game, c = Career.start(1, 77, { cat: cat || 'kart', skill: 50, seasonLen: 0, raceLen: 0 }); c.age = cat && cat !== 'kart' ? 24 : 13; G.root.career = c; G.linkCareer(); G.setMode('career'); const s = c.rc || (c.rc = Object.assign(histDefaults(), { id: 'hbanc1' })); s.name = 'Alex'; s.stage = stage || 's1'; return s; }`;
 (async () => {
@@ -22,8 +23,8 @@ const ST = `(cat, stage) => { const G = NASDES.Game, c = Career.start(1, 77, { c
   const { page, ctx, errs } = await L.open(br, 'fixedres=1', { storage: SAVE(2), viewport: { width: 1280, height: 720 }, locale: 'en-US' });
   await page.evaluate(() => Perso.load());
   if (ONLY.includes('B')) {
-    const r = await page.evaluate(([ST, CAMS]) => {
-      const st = eval(ST)(), out = [], G = Perso.GESTES, PL = /^(large|deux|epaule|gros|moyen|pilote|reac:.+)$/, OB = Scene3D.objets, reste = new Set(); let n = 0; setLang('en'); I18N.missing.clear();
+    const r = await page.evaluate(([ST, CAMS, MOTS]) => {
+      const st = eval(ST)(), out = [], G = Perso.GESTES, PL = /^(large|deux|epaule|gros|moyen|pilote|reac:.+)$/, OB = Scene3D.objets, reste = new Set(); let n = 0; setLang('en'); I18N.missing.clear(); for (const m of MOTS) T(m);
       const L = HIST_SCENES.concat(RECIT_SCENES, ...Object.keys(HIST_END).map((k) => Object.keys(HIST_END[k]).map((o) => ({ id: 'fin ' + k + ' ' + o, k, at: '@fin', cards: HIST_END[k][o] }))));
       for (const s of L) {
         const c = Game.career; const see = (x, at) => {
@@ -36,7 +37,7 @@ const ST = `(cat, stage) => { const G = NASDES.Game, c = Career.start(1, 77, { c
         }; for (const x of s.cards) see(x, s.at || 'tilleuls');
       }
       return { n, reste: [...reste], out: [...new Set(out)], sans: [...I18N.missing].filter((k) => !/^\{\w+\}$/.test(k)) };
-    }, [ST, CAMS]);
+    }, [ST, CAMS, MOTS]);
     for (const m of r.out.slice(0, 20)) ko('B. ' + m); if (r.sans.length) ko('B. sans anglais : ' + r.sans.slice(0, 6).join(' | ')); if (r.reste.length) console.log('       portraits dessinés, lieux sans décor en 3D : ' + r.reste.join(', ')); if (!r.out.length && !r.sans.length) ok('B. ' + r.n + ' cartes : lieux, plans, gestes, objets et anglais');
   }
   if (ONLY.includes('C')) {
@@ -55,7 +56,6 @@ const ST = `(cat, stage) => { const G = NASDES.Game, c = Career.start(1, 77, { c
       for (const m of r.out) ko('C. ' + at + ' : ' + m); if (r.w.length) ko('C. ' + at + ' : ' + r.w[0].slice(0, 200)); if (r.reste) ko('C. ' + at + ' : la scène n\'est pas rendue'); if (errs.length > n0) ko('C. ' + at + ' : ' + errs[n0]);
       if (!r.out.length && !r.w.length) ok('C. ' + at.padEnd(10) + ' ' + r.m + ' objets, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
     }
-    const sans = await page.evaluate(() => [...I18N.missing].filter((k) => !/^\{|^Kart Arena|^Odile|^[A-Z]{3}$/.test(k))); if (sans.length) ko('C. panneaux sans anglais : ' + sans.slice(0, 8).join(' | '));
   }
   if (ONLY.includes('D')) {
     const joue = (passe) => page.evaluate(async ([ST, passe]) => {
