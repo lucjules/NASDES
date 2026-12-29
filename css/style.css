@@ -1116,6 +1116,13 @@ body.paused #tiltBar,body.resopen #tiltBar,body.inmenu #tiltBar,body.replay #til
 #podSay.on{display:block;position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100vw - 32px));padding:9px 18px;border-radius:12px;background:rgba(11,16,32,.8);font-size:18px;line-height:1.35;text-align:center;color:#fff}
 #podSay b{color:var(--y);margin-right:.5em}
 #podBar{display:none}
+/* photo souvenir : le cadre blanc d'un tirage, sa légende dans la marge ; image usée des années 70 */
+#podCadre,#podFilm{display:none}
+#podCadre.on{display:block;position:fixed;z-index:58;left:50%;top:44%;width:min(74vw,118vh);height:min(50vw,70vh);transform:translate(-50%,-50%) rotate(-1.6deg);border:solid #f8f5ec;border-width:16px 16px 62px;box-shadow:0 0 0 200vmax rgba(8,10,16,.72),0 18px 50px 6px rgba(0,0,0,.55),inset 0 0 40px rgba(0,0,0,.25);pointer-events:none}
+#podCadre.on::after{content:attr(data-txt);position:absolute;left:8px;right:8px;bottom:-45px;font:800 27px/1 var(--fd);letter-spacing:.02em;color:#2a2620;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#podCadre.journal{border-color:#e9e2cf;transform:translate(-50%,-50%);box-shadow:0 0 0 200vmax rgba(8,10,16,.72),0 18px 50px 6px rgba(0,0,0,.55),inset 0 0 0 200vmax rgba(120,100,60,.12)}
+body.podfilm #stage canvas{filter:sepia(.42) saturate(1.35) contrast(.92) brightness(1.05)}
+body.podfilm #podFilm{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:57;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(38,18,0,.55) 100%)}
 #podBar.on{display:flex;position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom));z-index:60;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:16px;background:rgba(11,16,32,.86);border:1px solid var(--line);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 #podBar .pdh{font:900 24px var(--fd);letter-spacing:.03em;color:var(--y)}
 #podList{display:flex;gap:12px;flex-wrap:wrap}
@@ -1170,6 +1177,8 @@ body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.
   /* podium sur téléphone : une barre fine en bas (avant : un grand panneau cachait les voitures sur les marches) */
   #podBar.on{flex-wrap:nowrap;padding:6px 8px 6px 12px;gap:10px;bottom:max(8px,env(safe-area-inset-bottom))}
   #podBar .pdh{display:none}
+  #podCadre.on{border-width:9px 9px 34px;top:43%}
+  #podCadre.on::after{bottom:-26px;font-size:17px}
   #podSay.on{bottom:calc(100% + 6px);font-size:14px;padding:5px 12px}
   #podList{flex-wrap:nowrap;gap:10px}
   #podList .pd{font-size:13px;white-space:nowrap}
