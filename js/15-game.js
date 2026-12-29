@@ -1446,6 +1446,7 @@ const Game = {
         Rules.finishPen(this, c);          // audit 8 (lot E) : secondes de pénalité restantes, reclassement (avant : surcouche de 15zw)
       }
     }
+    if (this.qm && this.qm.top && c.dist >= this.qm.top && !c.finished && R.state === 'green') { c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = this.time - dt * (c.dist - this.qm.top) / Math.max(1e-6, c.dist - prev) - R.greenTime; c.finishDist = c.dist; Rules.finishPen(this, c); }          // course de côte : l'arrivée est au sommet, pas à la ligne
     c.lapNo = Math.max(1, idx + 1);
   },
 
@@ -1493,8 +1494,8 @@ const Game = {
       { if (p.rank !== this._rkC) { this._rkC = p.rank; this._rkT = this.time; } if (this._rkS == null || this.time - this._rkT >= 0.6 || R.state !== 'green' || p.finished) this._rkS = p.rank; }          // audit 6 : la place affichée attend 0,6 s de stabilité (avant : elle clignotait dans les pelotons)
       { const e = p.ers != null ? p.ers : p.energy, eb = $('erBar'); if (eb.hidden !== (e == null)) eb.hidden = e == null;
         if (e != null) { const w = Math.round(e) + '%', ef = $('erFill'), c = e < 12 ? 'low' : p.attackT > 0 || (p.ers != null && p.ersMode === 2) ? 'use' : p.ers != null && p.ersMode === 0 ? 'rec' : ''; if (ef._w !== w) { ef._w = w; ef.style.width = w; } if (ef.className !== c) ef.className = c; } }          // batterie : bleu, orange quand on la dépense à fond, vert quand on recharge
-      set('posN', 'P' + this._rkS); set('posT', '/' + N);
-      set('lapNo', this.qm && this.qm.id === 'elim' ? T('EN PISTE : {n}', { n: this.elimLive().length }) : T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
+      const QH = this.qm && this.qm.hud; set('posN', 'P' + (QH ? QH.pos : this._rkS)); set('posT', '/' + (QH ? QH.n : N));          // montée chronométrée : ta place provisoire et la distance jusqu'au sommet
+      set('lapNo', QH ? QH.lap : this.qm && this.qm.id === 'elim' ? T('EN PISTE : {n}', { n: this.elimLive().length }) : T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap)); Classement.chips(this);
       { const lb = $('lapBest'), ob = !!(R.fl && R.fl.c === p); if (lb._ob !== ob) { lb._ob = ob; lb.classList.toggle('ob', ob); } }          // audit 8 (lot D) : ton meilleur tour en violet quand c'est le meilleur de la course
@@ -1598,6 +1599,7 @@ const Game = {
   /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
      et en carrière les points de la manche et la place au championnat avec sa flèche */
   resTable() {
+    if (this.report && this.report.inv && this.report.inv.tab) { this._dod = null; this.invTimes(this.report.inv); return; }          // course de côte : les temps des douze, pas la seule voiture en piste
     const o = this.order, p = this.player, lead = o[0], score = this.scoreRace(), ch = this.resChamp(), tm = Sport.of(this).chrono;          // derby, drift : pas de temps au tour
     let fl = Infinity; for (const c of o) if (c.bestLap > 0 && c.bestLap < fl) fl = c.bestLap;
     this._dod = this.dodPick();
@@ -1627,7 +1629,7 @@ const Game = {
   },
   /* pilote du jour : le plus de places gagnées depuis la grille (au moins 2), sinon le vainqueur */
   dodPick() {
-    if (this.scoreRace() || this.soloRun() || (this.qm && (this.qm.id !== 'inv' || this.qm.tr))) return null;
+    if (this.scoreRace() || this.soloRun() || (this.qm && (this.qm.id !== 'inv' || this.qm.tr || this.qm.duel))) return null;
     let best = null, bg = 1;
     for (const c of this.order) { if (c.absent || c.out || !(c.grid > 0)) continue; const g = c.grid - c.rank; if (g > bg) { best = c; bg = g; } }
     return best || this.order.find((c) => !c.out && !c.absent) || null;

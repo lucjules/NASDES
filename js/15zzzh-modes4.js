@@ -66,13 +66,13 @@ Object.assign(Game, {
   /* un seul onglet pour les deux : lequel */
   qDuels() { return this.qChips('tab', [['elim', T('Élimination')], ['duel', T('Duels')]], this.qTab); },
   /* tableau du tournoi : un tour par colonne, les vaincus en gris */
-  duelBoard(run) {
+  duelBoard(run, name = qmName) {
     let h = '';
     for (let r = 0; r < 3; r++) {
       const L = run.w[r] || [], nx = run.w[r + 1] || (r === 2 && run.win != null ? [run.win] : null);
       h += '<div class="dcol"><h3>' + T(DUEL.rounds[r]) + '</h3><div class="dls">';
       for (let i = 0; i < DUEL.n >> r; i += 2) h += '<div class="dduel' + (r === run.r && !run.over && (L[i] === 0 || L[i + 1] === 0) ? ' next' : '') + '">' + [L[i], L[i + 1]].map((id) =>
-        '<span class="' + (id === 0 ? 'me' : '') + (id != null && nx && !nx.includes(id) ? ' lost' : '') + '">' + (id == null ? '…' : escH(qmName(id))) + '</span>').join('') + '</div>';
+        '<span class="' + (id === 0 ? 'me' : '') + (id != null && nx && !nx.includes(id) ? ' lost' : '') + '">' + (id == null ? '…' : escH(name(id))) + '</span>').join('') + '</div>';
       h += '</div></div>';
     }
     return '<div class="dboard">' + h + '</div>';
@@ -110,7 +110,7 @@ Object.assign(Game, {
   qmLaps() { if (this.qm && this.qm.id === 'inv') return this.invLaps(); const L = lapReal(Track.def, this.curDisc); return KartFun.active() ? Math.max(2, Math.round(FUN.sec / (lapRef(Track.def, this.curDisc) * FUN.pace))) : this.qm.id === 'soir' ? this.soirLaps() : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : duelLaps(Track.def, this.curDisc); },
   /* fin de Game.startRace */
   qmStart() {
-    Ambiances.clear(); const Q = this.qm; for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
+    Ambiances.clear(); const Q = this.qm; document.body.classList.toggle('evclimb', !!(Q && Q.top)); for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
     this.qmHud(); this.funStart(); if (!Q || Q.id === 'fun') return; if (Q.id === 'inv') { this.invStart(); return; } if (Q.id === 'soir') { this.soirStart(); return; }
     if (Q.id === 'elim') Object.assign(Q, { next: ELIM.first, n: 0, done: false, beep: 0 });
     else { const f = this.cars[Q.foe]; if (f && f.ai) f.ai.skill = Math.max(f.ai.skill, DUEL.lvl[Q.r]); Q.said = false; }          // l'adversaire est plus fort à chaque tour
@@ -119,7 +119,7 @@ Object.assign(Game, {
   /* ---------- pendant la course (Game.tickSystems) ---------- */
   elimLive() { return this.order.filter((c) => !c.elim && !c.gone && !c.out && !c.absent); },
   qmTick(dt) {
-    this.funHud(); const Q = this.qm, R = this.race, p = this.player; Soiree.commissaire(this, dt); if (!Q || Q.id === 'fun' || Q.id === 'inv' || Q.id === 'soir' || R.state === 'menu') return;
+    this.funHud(); const Q = this.qm, R = this.race, p = this.player; Soiree.commissaire(this, dt); if (Q && Q.id === 'inv') { this.invTick(dt); return; } if (!Q || Q.id === 'fun' || Q.id === 'inv' || Q.id === 'soir' || R.state === 'menu') return;
     if (Q.id === 'duel') {          // adversaire hors course : ce tour est le dernier
       const f = this.cars[Q.foe]; if (R.state === 'green' && !Q.said && f && (f.out || f.gone)) { Q.said = true; R.laps = Math.min(R.laps, Math.max(1, p.lapNo)); this.toast(T('Adversaire hors course : finis ce tour'), 2600); }
       return;
