@@ -316,7 +316,7 @@ const Game = {
        éclats et rayures (15s-pitlife.js), sauts (15t-tracks4.js), stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js),
        position de départ pour la physique et débris (15zr-physique2.js), soirée de terre (15zx-terre.js) */
     this.ambStart(); this.enduStart();          // les relais après l'ambiance : elle remettait le ciel à zéro, et le jour ne passait jamais en endurance
-    this.catsStart(); Proches.arme(this); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
+    this.catsStart(); Proches.arme(this); Grille.arme(); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
     Flashback.reset();          // flashback : rien à rembobiner au départ, compteur remis à zéro (15zzl-flashback.js)
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */
@@ -1349,6 +1349,7 @@ const Game = {
   onEnter() {                  // Entrée : démarrer (menu / garage / résultats) ou recommencer la course en cours
     if (Comptoir.on) { Comptoir.end(); return; } if (Podium.on) { Podium.end(); return; }          // R9 : passe la célébration (ancienne surcouche de 15zf-extras.js)
     if (Replay.on.v || Photo.on) return;
+    if (Grille.passe(this)) return;          // tour de lancement ou de formation : Entrée le passe (15zzha-grille.js)
     if (this.avantOpen) { Avant.go(this); return; }
     if (this.qresOpen) { Qualy.go(this); return; }
     if (this.m2Open && this.m2Scr === 'defi' && !this.settingsOpen) { if (Defi.incoming && !Defi.incoming.bad) this.defiGo(); else this.defiLater(); return; }          // défi reçu : Entrée le relève
@@ -1704,7 +1705,7 @@ const Game = {
     { const el = $('speedfx'), sf = this.profile.opt.sfx, v = Math.hypot(p.vx, p.vz), on = sf > 0 && !this.profile.opt.motion && !this.paused && !Photo.on && !Replay.on.v && (this.race.state === 'green' || this.race.state === 'finished') && !this.overlayOpen();
       const op = on ? clamp((v - 50) / 26, 0, 1) * (sf === 2 ? 0.55 : 0.3) : 0; if (Math.abs((el._op || 0) - op) > 0.01) { el._op = op; el.style.opacity = op.toFixed(2); }
       if (op > 0) el.style.transform = 'scale(' + (1 + Math.random() * 0.03).toFixed(3) + ') rotate(' + ((Math.random() - 0.5) * 2).toFixed(2) + 'deg)'; }
-    const hideBody = ChaseCam.mode === 3 && !ChaseCam.back && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !Podium.scene && !this.overlayOpen();       // cockpit : on est dans la voiture, à la place du pilote
+    const hideBody = ChaseCam.mode === 3 && !ChaseCam.back && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !Podium.scene && !this.intro && !this.overlayOpen();       // cockpit : on est dans la voiture, à la place du pilote
     Wipers.update(this);          // essuie-glaces
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;

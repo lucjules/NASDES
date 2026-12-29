@@ -70,6 +70,9 @@ const G = {
     { n: 'aides', c: H + 'aides.js', t: 120, d: 24, r: 2 },
     { n: 'replays-gardes', c: H + 'replays-gardes.js', t: 500, d: 200, r: 1 },          // garder une course, fermer le jeu, la revoir, l'effacer
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
+    { n: 'grille-1', c: H + 'grille.js --skip=B,C,D --part=1/2', t: 900, d: 280, r: 1 },          // du monde sur la grille dans les 25 sports, et la piste libre au départ (docs/GRILLE.md)
+    { n: 'grille-2', c: H + 'grille.js --skip=B,C,D --part=2/2', t: 900, d: 280, r: 1 },
+    { n: 'grille-3', c: H + 'grille.js --skip=A', t: 600, d: 150, r: 1 },
     { n: 'arrivees', c: H + 'arrivees.js', t: 600, d: 60, r: 1 },          // la scène d'après-course de chaque sport (docs/ARRIVEES.md)
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
@@ -260,6 +263,7 @@ const TABLE = [
   [/mfd|strategie|04b-phys|05z-sports/, ['pneus-pluie']],
   [/avant|previsions|direction|04b-phys|05z-sports|15zzg-nav/, ['avant-course']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
+  [/grille|arrivees|fete|06[cghijl]-|zzh-tele|15n-race/, ['grille']],
   [/podium|arrivees|fete|06[ghij]-|13q-toi|^perso/, ['arrivees']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'rediffusion', 'podium']],
   [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],
