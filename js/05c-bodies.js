@@ -26,7 +26,7 @@ const NO_SECTORS = new Set(['late', 'legends', 'smod', 'dirt', 'sprint', 'midget
 /* séries sans arrêt prévu : les stands ne servent qu'à réparer */
 const NO_STOPS = new Set(['kart', 'rx', 'drift', 'derby', 'mower', 'monster', 'late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'freg', 'fe', 'tour', 'heavy']);
 /* les séries américaines ne courent pas sous la pluie sur ovale ni sur terre : la course attend que la piste sèche */
-const dryOnly = (discId, trackId) => { const d = TRACKS[trackId]; return US_SERIES.has(discId) && !!d && !!d.segs && (d.surface === 'dirt' || !d.segs.some((s) => s[0] === 'A' && s[1] < 0)); };
+const dryOnly = (discId, trackId) => { const d = TRACKS[trackId]; if (d && d.salle) return !d.salle.ouvert; return US_SERIES.has(discId) && !!d && !!d.segs && (d.surface === 'dirt' || !d.segs.some((s) => s[0] === 'A' && s[1] < 0)); };
 
 /* appui aérodynamique par discipline (audit 6) : 0 = aucun ; les monoplaces et prototypes en ont beaucoup (voir aeroF, 05-car.js) */
 const AERO_OF = { gp: 0.45, fesp: 0.38, hyper: 0.4, proto: 0.32, indy: 0.3, sprint: 0.2, fe: 0.18, gt: 0.15, smod: 0.12, dirt: 0.08, stock: 0.06, truck: 0.04, late: 0.04, midget: 0.04, rx: 0.04, drift: 0.03, tour: 0.08 };
@@ -45,7 +45,7 @@ const SLIDE_DEG = { drift: 46, sprint: 26, midget: 28, dirt: 20, rx: 26, derby: 
 function applyDiscipline(car, d) {
   const D0 = d || DISCIPLINES[0], k = D0.kf && !Phys.real && typeof KartFun !== 'undefined' && KartFun.active() ? D0.kf : D0.k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
   P.aero = d && d.era ? d.aero : AERO_OF[(d || DISCIPLINES[0]).id] || 0; P.stab = d && d.era ? d.stab : STAB_OF[(d || DISCIPLINES[0]).id] || null; P.slide = SLIDE_DISC.has((d || DISCIPLINES[0]).id);
-  P.slDeg = SLIDE_DEG[(d || DISCIPLINES[0]).id] || 0; P.drift = (d || DISCIPLINES[0]).scoring === 'drift';
+  P.slDeg = SLIDE_DEG[(d || DISCIPLINES[0]).id] || 0; P.drift = (d || DISCIPLINES[0]).scoring === 'drift'; P.wetK = Sport.of((d || DISCIPLINES[0]).id).tyres === 'one' && !P.drift ? 0.5 : 1;          // wetK : pneu unique, taillé pour tous les temps ; le drift garde ses semi-slicks et glisse davantage
   P.vMax *= k.vMax; P.accel *= k.accel; P.grip *= k.grip * (dirt && k.dirt ? k.dirt : 1); P.brake *= k.brake; P.wear *= k.wear; P.draftK = (P.draftK || 1) * k.draft;
   setVehDim(car, (d || DISCIPLINES[0]).body); car.mass = Math.max(car.minMass, (car.mass || CFG.car.mass) + k.mass); car.inertia = carInertia(car);         // taille et poids réels du véhicule
   for (const x of ['dirty', 'pwr', 'lag', 'loose', 'flat', 'ersK', 'pushV', 'pushA']) { if (d && d.drive && d.drive[x]) P[x] = d.drive[x]; else delete P[x]; }          // conduite de l'époque (05y-epoques.js) ; rien ne reste de la précédente

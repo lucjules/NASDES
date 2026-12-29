@@ -68,6 +68,7 @@ const G = {
     { n: 'plafonds', c: H + 'plafonds.js', t: 400, d: 96, r: 1 },
     { n: 'vues', c: H + 'vues.js', t: 400, d: 240, r: 1 },
     { n: 'aides', c: H + 'aides.js', t: 120, d: 24, r: 2 },
+    { n: 'replays-gardes', c: H + 'replays-gardes.js', t: 500, d: 200, r: 1 },          // garder une course, fermer le jeu, la revoir, l'effacer
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
@@ -77,6 +78,7 @@ const G = {
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500, d: 170, r: 1 },
     { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600, d: 188, r: 2 },
     { n: 'pneus-pluie', c: H + 'pneus-pluie.js', t: 300, d: 64, r: 2 },
+    { n: 'avant-course', c: H + 'avant-course.js', t: 300, d: 70, r: 2 },
     { n: 'superpositions-1', c: H + 'superpositions.js --part=1/5 --par=2 --images=%c', t: 900, d: 466, r: 2 },
     { n: 'superpositions-2', c: H + 'superpositions.js --part=2/5 --par=2 --images=%c', t: 900, d: 327, r: 2 },
     { n: 'superpositions-3', c: H + 'superpositions.js --part=3/5 --par=2 --images=%c', t: 900, d: 562, r: 2 },
@@ -108,6 +110,7 @@ const G = {
     { n: 'pilote-3', c: H + 'pilote.js --cats=gt,rx', t: 900, d: 882, r: 2 },
     { n: 'recit-1', c: H + 'recit.js --skip=B,C,D', t: 600, d: 344, r: 2 },
     { n: 'recit-2', c: H + 'recit.js --skip=A', t: 600, d: 186, r: 2 },
+    { n: 'epreuves', c: H + 'epreuves.js', t: 600, d: 180, r: 2 },
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },
@@ -172,6 +175,7 @@ const G = {
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, d: 64, r: 2, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
+    { n: 'salles', c: H + 'salles.js', t: 600, d: 200, r: 1 },
     { n: 'route-1', c: H + 'route.js --part=1/2', t: 400, d: 65, r: 1 },
     { n: 'route-2', c: H + 'route.js --part=2/2', t: 400, d: 81, r: 1 },
     { n: 'doigt', c: H + 'doigt.js --out=%c', t: 400, d: 125, r: 1 },
@@ -195,10 +199,12 @@ function tranche(all, spec) {
 const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workflows\/bancs|^vendor\//;          // sert à tous les bancs : tout est relancé
 const TABLE = [
+  [/05pa-arbres|05pb-decors/, ['image', 'plafonds']],          // aucun arbre sur la piste, aucun ne tourne
   [/15zh-details|05p-paysage|05-car|05t-stock|05d-livery|05db-logos|04a-marques|15q-custom|15x-editor|15ze-editor2|harness\/image/, ['image']],
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],
+  [/09b-replay|zzzo-replays|15zzi-temps-forts/, ['replays-gardes']],
   [/05-car|11-assist|11b-traj|10b-ligne|12-save/, ['aides']],
   [/track|circuits|04-world|05e-content|05-car|matieres|relief/, ['route']],
   [/doigt|08-input|15zzo-zones|15zg-phone|css\//, ['doigt']],
@@ -215,6 +221,7 @@ const TABLE = [
   [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|jours|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/career|pilote|argent|patron|weekend|intersaison|13k|rules|15-game/, ['carriere-vraie']],
+  [/epreuves|13o-temps|15zz-endurance|modes4|careerlife/, ['epreuves']],
   [/journal|temps-forts|career|save/, ['journal']],
   [/quick|15c-rules|15n-race|15-game|zd-modes|strategie|modes3|13b-meta/, ['promesses']],
   [/phys|05-car|05c-bodies|05b-mech|10-ai|10b-ligne|track|circuits|epoques|05zt-tours|cats2/, ['tours-vrais']],
@@ -247,6 +254,7 @@ const TABLE = [
   [/rules|race\.js|strategie|mfd|quick|12-save|15-game|zd-modes/, ['regles']],
   [/camera|15u-ui3|audio2|radio|tele\.js|career2|career4/, ['confort']],
   [/mfd|strategie|04b-phys|05z-sports/, ['pneus-pluie']],
+  [/avant|previsions|direction|04b-phys|05z-sports|15zzg-nav/, ['avant-course']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'rediffusion', 'podium']],
   [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],

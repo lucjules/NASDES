@@ -25,7 +25,7 @@
   const wl = G.weatherLook;
   G.weatherLook = function (dt) {
     wl.apply(this, arguments);
-    if (!Feat.tun.length || !this.hemi) { this._tunK = 1; this._eye = 1; this._tunIn = 0; return; }
+    if (!Feat.tun.length || !this.hemi) { this._tunK = 1; this._eye = 1; this._tunIn = Salles.on() ? 1 : 0; return; }          // sous un toit, la pluie ne tombe pas
     if (this._wl === 0) { this._hemiB = this.hemi.intensity; this._sunB = this.sun.intensity; }          // intensités de base, recalculées toutes les 0,1 s
     if (this._hemiB == null) return;
     if (!this._hemiC || !this._tunIn) { this._hemiC = (this._hemiC || new THREE.Color()).copy(this.hemi.color); this._hemiG = (this._hemiG || new THREE.Color()).copy(this.hemi.groundColor); }          // couleurs de base (posées par applyLook), prises hors du tunnel

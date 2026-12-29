@@ -50,9 +50,9 @@ const Blason = (() => {
 
 /* ton passé : un seul avantage, simple à dire, valable dès le premier jour */
 const PASTS = {
-  meca: { n: 'Enfant de mécano', d: 'Tu as grandi sous les capots, les mains dans la graisse.', f: 'Tes pièces coûtent 10 % de moins, toute ta carrière.', part: 0.9 },
+  meca: { n: 'Enfant de mécano', d: 'Tu as grandi sous les capots, les mains dans la graisse.', f: 'Tes améliorations coûtent 10 % de moins, toute ta carrière.', part: 0.9 },
   club: { n: 'Champion du club', d: 'Tout le karting du coin connaît ton casque.', f: 'Les fans et les autres écuries te connaissent déjà.', fan: 15, rec: 12 },
-  comm: { n: 'Aidé par un commerçant', d: 'Le boulanger de ta rue croit en toi depuis le début.', f: 'Tu pars avec plus d\'argent en caisse.', cash: 2 }
+  comm: { n: 'Aidé par un commerçant', d: 'Le boulanger de ta rue croit en toi depuis le début.', f: 'Tu pars avec plus d\'argent.', cash: 2 }
 };
 const Passe = {
   is: (v) => Object.prototype.hasOwnProperty.call(PASTS, v),
@@ -114,7 +114,7 @@ const Passe = {
       const b = $('ncBody'), y = this._ncK === k ? b.scrollTop : 0; b.innerHTML = this['ncStep' + k](n); b.scrollTop = y; this._ncK = k;
       $('ncPrev').style.display = k ? '' : 'none';
       $('ncGo').textContent = T(k < 7 ? 'CONTINUER' : n.shown ? 'COMMENCER LA SAISON' : 'TIRER LA BÂCHE'); $('ncGo').classList.toggle('wait', !!n.pull && !n.shown);
-      const c = k >= 1 ? this.ncDraft(n) : null; $('ncNote').textContent = k < 7 ? T('Étape {a} sur {b}', { a: k + 1, b: 8 }) + (c ? ' · ' + T('caisse : {m}', { m: fmtMoney(c.money) }) : '') : n.shown ? T('« Alors, il te plaît ? On charge la camionnette à six heures. »') : '';
+      const c = k >= 1 ? this.ncDraft(n) : null; $('ncNote').textContent = k < 7 ? T('Étape {a} sur {b}', { a: k + 1, b: 8 }) + (c ? ' · ' + T('argent : {m}', { m: fmtMoney(c.money) }) : '') : n.shown ? T('« Alors, il te plaît ? On charge la camionnette à six heures. »') : '';
     },
     ncStep0(n) {
       const d = n.drv, l = n.look, tab = n.tab, tabs = '<div class="qchips nctabs">' + [['face', 'Visage'], ['body', 'Corps'], ['kit', 'Casque et combinaison']].map(([k, t]) => btn('tab:' + k, T(t), tab === k)).join('') + '</div>';
@@ -144,7 +144,7 @@ const Passe = {
       if (n.pull && !n.shown) return '';
       const seg = (key, list, cur) => chips(list.map(([v, t]) => btn(key + ':' + v, t, v === cur))), rule = CAREER_RULES.find((r) => r[0] === n.rules.rules) || CAREER_RULES[0];
       let o = '<div class="nccard"><div class="nccrest">' + Blason.svg(n.crest, n.col, n.c2, 60) + '<div><b>' + escH(this.ncTeam(n)) + '</b><small>' + escH(this.ncSig(n)) + ' · ' + T('Karting') + ' · ' + T('{n} manches', { n: Career.races(c) }) + '</small></div></div>' +
-        row(T('Pilote'), '#' + n.drv.num + ' ' + escH(n.drv.name || T('Toi'))) + row(T('Moteur'), T(e.n)) + row(T('Châssis'), T(f.n)) + row(T('Partenaire'), escH(c.contract.brand)) + row(T('Caisse'), fmtMoney(c.money)) + '</div>';
+        row(T('Pilote'), '#' + n.drv.num + ' ' + escH(n.drv.name || T('Toi'))) + row(T('Moteur'), T(e.n)) + row(T('Châssis'), T(f.n)) + row(T('Partenaire'), escH(c.contract.brand)) + row(T('Ton argent'), fmtMoney(c.money)) + '</div>';
       if (n.shown) return o;
       /* réglages de la partie : repliés, les valeurs de départ conviennent à tout le monde */
       const sum = [skillName(n.skill), T(SEASON_LEN[n.seasonLen].name), T(rule[1])].join(' · ');

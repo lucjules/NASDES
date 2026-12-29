@@ -29,6 +29,9 @@ const TrophyRoom = (() => {
         if (h.rank <= 3) L.push({ shape: 3, metal: 4 - h.rank, w: 1000 - h.rank * 300 + h.div * 60, size: 1 + h.div * 0.1, name: h.rank === 1 ? T('Champion · {d}', { d: divName(cat, h.div) }) : T('{r} du championnat · {d}', { r: ord(h.rank), d: divName(cat, h.div) }), sub: catName(cat),
           lines: [T('Saison {s}', { s: h.season }) + ' · ' + who, T('{p} pts', { p: h.pts }) + (s ? ' · ' + T('Victoires') + ' : ' + s.wins : '')], plate: 'S' + h.season });
       }
+      for (const x of (c.inv && c.inv.h) || []) {          // épreuves sur invitation (13p-epreuves.js) : une coupe par podium
+        const ev = EPREUVE[x.id], r = x.m || x.r; if (r >= 1 && r <= 3) L.push({ shape: 2, metal: 4 - r, w: 640 - r * 100 + (x.m ? 20 : 0), size: 1, name: T(ev.cup), sub: T(ev.name), tag: T('Épreuve sur invitation'), lines: [T('Saison {s}', { s: x.s }) + ' · ' + who, ord(r) + (x.m ? ' · ' + T(ev.mini.name) : '')], plate: 'S' + x.s });
+      }
       for (const p of c.parHist || []) if (p.rank >= 1 && p.rank <= 3) L.push({ shape: 2, metal: 4 - p.rank, w: 560 - p.rank * 100, size: 0.95, name: T('Série {k}', { k: catName(p.cat) }), sub: T('Série parallèle'), tag: catName(p.cat), lines: [T('Saison {s}', { s: p.s }) + ' · ' + who, ord(p.rank)], plate: 'S' + p.s });
     }
     /* titres d'une carrière effacée, ou sortis des 60 dernières saisons : le compteur commun les garde */

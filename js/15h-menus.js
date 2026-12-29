@@ -119,7 +119,7 @@ const SET_REGROUP = {
   hud: ['hud', 'msgs', 'map', 'txt', 'cb', 'motion'],
   hudc: ['tower', 'twGap', 'chrono', 'relative', 'delta'],
   hudv: ['tyres', 'carmap', 'spot'],
-  tv: ['tvintro', 'tvgfx', 'irep'],
+  tv: ['prep', 'tvintro', 'tvgfx', 'irep'],
   ctrl: ['onehand'],
   vib: ['vib', 'vibHit', 'vibKerb', 'vibLand', 'vibGear', 'vibAlert']
 };
@@ -228,7 +228,7 @@ Object.assign(Game, {
         row('Comment jouer', 'Commandes, règles de course, stands, carrière', chip('how', 'Ouvrir ▸') + chip('tuto', 'Tutoriel ▸')) +
         row('Sauvegarde', 'Exporter pour garder une copie ou changer d\'appareil ; importer pour restaurer.', chip('export', 'Exporter') + chip('import', 'Importer')) +
         '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
-        row('Tout effacer', 'Carrières, trophées, livrée et réglages : repartir de zéro.', chip('wipe', 'Effacer', 'danger')) +
+        row('Tout effacer', 'Carrières, trophées, livrée, réglages et replays gardés : repartir de zéro.', chip('wipe', 'Effacer', 'danger')) +
         row('Crédits', 'Les outils, polices et pictogrammes utilisés par le jeu.', chip('credits', 'Voir')) + '<div class="credits" id="slCred" hidden></div>';
     } else if (g === 'ctrl') h = row('Touches et essai en direct', 'Choisis tes touches, règle ta manette, ton volant ou le tactile, et essaie tout de suite', chip('calib', 'Ouvrir ▸', 'on')) + this.optRows(['ctrl']);
     else if (g === 'race') h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>' + this.optRows(['start']) + this.optRows(['foes']);
@@ -286,7 +286,7 @@ Object.assign(Game, {
     return b;
   },
   wipeAll() {
-    this.root = Save.wipe(); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
+    this.root = Save.wipe(); Rejeux.clear().catch(() => {}); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
     Input.setKeys(Save.keys); for (const k of ['steer', 'gas', 'brake']) delete Input.padMap[k];
     this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(volOf(Save.opt.vol, 60));
     this.persist(); this.renderSettings(); this.toast(T('Tout a été effacé'), 2000);

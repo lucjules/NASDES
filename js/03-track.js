@@ -235,7 +235,7 @@ const Track = (() => {
       if (e < m1 && m2 < u - e) O.stands = [[-e, e, 9], [e, m1, 9], [m1, a1 + arcs[0].len * 0.88, 5], [a2 + arcs[1].len * 0.12, m2, 5], [m2, u - e, 9]].concat(bk);
     }
     /* le lieu (02b-lieux.js) décide du recul du public, du nombre de rangs et de la longueur de la tribune principale */
-    O.lieu = Lieux.fiche(d, u); O.standGap = O.lieu.recul; O.standLat = O.wallLat - 0.5 - O.standGap; O.stands = Lieux.tribunes(O.lieu, O.stands, O.halfL);
+    O.lieu = Lieux.fiche(d, u); O.standGap = O.lieu.recul; O.standLat = O.wallLat - 0.5 - O.standGap; O.stands = d.salle ? [] : Lieux.tribunes(O.lieu, O.stands, O.halfL);          // en salle, le public est derrière la vitre du salon (05sb-salles.js)
     O.pit = makePit(O.L, R1); d.len = u;
     O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null; O.bridge = null;
     if (d.cross || d.bridge) {                                                       // croisement : abscisses des deux passages au même point
@@ -257,8 +257,9 @@ const Track = (() => {
   /* relief (OVALIA 2) : collines douces (gaussiennes) et bosses courtes, en mètres selon s ; la ligne droite des stands reste plate */
   let EL = null, ELn = 0, BUMPS = [];
   function buildElev(d) {
-    const hills = d.hills || [], bumps = d.bumps || [], prof = d.prof || [], T = O.total; O.hasRelief = hills.length + bumps.length + prof.length > 0; EL = null; BUMPS = [];
+    const hills = d.hills || [], bumps = d.bumps || [], prof = d.prof || [], T = O.total; O.hasRelief = hills.length + bumps.length + prof.length > 0 || !!d.sol; EL = null; BUMPS = [];
     if (!O.hasRelief) return;
+    if (d.sol) { ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const f = {}, P = []; for (let i = 0; i <= ELn; i++) { frame(i, f); P.push([f.x, f.z]); } const x0 = Math.min(...P.map((p) => p[0])), z0 = Math.min(...P.map((p) => p[1])); for (let i = 0; i <= ELn; i++) EL[i] = d.sol(P[i][0] - x0, P[i][1] - z0, i); return; }          // salle en pente (05sb-salles.js) : la piste suit le sol, ligne de départ comprise
     ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const flat = O.halfL + 25, dist = (a, b) => { let x = Math.abs(a - b) % T; return x > T / 2 ? T - x : x; };
     const HC = hills.map(([u, hh, w]) => [O.sOfU(u), hh, w * T]);          // centres des collines sur la piste construite (lot C)
     for (const [u, a] of bumps) { const s = O.sOfU(u), sw = s > T / 2 ? s - T : s; if (Math.abs(sw) > flat) BUMPS.push({ s, a }); }

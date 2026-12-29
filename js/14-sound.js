@@ -16,10 +16,12 @@ const Sound = (() => {
       noise = noiseOf(ctx);
       /* audit 8 (lot H) : un vrai moteur par catégorie (14c-moteurs.js), les quatre voitures les plus proches chacune avec le sien (avant : une
          seule), les pneus et la route, et l'écho des murs et des tunnels */
-      { const d = ctx.createDelay(0.25), g = ctx.createGain(), fb = ctx.createGain(), f = ctx.createBiquadFilter(); g.gain.value = 0; fb.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 2600; d.connect(f); f.connect(g); f.connect(fb); fb.connect(d); g.connect(buses.eng); echo = { in: d, d, g, fb }; }
+      { const d = ctx.createDelay(0.25), g = ctx.createGain(), fb = ctx.createGain(), f = ctx.createBiquadFilter(); g.gain.value = 0; fb.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 2600; d.connect(f); f.connect(g); f.connect(fb); fb.connect(d); g.connect(buses.eng); echo = { in: d, d, g, fb, f }; }
       const wet = ctx.createGain(); wet.connect(buses.eng); wet.connect(echo.in);
       engP = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); engP.connect(wet); roadG = ctx.createGain(); roadG.connect(buses.fx);
-      eng = Moteurs.voice(ctx, engP, false); road = Moteurs.route(ctx, roadG); skid = Moteurs.gomme(ctx, buses.fx); opp = [];
+      /* en salle (05sb-salles.js), les pneus résonnent aussi : sans moteur à essence, c'est eux qu'on entend */
+      const gom = ctx.createGain(); gom.connect(buses.fx); echo.send = ctx.createGain(); echo.send.gain.value = 0; echo.send.connect(echo.in); gom.connect(echo.send); roadG.connect(echo.send);
+      eng = Moteurs.voice(ctx, engP, false); road = Moteurs.route(ctx, roadG); skid = Moteurs.gomme(ctx, gom); opp = [];
       for (let i = 0; i < 4; i++) { const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); pn.connect(wet); opp.push({ v: Moteurs.voice(ctx, pn, true), pn, c: null, gear: 0, cutT: 0 }); }
       const mk = (type, freq, q) => { const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const ff = ctx.createBiquadFilter(); ff.type = type; ff.frequency.value = freq; ff.Q.value = q; const gg = ctx.createGain(); gg.gain.value = 0; src.connect(ff); ff.connect(gg); gg.connect(buses.fx); src.start(); return { f: ff, g: gg }; };
       rumble = mk('lowpass', 220, 0.7);                    // grondement du peloton
@@ -82,9 +84,9 @@ const Sound = (() => {
       road.run({ kind: p.kind, v, beta, load: Math.abs(p.aLat || 0) / Math.max(4, gr), side: sideSpeed(p), front: Math.abs(p.steer || 0) > 0.7 && beta < 3, brk: v > 5 ? p.brk || 0 : 0, lock: p.lockK || 0, spin: Math.max(acc, p.spinK || 0), surf: p.surface | 0, dirt, wet: dirt || !(Weather.wet > 0) ? 0 : wetAt(p), kerb, flat: !rp && !!p.flat, drs: !rp && !!p.drs, draft: at ? 0 : p.draft || 0, scrape: rp ? 0 : p.scrapeSpd || 0, soft: !!p.scrapeSoft, air: !!p.air, damp: cock });
       if (!rp && !!p.drs !== J.drs) { J.drs = !!p.drs; J.flaps++; Moteurs.flap(ctx, buses.fx, t, J.drs, clamp(v / 45, 0.4, 1)); }
     } else road.quiet();
-    /* ---- murs et tunnels : le son revient ---- */
-    { let g = 0, d = 0.03, fb = 0; if (running && p.pj && Track.total) { const s = p.pj.s; if (typeof trackTunnel === 'function' && trackTunnel(s)) { g = 0.5; d = 0.055; fb = 0.55; } else { const w = Math.min(Math.abs(Barriers.outer(s) - p.pj.lat), Math.abs(Barriers.inner(s) - p.pj.lat)); g = 0.3 * clamp(1 - (w - 1) / 9, 0, 1); d = 0.004 + 2 * clamp(w, 0, 20) / 343; } }
-      echo.g.gain.setTargetAtTime(g, t, 0.12); echo.fb.gain.setTargetAtTime(fb, t, 0.12); echo.d.delayTime.setTargetAtTime(d, t, 0.15); }
+    /* ---- murs, tunnels et salles : le son revient ---- */
+    { let g = 0, d = 0.03, fb = 0, lp = 2600, sd = 0; const R = running && Salles.echo(p); if (R) { g = R.g; d = R.d; fb = R.fb; lp = R.lp; sd = 0.8; } else if (running && p.pj && Track.total) { const s = p.pj.s; if (typeof trackTunnel === 'function' && trackTunnel(s)) { g = 0.5; d = 0.055; fb = 0.55; } else { const w = Math.min(Math.abs(Barriers.outer(s) - p.pj.lat), Math.abs(Barriers.inner(s) - p.pj.lat)); g = 0.3 * clamp(1 - (w - 1) / 9, 0, 1); d = 0.004 + 2 * clamp(w, 0, 20) / 343; } }
+      echo.g.gain.setTargetAtTime(g, t, 0.12); echo.fb.gain.setTargetAtTime(fb, t, 0.12); echo.d.delayTime.setTargetAtTime(d, t, 0.15); echo.f.frequency.setTargetAtTime(lp, t, 0.3); echo.send.gain.setTargetAtTime(sd, t, 0.2); }
     /* ---- les autres ---- : grondement du peloton, et les quatre plus proches (90 m) chacun avec son moteur, sa place et son effet Doppler */
     let near = 0; const N = [];
     for (const c of cars) if (c !== p && !c.gone && !c.absent) { const dx = c.x - Lx, dz = c.z - Lz, d2 = dx * dx + dz * dz; if (d2 < 3600) near += 1 - Math.sqrt(d2) / 60; if (running && d2 < 8100 && !(c.out && !rp && Math.hypot(c.vx, c.vz) < 1)) { let i = N.length; while (i && N[i - 1].d2 > d2) i--; N.splice(i, 0, { c, d2, dx, dz }); if (N.length > 4) N.pop(); } }
@@ -254,6 +256,7 @@ const SETTINGS = [
   { key: 'chrono', g: 'view', label: 'Meilleurs secteurs', hint: 'Encart en course : meilleur temps de chaque secteur et son auteur, meilleur tour, tour idéal', opts: ['Non', 'Oui'] },
   { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
   /* R8 : retransmission télé (15zzh-tele.js) */
+  { key: 'prep', g: 'hud', label: 'Écran avant la course', hint: 'Le ciel, la pluie tour par tour et le choix des pneus, avant chaque course où il y a un choix. Non : l\'ingénieur choisit', opts: ['Non', 'Oui'] },
   { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Météo, grille, moteurs ; Complet ajoute le survol du circuit en carrière. En course rapide : version courte, une fois par circuit. Un appui la passe', opts: ['Non', 'Court', 'Complet'] },
   { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : arrêts, drapeaux, arrivée ; bagarres, meilleur tour et pénalités avec « Messages en course : Tous »', opts: ['Non', 'Oui'] },
   { key: 'irep', g: 'hud', label: 'Ralenti sous neutralisation', hint: 'Après un accident, la neutralisation propose de le revoir au ralenti (T ou bouton Vue) ; la course attend', opts: ['Non', 'Proposé', 'Automatique'] },

@@ -4,7 +4,7 @@
    - Élimination : toutes les 25 secondes (45 s pour la première), la dernière voiture quitte la course ; la dernière en piste gagne.
    - Duels : huit pilotes, un contre un, départ arrêté côte à côte ; quart de finale, demi-finale, finale ; un duel perdu et c'est fini.
      Le tournoi est gardé dans la sauvegarde (meta.duel) : on peut le finir plus tard.
-   Les deux courent comme une course rapide (pas un « mode spécial ») : Game.qm = { id: 'elim' | 'duel' | 'fun', … } dit lequel, et
+   Les deux courent comme une course rapide (pas un « mode spécial ») : Game.qm = { id: 'elim' | 'duel' | 'fun' | 'inv', … } dit lequel, et
    Save.quick.last est remplacé le temps de la course (comme au championnat, 15w-modes3.js) ; Game.m3Restore remet tout en place.
    Appelé par 15-game.js, 15c-rules.js, 15i-quick.js et 15w-modes3.js, sans surcouche.
    ===================================================================== */
@@ -36,8 +36,8 @@ function modes4San(m, o) {
 Object.assign(Game, {
   qm: null,
   /* ---------- menu ---------- */
-  qmTab() { return this.qTab === 'elim' || this.qTab === 'duel' || this.qTab === 'fun'; },
-  qmCat(k) { return catFree(k) && (this.qTab !== 'fun' || k.id === 'kart') && !(this.qmTab() && QM_NOT.has(k.disc)) && !(this.qTab === 'tt' && !Sport.of(k.disc).chrono); },
+  qmTab() { return this.qTab === 'elim' || this.qTab === 'duel' || this.qTab === 'fun' || this.qTab === 'hall'; },
+  qmCat(k) { return catFree(k) && ((this.qTab !== 'fun' && this.qTab !== 'hall') || k.id === 'kart') && !(this.qmTab() && QM_NOT.has(k.disc)) && !(this.qTab === 'tt' && !Sport.of(k.disc).chrono); },
   /* la voiture est au centre de l'écran, sauf quand un tournoi est en cours : son tableau prend la place */
   qStage() { return QUICK_STAGE.includes(this.qTab) && !(this.qTab === 'duel' && duelState(this.root.meta).run); },
   elimCars: (q) => Math.min(q.elN || 12, catMaxField(q.cat)),
@@ -51,7 +51,7 @@ Object.assign(Game, {
   /* le panneau de droite des deux modes : une phrase de règle, les réglages courants, le départ */
   qmSide(q) {
     const won = (txt, n) => (n ? '<br>' + T(txt, { n }) : ''), lv = this.qSection(T('Adversaires'), this.qChips('skill', QUICK_LEVELS.map(([v, n]) => [v, T(n)]), this.quickLv(q)));
-    if (this.qTab === 'fun') return this.funSide(q, lv);
+    if (this.qTab === 'fun') return this.funSide(q, lv); if (this.qTab === 'hall') return this.soirSide(q, lv);
     const two = this.qDuels();
     if (this.qTab === 'elim') {
       const mx = catMaxField(q.cat), L = ELIM.cars.filter((n) => n < mx).concat(mx <= 20 ? [mx] : []), n = this.elimCars(q);
@@ -89,6 +89,7 @@ Object.assign(Game, {
   /* ---------- départs ---------- */
   qmRace(qm, cfg) {
     Object.assign(cfg, { rules: 'simple', wear: 2, mstop: 0, cu: 0, stype: 1, tm: 0 });          // règles simples, pas d'arrêt, départ arrêté : la règle du mode suffit
+    if (qm.id === 'soir') Object.assign(cfg, Save.RULESETS.simple, { rules: 'custom', qualy: qm.step ? 0 : 1 });          // soirée : seulement les essais, avant la première manche
     if (!this._qBak) this._qBak = Save.quick.last;
     Save.quick.last = cfg; Save.clearOver(); this.hideQuick();
     this.endSpecial(); this.setMode('quick'); this.trackOverride = null; this.raceDiscId = null; this.champRun = false; this.qm = qm;
@@ -106,11 +107,11 @@ Object.assign(Game, {
     this.qmRace({ id: 'duel', r: run.r, foe: duelFoe(run) }, cfg);
   },
   /* nombre de tours (Rules.laps) : en élimination, plus qu'on n'en fera ; c'est le chrono qui décide */
-  qmLaps() { const L = lapReal(Track.def, this.curDisc); return KartFun.active() ? Math.max(2, Math.round(FUN.sec / (lapRef(Track.def, this.curDisc) * FUN.pace))) : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : duelLaps(Track.def, this.curDisc); },
+  qmLaps() { if (this.qm && this.qm.id === 'inv') return this.invLaps(); const L = lapReal(Track.def, this.curDisc); return KartFun.active() ? Math.max(2, Math.round(FUN.sec / (lapRef(Track.def, this.curDisc) * FUN.pace))) : this.qm.id === 'soir' ? this.soirLaps() : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : duelLaps(Track.def, this.curDisc); },
   /* fin de Game.startRace */
   qmStart() {
     const Q = this.qm; for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
-    this.qmHud(); this.funStart(); if (!Q || Q.id === 'fun') return;
+    this.qmHud(); this.funStart(); if (!Q || Q.id === 'fun') return; if (Q.id === 'inv') { this.invStart(); return; } if (Q.id === 'soir') { this.soirStart(); return; }
     if (Q.id === 'elim') Object.assign(Q, { next: ELIM.first, n: 0, done: false, beep: 0 });
     else { const f = this.cars[Q.foe]; if (f && f.ai) f.ai.skill = Math.max(f.ai.skill, DUEL.lvl[Q.r]); Q.said = false; }          // l'adversaire est plus fort à chaque tour
   },
@@ -118,7 +119,7 @@ Object.assign(Game, {
   /* ---------- pendant la course (Game.tickSystems) ---------- */
   elimLive() { return this.order.filter((c) => !c.elim && !c.gone && !c.out && !c.absent); },
   qmTick(dt) {
-    this.funHud(); const Q = this.qm, R = this.race, p = this.player; if (!Q || Q.id === 'fun' || R.state === 'menu') return;
+    this.funHud(); const Q = this.qm, R = this.race, p = this.player; Soiree.commissaire(this, dt); if (!Q || Q.id === 'fun' || Q.id === 'inv' || Q.id === 'soir' || R.state === 'menu') return;
     if (Q.id === 'duel') {          // adversaire hors course : ce tour est le dernier
       const f = this.cars[Q.foe]; if (R.state === 'green' && !Q.said && f && (f.out || f.gone)) { Q.said = true; R.laps = Math.min(R.laps, Math.max(1, p.lapNo)); this.toast(T('Adversaire hors course : finis ce tour'), 2600); }
       return;
@@ -171,7 +172,7 @@ Object.assign(Game, {
   },
   resQm() {          // appelé par Game.drawResults
     const r = this.report, Q = this.qm; if (r && r.fun && this.netRun) this.funResults(); if (!Q || !r) return; const p = this.player, set = (id, v) => { $(id).textContent = v; };
-    if (Q.id === 'fun') { if (r.fun) this.funResults(); return; }
+    if (Q.id === 'fun') { if (r.fun) this.funResults(); return; } if (Q.id === 'inv') { if (r.inv) this.resInv(); return; } if (Q.id === 'soir') { if (r.soir) this.soirResults(); return; }
     if (Q.id === 'elim') { if (p.out) return; set('resTitle', T(p.rank === 1 ? 'VICTOIRE !' : 'ÉLIMINÉ')); set('resSub', T('Tu termines {r} sur {n}', { r: ord(p.rank), n: this.order.length })); return; }
     const d = r.duel; if (!d) return;
     set('resTitle', T(d.won ? (d.over ? 'TOURNOI GAGNÉ !' : 'DUEL GAGNÉ !') : 'DUEL PERDU')); set('againTxt', T(d.over ? 'NOUVEAU TOURNOI' : 'DUEL SUIVANT')); set('btnGarage', T('DUELS'));
@@ -180,6 +181,6 @@ Object.assign(Game, {
       '<div class="note"><b>' + escH(d.over ? (d.won ? T('Tu gagnes le tournoi !') : T('Vainqueur du tournoi : {n}', { n: qmName(d.win) })) : T('{t} contre {n}', { t: T(DUEL.rounds[d.r + 1]), n: qmName(foe) })) + '</b></div>';
     const rg = $('resGains'); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   },
-  qmAgain() { if (!this.qm || this.mode !== 'quick') return false; const id = this.qm.id; this.m3Restore(); if (id === 'fun') this.funGo(); else if (id === 'elim') this.elimGo(); else this.duelGo(); return true; },
-  qmBack() { if (!this.qm || this.mode !== 'quick') return false; $('results').classList.remove('on'); this.showQuick(this.qm.id); return true; }
+  qmAgain() { if (!this.qm || this.mode !== 'quick') return false; const id = this.qm.id; if (id === 'inv') return this.invAgain(); this.m3Restore(); if (id === 'fun') this.funGo(); else if (id === 'soir') this.soirGo(true); else if (id === 'elim') this.elimGo(); else this.duelGo(); return true; },
+  qmBack() { if (!this.qm || this.mode !== 'quick') return false; if (this.qm.id === 'inv') return this.invBack(); $('results').classList.remove('on'); this.showQuick(this.qm.id === 'soir' ? 'hall' : this.qm.id); return true; }
 });

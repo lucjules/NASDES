@@ -27,6 +27,7 @@ const Lieux = (() => {
     rx:        { recul: 9, rangs: [5, 4], demi: 45, depart: 'treillis', mur: 'beton', grillage: 'public' },
     glace:     { recul: 7, rangs: [4, 3], demi: 45, depart: 'gonflable', mur: 'neige', grillage: 'non' },
     event:     { recul: 9.5, rangs: [6, 4], demi: 50, depart: 'treillis', mur: 'beton', grillage: 'public', mats: 'stade' },
+    salle:     { recul: 0, rangs: [0, 0], demi: 0, depart: 'leger', mur: 'bas', grillage: 'non' },
     arene:     { recul: 3.5, rangs: [9, 5], demi: 240, depart: 'panneau', mur: 'beton', grillage: 'partout', mats: 'stade' }
   };
   /* cas particuliers. zones : tribunes placées à la main, [début, fin, rangs, principale] ; aux kartodromes, elles tiennent entre le tableau
@@ -42,6 +43,7 @@ const Lieux = (() => {
   /* genre du lieu (§ 2.12 : « selon le genre du lieu ») */
   function genre(d, total) {
     const th = d.theme || '', id = d.id || '', segs = d.segs || [], dirt = d.surface === 'dirt';
+    if (d.salle) return 'salle';
     if (th === 'scrap' || th === 'stadium') return 'arene';
     if (th === 'foire' || th === 'fair') return 'foire';
     if (KART.has(th) || /^kart/.test(id)) return 'kart';

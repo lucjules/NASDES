@@ -8,7 +8,8 @@ const LIVERY = {
     { id: 'none', name: 'Uni', need: null }, { id: 'stripe', name: 'Bandes de course', need: null }, { id: 'half', name: 'Bicolore', need: null },
     { id: 'fade', name: 'Dégradé', need: 'first_finish' }, { id: 'flame', name: 'Flammes', need: 'first_win' }, { id: 'bolt', name: 'Éclair', need: 'rain_win' },
     { id: 'chevron', name: 'Chevrons', need: 'podium10' }, { id: 'checker', name: 'Damier', need: 'wins5' }, { id: 'side', name: 'Flancs', need: 'promo1' },
-    { id: 'zones3', name: 'Trois zones', need: null }, { id: 'fadeV', name: 'Dégradé vertical', need: null }, { id: 'fadeD', name: 'Dégradé diagonal', need: null }
+    { id: 'zones3', name: 'Trois zones', need: null }, { id: 'fadeV', name: 'Dégradé vertical', need: null }, { id: 'fadeD', name: 'Dégradé diagonal', need: null },
+    { id: 'jour24', name: 'Vingt-quatre heures', need: 'kit_ep_peupliers' }          // gagnées dans une épreuve sur invitation (13p-epreuves.js)
   ],
   FONTS: [{ name: 'Course', f: 'italic 900 64px "Arial Black",Impact,Arial,sans-serif', need: null }, { name: 'Étroite', f: '900 70px Impact,"Arial Narrow",sans-serif', need: null },
     { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' },
@@ -40,6 +41,8 @@ function helmTone(x, y, z, s, col) {
     if (hp === 8) { const q = (cz - z) / s; return Math.abs(q - (ly > 0.03 ? 0.05 - ly * 0.7 : ly > -0.02 ? 0.07 - ly * 2.4 : 0.02 - ly * 0.7)) < 0.026 ? c2 : c1; }          // éclair, sur les deux côtés
     if (hp === 9) { const a = Math.atan2(lx, (cz - z) / s) * 8 / TAU + 8, u = a - Math.floor(a) - 0.5, v = (ly - 0.045) * 9; return ly > 0.105 || Math.hypot(u, v) < 0.3 * (0.72 + 0.28 * Math.cos(5 * Math.atan2(v, u) - Math.PI / 2)) ? c2 : c1; }          // couronne d'étoiles
     if (hp === 10) { const k = 0.5 + 0.5 * Math.sin(ly * 26 + 0.6), g = 0.42 + 0.55 * k; return Math.abs(ly + 0.01) < 0.02 ? c1 : [g * 0.95, g * 0.98, Math.min(1, g * 1.06)]; }          // chrome : reflets clairs et sombres, un filet de couleur
+    if (hp === 11) { const a = Math.atan2(lx, (cz - z) / s) * 5 / Math.PI + ly * 14, b = Math.atan2(lx, (cz - z) / s) * 5 / Math.PI - ly * 14, k = Math.floor(a) * 7 + Math.floor(b) * 13, f = Math.abs(Math.sin(k * 12.9898) * 43758.5) % 1; return Math.min(a - Math.floor(a), b - Math.floor(b)) < 0.1 ? [0.97, 0.99, 1] : [0.3 + 0.5 * f, 0.62 + 0.34 * f, 0.86 + 0.14 * f]; }          // cristal de glace : facettes bleutées
+    if (hp === 12) { const q = (cz - z) / s, h = clamp((ly + 0.09) / 0.2 + 0.18 * Math.sin(q * 42 + lx * 30) * Math.sin(lx * 51), 0, 1); return h < 0.33 ? mix3([1, 0.86, 0.3], [0.96, 0.4, 0.08], h * 3) : h < 0.66 ? mix3([0.96, 0.4, 0.08], [0.4, 0.06, 0.05], h * 3 - 1) : mix3([0.4, 0.06, 0.05], [0.05, 0.04, 0.05], h * 3 - 2); }          // braises : du jaune au menton au noir du sommet
     return c1;
   };
 }
@@ -56,6 +59,7 @@ function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
       case 'zones3': return top ? body : cy > yMid ? acc : z3;          // toit et capot · bande haute · bas de caisse
       case 'fadeV': { const t = smooth01((yMid + 0.45 - cy) / 0.6); return t < 0.5 ? mix3(body, acc, t * 2) : mix3(acc, z3, t * 2 - 1); }
       case 'fadeD': return mix3(body, acc, smooth01((cz * 0.55 - cy * 1.1 + 1.6) / 3.0));
+      case 'jour24': { const t = clamp((1.9 - cz) / 3.8, 0, 1), n = [0.05, 0.07, 0.2], d = [0.98, 0.62, 0.22]; if (side && cy > yMid - 0.07 && cy < yMid - 0.01) return acc; return t < 0.35 ? mix3(body, d, t / 0.35) : t < 0.6 ? mix3(d, n, (t - 0.35) / 0.25) : (Math.sin(cx * 91.7 + cz * 47.3) * 43758.5 % 1 > 0.93 ? [0.95, 0.96, 1] : n); }          // le jour devant, le couchant au milieu, la nuit et ses étoiles derrière
       case 'none': return body;
       case 'half': return cz > 0.1 ? body : acc;
       case 'fade': return mix3(body, acc, smooth01((-cz + 1.6) / 3.6));
@@ -81,4 +85,9 @@ function digitAtlas(font, col) {
   const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
   return (_digitCache[key] = decalSkin(t, -4));          // devant les autocollants, comme decalMat (audit 8, lot F)
 }
-const liveryOk = (meta, need) => !need || (need.startsWith('kit_') ? !!(meta && meta.kit && meta.kit[need.slice(4)]) : !!(meta && meta.ach && meta.ach[need]));          // kit_… : acheté en carrière (13n-argent.js)
+const liveryOk = (meta, need) => !need || (need.startsWith('kit_') ? !!(meta && meta.kit && meta.kit[need.slice(4)]) : !!(meta && meta.ach && meta.ach[need]));          // kit_… : acheté en carrière (13n-argent.js) ; kit_ep_… : gagné dans une épreuve sur invitation (13p-epreuves.js)
+/* comment obtenir un élément verrouillé, en quelques mots (déjà traduit) */
+function needText(id) {
+  if (id.startsWith('kit_ep_')) { const ev = EPREUVE[id.slice(7)]; return T('à gagner dans l\'épreuve « {n} »', { n: ev ? T(ev.name) : '' }); }
+  if (id.startsWith('kit_')) return T('à acheter en carrière (Mon argent)'); const a = ACH.find((q) => q.id === id); return a ? T(a.name) : id;
+}
