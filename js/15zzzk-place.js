@@ -21,6 +21,7 @@ const HudPlace = (() => {
   const CEDE = new Set(['wx', 'tyres', 'carMap', 'relative', 'delta', 'radio', 'cast', 'tvg', 'tvPit', 'tvFlag', 'hlAsk', 'nowPlay', 'enduClock']);
   const ESSENTIEL = new Set(['tBar', 'mirror', 'qBreak', 'tuto', 'elimHud', 'vscD', 'wrongWay', 'lights', 'pitgame', 'stuck', 'banner', 'warn', 'toast', 'pitBoard']);
   const VITAL = new Set(['lights', 'wrongWay', 'pitgame', 'warn']);          // ceux-là font même s'effacer le rétroviseur ou le classement
+  const COTES = new Set(['wx', 'tyres', 'carMap', 'relative', 'delta', 'enduClock']);          // du confort qui reste affiché : jamais sur le milieu de la route, plutôt caché
   const LOIN = { tBar: 40, wx: 70, mirror: 170 };          // au-delà de cette distance de sa place, mieux vaut attendre que se promener
   const ECART = 5;
   let probe = null, mo = null, ro = null, t = 0, cor = 0;
@@ -89,7 +90,7 @@ const HudPlace = (() => {
     }
     /* largeur libre entre les deux colonnes : les messages passent à la ligne au lieu de déborder dessus */
     const c = Math.max(180, Math.floor(R - L - 4 * ECART)); if (c !== cor) { cor = c; document.body.style.setProperty('--cor', c + 'px'); }
-    const deux = fente(L, R);
+    const deux = fente(L, R), route = { l: W * 0.34, r: W * 0.66, a: H * 0.3, b: H * 0.92 };
     for (const id of ORDRE) {
       const e = el(id); if (!e) continue; libre(e); if (id === 'tBar' && deux) { P.push(...deux); e._la = 1; continue; }
       if (id === 'delta' && !e.classList.contains('lfree')) { pose(e, 0, 0); continue; }          // à sa place dans l'encart des tours
@@ -97,7 +98,7 @@ const HudPlace = (() => {
       if (e.classList.contains('lfree') && Lay.data(Game).hud.p === 'custom') { pose(e, 0, 0); P.push(Object.assign(rect(e, id), { id })); continue; }          // placé à la main dans l'éditeur : on n'y touche pas
       const px = e._px || 0, py = e._py || 0, n = { l: q.l - px, r: q.r - px, a: q.a - py, b: q.b - py };
       /* un message déjà affiché garde sa place tant qu'elle est libre : il ne saute pas quand un autre disparaît */
-      const v = (PASSAGER.has(id) && e._la && cherche(q, P, B)) || null, k = v && v[0] === q.l && v[1] === q.a ? v : cherche(n, P, B, LOIN[id]) || (ESSENTIEL.has(id) && cherche(n, P.filter((p) => !(p.cede && CEDE.has(p.cede.id))), B, LOIN[id])) || (VITAL.has(id) && cherche(n, P.filter((p) => !p.cede), B));
+      const v = (PASSAGER.has(id) && e._la && cherche(q, P, B)) || null, k = v && v[0] === q.l && v[1] === q.a ? v : cherche(n, COTES.has(id) ? P.concat(route) : P, B, LOIN[id]) || (ESSENTIEL.has(id) && cherche(n, P.filter((p) => !(p.cede && CEDE.has(p.cede.id))), B, LOIN[id])) || (VITAL.has(id) && cherche(n, P.filter((p) => !p.cede), B));
       if (!k) { e._pc = 1; e._la = 0; e.classList.add('pcache'); continue; }
       for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p.cede && k[0] < p.r + ECART && k[0] + n.r - n.l > p.l - ECART && k[1] < p.b + ECART && k[1] + n.b - n.a > p.a - ECART) { p.cede._pc = 1; p.cede._la = 0; p.cede.classList.add('pcache'); P.splice(i, 1); } }
       const x = Math.round((k[0] - n.l) * 10) / 10, y = Math.round((k[1] - n.a) * 10) / 10; pose(e, x, y); e._la = 1; P.push({ l: n.l + x, r: n.r + x, a: n.a + y, b: n.b + y, cede: CEDE.has(id) || id === 'mirror' || id === 'tower' ? e : null });

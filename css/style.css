@@ -1115,6 +1115,8 @@ body.layedit #tBar .tbb{pointer-events:none}
 #pedalRow>#btnAtk{position:absolute;right:0;bottom:calc(100% + 8px);width:clamp(76px,22vmin,130px);height:clamp(34px,10vmin,46px);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:rgba(77,163,255,.85);color:#0b1020;border:0;border-radius:12px;padding:0 8px}
 body.lefty #pedalRow>#btnAtk{right:auto;left:0}
 #pedalRow>#btnAtk[hidden]{display:none}
+#pedalRow>#drsTag{position:absolute;left:auto;right:0;bottom:calc(100% + 8px);transform:none;width:clamp(76px,22vmin,160px);height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;border-width:2px;border-radius:12px;font-size:15px}
+body.touch.mfd #pedalRow>#drsTag{visibility:hidden}body.lefty #pedalRow>#drsTag{right:auto;left:0}#pedalRow>#drsTag[hidden]{display:none}
 body.touch #radio,body.touch #cast{width:min(44vw,420px)}
 body.touch #radio{top:calc(max(6px,env(safe-area-inset-top)) + 48px);bottom:auto}
 body.touch #cast{top:calc(max(6px,env(safe-area-inset-top)) + 82px);bottom:auto}
@@ -2067,7 +2069,7 @@ body:not(.touch) #spdBox.mono #gearN{font-size:56px;margin:0;min-width:0;order:0
 body:not(.touch) #spdBox.mono>#spdSide{order:8;flex-direction:column;align-items:flex-start;gap:5px;margin:4px 0 0}body:not(.touch) #spdBox.mono #drsTag{margin:0}body:not(.touch) #spdBox.mono{align-content:center}body:not(.touch) #spdBox.mono #feHud{width:100%;flex-direction:column;align-items:flex-start;gap:0;font:800 13px/1.25 Barlow,sans-serif}#spdBox.mono #feHud::before{content:attr(data-l);font-size:10px;letter-spacing:.08em}body:not(.touch) #spdBox.mono :is(#tire,#dmg,#fuel){margin-top:3px;white-space:normal}body:not(.touch) #spdBox.mono :is(#tire,#dmg,#fuel) b{display:block;font-size:13px;letter-spacing:0}
 /* vue Cockpit : la voiture a ses compteurs, l'écran ne garde que les tours, la place et ce qui prévient (Réglages, Affichage, « Vue Cockpit ») */
 body.ck:not(.lay-hud) :is(#tower,#minimap,#relative,#tyres,#chrono){display:none!important}
-body.ck:not(.lay-hud) #spdBox{background:none!important;min-height:0!important;padding:0!important}body.ck:not(.lay-hud) #spdBox>:not(#spdSide,#mech,#surf){display:none!important}body.ck #spdSide>#feHud:not(.atk,.low){display:none}
+body.ck:not(.lay-hud) #spdBox{background:none!important;min-height:0!important;padding:0!important}body.ck:not(.lay-hud) #spdBox>:not(#spdSide,#mech,#surf){display:none!important}body.ck:not(.lay-hud) #spdBox>#spdSide{position:static;margin:0}body.ck #spdSide>#feHud:not(.atk,.low){display:none}
 body.ck #drsTag:not(.ok,.on){display:none}
 body:not(.touch) #carMap:not(.lfree){left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 272px*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom));background:rgba(8,12,24,.74);transform-origin:bottom right}
 body:not(.touch) #carMap.on:not(.lfree){transform:scale(var(--hs,1))}
