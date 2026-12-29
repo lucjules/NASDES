@@ -7,7 +7,7 @@
    Monté par Game.invStart, avancé par Game.qmTick, retiré au départ de la course suivante (Game.qmStart) et au retour en carrière.
    ===================================================================== */
 const Ambiances = (() => {
-  let grp = null, L = [], ev = null;
+  let grp = null, L = [], ev = null, neige = false;
   const f = {}, rnd = (n) => mulberry32(n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), C = new THREE.Color();
   /* point du monde à l'abscisse s, à lat de l'axe (positif : à l'intérieur) ; yaw : tourné vers la piste */
   function at(s, lat, up) { s = Track.wrap(s); Track.frame(s, f); const y = (Track.elevAt ? Track.elevAt(s) : 0) + Track.heightAt(f.bank || 0, lat); return { x: f.x + f.lx * lat, y: y + (up || 0), z: f.z + f.lz * lat, yaw: Math.atan2(-f.lx * Math.sign(lat || 1), -f.lz * Math.sign(lat || 1)), th: f.th }; }
@@ -69,6 +69,38 @@ const Ambiances = (() => {
       for (let s = 30; s < end; s += 2) { const r = Track.cornerRadius(s, 0), k = Track.curvAt(s); if (r > 90) { run = 0; continue; } if (run++ > 40) continue; const sd = k > 0 ? -1 : 1; for (let j = 0; j < 4; j++) { const q = at(s + 1, derriere(s, sd, 1.1 + j * 1.15)), h = 0.7 + j * 0.62; L.push({ s: s + R() * 2, lat: derriere(s, sd, 0.9 + j * 1.15 + R() * (B ? 0.3 : 0.6)), y: B ? q.y + h : undefined }); if (B && !Tribunes.dedans(q.x, q.z)) { Track.project(q.x, q.z, _pj); if (Math.abs(_pj.lat) > Track.HW + 2) put(B, new THREE.BoxGeometry(2.5, h, 1.15), q.x, q.y + h / 2, q.z, bois.map((v) => v * (0.85 + 0.1 * j)), 0, q.th + Math.PI / 2); } } }
       if (B && B.p.length) mesh(B);
       return { n: monde(G, L, 29) };
+    },
+
+    /* la neige à la place de la pluie : les flocons, les congères contre les murs, des bonshommes de neige derrière */
+    neige(G) {
+      neige = true; const LV = Math.min(3, G.sceneryLevel()), B = new GeoBuilder(), SN = [0.93, 0.95, 0.98], R = rnd(41); if (LV >= 1) { const m = snowfall(LV); m.material.userData.amb = 1; grp.add(m); }
+      const tas = new THREE.SphereGeometry(1, 8, 6);
+      for (let s = 0; s < Track.total; s += LV >= 2 ? 2.4 : 5) for (const sd of [1, -1]) { const q = at(s, derriere(s, sd, sd < 0 ? 0.7 : 1.1)), g = tas.clone(); g.scale(1.6 + R() * 0.8, (sd < 0 ? 1.15 : 0.6) + R() * 0.45, 0.9 + R() * 0.5); put(B, g, q.x, q.y + (sd < 0 ? 0.25 : 0), q.z, SN, 0, q.th - Math.PI / 2); }
+      for (let i = 0; i < 9; i++) { const s = i * Track.total / 9 + 6, q = at(s, derriere(s, 1, 4 + R() * 4)), o = [1, 0.95, 0.9]; put(B, new THREE.SphereGeometry(0.75, 12, 9), q.x, q.y + 0.6, q.z, SN); put(B, new THREE.SphereGeometry(0.52, 12, 9), q.x, q.y + 1.6, q.z, SN); put(B, new THREE.SphereGeometry(0.36, 12, 9), q.x, q.y + 2.35, q.z, SN);          // bonshommes de neige, tournés vers la piste
+        const f = (u, v, w) => [q.x + Math.cos(q.yaw) * u + Math.sin(q.yaw) * w, q.y + v, q.z - Math.sin(q.yaw) * u + Math.cos(q.yaw) * w]; put(B, new THREE.ConeGeometry(0.07, 0.42, 8), ...f(0, 2.35, 0.5), [1, 0.5, 0.12], Math.PI / 2, q.yaw); for (const u of [-0.13, 0.13]) put(B, new THREE.SphereGeometry(0.045, 6, 5), ...f(u, 2.47, 0.33), [0.05, 0.05, 0.06]); put(B, new THREE.CylinderGeometry(0.25, 0.27, 0.36, 12), ...f(0, 2.82, 0), [0.1, 0.1, 0.13]); put(B, new THREE.CylinderGeometry(0.42, 0.42, 0.05, 14), ...f(0, 2.65, 0), [0.1, 0.1, 0.13]); put(B, new THREE.TorusGeometry(0.4, 0.09, 6, 14).rotateX(Math.PI / 2), ...f(0, 2.02, 0), i % 2 ? [0.78, 0.1, 0.13] : [0.1, 0.42, 0.24], 0, 0, 0); void o; }
+      mesh(B); return { stop() { neige = false; } };
+    },
+
+    /* le grand sapin au milieu de l'arène, ses guirlandes et son étoile */
+    grandsapin(G) {
+      const B = new GeoBuilder(), H = new GeoBuilder(), c = { x: 0, z: 0 }, n = 24, R = rnd(8), COL = [[1, 0.25, 0.2], [1, 0.8, 0.25], [0.3, 0.9, 0.45], [0.35, 0.65, 1], [1, 0.45, 0.85]]; for (let i = 0; i < n; i++) { Track.frame(i * Track.total / n, f); c.x += f.x / n; c.z += f.z / n; }
+      put(B, new THREE.CylinderGeometry(0.45, 0.55, 2, 10), c.x, 1, c.z, [0.36, 0.24, 0.15]); for (let i = 0; i < 6; i++) { const r = 4.6 - i * 0.72; put(B, new THREE.ConeGeometry(r, 3.4 - i * 0.22, 18), c.x, 3 + i * 1.75, c.z, [0.07 + i * 0.012, 0.3 + i * 0.025, 0.16]); put(B, new THREE.ConeGeometry(r * 0.72, (3.4 - i * 0.22) * 0.62, 18), c.x, 3.72 + i * 1.75, c.z, [0.9, 0.93, 0.97]); }
+      for (let i = 0; i < 150; i++) { const u = i / 150, a = u * 44, r = 4.75 * (1 - u) + 0.35; put(H, new THREE.SphereGeometry(0.13 + R() * 0.05, 6, 5), c.x + Math.cos(a) * r, 2.1 + u * 11, c.z + Math.sin(a) * r, COL[i % 5]); } put(H, new THREE.OctahedronGeometry(0.75), c.x, 14, c.z, [1, 0.86, 0.35]); put(H, new THREE.OctahedronGeometry(0.75), c.x, 14, c.z, [1, 0.86, 0.35], 0, Math.PI / 4, Math.PI / 4);
+      for (let i = 0; i < 10; i++) { const a = i * 0.63 + R() * 0.3, r = 4 + R() * 2.4, w = 0.7 + R() * 0.7, k = COL[(i * 3) % 5].map((v) => v * 0.75); put(B, new THREE.BoxGeometry(w, w * 0.8, w), c.x + Math.cos(a) * r, w * 0.4, c.z + Math.sin(a) * r, k, 0, a); put(B, new THREE.BoxGeometry(w * 1.02, w * 0.82, w * 0.18), c.x + Math.cos(a) * r, w * 0.4, c.z + Math.sin(a) * r, [0.96, 0.93, 0.85], 0, a); }          // les paquets au pied
+      mesh(B); const l = mesh(H, own(new THREE.MeshBasicMaterial({ vertexColors: true }))); let t = 0; return { tick(dt) { t += dt; l.material.color.setScalar(1.05 + 0.35 * Math.sin(t * 3)); } };
+    },
+
+    /* chaque épave a sa décoration sur le toit : sapin, bois de renne, paquet ou bonnet, et une guirlande allumée */
+    epaves(G) {
+      const TOP = 1.5, COL = [[1, 0.2, 0.16], [1, 0.78, 0.2], [0.25, 0.9, 0.4], [0.35, 0.65, 1]], D = [], pere = (c) => c.pivot || c.group, brun = [0.42, 0.27, 0.15];
+      const quoi = [(B) => { put(B, new THREE.CylinderGeometry(0.06, 0.06, 0.2, 6), 0, TOP + 0.1, -0.3, brun); for (let i = 0; i < 3; i++) put(B, new THREE.ConeGeometry(0.42 - i * 0.1, 0.5, 9), 0, TOP + 0.38 + i * 0.28, -0.3, [0.08, 0.36, 0.17]); put(B, new THREE.OctahedronGeometry(0.1), 0, TOP + 1.26, -0.3, [1, 0.85, 0.3]); },
+        (B) => { for (const s of [1, -1]) { put(B, new THREE.CylinderGeometry(0.035, 0.05, 0.85, 6), s * 0.5, TOP + 0.36, -0.1, brun, 0, 0, -s * 0.5); put(B, new THREE.CylinderGeometry(0.025, 0.035, 0.42, 6), s * 0.62, TOP + 0.6, 0.06, brun, 0.8, 0, -s * 0.2); put(B, new THREE.CylinderGeometry(0.025, 0.035, 0.42, 6), s * 0.78, TOP + 0.75, -0.24, brun, -0.7, 0, -s * 0.6); } put(B, new THREE.SphereGeometry(0.16, 10, 8), 0, 0.95, 2.42, [0.95, 0.1, 0.1]); },          // bois de renne et nez rouge
+        (B) => { put(B, new THREE.BoxGeometry(0.85, 0.6, 0.85), 0, TOP + 0.3, -0.3, [0.75, 0.1, 0.16]); for (const a of [0, 1]) put(B, new THREE.BoxGeometry(a ? 0.16 : 0.87, 0.62, a ? 0.87 : 0.16), 0, TOP + 0.3, -0.3, [0.98, 0.84, 0.36]); for (const s of [1, -1]) put(B, new THREE.TorusGeometry(0.15, 0.045, 6, 12), s * 0.15, TOP + 0.7, -0.3, [0.98, 0.84, 0.36], 0, 0, s * 0.5); },
+        (B) => { put(B, new THREE.CylinderGeometry(0.5, 0.52, 0.16, 16), 0, TOP + 0.08, -0.3, [0.96, 0.96, 0.98]); put(B, new THREE.ConeGeometry(0.46, 0.95, 16), 0.06, TOP + 0.58, -0.3, [0.8, 0.08, 0.12], 0, 0, -0.16); put(B, new THREE.SphereGeometry(0.13, 10, 8), 0.16, TOP + 1.1, -0.3, [0.97, 0.97, 0.99]); }];
+      const geo = quoi.map((q) => { const B = new GeoBuilder(); q(B); return B.build(); }), H = new GeoBuilder(); for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, x = Math.sign(Math.cos(a)) * Math.min(0.66, Math.abs(Math.cos(a)) * 0.95), z = -0.35 + Math.sign(Math.sin(a)) * Math.min(0.85, Math.abs(Math.sin(a)) * 1.1); put(H, new THREE.SphereGeometry(0.045, 6, 5), x, TOP + 0.03, z, COL[i % 4]); } const gl = H.build();
+      const m1 = own(new THREE.MeshLambertMaterial({ vertexColors: true })), m2 = own(new THREE.MeshBasicMaterial({ vertexColors: true })); let k = 0;
+      for (const c of G.cars) if (!c.absent && c.kind === 'derby') { const g = new THREE.Group(); g.name = 'deco-epave'; g.add(new THREE.Mesh(geo[k++ % 4], m1), new THREE.Mesh(gl, m2)); pere(c).add(g); D.push(g); }
+      return { n: D.length, stop() { for (const g of D) if (g.parent) g.parent.remove(g); for (const g of geo.concat(gl)) g.dispose(); m1.dispose(); m2.dispose(); } };
     },
 
     /* image d'époque : les couleurs passées viennent du style (body.evold), ici le grain du film et les bords assombris */
@@ -198,5 +230,5 @@ const Ambiances = (() => {
     for (const k of e.deco) if (PIECES[k]) { const p = PIECES[k](G, e); if (p) { p.k = k; L.push(p); } }
   }
   const tick = (G, dt) => { for (const p of L) if (p.tick) p.tick(dt, G); };
-  return { start, tick, clear, PIECES, at, get list() { return L; }, get group() { return grp; } };
+  return { start, tick, clear, PIECES, at, get list() { return L; }, get neige() { return neige; }, get group() { return grp; } };
 })();

@@ -489,7 +489,7 @@ const Game = {
   },
   /* ce qui suit la caméra ou les voitures : ombres, lumière (tunnel), phares, pluie. Aussi pendant un replay, un ralenti ou un flashback
      (avant : les phares, les ombres et la pluie y restaient à l'endroit où la course s'était arrêtée) */
-  followView(dt) { Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt); LigneSol.update(this); },
+  followView(dt) { Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Ambiances.neige ? 0 : Weather.rain, dt); LigneSol.update(this); },
   /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
      on est coincé, IA du drift), y compris pendant un replay comme avant */
   tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); this.qmTick(dt); Tele.tick(this, dt); Moments.tick(this, dt); Moments.askTick(this, dt); },          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)          // R8 : avant-course, habillage et caméra télé
@@ -1518,7 +1518,7 @@ const Game = {
       { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
       { const fe = $('fuel'), on = Phys.fuel && RaceK.fuel > 0 && !this.derby; fe.style.display = on ? 'block' : 'none';          // sans essence (Formule électrique, usure coupée) : rien à montrer
         if (on) { const per = Strat.lapFuel(this, p), laps = per > 0 ? p.fuel / per : 99; set('fuelTxt', FUEL.txt(p.fuel) + ' L' + (per > 0 ? ' · ' + T('{n} tours', { n: laps.toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') }) : '')); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
-      { const W = Weather, wx = W.rain > 0.08 ? T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T(Salles.on() ? 'EN SALLE' : 'SEC');
+      { const W = Weather, wx = W.rain > 0.08 ? T(Ambiances.neige ? 'NEIGE' : 'PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T(Salles.on() ? 'EN SALLE' : 'SEC');
         const hd = Weather.head(p), wind = W.windSpd >= 1 ? ' · ' + T('vent') + ' ' + Math.round(W.windSpd) + ' m/s ' + (hd > 1 ? '↓' : hd < -1 ? '↑' : '') : '';
         set('wx', wx + ' · ' + T('piste') + ' ' + Math.round(W.tTrack) + ' °C' + wind); }
       const pit = p.pit; let pl = '', fr = -1;

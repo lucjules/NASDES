@@ -30,6 +30,8 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 | Les 6 Heures des Tondeuses | tondeuse | trois relais à deux pilotes, de 14 h au coucher du soleil ; fanfare au bord de la piste | non |
 | La Montée du Belvédère | au choix : sept catégories | seul contre la montre, deux montées, la meilleure compte ; arrivée au sommet, trois temps de passage | non |
 | Le Duel des As | huit Legends identiques | poursuite à deux, chacun d'un côté du stade ; quart, demi, finale contre sept as inventés | non |
+| La Ronde des Anciennes | Grand Prix, stock-car ou hypercar des années 70 | ni radio ni place à l'écran, un panneau du stand à chaque passage ; image passée et grain du film, départ au drapeau, bottes de paille, mécanos en blouse | Les trois rondes (trois dimanches) |
+| Le Tour des Géants | poids lourd | de nuit, dans les rues : fumée de couleur, fumigènes, gradins dans les virages ; chaque virage passé en fumée rapporte (prix du public, dix au plus) | Les trois circuits (trois dimanches) |
 
 ## Ajouter une épreuve
 
@@ -48,8 +50,6 @@ But final : les dix épreuves du plan, chacune avec sa règle et son ambiance ; 
 
 | Épreuve | Réglages prévus | Ce qui manque au code |
 |---|---|---|
-| La Ronde des Anciennes | époques `gp70`, `sk70`, `en70` ; trois rallyes | image d'époque (filtre sur l'écran, comme `body.flashback`), pas de radio, tenues d'époque |
-| Le Tour des Géants | `heavy`, 16 camions, nuit, `clairvent`, `pont`, `plateau` | fumée de couleur dans les virages (`FX.smoke`), public dans les virages |
 | Le Derby d'Hiver | `derby` sur `derbyarena`, pluie et boue, `dur: false`, sans mini-championnat | places d'un derby dans `Game.invSettle`, épaves décorées |
 
 1. Après le lot 14 : revoir les mois (`mo`) pour qu'un pilote de kart reçoive d'abord les Glaces et les Tondeuses, et que « quatre par saison » en donne quatre quand les dimanches libres suffisent (deux à trois aujourd'hui).
