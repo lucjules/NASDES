@@ -38,9 +38,9 @@ if (require.main === module) (async () => {
   await page.evaluate(() => Perso.load()); await page.evaluate(PERCE); const all = await page.evaluate(() => DISCIPLINES.map((d) => d.id)), list = arg('disc', '') ? arg('disc', '').split(',') : all; const res = {};
   for (const d of list) {
     const t0 = Date.now(); await page.evaluate(([d, rap]) => { const G = NASDES.Game; window.__image = !!rap; G.raceDiscId = d.split(':')[0]; G.trackOverride = d.split(':')[1] || DISCIPLINES.find((x) => x.id === G.raceDiscId).tracks[0]; G.startRace(4242); window.__image = false; }, [d, 0]); await page.waitForFunction(() => !NASDES.Game._loadHold, null, { timeout: 60000 }).catch(() => {}); await page.evaluate(() => Perso.images && Perso.images());
-    const r = await page.evaluate(async ([vues, rival, quoi, cadre, img, fov, bra]) => {
+    const r = await page.evaluate(async ([vues, rival, quoi, cadre, img, fov, bra, detail]) => {
       const G = NASDES.Game, pl = G.player, p = rival ? G.cars.find((c) => c !== pl && !c.absent) : pl, R = G.renderer; if (quoi) await (0, eval)('(async (G, p) => {' + quoi + '})')(G, p); for (let i = 0; i < 3; i++) G.update(1 / 60); if (bra) pl.steer = bra; G.camera.position.set(p.x, p.y + 1.5, p.z + 3); if (typeof Pilotes !== 'undefined') for (let i = 0; i < (bra ? 40 : 3); i++) { Pilotes.step(G); if (bra) pl.steer = bra; await new Promise((o) => setTimeout(o, bra ? 25 : 1)); }
-      const h = p.head || [0, 1, 0], o = { kind: p.kind, head: h, corps: !!p.pil, tete: null }; if (p.pil && p.pil.p) { const q = p.pil.p; o.H = +q.H.toFixed(2); o.base = q.base; } o.perce = p === pl || (p.pil && p.pil.p) ? window.__perce(p) : null; const pts = o.perce && o.perce.pts; if (o.perce) delete o.perce.pts;
+      const h = p.head || [0, 1, 0], o = { kind: p.kind, head: h, corps: !!p.pil, tete: null }; if (p.pil && p.pil.p) { const q = p.pil.p; o.H = +q.H.toFixed(2); o.base = q.base; } o.perce = p === pl || (p.pil && p.pil.p) ? window.__perce(p) : null; const pts = o.perce && o.perce.pts; if (o.perce) { delete o.perce.pts; if (!detail) delete o.perce.j; }
       if (img) {
         const piv = p.pivot, par = piv.parent, sc = new THREE.Scene(), pos0 = piv.position.clone(), rot0 = piv.rotation.clone(); sc.add(piv); piv.position.set(0, 0, 0); piv.rotation.set(0, 0, 0); piv.updateMatrixWorld(true); piv.visible = true; p.bodyMesh.visible = true; if (p.pil) p.pil.m.visible = true; sc.environment = G.scene.environment; sc.background = new THREE.Color(0x9fb2c2); sc.add(new THREE.HemisphereLight(0xf0f5ff, 0x77706a, 1.3)); const s = new THREE.DirectionalLight(0xfff4e2, 2.2); s.position.set(3, 7, 5); sc.add(s);
         if (pts && pts.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); sc.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xff00c8, size: 0.012 }))); }
@@ -49,7 +49,7 @@ if (require.main === module) (async () => {
         window.__image = false; R.toneMapping = ot; R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); R.setRenderTarget(old); R.shadowMap.autoUpdate = true; o.img = cv.toDataURL('image/jpeg', 0.9); par.add(piv); piv.position.copy(pos0); piv.rotation.copy(rot0);
       }
       return o;
-    }, [arg('vues', 'av,cote,haut,ar').split(','), has('rival'), arg('quoi', ''), +arg('cadre', 0.75), !has('sans-image'), +arg('fov', 32), +arg('braque', 0)]);
+    }, [arg('vues', 'av,cote,haut,ar').split(','), has('rival'), arg('quoi', ''), +arg('cadre', 0.75), !has('sans-image'), +arg('fov', 32), +arg('braque', 0), has('detail')]);
     if (r.img) { fs.writeFileSync(out + '/' + d.replace(':', '-') + arg('suffixe', '') + '.jpg', Buffer.from(r.img.split(',')[1], 'base64')); delete r.img; } res[d] = r; console.log(d.padEnd(8), JSON.stringify(r), ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   }
   if (errs.length) console.log('ERREURS', errs.slice(0, 4).join('\n')); await br.close(); L.close();

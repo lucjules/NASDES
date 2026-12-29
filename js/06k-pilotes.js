@@ -12,7 +12,7 @@ const Pilotes = (() => {
   /* pose : { hip, wheel [x, y, z, rayon, inclinaison], feet [écart, hauteur, devant], head, coude, genoux, cheville } dans le repère de la voiture → vrai si la carrosserie doit laisser la place.
      Une pose se règle avec tools/perso/studio.js, qui mesure ce qui traverse la tôle */
   function prend(L, pose) { if (!mine || L < 3 || !Perso.ok || CarLOD.park) return false; place = pose; return true; }
-  const options = (P, q) => ({ siege: q.siege, dos: q.dos, volant: [P.wheel[0] - P.hip[0], P.wheel[1], P.wheel[2] - P.hip[2], P.wheel[3], P.wheel[4]], pieds: [P.feet[0], P.feet[1], P.feet[2] - P.hip[2]], braque: 0, objet: false, coude: P.coude, genoux: P.genoux, cheville: P.cheville, prise: P.prise, tete: P.tete });
+  const options = (P, q) => ({ siege: q.siege, dos: q.dos, volant: [P.wheel[0] - P.hip[0], P.wheel[1], P.wheel[2] - P.hip[2], P.wheel[3], P.wheel[4]], pieds: [P.feet[0], P.feet[1], P.feet[2] - P.hip[2]], braque: 0, objet: false, coude: P.coude, genoux: P.genoux, cheville: P.cheville, prise: P.prise, tour: P.tour, tete: P.tete });
   /* assied le corps : sa taille, puis le dos, puis le siège, jusqu'à ce que sa tête soit dans le casque */
   function assied(look, P) {
     const dy = P.head[1] - P.hip[1], dz = P.head[2] - P.hip[2], D = Math.hypot(dy, dz); let p = null, k = look.taille || Perso.tailleOf(look.age || 28, look.sexe === 'f' ? 1 : 0);
@@ -21,7 +21,7 @@ const Pilotes = (() => {
     const q = { siege: [P.hip[1], 0], dos: Math.atan2(dz, dy) }, o = options(P, q);
     for (let i = 0; i < 7; i++) {
       o.siege = q.siege; o.dos = q.dos; p.pose(Perso.GESTES.volant(0, p, o)); p.root.updateMatrixWorld(true); const s = p.G.skull; v.set(0, s.y, s.cz).applyMatrix4(p.head.matrixWorld); const ez = dz - v.z, ey = P.head[1] - v.y;
-      if (i < 5) q.dos = clamp(q.dos + ez / D * 0.9, -1.1, 0.7); else { q.siege[0] += clamp(ey, -0.09, 0.09); q.siege[1] += clamp(ez, -0.09, 0.09); }
+      if (i < 5) q.dos = clamp(q.dos + ez / D * 0.9, -1.35, 0.7); else { q.siege[0] += clamp(ey, -0.09, 0.09); q.siege[1] += clamp(ez, -0.09, 0.09); }
     }
     o.siege = q.siege; o.dos = q.dos; p.base = { siege: q.siege.slice(), dos: q.dos }; p.o = o; p.pose(Perso.GESTES.volant(0, p, o)); p.root.position.set(P.hip[0], 0, P.hip[2]); return p;
   }
@@ -33,19 +33,25 @@ const Pilotes = (() => {
     const cat = sport(car.kind), me = moi(car), logos = cat === 'late' || cat === 'retro' ? [] : (car.spo || []).filter((k) => k >= 0).slice(0, 3), L = me ? Profils.joueur(Game.career, cat, { casque: true }) : Profils.pilote(cat, (car.id | 0) + 1, { c1, c2, c3: 0xf0f2f5, logos });
     const T = L.tenue = Object.assign({}, L.tenue, { manches: 'longues', gants: L.tenue.gants == null ? 0x1b1d22 : L.tenue.gants, num: null, logos }); if (T.type === 'pilote_ouverte' || T.type === 'tshirt') T.type = 'pilote'; if (me) { T.c1 = c1; T.c2 = c2; } return L;
   }
+  /* sous la planche de bord ou dans le nez, les tibias et les pieds d'un adversaire ne se voient jamais : leurs triangles sont retirés */
+  function hautSeul(m, ix) {
+    const S = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight, B = m.skeleton.bones.map((b) => /^(shin|foot|toe)/.test(b.name)), bas = (i) => { let k = 0; for (let j = 1; j < 4; j++) if (W.getComponent(i, j) > W.getComponent(i, k)) k = j; return B[S.getComponent(i, k)]; }, O = [];
+    for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t), b = ix.getX(t + 1), c = ix.getX(t + 2); if (!(bas(a) && bas(b) && bas(c))) O.push(a, b, c); } return O;
+  }
   /* la pose figée d'un sport : [détail 1, détail 2] */
   function fige(kind, P, L) {
     const key = kind + '|' + [P.hip, P.wheel, P.feet, P.head].join(';') + '|' + L.sexe; let B = BAKE.get(key); if (B) return B;
     const p = assied(Object.assign({}, L, { acc: [], age: L.age }), P); p.root.position.set(0, 0, 0); p.root.updateMatrixWorld(true); p.sk.update(); const g0 = p.cloth.geometry, n = g0.attributes.position.count, A = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(g0.attributes.position, i); p.cloth.applyBoneTransform(i, v); A[i * 3] = v.x + P.hip[0]; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z + P.hip[2]; }
     const N = new THREE.BufferGeometry(); N.setAttribute('position', new THREE.BufferAttribute(A, 3)); N.setIndex(p.cloth.userData.lods[0].index); Perso.lisse(N, A); const U = g0.attributes.uv.clone();
-    B = [1, 2].map((l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', N.attributes.position); g.setAttribute('normal', N.attributes.normal); g.setAttribute('uv', U); g.setIndex(p.cloth.userData.lods[l].index.clone()); return g; }); p.dispose(); BAKE.set(key, B); return B;
+    B = [1, 2].map((l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', N.attributes.position); g.setAttribute('normal', N.attributes.normal); g.setAttribute('uv', U); g.setIndex(P.ferme ? hautSeul(p.cloth, p.cloth.userData.lods[l].index) : p.cloth.userData.lods[l].index.clone()); return g; }); p.dispose(); BAKE.set(key, B); return B;
   }
+  const LIBRE = ['kart', 'mower'];          // ni harnais ni tôle autour des jambes
   function drop(car) { const q = car.pil; if (!q) return; car.pil = null; if (q.p) q.p.dispose(); else if (q.m.parent) q.m.parent.remove(q.m); }
   /* look : une autre fiche que celle du conducteur (bancs) */
   function attach(car, P, look) {
     drop(car); if (!P || !car.pivot) return; const vif = moi(car), c = new THREE.Color(), hx = (k) => c.setRGB(k[0], k[1], k[2]).getHex(THREE.LinearSRGBColorSpace);
-    Perso.fin(Game.lookLevel() >= 2); const L = Object.assign(fiche(car, hx(P.suit), hx(P.trim)), look || {}); L.corpulence = clamp(L.corpulence || 0, -1, P.gros == null ? 0.4 : P.gros); L.ample = Math.min(L.ample == null ? 0.35 : L.ample, 0.35); L.muscle = Math.min(L.muscle || 0, 0.5); L.epaules = Math.min(L.epaules || 0, 0.2); /* la carrure qui tient entre les tôles */ if (P.glove) L.tenue.gants = hx(P.glove); if (P.motif != null) L.tenue.motif = P.motif;
+    Perso.fin(Game.lookLevel() >= 2); const L = Object.assign(fiche(car, hx(P.suit), hx(P.trim)), look || {}); L.corpulence = clamp(L.corpulence || 0, -1, P.gros == null ? 0.4 : P.gros); L.ample = Math.min(L.ample == null ? 0.35 : L.ample, 0.35); L.muscle = Math.min(L.muscle || 0, 0.5); L.epaules = Math.min(L.epaules || 0, 0.2); /* la carrure qui tient entre les tôles */ if (P.glove) L.tenue.gants = hx(P.glove); if (P.motif != null) L.tenue.motif = P.motif; if (!LIBRE.includes(car.kind)) L.tenue.harnais = 0xc41a22;
     L.acc = L.acc.filter((k) => k === 'minerve'); if (vif) { const p = assied(L, P); p.skin.visible = false; if (p.hair) p.hair.visible = false; p.lod(CarLOD.lv >= 4 ? 0 : 1); car.pivot.add(p.root); car.pil = { p, P, m: p.root, st: 0, lz: 0, lx: 0 }; return; }
     const G = fige(car.kind || 'stock', P, L), m = new THREE.Mesh(G[1], Tenues.material(Tenues.of(L.tenue), Perso.finOn(), 512)); m.receiveShadow = true; car.pivot.add(m); car.pil = { m, G, l: 1 };
   }
@@ -61,10 +67,11 @@ const Pilotes = (() => {
     }
   }
   /* le corps est arrivé après la construction des voitures (premier lancement) : elles sont refaites, sauf en pleine course */
-  function pret(G) { if (!Perso.ok || !G.cars) return; for (const c of G.cars) if (!c.pil && ouvert(c.kind)) c.lod = -1; const p = G.player; if (p && !p.pil) { p._paintSig = null; if (ouvert(p.kind) && (!G.race || G.race.state === 'menu')) G.applyPaint(); } }
-  const AVEC = ['kart', 'mower', 'sprint', 'midget', 'mod', 'heavy'], ouvert = (k) => AVEC.includes(k);          // les carrosseries qui appellent prend
-  const SPORTS = () => DISCIPLINES.filter((d) => ouvert(d.body || 'stock')).map((d) => d.id);
-  function build(fn, self, args) { const car = args[0], a = mine, b = place; mine = true; place = null; let r; try { r = fn.apply(self, args); } finally { const P = place; mine = a; place = b; try { attach(car, P); } catch (e) { console.warn(e); drop(car); } } return r; }
+  function pret(G) { if (!Perso.ok || !G.cars) return; for (const c of G.cars) if (!c.pil) c.lod = -1; const p = G.player; if (p && !p.pil) { p._paintSig = null; if (!G.race || G.race.state === 'menu') G.applyPaint(); } }
+  const SPORTS = () => DISCIPLINES.map((d) => d.id);
+  /* la carrosserie finie a pu être montée (camion monstre) ou étirée en longueur : le siège, le volant et les pieds suivent son casque */
+  function suit(P, h) { if (!P || !h) return P; const y = h[1] - P.head[1], k = Math.abs(P.head[2]) > 0.05 ? h[2] / P.head[2] : 1; if (Math.abs(y) < 1e-3 && Math.abs(k - 1) < 1e-3) return P; const m = (q) => q.map((v, i) => (i === 1 ? v + y : i === 2 ? v * k : v)); return Object.assign({}, P, { hip: m(P.hip), wheel: m(P.wheel), feet: m(P.feet), head: h.slice() }); }
+  function build(fn, self, args) { const car = args[0], a = mine, b = place; mine = true; place = null; let r; try { r = fn.apply(self, args); } finally { const P = suit(place, car.head); mine = a; place = b; try { attach(car, P); } catch (e) { console.warn(e); drop(car); } } return r; }
   return { prend, build, step, drop, pret, assied, attach, fiche, BAKE, SPORTS };
 })();
 {
