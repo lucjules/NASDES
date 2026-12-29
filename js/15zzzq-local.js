@@ -96,7 +96,7 @@ const Visite = (() => {
   /* ---------- sur la vue d'ensemble, une étiquette sur chaque endroit : on y va d'un appui ---------- */
   const _v = new THREE.Vector3();
   function epingles(G, cam, lv, car, W, H) {
-    const box = $('lieuPins'); if (!box) return; const far = place(G) === 'contract' && !drag; if (box._f !== far) { box._f = far; box.classList.toggle('on', far); } if (!far) return;
+    const box = $('lieuPins'); if (!box) return; const far = place(G) === 'contract' && !drag && !toile; if (box._f !== far) { box._f = far; box.classList.toggle('on', far); } if (!far) return;
     const L = lieux(lv, car && car.userData.size), hd = document.querySelector('#hub .scrhead'), top = hd ? hd.getBoundingClientRect().bottom + 8 : 0, tl = document.querySelector('.lieutop'), tb = tl && tl.getBoundingClientRect(), pn = document.querySelector('#hubPanel'), pb = pn && !G._lieuNu ? pn.getBoundingClientRect() : null, used = []; cam.updateMatrixWorld();
     for (const e of box.children) { const s = L[e.dataset.lp]; if (!s) { e.hidden = true; continue; } _v.set(s.a[0], s.a[1] + 0.55, s.a[2]).project(cam); let x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H; const hid = _v.z > 1 || x < 40 || x > W - 40 || y < top || y > H - 140 || (pb && x > pb.left - 30 && y > pb.top - 20 && x < pb.right + 30); for (const q of used) if (Math.abs(q[0] - x) < 104 && Math.abs(q[1] - y) < 34) y = q[1] - 36; used.push([x, y]); e.hidden = hid || y < top || !!(tb && x - 60 < tb.right && y - 24 < tb.bottom); e.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; }
   }

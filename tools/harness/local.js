@@ -31,7 +31,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') +
     const bad = [];
     for (const [cat, F] of [['kart', [0, 1]], ['stock', [2, 3, 4]]]) for (const f of F) {
       const r = await page.evaluate(async ([cat, f, wk]) => {
-        const G = NASDES.Game, c = Career.start(1, 5, { cat, boss: { name: 'Écurie Banc', col: 0xc8102e, c2: 0xffd23f, cpt: -1 } }); c.storyKey = null; c.rd.fac = f; if (wk) { c.rd.fac++; c.rd.fw = { l: 3, n: 8 }; } G.root.career = c; G.linkCareer(); G.setMode('career'); Ecuries.sync(G.root); G.showStory = () => {}; G.hideTitle(); G.enterHub(); document.getElementById('story').classList.remove('on'); G.storyOpen = false;
+        const G = NASDES.Game, c = Career.start(1, 5, { cat, boss: { name: 'Écurie Banc', col: 0xc8102e, c2: 0xffd23f, cpt: -1 } }); c.storyKey = null; c.rd.fac = f; if (wk) { c.rd.fac++; c.rd.fw = { l: 3, n: 8 }; } G.root.career = c; G.linkCareer(); G.setMode('career'); Ecuries.sync(G.root); G.showStory = () => {}; G.hideTitle(); G.hubTab = 'home'; G.enterHub(); document.getElementById('story').classList.remove('on'); G.storyOpen = false;
         const bad = []; let gens = 0, n = 0; const avant = new Set(I18N.missing); G.hubGo('money', 'contract'); const ids = [...document.querySelectorAll('#hubBody .lieus [data-hs]')].map((e) => e.dataset.hs.split(':')[1]);
         for (const id of ids) {
           G.hubGo('money', id); G.render(); await new Promise((o) => setTimeout(o, 30)); G.render(); n++; const lv = Showroom.niveau, p = document.getElementById('hubPanel'), nom = Visite.nom(c, lv, id), Q = Visite.lieux(lv, Showroom.car.userData.size), s = Q[id] || Q[Visite.MEME[id]];
