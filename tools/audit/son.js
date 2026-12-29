@@ -97,7 +97,7 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
     },
     async G() {
       const { page, ctx } = await open(), T = 3.5;
-      const SEG = [['Poursuite proche', { m: 0 }], ['Poursuite loin', { m: 1 }], ['Capot', { m: 2 }], ['Cockpit fermé', { m: 3 }], ['Cockpit ouvert', { m: 3, kind: 'f1' }], ['Nez', { m: 4 }], ['Embarquée', { m: 5 }], ['Embarquée décalée', { m: 6 }],
+      const SEG = [['mise en route', { m: 0 }], ['Poursuite proche', { m: 0 }], ['Poursuite loin', { m: 1 }], ['Capot', { m: 2 }], ['Cockpit fermé', { m: 3 }], ['Cockpit ouvert', { m: 3, kind: 'f1' }], ['Nez', { m: 4 }], ['Embarquée', { m: 5 }], ['Embarquée décalée', { m: 6 }],
         ['nez 25 m/s', { m: 4, v: 25 }], ['nez 50 m/s', { m: 4, v: 50 }], ['nez 85 m/s', { m: 4, v: 85 }], ['à l\'arrêt', { m: 4, v: 0 }], ['vent de face', { m: 4, wz: -12 }], ['vent de dos', { m: 4, wz: 12 }], ['vent de côté', { m: 4, v: 40, wx: 15 }], ['aspiration', { m: 4, draft: 1 }], ['réglage à 0', { m: 4, vol: 0 }], ['réglage à 50', { m: 4, vol: 50 }], ['qualifications', { m: 4, st: 'qualy' }], ['moteur seul', { m: 4, eng: 1 }]];
       out.G = await page.evaluate(async ([SEG, T]) => {
         const S = window.__son, G = window.NASDES.Game, p = S.car({}), o = G.profile.opt; G.cars.forEach((c) => { if (c !== p) c.gone = true; }); Sound.setMix({ eng: 1, fx: 1, mus: 0 }); Weather.rain = 0; Track.stands = [];
@@ -207,7 +207,7 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
     ok(g('Cockpit fermé') < g('Cockpit ouvert') - 6 && S['Cockpit fermé'].l.cen < S['Cockpit ouvert'].l.cen * 0.7, 'étouffé dans une voiture fermée (' + f1(g('Cockpit fermé') - g('Cockpit ouvert')) + ' dB, et plus sourd)');
     ok(g('nez 25 m/s') < g('nez 50 m/s') - 5 && g('nez 50 m/s') < g('nez 85 m/s') - 5 && g('à l\'arrêt') < g('nez 25 m/s') - 10, 'il grossit avec la vitesse, et se tait à l\'arrêt'); ok(g('vent de face') > g('Nez') + 1.2 && g('vent de dos') < g('Nez') - 1.2, 'vent de face plus fort, vent de dos plus faible');
     ok(g('aspiration') < g('Nez') - 3, 'plus faible dans l\'aspiration (' + f1(g('aspiration') - g('Nez')) + ' dB)'); ok(g('réglage à 0') < g('à l\'arrêt') + 1 && Math.abs(g('réglage à 50') - g('Nez') + 6) < 1.5, 'le réglage le coupe, ou le baisse de moitié'); ok(Math.abs(g('qualifications') - g('Nez')) < 1.5, 'il s\'entend aussi en qualifications');
-    ok(Math.abs(S['vent de côté'].l.dBA - S['vent de côté'].r.dBA) > 1.5 && Math.abs(S.Nez.l.dBA - S.Nez.r.dBA) < 1, 'il arrive un peu du côté d\'où il souffle'); ok(out.G.S.slice(0, 11).every((s) => s.l.dBA < e - 3), 'jamais plus fort que le moteur');
+    ok(Math.abs(S['vent de côté'].l.dBA - S['vent de côté'].r.dBA) > 1.5 && Math.abs(S.Nez.l.dBA - S.Nez.r.dBA) < 1, 'il arrive un peu du côté d\'où il souffle'); ok(out.G.S.slice(1, 12).every((s) => s.l.dBA < e - 3), 'jamais plus fort que le moteur');
   }
   if (out.C) {
     const c = out.C, st = 12 * Math.log2(c.before.f / c.after.f); console.log('\nC. adversaires');
