@@ -102,6 +102,8 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
   const sideSync = () => {
     const touch = document.body.classList.contains('touch');
     for (const el of [fe, dh]) if (el && el.parentNode !== side) side.appendChild(el);          // batterie et points de drift : toujours avec les instruments
+    /* au doigt, BOOST / DRS est un vrai bouton au-dessus de GAZ (avant : une étiquette en haut, loin du pouce) ; pas s'il y a déjà les boutons de rapports */
+    { const b = $('drsTag'), gb = $('gearBtns'), to = touch && pz && !document.body.classList.contains('tzones') && !(gb && getComputedStyle(gb).display !== 'none') ? pz : side; if (b && b.parentNode !== to) to.appendChild(b); }
     Lay.dock(G);
     if (atk && pz) {
       if (touch && atk.parentNode !== pz) { atk.classList.add('pedal'); atk.id = 'btnAtk'; pz.appendChild(atk); }

@@ -3,6 +3,7 @@
 /* Banc des superpositions (docs/ECRAN.md) : de vraies courses, et toutes les demi-secondes de jeu on mesure tout ce qui est affiché.
    Rien n'est listé à la main : la page est parcourue, tout ce qui se peint (fond, bord, texte, dessin) est relevé. Deux éléments
    qui se touchent, un texte écrit sur un autre ou un élément qui sort de l'écran sont des échecs, même pendant une seconde.
+   Avec les réglages d'un nouveau joueur, rien de ce qui reste affiché ne couvre le milieu de la route, dans les sept vues.
    L'horloge du jeu suit la course simulée : un message reste affiché aussi longtemps que pour un joueur.
    Usage : node tools/harness/superpositions.js [--ecrans=petit,telephone] [--cas=gp,kart] [--sec=70] [--par=3] [--complet] [--part=1/3] [--images=dossier] [--detail]
    Sans --complet : un tirage (chaque sport, réglage, vue et mode au moins une fois) ; --complet : toutes les combinaisons, une heure environ. */
@@ -18,13 +19,13 @@ const ECRANS = {
 };
 /* réglages : ceux d'un nouveau joueur, puis tout affiché, puis les tailles extrêmes */
 const TOUT = { msgs: 1, radio: 1, cast: 1, chat: 2, chrono: 1, delta: 1, tyres: 1, relative: 1, carmap: 2, map: 1, mirror: 1, tvgfx: 2, spot: 1, racemusic: 1, showFps: 1, hint: 1, pitmode: 1, pitgame: 1, flashbacks: 3 };
-const OPTS = { defaut: {}, tout: TOUT, grand: Object.assign({}, TOUT, { hud: 2, txt: 2, tsize: 2 }), petit: Object.assign({}, TOUT, { hud: 0 }), gaucher: Object.assign({}, TOUT, { hand: 1, scheme: 1, gearbox: 1 }), anglais: Object.assign({}, TOUT, { lang: 2 }), tele: TOUT, complet: TOUT };
+const OPTS = { defaut: {}, tout: TOUT, grand: Object.assign({}, TOUT, { hud: 2, txt: 2, tsize: 2, ckhud: 1 }), petit: Object.assign({}, TOUT, { hud: 0 }), gaucher: Object.assign({}, TOUT, { hand: 1, scheme: 1, gearbox: 1 }), anglais: Object.assign({}, TOUT, { lang: 2 }), tele: TOUT, complet: Object.assign({}, TOUT, { ckhud: 1 }) };
 const DISPO = { tele: 'tv', complet: 'full' };          // préréglages de disposition
 
 /* horloge posée avant le jeu (l'anti-triche compare ces fonctions à celles du chargement), qui ne suit la simulation qu'une fois allumée */
 /* ce qui doit toujours trouver une place : le cacher réglerait la superposition en privant le joueur de l'essentiel */
 const JAMAIS = new Set(['tBar', 'mirror', 'qualy', 'tuto', 'elimHud', 'wrongWay', 'lights', 'pitgame', 'warn', 'toast', 'banner', 'vscD', 'tower']);
-const ATTEND = { toast: 20, mirror: 14, tower: 14, banner: 2 };          // en demi-secondes : un message peut attendre son tour, le rétroviseur s'effacer le temps des feux
+const ATTEND = { toast: 20, mirror: 14, tower: 14, banner: 2, tuto: 2 };          // en demi-secondes : un message peut attendre son tour, le rétroviseur s'effacer le temps des feux
 const CLOCK = `(() => { const P = performance.now.bind(performance), Dn = Date.now.bind(Date), st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window), raf = window.requestAnimationFrame.bind(window);
   let v = null, d0 = 0, T = [], id = 1e8;
   performance.now = () => (v == null ? P() : v); Date.now = () => (v == null ? Dn() : d0 + v);
@@ -76,6 +77,8 @@ const MESURE = () => {
     }
     for (const p of B) { const d = Math.max(-p.l, p.r - W, -p.a, p.b - H); if (d > 2 && p.r > 0 && p.l < W && p.b > 0 && p.a < H) out.push({ k: p.n + ' sort de l\'écran', w: Math.round(d), h: 0, t: p.txt }); }
     for (let i = 0; i < X.length; i++) for (let j = i + 1; j < X.length; j++) { const p = X[i], q = X[j]; if (p.own !== q.own || p.n === q.n) continue; const w = Math.min(p.r, q.r) - Math.max(p.l, q.l), h = Math.min(p.b, q.b) - Math.max(p.a, q.a); if (w > 2 && h > 2) out.push({ k: 'texte sur texte dans ' + p.own.n, w: Math.round(w), h: Math.round(h), t: p.t + ' | ' + q.t }); }
+    /* le milieu de la route : un tiers de la largeur, sous l'horizon ; les messages courts n'y comptent pas, ils passent */
+    const cl = W * 0.34, cr = W * 0.66, ca = H * 0.3, cb = H * 0.92; for (const p of B) if (window.__centre && p.e.closest('#hud,#mirror,#tBar,#relative,#tyres,#carMap,#qualy') && p.l < cr && p.r > cl && p.a < cb && p.b > ca) out.push({ k: p.n + ' sur le milieu de la route', w: Math.round(Math.min(p.r, cr) - Math.max(p.l, cl)), h: Math.round(Math.min(p.b, cb) - Math.max(p.a, ca)), t: p.txt });
     return { out, vus: B.map((b) => b.n), caches: [...document.querySelectorAll('.pcache')].map((e) => e.id) };
   };
 };
@@ -93,10 +96,11 @@ async function liste(br) {
   }
   /* tirage : chaque sport une fois, chaque réglage et chaque mode sur le plus petit téléphone et sur un autre écran */
   D.forEach((d, i) => add(d, d, i % 3 ? 'tout' : 'defaut', VUES[i % 4], 'course', E[i % E.length]));
+  for (let v = 0; v < 7; v++) add('vues', ['gp', 'kart', 'stock', 'gt'][v % 4], 'defaut', v, 'course', ['petit', 'telephone', 'portable'][v % 3]);
   O.forEach((o, i) => { add('gp', 'gp', o, 3, 'course', 'petit'); add('gp', 'gp', o, 2, 'course', E[1 + i % 6]); });
   M.forEach((m, i) => { add('gp', 'gp', 'tout', 2, m, 'petit'); add('gp', 'gp', m === 'qualif' ? 'defaut' : 'tout', 3, m, E[1 + i % 6]); });
 }
-const SAVE = (o, c) => ({ 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 4, autoLv: 1, qualy: 0, tvintro: 0, lang: 1, cam: c }, o), meta: { tuto: 1, seen: { how: 1, intro: 1 } } }), 'ovalia.welcome.v1': '1' });
+const SAVE = (o, c) => ({ 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 4, hudv: 2, autoLv: 1, qualy: 0, tvintro: 0, lang: 1, cam: c }, o), meta: { tuto: 1, seen: { how: 1, intro: 1 } } }), 'ovalia.welcome.v1': '1' });
 
 async function joue(br, C) {
   const E = ECRANS[C.ec], a = await L.open(br, 'menu=0&fixedres=1&seed=5', { viewport: { width: E.w, height: E.h }, touch: !!E.touch, mobile: !!E.touch, storage: SAVE(OPTS[C.opt], C.cam), init: CLOCK }), p = a.page, vu = new Map(), R = { vus: new Set(), bad: vu, cach: {} };
@@ -112,7 +116,7 @@ async function joue(br, C) {
     else { G.profile.opt.qualy = m === 'qualif' ? 1 : 0; G.raceDiscId = C.disc; G.startRace(5); if (m === 'qualif' && G.race.state !== 'qualy') G.race.state = 'menu'; if (G.race.state === 'menu') G.beginRace(); }
     if (G.setPause && G.paused) G.setPause(false);
     if (C.dispo) { Lay.preset(G, C.dispo); G.profile.opt.mirror = 1; }
-    ChaseCam.mode = C.cam; if (m === 'tuto') { G.root.meta.tuto = 0; Tuto.start && Tuto.start(G); }
+    ChaseCam.mode = C.cam; window.__centre = C.opt === 'defaut' && (m === 'course' || m === 'qualif'); if (m === 'tuto') { G.root.meta.tuto = 0; Tuto.start && Tuto.start(G); }
     const pl = G.player; AI.make(pl, G.rng, 0, false); pl.ctrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); };
     return { st: G.race.state, sp: G.special && G.special.id };
   }, [C, E]).catch((e) => ({ err: String(e.message || e).split('\n')[0] }));

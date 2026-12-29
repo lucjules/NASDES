@@ -16,7 +16,7 @@
 const HIST_MAX = 3, HIST_TEO = 1, HIST_ORDER = ['pro', 's1', 's2', 'ice', 's3', 'gala', 'wait', 'fork'];          // les voies (15zt…) ajoutent leurs étapes
 const HIST_PRO = [
   { kind: 'tuto', track: 'kart2', laps: 3, field: 1, sky: 'dawn', skill: 20 },
-  { kind: 'mini', track: 'kart2', laps: 5, field: 7, sky: 'day', skill: 25 }
+  { kind: 'mini', track: 'kart2', laps: 3, field: 7, sky: 'day', skill: 25, era: 'kmini' }          // era : mini-karts (05y-epoques.js)
 ];
 /* rel : Téo (respect −3..3, rivalité 0..6), Odile, Sam ; lot 8 : Marcel, Vic, Nils et l'équipe (−3..3) ; lot 9 : Inès (−3..3).
    path : '' (acte 1), 'O' (ovale), 'V' (vitesse). team : l'écurie choisie parmi les offres (HIST_TEAMS). */
@@ -512,7 +512,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (mode !== 'hist') return ss.call(this, mode, trackId, extra);
     const k = clamp(extra | 0, 0, HIST_PRO.length - 1), d = HIST_PRO[k], sid = this.special && this.special.sid;
     this.endSpecial(); this.cupDisc = null;
-    this.special = { id: 'hist', track: d.track, disc: d.disc || 'kart', cfg: d, idx: k, sky: d.sky, sid: sid || (Hist.list()[0] || {}).id };
+    this.special = { id: 'hist', track: d.track, disc: d.disc || 'kart', cfg: d, idx: k, sky: d.sky, era: d.era || '', sid: sid || (Hist.list()[0] || {}).id };
     this.setMode('quick'); this.trackOverride = d.track; this.raceDiscId = d.disc || 'kart'; this.dailyWeather = 0; this.hideTitle();
     this._hp = { k: 0, st: {}, lap: 1, grass: -99, said: {} };
     this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0;

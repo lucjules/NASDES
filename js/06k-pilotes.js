@@ -47,20 +47,33 @@ const Pilotes = (() => {
     B = [1, 2].map((l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', N.attributes.position); g.setAttribute('normal', N.attributes.normal); g.setAttribute('uv', U); g.setIndex(P.ferme ? hautSeul(p.cloth, p.cloth.userData.lods[l].index) : p.cloth.userData.lods[l].index.clone()); return g; }); p.dispose(); BAKE.set(key, B); return B;
   }
   const LIBRE = ['kart', 'mower'];          // ni harnais ni tôle autour des jambes
-  function drop(car) { const q = car.pil; if (!q) return; car.pil = null; if (q.p) q.p.dispose(); else if (q.m.parent) q.m.parent.remove(q.m); }
+  function drop(car) { const q = car.pil; if (!q) return; car.pil = null; if (q.p) q.p.dispose(); q.h.clear(); if (q.h.parent) q.h.parent.remove(q.h); }
+  /* Un choc déplace la tôle, le siège et le casque (dentCar) : le corps les suit d'un bloc, sinon il restait debout à côté de son casque.
+     On lit les sommets de la carrosserie autour du siège et du casque, au repos et maintenant : vrai aussi après une réparation ou un retour en arrière */
+  function repere(car, P) {
+    const R = car.restPos, part = car.geo && car.geo.userData.part, A = [P.hip[0], P.hip[1] + 0.05, P.hip[2]], B = P.head, pres = (c, r) => { const o = []; if (R) for (let i = 0, n = R.length / 3; i < n; i++) if (!(part && part[i]) && (R[i * 3] - c[0]) ** 2 + (R[i * 3 + 1] - c[1]) ** 2 + (R[i * 3 + 2] - c[2]) ** 2 < r * r) o.push(i); const k = Math.max(1, Math.ceil(o.length / 40)); return o.filter((_, i) => i % k === 0); };
+    return { A, B, a: pres(A, 0.26), b: pres(B, 0.17), v: -1 };
+  }
+  const U0 = new THREE.Vector3(), U1 = new THREE.Vector3();
+  function suivre(car, q) {
+    const F = q.F, a = car.geo && car.geo.attributes.position, R = car.restPos; if (!a || !R || a.count * 3 !== R.length || F.v === a.version) return; F.v = a.version; const h = q.h; if (!F.b.length) return;
+    const moy = (L, o) => { o.set(0, 0, 0); for (const i of L) { o.x += a.array[i * 3] - R[i * 3]; o.y += a.array[i * 3 + 1] - R[i * 3 + 1]; o.z += a.array[i * 3 + 2] - R[i * 3 + 2]; } return L.length ? o.divideScalar(L.length) : o; };
+    moy(F.b, w); if (F.a.length) moy(F.a, v); else v.copy(w); if (w.lengthSq() + v.lengthSq() < 1e-6) { h.position.set(0, 0, 0); h.quaternion.identity(); return; }
+    U0.set(F.B[0] - F.A[0], F.B[1] - F.A[1], F.B[2] - F.A[2]); U1.copy(U0).add(w).sub(v); h.quaternion.setFromUnitVectors(U0.normalize(), U1.normalize()); U0.set(F.B[0], F.B[1], F.B[2]); h.position.copy(U0).add(w).sub(U1.copy(U0).applyQuaternion(h.quaternion));          // calé sur le casque
+  }
   /* look : une autre fiche que celle du conducteur (bancs) */
   function attach(car, P, look) {
     drop(car); if (!P || !car.pivot) return; const vif = moi(car), c = new THREE.Color(), hx = (k) => c.setRGB(k[0], k[1], k[2]).getHex(THREE.LinearSRGBColorSpace);
     Perso.fin(Game.lookLevel() >= 2); const L = Object.assign(fiche(car, hx(P.suit), hx(P.trim)), look || {}); L.corpulence = clamp(L.corpulence || 0, -1, P.gros == null ? 0.4 : P.gros); L.ample = Math.min(L.ample == null ? 0.35 : L.ample, 0.35); L.muscle = Math.min(L.muscle || 0, 0.5); L.epaules = Math.min(L.epaules || 0, P.epaules == null ? 0.2 : P.epaules); /* la carrure qui tient entre les tôles */ if (P.glove) L.tenue.gants = hx(P.glove); if (P.motif != null) L.tenue.motif = P.motif; if (!LIBRE.includes(car.kind)) L.tenue.harnais = 0xc41a22;
-    L.acc = L.acc.filter((k) => k === 'minerve'); if (vif) { const p = assied(L, P); p.skin.visible = false; if (p.hair) p.hair.visible = false; p.lod(CarLOD.lv >= 4 ? 0 : 1); car.pivot.add(p.root); car.pil = { p, P, m: p.root, st: 0, lz: 0, lx: 0 }; return; }
-    const G = fige(car.kind || 'stock', P, L), m = new THREE.Mesh(G[1], Tenues.material(Tenues.of(L.tenue), Perso.finOn(), 512)); m.receiveShadow = true; car.pivot.add(m); car.pil = { m, G, l: 1 };
+    L.acc = L.acc.filter((k) => k === 'minerve'); if (vif) { const p = assied(L, P); p.skin.visible = false; if (p.hair) p.hair.visible = false; p.lod(CarLOD.lv >= 4 ? 0 : 1); const h = new THREE.Group(); h.add(p.root); car.pivot.add(h); car.pil = { p, P, h, F: repere(car, P), m: p.root, st: 0, lz: 0, lx: 0 }; return; }
+    const G = fige(car.kind || 'stock', P, L), m = new THREE.Mesh(G[1], Tenues.material(Tenues.of(L.tenue), Perso.finOn(), 512)); m.receiveShadow = true; const h = new THREE.Group(); h.add(m); car.pivot.add(h); car.pil = { m, G, h, F: repere(car, P), l: 1 };
   }
   /* avant chaque rendu : visible avec la carrosserie fine ; le joueur vit */
   let last = 0, asked = false;
   function step(G) {
     const now = performance.now(), dt = clamp((now - last) / 1000, 0, 0.05), cam = G.camera; last = now; if (!asked && G.lookLevel() >= 2) { asked = true; Perso.load().then((ok) => { if (ok) pret(G); else setTimeout(() => { asked = false; }, 30000); }); } const pl = G.player;
     for (const c of G.cars) {
-      const q = c.pil; if (!q) continue; const on = (c.bodyMesh.visible || !!(c.wRig && c.wRig.mesh.visible)) && !(G._hid && c === pl) && !c.gone; q.m.visible = on; if (!on) continue; const d2 = (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2; if (!q.p && c.glassMesh && d2 > 2500) { q.m.visible = false; continue; }          // derrière une vitre, à 50 m, on ne le voit plus
+      const q = c.pil; if (!q) continue; const on = (c.bodyMesh.visible || !!(c.wRig && c.wRig.mesh.visible)) && !(G._hid && c === pl) && !c.gone; q.m.visible = on; if (!on) continue; suivre(c, q); const d2 = (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2; if (!q.p && c.glassMesh && d2 > 2500) { q.m.visible = false; continue; }          // derrière une vitre, à 50 m, on ne le voit plus
       if (!q.p) { const l = d2 < 144 ? 0 : 1; if (l !== q.l) { q.l = l; q.m.geometry = q.G[l]; } q.m.castShadow = c.bodyMesh.castShadow && d2 < 400; continue; }
       const p = q.p, k = 1 - Math.exp(-dt * 9), b = p.base, sf = Math.max(0.2, 1 - Math.hypot(c.vx || 0, c.vz || 0) / 60); q.st += ((c.steer || 0) * (0.35 + 0.95 * sf) - q.st) * k; q.lx += (clamp((c.aLat || 0) / 22, -1, 1) - q.lx) * (1 - Math.exp(-dt * 4)); q.lz += (clamp((c.aLong || 0) / 26, -1, 1) - q.lz) * (1 - Math.exp(-dt * 4));
       const o = p.o; o.braque = clamp(q.st, -0.8, 0.8); const s = Perso.GESTES.volant(p.t, p, o); s.sp = [(s.sp && s.sp[0]) || 0, (s.sp && s.sp[1]) || 0, ((s.sp && s.sp[2]) || 0)]; q.mn = (q.mn || 0) + dt; p.pose(s); p.t += dt;
@@ -72,7 +85,7 @@ const Pilotes = (() => {
   /* la carrosserie finie a pu être montée (camion monstre) ou étirée en longueur : le siège, le volant et les pieds suivent son casque */
   function suit(P, h) { if (!P || !h) return P; const y = h[1] - P.head[1], k = Math.abs(P.head[2]) > 0.05 ? h[2] / P.head[2] : 1; if (Math.abs(y) < 1e-3 && Math.abs(k - 1) < 1e-3) return P; const m = (q) => q.map((v, i) => (i === 1 ? v + y : i === 2 ? v * k : v)); return Object.assign({}, P, { hip: m(P.hip), wheel: m(P.wheel), feet: m(P.feet), head: h.slice() }); }
   function build(fn, self, args) { const car = args[0], a = mine, b = place; mine = true; place = null; let r; try { r = fn.apply(self, args); } finally { const P = suit(place, car.head); mine = a; place = b; try { attach(car, P); } catch (e) { console.warn(e); drop(car); } } return r; }
-  return { prend, build, step, drop, pret, assied, attach, fiche, BAKE, SPORTS };
+  return { prend, build, step, drop, pret, assied, attach, fiche, suivre, BAKE, SPORTS };
 })();
 {
   const rb = rebuildCar; rebuildCar = function () { return Pilotes.build(rb, this, arguments); };

@@ -3,6 +3,7 @@
 /* Le pilote dans sa voiture (js/06k-pilotes.js, docs/PERSONNAGES.md) : pour chaque sport et chaque modèle (époques comprises), trois carrures, droit et braqué des deux côtés :
    - aucun morceau du corps ne sort de la carrosserie (la mesure est celle de tools/perso/studio.js : tôle entre l'os et la peau, point visible de dehors) ;
    - les jambes ne se voient pas de côté, sauf sur un kart et une tondeuse ;
+   - après deux gros chocs, le corps suit le siège et le casque ;
    - la tête est dans le casque, les paumes sur le volant ; les adversaires ont leur corps figé, et tout est rendu quand la voiture est refaite.
    Usage : node tools/harness/pilotes.js [--disc=kart,sprint] [--detail] */
 process.env.OVALIA_RAPIDE = process.env.OVALIA_RAPIDE || '2';
@@ -25,9 +26,17 @@ const DETAIL = process.argv.includes('--detail'), MAX_PTS = 12, MAX_JAMBES = 70,
           out.push(w);
         }
       }
+      /* deux gros chocs de côté : le siège et le casque se déplacent, le corps doit suivre ; tôle remise à neuf : il revient */
+      o.choc = [p, near.find((c) => c.pil && c.pil.G)].filter(Boolean).map((c) => {
+        const q = c.pil, F = q.F, moy = (B) => { const R = c.restPos, m = [0, 0, 0]; let n = 0; for (let i = 0; i < R.length / 3; i++) if (Math.hypot(R[i * 3] - F.B[0], R[i * 3 + 1] - F.B[1], R[i * 3 + 2] - F.B[2]) < 0.17) { n++; for (let j = 0; j < 3; j++) m[j] += B[i * 3 + j]; } return new THREE.Vector3(...m).divideScalar(n || 1); };
+        for (const [x, z] of [[1, 0.1], [0.7, 1]]) dentCar(c, { lx: x * c.hw, lz: z * c.hl, dx: -x, dz: -0.3 * z, amt: 34, seq: c.dents++ });
+        const m0 = moy(c.restPos), m1 = moy(c.geo.attributes.position.array); Pilotes.suivre(c, q); const t = m0.clone().applyQuaternion(q.h.quaternion).add(q.h.position), e = { bouge: +m0.distanceTo(m1).toFixed(3), ecart: +t.distanceTo(m1).toFixed(3) };
+        c.geo.attributes.position.array.set(c.restPos); c.geo.attributes.position.needsUpdate = true; c.dents = 0; Pilotes.suivre(c, q); e.retour = +q.h.position.length().toFixed(3); return e;
+      });
       const a = p.pil; rebuildCar(p, k, p.livery); o.refait = !!p.pil && p.pil !== a && !(a && a.m && a.m.parent); o.out = out; return o;
     }, d);
     const W = r.out, pas = W.filter((w) => !w.corps), P = W.filter((w) => w.corps && w.n > MAX_PTS), J = OUVERT.includes(r.k) ? [] : W.filter((w) => w.jambes > MAX_JAMBES), T = W.filter((w) => w.tete > 0.05), H = W.filter((w) => w.main > 0.06), dire = (A, f) => A.slice(0, 3).map((w) => 'modèle ' + w.m + ' ' + w.nm + ' : ' + f(w)).join(' | ');
+    ok(r.choc.length && r.choc.every((e) => e.ecart < 0.05 && e.retour < 0.01), d + ' : après un choc, le corps reste dans son siège et sous son casque ' + JSON.stringify(r.choc));
     ok(!pas.length && !P.length && !J.length && !T.length && !H.length && r.refait && r.riv === r.n, d + ' (' + r.k + ', ' + new Set(W.map((w) => w.m)).size + ' modèle(s), ' + r.riv + '/' + r.n + ' adversaires) ' + [pas.length && 'sans corps : modèle ' + pas.map((w) => w.m), P.length && 'ça dépasse, ' + dire(P, (w) => w.n + ' points, ' + w.ou), J.length && 'jambes visibles, ' + dire(J, (w) => w.jambes + ' points'), T.length && 'tête hors du casque, ' + dire(T, (w) => w.tete + ' m'), H.length && 'mains hors du volant, ' + dire(H, (w) => w.main + ' m'), !r.refait && 'l\'ancien corps reste'].filter(Boolean).join(' · '));
     if (DETAIL) for (const w of W) console.log('       ' + JSON.stringify(w));
   }

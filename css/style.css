@@ -34,12 +34,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
 #tower .row .x{min-width:12px;font-size:9px;letter-spacing:.04em;text-align:center}
 #tower .row .x.pit{background:#2a6fdb;border-radius:3px;padding:0 3px}#tower .row .x.pen{color:#ffd23f}#tower .row .x.fl{color:#c77dff}#tower .row .x.ab{opacity:.8}
 #tower .row.me{background:rgba(255,210,63,.3);border-radius:4px;margin:0 -4px;padding:0 4px}#tower .row.ab{opacity:.45}#tower .row.fl em{color:#c77dff;opacity:1}
-#tower.nt .row .y,#tower.nt .row .s{display:none}
+#tower.nt:not(.qt) .row .y,#tower.nt .row .s{display:none}
+#tower .me2{display:flex;justify-content:space-between;gap:10px;margin:0 -4px;padding:0 8px 3px;border-radius:0 0 4px 4px;background:rgba(255,210,63,.3);font-weight:800;line-height:17px}#tower .me2 s{text-decoration:none;color:#ffb3b3;white-space:nowrap}#tower .me2 s+s{color:#b3dfff}#tower .row.me:has(+.me2){border-radius:4px 4px 0 0}
 #tower .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9px;letter-spacing:.1em;opacity:.7;line-height:14px;padding-bottom:2px;pointer-events:auto;cursor:pointer}
 #tower .hd u{text-decoration:none;font-size:13px;padding:0 2px}
 body.touch #tower .row .d,body.touch #tower .row .n,body.touch #tower .row .y,body.touch #tower .row .s{display:none}
 #tower .gap{height:1px;background:rgba(255,255,255,.3);margin:3px 0}
-@media (max-height:460px){#gaps{display:none!important}#spd{font-size:30px}}          /* refonte R1 : la tour se resserre d'elle-même (rangées comptées selon la hauteur) */
+@media (max-height:460px){#spd{font-size:30px}}          /* refonte R1 : la tour se resserre d'elle-même (rangées comptées selon la hauteur) */
 #pos{font-size:clamp(26px,7vmin,44px);font-style:italic;line-height:1}
 #pos small{font-size:.45em;opacity:.8}
 #cuOn{margin-left:.25em;color:#7fe08a}
@@ -86,7 +87,7 @@ body.lay-hud #chrono{display:block!important;z-index:81}
 #tower .row em.sc{display:flex;gap:2px;justify-content:flex-end;align-items:center}
 #tower .row em.sc s{display:block;width:9px;height:6px;border-radius:2px;background:rgba(255,255,255,.18)}
 #tower .row em.sc s.ob{background:#b55cff}#tower .row em.sc s.pb{background:#2fbf6a}#tower .row em.sc s.sl{background:#e6b422}#tower .row em.sc s.od{opacity:.35}
-#pitLine{margin-top:4px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#ffd23f;min-height:13px;text-transform:uppercase}
+#pitLine{margin-top:4px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#ffd23f;text-transform:uppercase}#pitLine:empty{display:none}
 #pitBar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:3px;overflow:hidden;display:none}
 #pitBar i{display:block;height:100%;width:0;background:#38e07b}
 #fps{position:fixed;left:8px;bottom:4px;font:11px/1 monospace;opacity:.55;pointer-events:none;display:none}
@@ -194,7 +195,6 @@ body.inmenu #stuck,body.replay #stuck,body.photo #stuck,body.podium #stuck,body.
 #tire{margin-top:2px;font-size:10px;font-weight:800;letter-spacing:.08em}
 #tire .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:2px;overflow:hidden}
 #tire .bar i{display:block;height:100%;width:0;background:#38e07b;transition:width .25s,background .25s}
-#money{margin-top:3px;font-size:12px;font-weight:800;color:#7dff9d;font-variant-numeric:tabular-nums;white-space:pre}
 #cash{position:fixed;top:27%;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(20,120,60,.85);font-weight:900;font-size:15px;letter-spacing:.04em;pointer-events:none;opacity:0;white-space:nowrap}
 #cash.on{animation:cashpop 1.8s ease-out}
 @keyframes cashpop{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
@@ -223,8 +223,12 @@ body.inmenu #stuck,body.replay #stuck,body.photo #stuck,body.podium #stuck,body.
 #minimap{border-radius:12px;background:var(--panel);display:block}
 body.nomap #minimap{display:none}
 @media (max-height:460px){#minimap{display:none}}
-#gaps{display:flex;flex-direction:column;gap:1px;font-size:11px;font-weight:800;letter-spacing:.04em;margin-top:2px;min-height:0;font-variant-numeric:tabular-nums}
+#gaps{display:flex;justify-content:flex-end;gap:10px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 #gaps span:empty{display:none}#gapA{color:#ff9d9d}#gapB{color:#9dd7ff}
+/* une information, une place : tant que le classement est là, il porte ta place et les écarts ; sinon ils passent ici (body.notower, Game.updateHud) */
+body:not(.notower) :is(#pos,#gaps){display:none}body.notower.touch #pos{pointer-events:auto}
+#mode:empty,#wx:empty{display:none}
+.lcr{display:flex;justify-content:flex-end;align-items:center;gap:8px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1);flex-wrap:wrap}
 .sl b{font-size:14px}.sl small{display:block;font-size:11px;opacity:.6;font-weight:600}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -341,12 +345,12 @@ body.calib #touch{visibility:visible!important}
 @media (max-height:460px){.hubtools .chip{padding:5px 8px;font-size:10px}.pcard{padding:7px 9px;margin-bottom:5px}}
 
 /* ---------- Lot 5 : rétroviseur, replay, mode photo ---------- */
-#mirror{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(34vw,340px);aspect-ratio:320/96;box-sizing:border-box;border:3px solid #10152a;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.18);pointer-events:none;display:none;z-index:4}
+#mirror{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(36vw,480px);aspect-ratio:320/96;box-sizing:border-box;border:3px solid #10152a;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.18);pointer-events:none;display:none;z-index:4}
 #mirror.on{display:block}
-#replay,#photo{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:6px;padding:8px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,8,18,.82) 38%);z-index:9;pointer-events:none}
-#replay.on,#photo.on{display:flex}
-#replay>*,#photo>*{pointer-events:auto}
-.rpTop,.phTop{font-weight:800;letter-spacing:.05em;font-size:14px;text-shadow:0 1px 3px #000;text-align:center}
+#replay{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:6px;padding:8px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,8,18,.82) 38%);z-index:9;pointer-events:none}
+#replay.on{display:flex}
+#replay>*{pointer-events:auto}
+.rpTop{font-weight:800;letter-spacing:.05em;font-size:14px;text-shadow:0 1px 3px #000;text-align:center}
 .rpTop b{color:var(--accent);font-style:italic;font-size:18px;letter-spacing:.1em}
 .rpBar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .rpBar .btn{margin:0;min-width:44px;min-height:42px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
@@ -363,12 +367,39 @@ body.calib #touch{visibility:visible!important}
 #rpMarks i.cur{height:13px;top:-2px;box-shadow:0 0 0 2px #fff}
 body.replay #hud,body.replay #touch,body.replay #flagFrame,body.replay #banner,body.replay #cash,body.replay #help,body.replay #assistTag,body.replay #warn,body.replay #results,body.replay #pause,body.replay #mirror,body.replay #toast,
 body.photo #hud,body.photo #touch,body.photo #flagFrame,body.photo #banner,body.photo #cash,body.photo #help,body.photo #assistTag,body.photo #warn,body.photo #results,body.photo #pause,body.photo #mirror,body.photo #toast{display:none!important}
-body.photo #replay{display:none}
-#photo{z-index:10}
-@media (max-height:460px){.rpTop,.phTop{font-size:12px}.rpBar .btn.sm{padding:6px 10px;font-size:12px}}
+body.photo :is(#replay,#tvg,#tvPit,#tvFlag){display:none!important}
+/* mode photo (09d-photo.js) : réglages à droite, l'image reste libre à gauche ; au téléphone debout, en bas */
+#phCv,#phMire,#phEclair,#phTop,#photo{display:none}
+body.photo #phCv{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#photo.on{display:block}
+#photo .rpBar{position:fixed;left:0;right:0;bottom:0;padding:22px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,8,18,.8) 45%);z-index:11;pointer-events:none}
+#photo .rpBar>*{pointer-events:auto}
+#phName{min-width:120px;text-align:center;font-size:15px;text-shadow:0 1px 3px #000}
+#phShot{background:linear-gradient(90deg,#fff 0 var(--p,0%),var(--accent) var(--p,0%));color:#0b1020}
+#phPan{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:min(310px,42vw);max-height:calc(100vh - 100px);box-sizing:border-box;display:flex;flex-direction:column;border-radius:14px;background:rgba(8,11,22,.86);z-index:11;overflow:hidden}
+.phTabs{display:flex;flex:none;background:rgba(255,255,255,.06)}
+.phTab{flex:1;padding:12px 4px;text-align:center;font-weight:700;font-size:14px;cursor:pointer;border-bottom:3px solid transparent}
+.phTab.on{border-color:var(--accent);color:var(--accent)}
+.phRows{display:flex;flex-direction:column;gap:9px;padding:12px 14px 14px;overflow:auto;min-height:0}
+.phR{display:block}.phR[hidden]{display:none}
+.phR span{display:flex;justify-content:space-between;gap:8px;font-size:14px}.phR em{font-style:normal;font-weight:800;color:var(--accent)}
+.phR input{width:100%;margin:5px 0 0;accent-color:var(--accent)}
+.phC>b{display:block;margin-bottom:6px;font-size:14px}.phC .chip{padding:8px 10px}.phC .chip.on{background:var(--accent);color:#0b1020}
+.phRows small{font-size:12px;line-height:1.35;opacity:.75}
+#phPan .btn{margin:0}
+body.photo #phTop.on{display:block;position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:rgba(8,11,22,.86);font-weight:700;font-size:14px;z-index:12;pointer-events:none}
+body.phnu #photo{display:none}
+body.photo #phMire.on{display:block;position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border:2px solid var(--accent);border-radius:8px;box-sizing:border-box;pointer-events:none;z-index:4;opacity:0;animation:phmire .9s}
+@keyframes phmire{0%{opacity:0;transform:scale(1.5)}25%,70%{opacity:1;transform:none}100%{opacity:0}}
+body.photo #phEclair.on{display:block;position:fixed;inset:0;background:#fff;pointer-events:none;z-index:10;opacity:0;animation:pheclair .35s}
+@keyframes pheclair{0%{opacity:.7}100%{opacity:0}}
+@media (max-height:460px){#phPan{width:min(280px,40vw);max-height:calc(100vh - 74px);top:8px}.phTab{padding:8px 2px;font-size:13px}.phRows{gap:5px;padding:8px 12px 10px}.phRows small{display:none}.phR input{margin:1px 0 0}#photo .rpBar{padding-top:10px}#phName{min-width:70px;font-size:13px}}
+@media (orientation:portrait) and (max-width:760px){#phPan{left:8px;right:8px;top:auto;bottom:calc(168px + env(safe-area-inset-bottom));width:auto;max-height:34vh}#phName{min-width:0;flex:1 1 40%}#photo .rpBar .btn{flex:1 1 auto}}
+@media (prefers-reduced-motion:reduce){body.photo #phEclair.on{animation:none}}
+@media (max-height:460px){.rpTop{font-size:12px}.rpBar .btn.sm{padding:6px 10px;font-size:12px}}
 
 /* ---------- Lot 6 : radio d'équipe et commentateurs ---------- */
-#radio,#cast{position:fixed;left:50%;transform:translateX(-50%);width:min(46vw,460px);display:none;align-items:baseline;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(10,14,26,.84);border-left:4px solid var(--accent);font-size:13px;font-weight:700;line-height:1.25;pointer-events:none;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#radio,#cast{position:fixed;left:50%;transform:translateX(-50%);width:max-content;--msg:min(46vw,460px);display:none;align-items:baseline;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(10,14,26,.84);border-left:4px solid var(--accent);font-size:13px;font-weight:700;line-height:1.25;pointer-events:none;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #radio.on,#cast.on{display:flex}
 #radio{bottom:max(44px,calc(env(safe-area-inset-bottom) + 34px))}
 #cast{bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px));border-left-color:#5ec8ff}
@@ -394,29 +425,30 @@ body.manual #gearBtns{display:flex}
 body.replay #speedfx,body.photo #speedfx{display:none}
 
 /* ---------- Lot 10 : qualifications, mini-jeu des stands ---------- */
-#qualy{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:12px;background:rgba(10,14,26,.86);z-index:6;font-weight:800;white-space:nowrap}
-#qualy.on{display:flex}#qualy b{color:var(--accent);font-style:italic;letter-spacing:.08em}#qualy .btn{margin:0}
+#qualy{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:none;flex-direction:column;align-items:flex-end;gap:4px;min-width:172px;padding:8px 12px;border-radius:12px;background:rgba(8,12,24,.74);z-index:6;font-weight:800;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.6);transform:scale(var(--hs,1));transform-origin:top right}
+body:has(#qualy.on) :is(#lapBox,#wx,#drsTag){display:none}.qyh{display:flex;align-items:center;gap:8px}body:not(.notower) .qyh{display:none}#qyPos{font:800 italic 32px/1 var(--fd)}body:not(.notower) #qyPos,#qyPos:empty,#qyTxt:empty,#qyDelta:empty{display:none}
+#qualy .sub{font-size:13px;font-weight:600;opacity:.9}#qualy .sub b{font-style:normal;letter-spacing:0;color:inherit;font-variant-numeric:tabular-nums}#qualy .sub b.ob{color:#c77dff}
+#qualy.on{display:flex}#qualy #qySeg{font-style:italic}#qualy .btn{margin:4px 0 0;align-self:stretch;pointer-events:auto}
 #qres{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px;z-index:12}
 #qres.on{display:flex}#qres .box{background:rgba(12,18,34,.95);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
 #qres h2{margin:0 0 8px;font-style:italic;color:var(--accent)}#qrList{overflow:auto;min-height:0}
 .qrow{display:flex;gap:10px;align-items:center;padding:4px 6px;border-radius:8px;font-size:14px}.qrow b{width:1.8em;text-align:right}.qrow span{flex:1}.qrow em{font-style:normal;opacity:.85;font-variant-numeric:tabular-nums}
 .qrow.head{justify-content:space-between;font-size:13px;opacity:.9}.qrow.head span{text-align:right}.qrow.me{background:rgba(255,196,0,.22)}
 /* qualifications en direct, façon télé (js/15zzy-qualifs.js) : bandeau, secteurs, tour de classement, écran des éliminés, résultats */
-#qualy{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 16px);row-gap:5px;gap:8px;padding:5px 6px 5px 6px}
 #qualy #qySeg{background:var(--accent);color:#0b1020;padding:2px 9px;border-radius:7px;letter-spacing:.04em}
 #qyClock{min-width:3.1em;text-align:center;font-variant-numeric:tabular-nums;font-size:16px}#qyClock.end{color:#ff5a5f}
-#qyTxt{min-width:5.4em;font-variant-numeric:tabular-nums;font-weight:700}
+#qyTxt{font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
 #qySec{display:flex;gap:3px}
-#qySec i{font-style:normal;min-width:5.2em;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.1);font-size:12px;text-align:center;font-variant-numeric:tabular-nums;opacity:.8}
+#qySec i{font-style:normal;min-width:4.6em;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.1);font-size:11px;text-align:center;font-variant-numeric:tabular-nums;opacity:.8}
 #qySec i.ob,#qySec i.pb,#qySec i.sl,#qySec i.bad{opacity:1;color:#fff}
 #qySec i.ob{background:#8e3fd8}#qySec i.pb{background:#1f9d55}#qySec i.sl{background:#d9a514;color:#16181d}#qySec i.bad{background:#555b66;text-decoration:line-through}
 #qySec i.run{opacity:1;box-shadow:inset 0 -3px 0 #ffd23f}
-#qyDelta{min-width:6.6em;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}#qyDelta.g{color:#38e07b}#qyDelta.r{color:#ff6b6b}
-body.touch #qualy{top:calc(50px + env(safe-area-inset-top,0px));gap:6px;padding:4px 5px}          /* sous les boutons pause, caméra, plein écran */
-body.touch #qyTxt{display:none}body.touch #qyClock{font-size:14px;min-width:2.8em}body.touch #qyDelta{min-width:5.4em;font-size:12px}
+#qyDelta{font-variant-numeric:tabular-nums;font-size:15px}#qyDelta.g{color:#38e07b}#qyDelta.r{color:#ff6b6b}
+body.touch #qualy{min-width:140px;gap:2px;padding:6px 10px}
+body.touch #qyTxt{font-size:17px}body.touch #qyClock{font-size:14px;min-width:2.8em}
 body.touch #qySec i{min-width:3.9em;font-size:11px;padding:2px 3px}
 #tower .hd.qh{font-size:11px;opacity:1;letter-spacing:.06em;pointer-events:none}#tower .hd.qh span{background:var(--accent);color:#0b1020;border-radius:4px;padding:0 5px;font-weight:900}#tower .hd.qh b{font-variant-numeric:tabular-nums}
-#tower .row.q .rn{width:8px;font-size:8px;color:#ffd23f;text-align:center}
+#tower .row.q .rn{width:11px;font-size:8px;color:#ffd23f;text-align:center}#tower .row.q .rn.p{font-size:10px;font-weight:900;line-height:14px;border-radius:3px;background:#2a6fdb;color:#fff}#tower.qt .row.q .y{width:14px}
 #tower .row.q.ko{box-shadow:inset 3px 0 0 #ff5a5f;background:rgba(255,90,95,.14)}
 #tower .row.q.el{opacity:.45}
 #tower .row.q.pb em{color:#38e07b;opacity:1}#tower .row.q.ob em{color:#c77dff;opacity:1}
@@ -475,7 +507,7 @@ body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2
 .spot{position:fixed;top:30%;bottom:30%;width:22px;opacity:0;pointer-events:none;z-index:3;transition:opacity .12s}
 #spotL{left:0;background:linear-gradient(90deg,rgba(255,176,32,.95),rgba(255,176,32,0));clip-path:polygon(0 50%,100% 20%,100% 80%)}
 #spotR{right:0;background:linear-gradient(270deg,rgba(255,176,32,.95),rgba(255,176,32,0));clip-path:polygon(100% 50%,0 20%,0 80%)}
-#delta{display:none;position:fixed;top:calc(118px * var(--hs,1));left:50%;transform:translateX(-50%);font-weight:900;font-size:calc(20px * var(--hs,1));padding:2px 10px;border-radius:8px;background:rgba(10,14,26,.7);font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
+#delta{display:none;font-weight:900;font-size:15px;line-height:1.35;padding:0 7px;border-radius:6px;background:rgba(255,255,255,.12);font-variant-numeric:tabular-nums}#delta.lfree{font-size:20px;background:rgba(10,14,26,.7);z-index:3}
 #tyres{display:none;position:fixed;left:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(2,52px);gap:4px;z-index:3;pointer-events:none}
 #tyres .ty{border:3px solid #38e07b;border-radius:8px;background:rgba(10,14,26,.75);padding:2px 4px;font-size:10px;font-weight:800;display:flex;flex-direction:column;align-items:center;line-height:1.15}
 #tyres .ty b{opacity:.7;font-size:9px;letter-spacing:.08em}#tyres .ty em{font-style:normal;opacity:.8}
@@ -845,7 +877,7 @@ body.inmenu #nowPlay,body.replay #nowPlay,body.photo #nowPlay,body.duo #nowPlay{
 body.layedit #settings,body.layedit #pause,body.layedit #title,body.layedit #results,body.layedit #hub,body.layedit #calib,body.layedit #howto,body.layedit #qualy,body.layedit #toast,body.layedit #banner{display:none!important}
 body.lay-hud #hud{visibility:visible!important;z-index:80}
 body.lay-hud #touch{visibility:hidden!important}
-body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;z-index:81}
+body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;visibility:visible!important;z-index:81}
 body.lay-hud #tyres{display:grid!important;z-index:81}
 /* les widgets de course (4 pneus, schéma des dégâts, écarts) ne restent jamais sur l'accueil, les menus ou un écran ouvert par-dessus */
 body.inmenu:not(.layedit):not(.lay-hud) :is(#tyres,#carMap,#relative,#delta,.spot),body:not(.layedit):not(.lay-hud):has(:is(#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story,#m2).on) :is(#tyres,#carMap,#relative,#delta,.spot){display:none!important}
@@ -1084,6 +1116,13 @@ body.paused #tiltBar,body.resopen #tiltBar,body.inmenu #tiltBar,body.replay #til
 #podSay.on{display:block;position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100vw - 32px));padding:9px 18px;border-radius:12px;background:rgba(11,16,32,.8);font-size:18px;line-height:1.35;text-align:center;color:#fff}
 #podSay b{color:var(--y);margin-right:.5em}
 #podBar{display:none}
+/* photo souvenir : le cadre blanc d'un tirage, sa légende dans la marge ; image usée des années 70 */
+#podCadre,#podFilm{display:none}
+#podCadre.on{display:block;position:fixed;z-index:58;left:50%;top:44%;width:min(74vw,118vh);height:min(50vw,70vh);transform:translate(-50%,-50%) rotate(-1.6deg);border:solid #f8f5ec;border-width:16px 16px 62px;box-shadow:0 0 0 200vmax rgba(8,10,16,.72),0 18px 50px 6px rgba(0,0,0,.55),inset 0 0 40px rgba(0,0,0,.25);pointer-events:none}
+#podCadre.on::after{content:attr(data-txt);position:absolute;left:8px;right:8px;bottom:-45px;font:800 27px/1 var(--fd);letter-spacing:.02em;color:#2a2620;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#podCadre.journal{border-color:#e9e2cf;transform:translate(-50%,-50%);box-shadow:0 0 0 200vmax rgba(8,10,16,.72),0 18px 50px 6px rgba(0,0,0,.55),inset 0 0 0 200vmax rgba(120,100,60,.12)}
+body.podfilm #stage canvas{filter:sepia(.42) saturate(1.35) contrast(.92) brightness(1.05)}
+body.podfilm #podFilm{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:57;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(38,18,0,.55) 100%)}
 #podBar.on{display:flex;position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom));z-index:60;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:16px;background:rgba(11,16,32,.86);border:1px solid var(--line);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 #podBar .pdh{font:900 24px var(--fd);letter-spacing:.03em;color:var(--y)}
 #podList{display:flex;gap:12px;flex-wrap:wrap}
@@ -1114,7 +1153,9 @@ body.layedit #tBar .tbb{pointer-events:none}
 #pedalRow>#btnAtk{position:absolute;right:0;bottom:calc(100% + 8px);width:clamp(76px,22vmin,130px);height:clamp(34px,10vmin,46px);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:rgba(77,163,255,.85);color:#0b1020;border:0;border-radius:12px;padding:0 8px}
 body.lefty #pedalRow>#btnAtk{right:auto;left:0}
 #pedalRow>#btnAtk[hidden]{display:none}
-body.touch #radio,body.touch #cast{width:min(44vw,420px)}
+#pedalRow>#drsTag{position:absolute;left:auto;right:0;bottom:calc(100% + 8px);transform:none;width:clamp(76px,22vmin,160px);height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;border-width:2px;border-radius:12px;font-size:15px}
+body.touch.mfd #pedalRow>#drsTag{visibility:hidden}body.lefty #pedalRow>#drsTag{right:auto;left:0}#pedalRow>#drsTag[hidden]{display:none}
+body.touch #radio,body.touch #cast{--msg:min(44vw,420px)}
 body.touch #radio{top:calc(max(6px,env(safe-area-inset-top)) + 48px);bottom:auto}
 body.touch #cast{top:calc(max(6px,env(safe-area-inset-top)) + 82px);bottom:auto}
 body.touch #banner{top:30%}
@@ -1136,6 +1177,8 @@ body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.
   /* podium sur téléphone : une barre fine en bas (avant : un grand panneau cachait les voitures sur les marches) */
   #podBar.on{flex-wrap:nowrap;padding:6px 8px 6px 12px;gap:10px;bottom:max(8px,env(safe-area-inset-bottom))}
   #podBar .pdh{display:none}
+  #podCadre.on{border-width:9px 9px 34px;top:43%}
+  #podCadre.on::after{bottom:-26px;font-size:17px}
   #podSay.on{bottom:calc(100% + 6px);font-size:14px;padding:5px 12px}
   #podList{flex-wrap:nowrap;gap:10px}
   #podList .pd{font-size:13px;white-space:nowrap}
@@ -1222,6 +1265,14 @@ body.inmenu #hradio{display:none}
 #enduClock b{font:800 13px var(--fd);letter-spacing:.06em;color:#ffd23f;margin-right:2px}
 #enduBar{display:none;position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:rgba(10,14,26,.82);border:1px solid rgba(255,255,255,.18);font-size:12.5px;backdrop-filter:blur(6px)}
 #enduBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#7fd8ff}#enduBar .qchips{margin:0}
+body.evold #stage canvas{filter:sepia(.42) saturate(.82) contrast(1.06) brightness(1.03)}
+body.evold :is(#tower,#relative,#pos,#lapSec,#gaps,#delta,#drsTag,#wx){display:none!important}
+#pellicule{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(40,22,6,.5) 100%)}
+#pellicule i{position:absolute;inset:-60px;opacity:.16;mix-blend-mode:overlay;animation:pellicule .6s steps(6) infinite}
+@keyframes pellicule{0%{transform:translate(0,0)}20%{transform:translate(-24px,14px)}40%{transform:translate(18px,-22px)}60%{transform:translate(-12px,-16px)}80%{transform:translate(26px,20px)}100%{transform:translate(0,0)}}
+@media (prefers-reduced-motion:reduce){#pellicule i{animation:none}}
+body:is(.inmenu,.replay,.photo,.resopen) #pellicule i{animation:none}
+body.evclimb :is(#tower,#relative,#lapSec,.sub:has(#lapLast),.sub:has(#lapBest)){display:none!important}
 body.endurace #enduClock{display:block}body.endumate #enduBar{display:flex}body.endumate #touch{display:none}
 body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit #enduBar,body.photo #enduClock,body.photo #enduBar,body.replay #enduClock,body.replay #enduBar,#results.on~#enduClock,#results.on~#enduBar,body.paused #enduBar{display:none}
 /* menu rapide en course (15zzc-mfd.js, docs/ECRAN.md) */
@@ -2036,7 +2087,7 @@ body.replay #wrongWay,body.photo #wrongWay,body.paused #wrongWay,body.inmenu #wr
 body.touch #spdSide>#feHud.hyb{display:none}          /* au doigt : la jauge suffit, le texte passait sous la radio */
 body:not(.touch) #spdBox{width:264px;padding:10px 12px;background:rgba(8,12,24,.74);display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:center}
 body:not(.touch) #spdBox>*{grid-column:1/-1}
-body:not(.touch) #spdBox>div:first-child{order:1;display:flex;align-items:baseline;justify-content:flex-end;gap:6px;line-height:1}
+body:not(.touch) #spdBox>div:first-of-type{order:1;display:flex;align-items:baseline;justify-content:flex-end;gap:6px;line-height:1}
 body:not(.touch) #spd{font-size:50px;min-width:1.7em;text-align:right}
 body:not(.touch) #gearN{order:-1;margin:0 auto 0 0;font:800 italic 58px/.9 var(--fd);min-width:.8em;padding:0;background:none;vertical-align:baseline;color:var(--accent)}
 body:not(.touch) #rpm{order:0;height:9px;margin:0 0 6px;border-radius:0;background:none;-webkit-mask:repeating-linear-gradient(90deg,#000 0 13px,transparent 13px 16px);mask:repeating-linear-gradient(90deg,#000 0 13px,transparent 13px 16px);box-shadow:inset 0 0 0 9px rgba(255,255,255,.14)}
@@ -2044,22 +2095,41 @@ body:not(.touch) #rpmFill{background:linear-gradient(90deg,#38e07b 0 110px,#ffd2
 body.cb1:not(.touch) #rpmFill{background:linear-gradient(90deg,#4da3ff 0 110px,#ffd23f 130px 180px,#e07b00 200px)}
 body:not(.touch) #erBar{order:2;margin:6px 0 0}
 body:not(.touch) #spdBox>#spdSide{order:3;position:static;width:auto;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;min-height:20px}
+body:not(.touch) #spdBox>#spdSide:not(:has(>:not([hidden]))){display:none}
 body:not(.touch) #spdSide>#feHud{order:-1;flex:1;max-width:none;padding:0;border:0;border-radius:0;background:none;font:700 12px/1.2 Barlow,sans-serif}
 body:not(.touch) #spdSide>#feHud button{padding:4px 8px;min-height:24px;pointer-events:auto}
 body:not(.touch) #spdSide>#drsTag{margin-left:auto}
 body:not(.touch) #spdBox>#mech{order:4}body:not(.touch) #spdBox>#surf{order:4;height:auto;margin:0}body:not(.touch) #spdBox>#surf:not(:empty){margin-top:4px}
-body:not(.touch) #gaps{display:none}
-body:not(.touch) #spdBox>#tire{order:5;grid-column:auto;margin-top:5px}body:not(.touch) #spdBox>#dmg{order:6;grid-column:auto;margin-top:5px}body:not(.touch) #spdBox>#fuel{order:7;margin-top:5px}
-body:not(.touch) #tower{padding:8px 10px;background:rgba(8,12,24,.74)}
+body:not(.touch) #spdBox>#tire{order:5;margin-top:5px}body:not(.touch) #spdBox>#fuel{order:6;margin-top:5px}body:not(.touch) #spdBox>#dmg{order:7;margin-top:5px}
+body:not(.touch) #tower{padding:8px 10px;background:rgba(8,12,24,.74);font-size:15px;min-width:212px}
+body:not(.touch) #tower .row{line-height:20px;gap:7px}body:not(.touch) #tower .row:not(.q) .n{display:none}body:not(.touch) #tower .row b{width:20px}body:not(.touch) #tower .row i{width:5px;height:15px;border:0;border-radius:2px}
+body:not(.touch) #tower .row em{min-width:56px}body:not(.touch) #tower .row .y{width:26px;font-size:12px}body:not(.touch) #tower .row .d{width:22px;font-size:10px}
+body:not(.touch) #tower .row.me:not(.q){font-size:19px;line-height:26px}
 body:not(.touch) #lapBox{background:rgba(8,12,24,.74)}
-body:not(.touch) #carMap:not(.lfree){left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 272px*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom));background:rgba(8,12,24,.74);transform-origin:bottom right}
+/* monoplaces : un cadran rond (régime autour, batterie à l'intérieur), le reste à sa gauche */
+#dial{display:none}
+body:not(.touch) #spdBox.mono{width:282px;min-height:168px;box-sizing:border-box;grid-template-columns:1fr 160px;padding:4px 6px 4px 14px}
+body:not(.touch) #spdBox.mono>*{grid-column:1}body:not(.touch) #spdBox.mono>:is(#rpm,#erBar){display:none}
+body:not(.touch) #spdBox.mono>#dial{display:block;width:160px;height:160px}body:not(.touch) #spdBox.mono>:is(#dial,div:first-of-type){position:absolute;right:6px;top:calc(50% - 80px);width:160px}          /* hors de la grille : sinon il étire les lignes de gauche */
+#dial path{fill:none;stroke-linecap:butt}#dial .f{stroke:rgba(255,255,255,.14);stroke-width:12}#dial .c{stroke:rgba(8,12,24,.9);stroke-width:13;stroke-dasharray:.7 4.300;stroke-dashoffset:-4.3}#dial .e{stroke:rgba(255,255,255,.12);stroke-width:5}
+#dialR{stroke:url(#dialG);stroke-width:12;stroke-dasharray:0 200}#dialR.x{stroke:#b05cff}#dialE{stroke:#4da3ff;stroke-width:5;stroke-dasharray:0 200;transition:stroke-dasharray .2s}#dialE.use{stroke:#ff9f2e}#dialE.rec{stroke:#38e07b}#dialE.low{stroke:#ff4545}
+body.cb1 #dialR{stroke:#4da3ff}body.cb1 #dialR.x{stroke:#e07b00}#spdBox.mono:has(#erBar[hidden]) :is(#dialE,#dial .e){display:none}
+body:not(.touch) #spdBox.mono>div:first-of-type{display:grid;justify-content:center;justify-items:center;align-content:center;gap:0;height:160px}
+body:not(.touch) #spdBox.mono #gearN{font-size:56px;margin:0;min-width:0;order:0;grid-row:1}body:not(.touch) #spdBox.mono #spd{font-size:32px;min-width:0;grid-row:2;text-align:center}body:not(.touch) #spdBox.mono #spdUnit{grid-row:3;line-height:1}
+body:not(.touch) #spdBox.mono>#spdSide{order:8;flex-direction:column;align-items:flex-start;gap:5px;margin:4px 0 0}body:not(.touch) #spdBox.mono #drsTag{margin:0}body:not(.touch) #spdBox.mono{align-content:center}body:not(.touch) #spdBox.mono #feHud{width:100%;flex-direction:column;align-items:flex-start;gap:0;font:800 13px/1.25 Barlow,sans-serif}#spdBox.mono #feHud>span{white-space:pre-line}#spdBox.mono #feHud::before{content:attr(data-l);font-size:10px;letter-spacing:.08em}body:not(.touch) #spdBox.mono :is(#tire,#dmg,#fuel){margin-top:3px;white-space:normal}body:not(.touch) #spdBox.mono :is(#tire,#dmg,#fuel) b{display:block;font-size:13px;letter-spacing:0}
+/* vue Cockpit : la voiture a ses compteurs, l'écran ne garde que les tours, la place et ce qui prévient (Réglages, Affichage, « Vue Cockpit ») */
+body.ck:not(.lay-hud) :is(#tower,#minimap,#relative,#tyres,#chrono){display:none!important}
+body.ck:not(.lay-hud) #spdBox{background:none!important;min-height:0!important;padding:0!important}body.ck:not(.lay-hud) #spdBox>:not(#spdSide,#mech,#surf){display:none!important}body.ck:not(.lay-hud) #spdBox>#spdSide{position:static;margin:0}body.ck #spdSide>#feHud:not(.atk,.low){display:none}
+body.ck #drsTag:not(.ok,.on){display:none}
+body:not(.touch):has(#spdBox.mono){--sbw:290px}
+body:not(.touch) #carMap:not(.lfree){left:auto;right:calc(max(12px,env(safe-area-inset-right)) + var(--sbw,272px)*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom));background:rgba(8,12,24,.74);transform-origin:bottom right}
 body:not(.touch) #carMap.on:not(.lfree){transform:scale(var(--hs,1))}
 body:not(.touch) #relative:not(.lfree),body:not(.touch) #mfd{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 184px*var(--hs,1))}
 body:not(.touch) #mfd{max-height:calc(100vh - 206px*var(--hs,1) - 150px*var(--hs,1) - 24px)}
 body:not(.touch).mfd #minimap{visibility:visible}
 body:not(.touch) #tyres:not(.lfree){left:calc(max(12px,env(safe-area-inset-left)) + 206px*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom))}
 body:not(.touch) #help{white-space:normal;max-width:calc(100vw - 2*360px*var(--hs,1));text-align:center;border-radius:12px}
-body:not(.touch) :is(#tire,#dmg){white-space:nowrap}
+body:not(.touch) #spdBox:not(.mono) :is(#tire,#dmg){white-space:nowrap}
 body:not(.touch) #radio:not(.lfree){bottom:56px}body:not(.touch) #cast:not(.lfree){bottom:108px}
 @media (max-height:800px){body:not(.touch) #mfd{font-size:12px}body:not(.touch) #mfd :is(.mr,.mi){line-height:1.3;padding-top:2px;padding-bottom:2px}body:not(.touch) #mfd .mhint:not(.mtip){display:none}body:not(.touch) #mfd .ms{padding-top:4px}}
 /* qualifications de Grand Prix : le garage (js/15zzy-qualifs.js), les trains de pneus (js/05z-trains.js) */
@@ -2108,12 +2178,12 @@ body.dev-touch #redPanel kbd{display:none}
 /* une place pour chaque chose (15zzzk-place.js) : --cor est la largeur libre entre la colonne de gauche et celle de droite ; .pcache : pas de place, l'élément attend */
 #placeBord{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .pcache{visibility:hidden!important}
-:is(#radio,#cast,#toast,#banner,#warn,#cash,#nowPlay,#lights b,#elimHud,#enduClock,#wrongWay,#hlAsk,#qBreak,#tuto,#qualy):not(.lfree){max-width:var(--cor,92vw)}
-body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:calc(var(--cor,92vw)/1.15)}body.txt2 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:calc(var(--cor,92vw)/1.3)}
+:is(#radio,#cast,#toast,#banner,#warn,#cash,#nowPlay,#lights b,#elimHud,#enduClock,#wrongWay,#hlAsk,#qBreak,#tuto):not(.lfree){max-width:min(var(--msg,100vw),var(--cor,92vw))}#radio.lfree,#cast.lfree{max-width:var(--msg)}
+body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:min(var(--msg,100vw),calc(var(--cor,92vw)/1.15))}body.txt2 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:min(var(--msg,100vw),calc(var(--cor,92vw)/1.3))}
 :is(#toast,#warn,#cash,#enduClock):not(.lfree){white-space:normal;text-align:center}
 #banner{left:50%;right:auto;width:max-content;transform:translateX(-50%)}#banner.long{left:50%;right:auto}
 #toast{width:max-content;border-radius:16px}
-@media (max-height:460px){#mirror:not(.lfree){width:min(27vw,250px)}#lights{gap:4px}#lights b{font-size:11px;line-height:1.15}#lights i::before,#lights i::after{width:15px;height:15px}#qualy{font-size:13px;row-gap:3px}#tuto{padding:7px 12px;gap:3px;width:min(430px,92vw)}#tuto span{font-size:14px;line-height:1.2}#banner.long{font-size:26px}}
+@media (max-height:460px){#mirror:not(.lfree){width:min(27vw,250px)}#lights{gap:4px}#lights b{font-size:11px;line-height:1.15}#lights i::before,#lights i::after{width:15px;height:15px}#tuto{padding:7px 12px;gap:3px;width:min(430px,92vw)}#tuto span{font-size:14px;line-height:1.2}#banner.long{font-size:26px}}
 body:has(#redPanel.on) :is(#hud,#touch,#mirror,#tBar,#tyres,#carMap,#relative,#delta,#lights){visibility:hidden}          /* drapeau rouge : la course est arrêtée, le panneau est seul à l'écran */
 /* menu rapide au doigt : entre les boutons du haut et les pédales, à la place du chrono et du bouton MENU ; touches larges d'un pouce, la page défile */
 body.touch #mfd{top:calc(max(6px,env(safe-area-inset-top)) + 44px);width:min(420px,52vw);font-size:14px;background:rgba(8,12,24,.94);max-height:calc(var(--bas,60vh) - max(6px,env(safe-area-inset-top)) - 44px)}
@@ -2126,7 +2196,7 @@ body.touch #mfd .mk{flex:none;width:36px;line-height:44px;font-size:18px}body.to
 body.touch #mfd .big{min-height:48px;background:var(--accent);color:#0b1020;font-size:16px}body.touch #mfd .big :is(em,.mk){color:inherit;text-shadow:none}
 body.touch #mfd .big.on{background:#38e07b;box-shadow:none}
 body.touch #mfd .mw i{padding:11px 0}
-body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
+body.touch.mfd :is(#lapBox,#qualy,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
 /* menu ouvert au téléphone : le rétroviseur reste, juste à gauche du menu ; pneus et schéma lui laissent la place (ils sont dans le menu) */
 @media (max-height:520px){body.touch.mfd :is(#tyres,#carMap){visibility:hidden}body.touch.mfd #mirror:not(.lfree){left:auto;transform:none;top:calc(max(6px,env(safe-area-inset-top)) + 46px);right:calc(max(12px,env(safe-area-inset-right)) + min(420px,52vw) + 8px);width:min(27vw,48vw - 170px)}}
 @media (max-height:520px){body.touch #mfd :is(.mf,.mhint){display:none}body.touch #mfd .mrad{width:104px;height:104px}body.touch #mfd .mi{line-height:1.35}body.touch #mfd .mcarr{align-items:flex-start}body.touch #mfd .mcar{height:148px}}
@@ -2163,6 +2233,8 @@ body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
 .hday.evt{border-color:#7fd6ff}.hday.evt i{color:#7fd6ff}.evmid{color:var(--ev);font-weight:700}
 /* téléphone : la lettre prend la largeur et la place de la frise, ses trois réponses sont visibles sans faire défiler */
 @media (max-height:520px){#hub.home:has(.lettre) :is(#hubDays,.hside,.hnews>:not(.lettre)){display:none}.hnews:has(.lettre){width:100%}.hnews>.lettre{display:grid;grid-template-columns:auto auto 1fr;gap:4px 18px}.hnews>.lettre>:is(small,b,.evtxt,.evwin,.evans){grid-column:1/-1}.hnews>.lettre .evtxt{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.hnews>.lettre .evrow>small{min-width:0}.hnews>.lettre .chip{padding:5px 12px}.evans .chip small{display:inline;margin-left:6px}}
+@media (max-height:520px){.hnews>.lettre{grid-template-columns:minmax(0,1fr) auto}.hnews>.lettre .evrow{flex-wrap:nowrap;min-width:0;grid-column:auto}.hnews>.lettre .evrow:only-of-type,.hnews>.lettre .evrow:has(.chip:nth-child(4)){grid-column:1/-1}.hnews>.lettre .evrow .qchips{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.hnews>.lettre .evrow .chip{flex:none;white-space:nowrap}.evcard.today .evwin{display:none}.evcard.today .chip{padding:5px 12px}}
+@media (max-height:520px){.evcard.hiv :is(.evtxt,.evwin),.evcard.hiv>.evwin{display:none}.evcard.hiv .evans{flex-wrap:nowrap}.evcard.hiv .chip{padding:5px 9px}.evcard.hiv .chip small{display:none}.hnews:has(.hiv){width:min(62%,520px)}}
 @media (max-height:520px){.evcard>.evico{width:26px;height:26px;top:6px}.evcard .evrule{display:none}.evrow>small{min-width:70px}}
 /* logo d'une marque (04a-marques.js) : cartes de contrat, choix du logo au garage */
 .mq{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:2px 0 6px}

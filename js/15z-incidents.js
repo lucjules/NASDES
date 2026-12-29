@@ -52,9 +52,11 @@ const Incidents = (() => {
   }
   const at = (s, lat) => { Track.frame(s, fr); return { x: fr.x + fr.lx * lat, z: fr.z + fr.lz * lat }; };
   function edgeLat(s, side) { return side > 0 ? Math.min(Track.innerAt ? Track.innerAt(s) : Track.infLat, Track.apronLat + 4) + 1.2 : Math.min(Track.wallLat, Barriers.outer(s)) - 1.4; }          // rambardes variables : le poste reste derrière la protection
+  /* un virage relevé n'a pas de sol derrière son mur : le commissaire y flottait en plein ciel (dix mètres au Bowl). On se place alors à l'intérieur, au pied du relevé */
+  const pied = (s, side) => { const h = at(s, edgeLat(s, side)); return Math.abs(ground(h.x, h.z).y - Track.elevAt(s)) < 0.8; }, cote = (s, side) => (pied(s, side) || !pied(s, -side) ? side : -side);
   function makeZone(G, c, kind) {
-    const s = c.pj.s, side = c.pj.lat > Track.HW * 0.3 ? 1 : -1, sp = Track.wrap(s - 120);
-    const z = { s, side, t: 0, kind, sev: 0, cars: [], parts: [], flag: 'none', calm: 0, crew: [], post: at(sp, edgeLat(sp, side)), postS: sp, postYaw: Math.atan2(fr.lx, fr.lz) };
+    const s = c.pj.s, sp = Track.wrap(s - 120); lieu = s; const side = cote(s, c.pj.lat > Track.HW * 0.3 ? 1 : -1); lieu = sp; const spSide = cote(sp, side);
+    const z = { s, side, t: 0, kind, sev: 0, cars: [], parts: [], flag: 'none', calm: 0, crew: [], post: at(sp, edgeLat(sp, spSide)), postS: sp, postYaw: Math.atan2(fr.lx, fr.lz) };
     lieu = sp; z.post.y = ground(z.post.x, z.post.z).y; lieu = s;          // audit 7 : au niveau du sol (relief, virages relevés), pas à l'altitude 0
     const n = 3;
     for (let k = 0; k < n; k++) { const hs = Track.wrap(s - 8 + k * 6), h = at(hs, edgeLat(hs, side)); z.crew.push({ hx: h.x, hz: h.z, x: h.x, z: h.z, tx: h.x, tz: h.z, st: 'home', t: 0, job: null, ph: k * 1.7, gy: ground(h.x, h.z).y }); }
