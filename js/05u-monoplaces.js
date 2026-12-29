@@ -211,7 +211,7 @@ const Monoplace = (() => {
     if (CarLOD.park) return;
     if (L >= 3) { B.arms = true; helmet(B, hx, hy, hz, hs, helmCol(K.acc)); }
     else B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(L >= 2 ? 12 : 8, L >= 2 ? 8 : 5)), new THREE.Matrix4().makeScale(hs, hs, hs).premultiply(new THREE.Matrix4().makeTranslation(hx, hy, hz)), helmTone(hx, hy, hz, hs, K.acc), 0);          // même dessin de casque que les autres voitures (05d-livery.js)
-    if (L < 2) return;     if (Pilotes.prend(L, Object.assign({ hip: [hx, yh, zh], wheel: [hx, hy - 0.19, zw, round ? 0.15 : 0.127, 0.42], feet: [0.075, floorY + 0.1, zh + 0.86], cheville: -0.45, tour: round ? 1 : 0.3, coude: [0.3, -0.95, 0], head: [hx, hy, hz], suit: K.suit, trim: K.acc, glove: K.glove, ferme: 1 }, pil))) return;          // le vrai corps (06k-pilotes.js)
+    if (L < 2) return;     if (Pilotes.prend(L, Object.assign({ hip: [hx, yh, zh], wheel: [hx, hy - 0.19, zw, round ? 0.15 : 0.127, 0.42], feet: [0.075, floorY + 0.1, zh + 0.86], cheville: -0.45, tour: round ? 0.6 : 0.3, gros: 0, epaules: -0.3, coude: [0.1, -1, 0.1], head: [hx, hy, hz], suit: K.suit, trim: K.acc, glove: K.glove, ferme: 1 }, pil))) return;          // le vrai corps (06k-pilotes.js)
     B.addGeo(new THREE.CapsuleGeometry(0.125, 0.16, L >= 3 ? 4 : 2, L >= 3 ? 14 : 8).rotateZ(Math.PI / 2).scale(1, 1.25, 0.85), new THREE.Matrix4().makeTranslation(hx, hy - 0.27, hz + 0.02), () => K.suit, 0);
     for (const s of SG) {
       K.tube([[hx + s * 0.16, hy - 0.22, hz + 0.04], [hx + s * 0.19, hy - 0.3, hz + 0.22], [hx + s * 0.13, hy - 0.2, zw - 0.02]], 0.042, K.suit); K.geo(new THREE.SphereGeometry(0.036, L > 2 ? 9 : 6, L > 2 ? 6 : 4), hx + s * 0.127, hy - 0.19, zw - 0.015, K.glove);
@@ -245,7 +245,7 @@ const Monoplace = (() => {
       }
       const q = P[P.length - 1], y1 = (S.tub[S.tub.length - 1][2] + S.tub[S.tub.length - 1][3]) / 2; grid([q, q.map(() => [0, y1, zT - 0.012])], S.grille ? ALU : CARB, [0, 0, -1], 1);
       /* intérieur du cockpit : parois et plancher */
-      const C = Z.map((z, i) => [z, R[i][R[i].length - 1]]).filter(([z, p]) => ow(z) > 0.001), fy = 0.17, ev = (z, x) => (z > hz - hl * 0.6 ? Math.max(x * 0.98, Math.min(0.29, tub(z)[1] - 0.045)) : x * 0.98);          // ev : sous le rebord, la paroi s'évase, pour les coudes et les jambes
+      const C = Z.map((z, i) => [z, R[i][R[i].length - 1]]).filter(([z, p]) => ow(z) > 0.001), fy = 0.17, ev = (z, x) => (z > hz - hl * 0.6 ? Math.max(x * 0.98, Math.min(0.3, tub(z)[1] - 0.02)) : x * 0.98);          // ev : sous le rebord, la paroi s'évase, pour les coudes et les jambes
       if (L) grid(C.map(([z, p]) => [[s * p[0], p[1], z], [s * ev(z, p[0]), sp(p[1], fy, 0.3), z], [s * ev(z, p[0]) * 0.92, fy, z], [0, fy, z]]), (i, j) => (j < 2 ? INNER : BLACK), (x, y, z, i, j) => (j < 2 ? [-s, 0.05, (hz - z) * 2] : [0, 1, 0]), 1);
       if (L >= 3) { const [z1, p] = C[0], z2 = z1 + 0.78, t2 = tub(z2), w = ev(z1, p[0]), w2 = Math.max(0.1, t2[1] - 0.04), y1 = Math.max(fy, t2[2] + 0.03), h2 = t2[3] - 0.03, a = [[s * p[0], p[1], z1], [s * w, sp(p[1], fy, 0.3), z1], [s * w * 0.92, fy, z1], [0, fy, z1]], b = [[s * p[0], h2, z2], [s * w2, sp(h2, y1, 0.3), z2], [s * w2 * 0.92, y1, z2], [0, y1, z2]]; grid([b, a], BLACK, (x, y, z, i, j) => (j < 2 ? [-s, 0.05, 0] : [0, 1, 0]), 1); grid([[[0, p[1], z1], a[0]], [[0, h2, z2], b[0]]], BLACK, [0, -1, 0], 1); grid([b, b.map(() => [0, (h2 + y1) / 2, z2])], BLACK, [0, 0, -1], 1); }          // le tunnel des jambes, dans le nez
       else grid(C.map(([z, p]) => [[s * p[0], p[1] - 0.03, z], [0, p[1] - 0.03, z]]), BLACK, [0, 1, 0], 1);
@@ -398,7 +398,7 @@ const Monoplace = (() => {
       if (gp || kind === 'fs') { const y = tub(zT)[3] - 0.045; for (const k of [-1, 0, 1]) box(0.012, 0.03, 0.006, k * 0.016, y, zT - 0.046, [1, 0.32, 0.3]); }
     }
     if (S.extra) S.extra(K, { tub, cov, pod, fl, S });          // ce qui n'existe qu'à cette époque
-    driver(K, S.head, 0.34 + S.head[2] + 0.18, 0.17, S.round, S.pil);
+    driver(K, S.head, Math.min(S.head[2] + 0.52, hz + hl * 0.74), 0.17, S.round, S.pil);
     return B.build();
   }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* Le pilote dans sa voiture (js/06k-pilotes.js, docs/PERSONNAGES.md) : pour chaque sport et chaque modèle, trois carrures, droit et braqué des deux côtés :
+/* Le pilote dans sa voiture (js/06k-pilotes.js, docs/PERSONNAGES.md) : pour chaque sport et chaque modèle (époques comprises), trois carrures, droit et braqué des deux côtés :
    - aucun morceau du corps ne sort de la carrosserie (la mesure est celle de tools/perso/studio.js : tôle entre l'os et la peau, point visible de dehors) ;
    - les jambes ne se voient pas de côté, sauf sur un kart et une tondeuse ;
    - la tête est dans le casque, les paumes sur le volant ; les adversaires ont leur corps figé, et tout est rendu quand la voiture est refaite.
@@ -15,9 +15,10 @@ const DETAIL = process.argv.includes('--detail'), MAX_PTS = 12, MAX_JAMBES = 70,
   for (const d of D) {
     const r = await page.evaluate((d) => {
       const G = NASDES.Game; G.raceDiscId = d; G.trackOverride = DISCIPLINES.find((x) => x.id === d).tracks[0]; G.startRace(4242); const p = G.player, k = p.kind, out = [], v = new THREE.Vector3(), I = new THREE.Matrix4(), near = G.cars.filter((c) => c !== p && !c.absent), o = { k, riv: near.filter((c) => c.pil && c.pil.G).length, n: near.length };
-      for (let m = 0; m < Modeles.count(k); m++) {
+      const nb = Modeles.count(k), tot = Math.max(nb, Modeles.any(k, 99) + 1);          // après les modèles d'aujourd'hui, les voitures d'époque : une seule carrure
+      for (let m = 0; m < tot; m++) {
         rebuildCar(p, k, Object.assign({}, p.livery, { mdl: m })); if (!p.pil) { out.push({ m, corps: 0 }); continue; } const P = p.pil.P;
-        for (const [nm, look] of [['joueur', {}], ['large', { corpulence: 1, muscle: 1, epaules: 1 }], ['fine', { sexe: 'f', age: 22, corpulence: -0.4 }]]) {
+        for (const [nm, look] of [['joueur', {}], ['large', { corpulence: 1, muscle: 1, epaules: 1 }], ['fine', { sexe: 'f', age: 22, corpulence: -0.4 }]].slice(0, m < nb ? 3 : 1)) {
           Pilotes.attach(p, P, look); const q = p.pil.p, w = { m, nm, corps: 1, n: 0, max: 0, jambes: 0, ou: '' };
           for (const b of [0, 0.6, -0.6]) { q.o.braque = b; q.pose(Perso.GESTES.volant(1, q, q.o)); const e = window.__perce(p), n = Object.values(e.ou).reduce((a, x) => a + (x[1] > 0.01 ? x[0] : 0), 0); if (n > w.n) Object.assign(w, { n, max: e.max, ou: Object.entries(e.ou).filter(([, x]) => x[1] > 0.01).map(([a, x]) => a + ' ' + Math.round(x[1] * 100) + ' cm en ' + x.slice(2)).join(' ; ') }); w.jambes = Math.max(w.jambes, e.jambes);
             if (!b) { I.copy(p.pivot.matrixWorld).invert(); const s = q.G.skull; v.set(0, s.y, s.cz).applyMatrix4(q.head.matrixWorld).applyMatrix4(I); w.tete = +v.distanceTo(new THREE.Vector3(...P.head)).toFixed(3); w.main = 0; for (const h of ['L', 'R']) { q.paume(h, v).applyMatrix4(I); const y = (v.y - P.wheel[1]), z = v.z - P.wheel[2]; w.main = Math.max(w.main, +Math.abs(Math.hypot(v.x - P.wheel[0], y, z) - P.wheel[3]).toFixed(3)); } } }
