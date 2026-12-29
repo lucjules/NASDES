@@ -29,7 +29,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
 | 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
-| 5. Personnages | **PRÊTS pour les autres fils** ; pilote au volant **en ligne** dans les voitures ouvertes ; mécaniciens et voitures fermées en cours | PR 151, 153, 157, `docs/PERSONNAGES.md` |
+| 5. Personnages | **PRÊTS pour les autres fils** ; mécaniciens et pilotes au volant **en ligne** dans les 25 sports ; reste : retoucher son visage après la création | PR 151, 153, 157, 178, 185, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
@@ -91,7 +91,9 @@ En ligne depuis la reprise :
 - PR 157 : ton pilote a un vrai corps dans le kart, la tondeuse, les sprint cars, les midgets, les modifieds et les poids lourds ; casques sculptés ; banc `pilotes`.
 - PR 178 : le vrai corps pour les mécaniciens du garage des menus, l'équipe de ton arrêt, les gens des garages et les commissaires, dans la tenue de leur sport (`js/06l-proches.js`, `js/06e-mecanos.js`). Vu en Hyper Max. Bancs `mecanos`, `public`, `image`, `perso`.
 
-Reste, dans cet ordre : pilotes des voitures fermées et des monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
+- PR 185 : le vrai corps au volant des voitures fermées, des monoplaces et des voitures d'époque, avec son harnais. Banc `pilotes` : les 25 sports, tous les modèles, trois carrures, volant droit et braqué, rien ne traverse. Vu en Hyper Max en course, au cockpit, au garage, au replay et en écran partagé. Coût en course : environ 4 % de triangles et 20 dessins de plus avec 22 voitures.
+
+Reste : retoucher son visage après la création, puis mesurer la fluidité. Rien de cela ne bloque les autres fils.
 
 ### Fil 2. Création d'écurie, points et local
 
@@ -211,7 +213,7 @@ Rien n'est codé.
 ### Lot 5 : personnages
 1. Voitures ouvertes : **fait** (PR 157). Vu en Hyper Max : cockpit, Kart fun, garage vue casque, replay, écran partagé.
 2. Le banc `pilotes` mesure que rien ne traverse la tôle ; `tools/perso/studio.js` et `tools/perso/contextes.js` font les images.
-3. Remplacer les mécaniciens du garage, les équipes aux stands, puis les pilotes des voitures fermées et des monoplaces.
+3. Mécaniciens, équipes aux stands (PR 178), pilotes des voitures fermées et des monoplaces (PR 185) : **fait**.
 4. Visage du joueur : **fait** avec le lot 6 (`driver.look`, réglé à la création, lu par `Profils.joueur` à travers `Toi`).
 5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 

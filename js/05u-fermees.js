@@ -192,7 +192,7 @@ const Fermees = (() => {
   ];
 
   /* ---------- camions : pick-up de course, cabine courte, benne bâchée ---------- */
-  const truck = (o) => Object.assign({ ax: [[1.7, 0.84, 0.42, 0.4], [-1.75, 0.84, 0.42, 0.4]], gap: 0.075, y0: 0.36, up: 0.18, rc: 0, wm: 1.045, fl: [0.03, 0.62], mid: 0.72, zd: 1.06, xi: 0.58, wbow: 0.05, bow: [0.08, 0.02], xm: 1.03, ym: 0.12, spk: 8, seat: 0.94, reach: 0.7, crown: 0.045, pr: 1.35 }, o);
+  const truck = (o) => Object.assign({ ax: [[1.7, 0.84, 0.42, 0.4], [-1.75, 0.84, 0.42, 0.4]], gap: 0.075, y0: 0.36, up: 0.18, rc: 0, wm: 1.045, fl: [0.03, 0.62], mid: 0.72, zd: 1.06, xi: 0.58, wbow: 0.05, bow: [0.08, 0.02], xm: 1.03, ym: 0.12, spk: 8, seat: 0.84, reach: 0.7, crown: 0.045, pr: 1.35 }, o);
   /* benne : bâche tendue sous ses rebords, joint de cabine, hayon et poignée, becquet */
   const bed = (K, w) => {
     const { BLACK, DARK, CHROME } = K.C, za = K.z0 + 0.1, zb = K.cb - 0.05, lv = K.lv.wing | 0, y = K.deckY(0.4, K.z0 + 0.08);
