@@ -114,6 +114,7 @@ const G = {
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },
+    { n: 'local', c: H + 'local.js --out=%c', t: 400, d: 70, r: 1 },          // le local en cinq niveaux, les travaux, la visite
     { n: 'creation', c: H + 'creation.js', t: 300, d: 60, r: 2 },          // créer son écurie en huit étapes
     { n: 'journal', c: H + 'journal.js --out=%c', t: 300, d: 53, r: 2 },
     { n: 'developpement', c: H + 'developpement.js', t: 600, d: 29, r: 2 },
@@ -236,6 +237,7 @@ const TABLE = [
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/moteurs|patron|concepts|ecurie|career|save/, ['mon-ecurie']],
   [/creation|toi|accueil|moteurs|patron|career|perso|sponsor/, ['creation']],
+  [/loca(l|ux)|garage|accueil|13i-dev|13o-temps|patron|ecurie/, ['local']],
   [/ecurie|patron|13p-moteurs/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],
