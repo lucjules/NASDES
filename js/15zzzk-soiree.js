@@ -23,7 +23,7 @@ const Soiree = (() => {
   function lap(G, t) {
     if (!Salles.on() || !(t > 5) || !isFinite(t) || !G.curDisc || G.curDisc.era !== 'kloc' || G.netRun) return false;
     const tid = Track.id, r = record(tid); if (t >= r.t - 0.005) return false;
-    meta().rec[tid] = Math.round(t * 1000) / 1000; const Q = now(); if (Q) Q.photo = r.me ? Q.photo : 1; G.persist();
+    meta().rec[tid] = Math.round(t * 1000) / 1000; const Q = now(); if (Q) Q.photo = r.me ? Q.photo : 1; if (Q && Q.car && !r.me && G.root.career) { const txt = Hiver.recruteur(G.root.career); setTimeout(() => G.toast(txt, 4200), 3600); } G.persist();
     G.toast(r.me ? T('Record de la salle amélioré : {t}', { t: fmtTime(t) }) : T('Record de la salle ! {n} est battu : {t}', { n: r.name, t: fmtTime(t) }), 3400); return true;
   }
   /* ---------- le commissaire : tous les karts ralentis à la fois ---------- */
@@ -52,12 +52,13 @@ Object.assign(Game, {
       this.qFuns() + '<div class="qnote qmrule"><span class="qmlong">' + T('Essais, deux manches, puis la finale lumières baissées. Ton kart est tiré au sort à chaque fois.') + (m.w ? '<br>' + T('Soirées gagnées : {n}', { n: m.w }) : '') + '<br></span><b class="funst">' + T('Record de la salle : {t}, {n}', { t: fmtTime(r.t), n: r.name }) + '</b></div>' + lv, T('DÉPART'), T('Plus d\'options'));
   },
   /* ---------- déroulé ---------- */
-  soirGo(next) {
+  /* car : soirée d'hiver d'une carrière, { i, track, skill, cfg } (15zzzq-hiver.js) */
+  soirGo(next, car) {
     const cfg = this.qmCopy(); let S = next && this.soir;
-    if (!S) S = this.soir = { track: cfg.track, skill: cfg.skill, seed: (Math.random() * 1e6) | 0, step: 0, pts: {}, names: {}, ord: [], laps: [] };
-    cfg.cat = 'kart'; delete cfg.era; cfg.track = S.track; cfg.skill = S.skill; cfg.field = SOIR.field; cfg.same = 1; cfg.dmg = 0;
+    if (!S) S = this.soir = { car: car || null, track: car ? car.track : cfg.track, skill: car ? car.skill : cfg.skill, seed: (Math.random() * 1e6) | 0, step: 0, pts: {}, names: {}, ord: [], laps: [] };
+    cfg.cat = 'kart'; delete cfg.era; cfg.track = S.track; cfg.skill = S.skill; if (S.car) Object.assign(cfg, S.car.cfg); cfg.field = SOIR.field; cfg.same = 1; cfg.dmg = 0;
     const g = S.step === 1 ? S.ord.slice().reverse() : S.step === 2 ? Object.keys(S.pts).map(Number).sort((a, b) => S.pts[b] - S.pts[a] || S.ord.indexOf(a) - S.ord.indexOf(b)) : null;
-    cfg.start = g ? g.indexOf(0) + 1 : SOIR.field; this.qmRace({ id: 'soir', step: S.step, seed: S.seed, grid: g }, cfg);
+    cfg.start = g ? g.indexOf(0) + 1 : SOIR.field; this.qmRace({ id: 'soir', step: S.step, seed: S.seed, grid: g, car: S.car ? 1 : 0 }, cfg);
   },
   /* fin de Game.startRace : à chacun son kart */
   soirStart() {
@@ -72,12 +73,13 @@ Object.assign(Game, {
     S.ord = fin.map((c) => c.id); fin.forEach((c, i) => { S.pts[c.id] = (S.pts[c.id] || 0) + (c.out ? 0 : SOIR.pts[i] || 1); S.names[c.id] = c.tag || c.name; });
     S.laps.push(p.bestLap); const over = S.step === 2, rank = p.out ? 0 : fin.indexOf(p) + 1; if (over) { m.n++; if (rank === 1) m.w++; }
     this.report.soir = { step: S.step, over, rank, laps: S.laps.slice(), track: S.track, photo: Q.photo || S.photo || 0, table: S.ord.slice().sort((a, b) => S.pts[b] - S.pts[a]).map((id) => ({ id, p: S.pts[id], name: id ? S.names[id] : T('Toi') })) };
+    if (over && S.car && this.root.career) this.report.soir.car = Hiver.settle(this.root.career, S.car.i, rank);
     S.photo = this.report.soir.photo; if (over) this.soir = null; else S.step++; this.persist();
   },
   soirResults() {
     const r = this.report.soir, rg = $('resGains'), rec = Soiree.record(r.track), tm = (t) => (isFinite(t) && t > 0 ? fmtTime(t) : '–'); let h;
-    $('btnGarage').textContent = T('SOIRÉE EN SALLE'); $('againTxt').textContent = r.over ? T('NOUVELLE SOIRÉE') : T(r.step ? 'FINALE' : 'MANCHE 2'); $('resTitle').textContent = r.over ? T(r.rank === 1 ? 'SOIRÉE GAGNÉE !' : 'FIN DE LA SOIRÉE') : T(SOIR.steps[r.step]).toUpperCase();
-    if (r.over) h = '<div class="ticket"><h4>' + escH(T(TRACKS[r.track].name)) + '</h4>' + r.laps.map((t, i) => '<div><span>' + T(SOIR.steps[i]) + '</span><b>' + tm(t) + '</b></div>').join('') + '<div class="tot"><span>' + T('Finale') + '</span><b>' + (r.rank ? ord(r.rank) : T('Abandon')) + '</b></div><div><span>' + T('Record de la salle') + '</span><b>' + fmtTime(rec.t) + ' ' + escH(rec.name) + '</b></div><p>' +
+    $('btnGarage').textContent = T('SOIRÉE EN SALLE'); $('againTxt').textContent = r.over ? T(this.qm.car ? 'RETOUR AU QG' : 'NOUVELLE SOIRÉE') : T(r.step ? 'FINALE' : 'MANCHE 2'); if (this.qm.car) { $('btnGarage').textContent = T('RETOUR AU QG'); $('btnGarage').style.display = r.over ? 'none' : ''; } $('resTitle').textContent = r.over ? T(r.rank === 1 ? 'SOIRÉE GAGNÉE !' : 'FIN DE LA SOIRÉE') : T(SOIR.steps[r.step]).toUpperCase();
+    if (r.over) h = '<div class="ticket"><h4>' + escH(T(TRACKS[r.track].name)) + '</h4>' + r.laps.map((t, i) => '<div><span>' + T(SOIR.steps[i]) + '</span><b>' + tm(t) + '</b></div>').join('') + '<div class="tot"><span>' + T('Finale') + '</span><b>' + (r.rank ? ord(r.rank) : T('Abandon')) + '</b></div><div><span>' + T('Record de la salle') + '</span><b>' + fmtTime(rec.t) + ' ' + escH(rec.name) + '</b></div>' + (r.car ? '<div class="tot"><span>' + T('Prix de la soirée') + '</span><b>+' + fmtMoney(r.car.m) + '</b></div>' : '') + '<p>' +
       T(r.photo ? 'Ta photo est au mur des records. La limonade est offerte.' : r.rank === 1 ? 'La limonade du vainqueur est offerte.' : 'Merci de ta visite. Un sirop au comptoir ?') + '</p></div>';
     else h = '<h3>' + T('POINTS DE LA SOIRÉE') + '</h3>' + r.table.map((x, i) => '<div class="g' + (x.id === 0 ? ' me' : '') + '"><span>' + (i + 1) + '. ' + escH(x.name) + '</span><em>' + x.p + '</em></div>').join('') + '<div class="note">' + T(r.step ? 'Finale : départ dans l\'ordre des points, lumières baissées, et un nouveau kart.' : 'Manche 2 : l\'arrivée à l\'envers fait la grille, et tu changes de kart.') + '</div>';
     if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }

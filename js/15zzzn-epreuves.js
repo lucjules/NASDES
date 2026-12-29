@@ -8,6 +8,7 @@
 const EV_ICO = {          // dessins de 24 × 24, tracés d'un seul trait
   moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5zM15 5h4M17 3v4', flake: 'M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5',
   flame: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.5-7C10.5 8 12 6 12 2zM12 20a2.5 2.5 0 0 1-2.5-2.5c0-2 2.5-3 2.5-5 0 2 2.5 3 2.5 5A2.5 2.5 0 0 1 12 20z',
+  floors: 'M3 20h18M3 12h18M5 20v-8M19 20v-8M8 20c4 0 6-8 10-8M3 4h18M12 12V4',
   helm: 'M3 14a9 9 0 0 1 18 0v4H9l-6-2zM11 12h10M11 12c0 2 1 3 3 3h7',
   ovale: 'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM9 10h6a2 2 0 0 1 0 4H9a2 2 0 0 1 0-4zM12 3v3M12 18v3', herbe: 'M3 21h18M5 21c0-5-1-8-3-10M8 21c0-7 1-11 4-15M12 21c0-5 1-8 4-10M16 21c0-4 2-7 5-8M10 21c0-3-1-6-2-8',
   mont: 'M2 20 9 7l4 6 2-3 7 10zM9 7V3l4 1.5L9 6M7 11l2 1.5 2-1.5', as: 'M12 2 5 11a3.6 3.6 0 0 0 6 4l-1.5 6h5L13 15a3.6 3.6 0 0 0 6-4z',
@@ -85,6 +86,7 @@ Object.assign(Game, {
   invGo(e, tr) {
     const cr = this.root.career, ev = EPREUVE[e.id], q = this.invCfg(cr, e, tr), P = Epreuves.part(e), ids = [], rng = mulberry32(e.seed);
     for (let i = 1; i < this.cars.length; i++) ids.push(i); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }          // les mêmes adversaires sur tout le mini-championnat
+    if (ev.teo) { ids.splice(ids.indexOf(HIST_TEO), 1); ids.unshift(HIST_TEO); }
     if (Epreuves.heats(e) && e.p === 1) ids.push(...ids.splice(0, 5));          // au repêchage, ceux qui sont déjà en finale ne courent pas
     this.persist(); this.daysStop(); this.hideHub(); $('results').classList.remove('on');
     if (!this._qBak) this._qBak = Save.quick.last; Save.quick.last = q; Save.clearOver();
@@ -94,9 +96,10 @@ Object.assign(Game, {
     this.startRace(); this.race.state = 'menu'; this.beginRace();
   },
   /* nombre de tours : trois à l'essai, sinon la durée choisie ; une manche qualificative en prend une part */
-  invLaps() { const Q = this.qm, kind = EPREUVE[Q.ev].kind; if (kind === 'climb') return 1; if (kind === 'duels') return EV_DUEL_LAPS; const P = EPREUVE[Q.ev].kind === 'heats' ? EV_HEATS[Q.p] : null; return Q.tr ? 3 : lapsForMin((Q.min > 0 ? Q.min : 10) * (P ? P.sh : 1), Track.def, this.curDisc); },
+  invLaps() { const Q = this.qm, kind = EPREUVE[Q.ev].kind; if (kind === 'climb') return 1; if (kind === 'duels') return EV_DUEL_LAPS; const P = EPREUVE[Q.ev].kind === 'heats' ? EV_HEATS[Q.p] : null; return Q.tr ? 3 : EPREUVE[Q.ev].laps || lapsForMin((Q.min > 0 ? Q.min : 10) * (P ? P.sh : 1), Track.def, this.curDisc); },
   invStart() { const Q = this.qm, ev = EPREUVE[Q.ev]; Ambiances.start(this, ev); if (Q.top) this.invHill(Q, ev); if (Q.duel) this.invFace(Q);
-    if (!Q.tr) this.toast(Q.duel ? T('{t} : {n}, {s}', { t: T(Q.tag), n: EV_AS[Q.duel].name, s: T(EV_AS[Q.duel].of) }) : Q.p ? T(Q.tag) : T(ev.rule), 5200); },
+    if (!Q.tr) this.toast(Q.duel ? T('{t} : {n}, {s}', { t: T(Q.tag), n: EV_AS[Q.duel].name, s: T(EV_AS[Q.duel].of) }) : Q.p ? T(Q.tag) : T(ev.rule), 5200);
+    const t = ev.teo && this.cars[HIST_TEO]; if (t && !t.absent) { t.name = 'Téo Brandt'; t.tag = 'BRA'; if (t.ai) t.ai.skill = clamp(t.ai.skill + 0.12, 0, 0.96); } },
   /* course de côte : le temps d'un pilote parfait sur cette voiture (simulé une fois), d'où viennent ceux des onze autres ; les voitures suivantes attendent en file derrière toi */
   invHill(Q, ev) {
     const cr = this.root.career, e = cr && Epreuves.list(cr).find((x) => x.id === Q.ev && x.st === 'yes'), O = this.cars.filter((c) => c !== this.player && !c.absent), c = O[0], M = [0.3, 0.6, 0.85].map((k) => Math.round(k * ev.top)), s0 = this.player.dist;
@@ -132,6 +135,7 @@ Object.assign(Game, {
   invSettle() {
     const Q = this.qm, p = this.player, cr = this.root.career, e = cr && Epreuves.list(cr).find((x) => x.id === Q.ev && x.st === 'yes'), out = p.out && !this.derby, rank = out ? 0 : this.invRank();
     this.report = { quick: true, inv: { tr: Q.tr, ev: Q.ev }, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length, payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: cr ? cr.money : 0, rivalPay: 0 };
+    if (Q.ev === 'mini' && !Q.did) { Q.did = true; this.miniSettle(rank); return; }          // la mini-course des débuts (15zzzq-hiver.js)
     if (Q.tr || !e || Q.did) return; Q.did = true;
     const R = this.report.inv, k = Epreuves.kind(e); R.part = e.p; R.e = e; if (k === 'climb' || k === 'duels') { this.invStep(cr, e, k, R, rank, out); return; } delete R.part; this.checkTrophies(null, rank, out, p);
     if (Epreuves.heats(e) && e.p < 2) { R.part = e.p; R.nx = Epreuves.heat(e, rank); if (R.nx) { this.persist(); return; } }
@@ -159,6 +163,7 @@ Object.assign(Game, {
     set('btnGarage', T('RETOUR AU QG'));
     if (R.tr) { const top = this.qm && this.qm.top, t = top ? this.player.finishTime : r.best; set('resTitle', T('ESSAI TERMINÉ')); set('resSub', isFinite(t) && !r.out ? T(top ? 'Ton temps' : 'Meilleur tour') + ' : ' + fmtTime(t) : ''); set('againTxt', T('COURIR L\'ÉPREUVE')); return; }
     let h = '<div class="evres" style="--ev:' + ev.col + '">' + evIcon(ev.ico) + '<b>' + escH(T(ev.name)) + '</b></div>', x = R.r;
+    if (R.ev === 'mini') { h += g(T('Ta place'), r.out ? T('Abandon') : ord(r.rank)) + (r.out ? '' : '<div class="note">' + T(R.beat ? 'Tu as fini devant Téo. Il cherche encore pourquoi.' : 'Téo a fini devant toi. Il te l\'a fait remarquer.') + '</div>'); set('againTxt', T('RETOUR AU QG')); $('btnGarage').style.display = 'none'; }
     if (R.w) h += this.duelBoard({ w: R.w, r: R.part + (R.won ? 1 : 0), over: !R.nx, win: R.w[3] && R.w[3][0] }, (i) => (i ? EV_AS[i].name : T('Toi')));
     if (R.tab) { const m = R.tab.findIndex((q) => !q.id), t = R.runs[R.part]; set('resSub', t ? T('{r} montée : {t}', { r: T(R.part ? 'Deuxième' : 'Première'), t: fmtTime(t) }) + ' · ' + (R.tab[m].t ? ord(m + 1) : '') : T('Pas de temps pour cette montée')); }
     if (R.nx === 'run') { set('resTitle', T('PREMIÈRE MONTÉE')); h += '<div class="note"><b>' + T('Il te reste une montée. Seul ton meilleur temps compte.') + '</b></div>'; set('againTxt', T('DEUXIÈME MONTÉE')); }

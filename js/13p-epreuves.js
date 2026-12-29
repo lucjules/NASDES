@@ -16,6 +16,7 @@
    kind    'race' (défaut), 'heats' (manche, repêchage, finale), 'climb' (seul contre la montre, deux montées ; top : l'arrivée, en mètres depuis la ligne), 'duels' (poursuite, trois duels de suite)
    field   nombre de voitures ; start : 'roll' (lancé), 'grid' (arrêté, aux feux) ou 'sport' (comme la catégorie : drapeau du starter pour les tondeuses) ; weather : 0 sec, 1 variable, 2 pluie ; dur : false si la durée ne se choisit pas
    rows    3 : grille et tour de lancement par rangs de trois (Starts.wide, 15n-race.js) ; deco : ce qu'on voit et entend en plus autour de la piste (js/15zzzr-ambiances.js)
+   laps    nombre de tours imposé ; teo : Téo est sur la grille
    endu    relais, classes et heures (15zz-endurance.js), selon la catégorie ; ct : catégorie dont les patrons te remarquent
    old     1 : image, sons et gens d'époque ; ni radio ni place à l'écran, le panneau des stands seulement. show : prix du public, pour chaque virage passé en fumée
    cup     nom de la coupe ; gift : ce que donne la victoire, { k: 'helm' | 'liv', name } (dessins : 05d-livery.js) */
@@ -48,7 +49,11 @@ const EPREUVES = [
     mini: { name: 'Les trois rondes', span: 'weeks' }, lv: 1, conf: 55, mo: [2, 3, 4, 8, 9], start: 'sport', field: 18, weather: 0, ct: 'retro', cup: 'Coupe des Anciennes', gift: { k: 'liv', name: 'Années 70' } },
   { id: 'geants', name: 'Le Tour des Géants', when: 'La nuit, entre les fumigènes', col: '#c08bff', ico: 'camion', cats: ['heavy'], tracks: ['port', 'city', 'urbain'], skies: ['night', 'night', 'night'], show: 1, deco: ['talus', 'fumigenes', 'plein'],
     txt: 'Seize camions de cinq tonnes, la nuit, et des milliers de gens dans les virages. Ils ne viennent pas pour les chronos. Ils viennent pour la fumée.', rule: 'Chaque virage passé en fumée lève le public et rapporte une prime. Freine tard, fais glisser, mais reste devant.',
-    mini: { name: 'Les trois circuits', span: 'weeks' }, lv: 1, mo: [5, 6, 7, 8, 9], start: 'roll', field: 16, weather: 0, ct: 'heavy', cup: 'Coupe des Géants', gift: { k: 'liv', name: 'Grand routier' } }
+    mini: { name: 'Les trois circuits', span: 'weeks' }, lv: 1, mo: [5, 6, 7, 8, 9], start: 'roll', field: 16, weather: 0, ct: 'heavy', cup: 'Coupe des Géants', gift: { k: 'liv', name: 'Grand routier' } },
+  { id: 'etages', name: 'La Nuit des Deux Étages', when: 'Deux heures, en équipe de trois', col: '#3dffc0', ico: 'floors', cats: [['kart', 'kendu']], tracks: ['parking', 'usine', 'hangar'], skies: ['night', 'night', 'night'],
+    txt: 'Le parking ferme à neuf heures. À neuf heures cinq, on débâche les karts. Il nous manque un troisième pilote, et tu sais tourner à plat comme en pente.', rule: 'Deux heures en accéléré, quatre relais lancés : tu pars, tes deux coéquipiers tiennent le milieu, tu finis. Regarde au-dessus de toi : c\'est peut-être le premier.',
+    mini: { name: 'Les trois salles de nuit', span: 'days' }, lv: 0, mo: [2, 3, 9, 10], kart: 1, start: 'grid', field: 9, weather: 0, ct: 'endu', cup: 'Coupe des Deux Étages', gift: { k: 'helm', name: 'Deux étages' },
+    endu: () => ({ st: ['me', 'mate', 'mate', 'me'], who: [null, 'Lina Farkas', 'Malo Quint', null], start: 21, hours: 2, mk: 0.9 }) }
 ];
 const EPREUVE = {}; for (const e of EPREUVES) EPREUVE[e.id] = e;
 /* ce que le gagnant porte : casques (numéro du décor, CUSTOM.HPAT) et livrées (LIVERY.PATTERNS), ouverts par meta.kit['ep_' + id] */
@@ -176,6 +181,7 @@ const Epreuves = (() => {
     }
     if (Array.isArray(x.h)) I.h = x.h.slice(0, 40).filter((h) => h && EPREUVE[h.id]).map((h) => ({ s: N(h.s, 1, 999, 1), id: h.id, r: N(h.r, 0, 99, 0), m: N(h.m, 0, 99, 0) }));
     for (const k in x.ct || {}) if (CAT[k]) I.ct[k] = N(x.ct[k], 0, 999, 0);
+    if (x.mini) I.mini = N(x.mini, 0, 99, 0); if (x.hv && typeof x.hv === 'object' && Array.isArray(x.hv.r)) I.hv = { s: N(x.hv.s, 0, 999, 0), r: [0, 1, 2].map((i) => (x.hv.r[i] > 0 ? N(x.hv.r[i], 1, 99, 99) : null)) };
     for (const k in x.seen || {}) if (EPREUVE[k]) I.seen[k] = N(x.seen[k], 0, 999, 0);
     return I;
   }

@@ -181,6 +181,6 @@ Object.assign(Game, {
       '<div class="note"><b>' + escH(d.over ? (d.won ? T('Tu gagnes le tournoi !') : T('Vainqueur du tournoi : {n}', { n: qmName(d.win) })) : T('{t} contre {n}', { t: T(DUEL.rounds[d.r + 1]), n: qmName(foe) })) + '</b></div>';
     const rg = $('resGains'); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   },
-  qmAgain() { if (!this.qm || this.mode !== 'quick') return false; const id = this.qm.id; if (id === 'inv') return this.invAgain(); this.m3Restore(); if (id === 'fun') this.funGo(); else if (id === 'soir') this.soirGo(true); else if (id === 'elim') this.elimGo(); else this.duelGo(); return true; },
-  qmBack() { if (!this.qm || this.mode !== 'quick') return false; if (this.qm.id === 'inv') return this.invBack(); $('results').classList.remove('on'); this.showQuick(this.qm.id === 'soir' ? 'hall' : this.qm.id); return true; }
+  qmAgain() { if (!this.qm || this.mode !== 'quick') return false; const id = this.qm.id; if (id === 'inv') return this.invAgain(); if (id === 'soir' && this.qm.car && !this.soir) return this.invBack(); this.m3Restore(); if (id === 'fun') this.funGo(); else if (id === 'soir') this.soirGo(true); else if (id === 'elim') this.elimGo(); else this.duelGo(); return true; },
+  qmBack() { if (!this.qm || this.mode !== 'quick') return false; if (this.qm.id === 'inv' || (this.qm.id === 'soir' && this.qm.car)) return this.invBack(); $('results').classList.remove('on'); this.showQuick(this.qm.id === 'soir' ? 'hall' : this.qm.id); return true; }
 });
