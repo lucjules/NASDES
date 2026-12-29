@@ -32,6 +32,7 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 | Le Duel des As | huit Legends identiques | poursuite à deux, chacun d'un côté du stade ; quart, demi, finale contre sept as inventés | non |
 | La Ronde des Anciennes | Grand Prix, stock-car ou hypercar des années 70 | ni radio ni place à l'écran, un panneau du stand à chaque passage ; image passée et grain du film, départ au drapeau, bottes de paille, mécanos en blouse | Les trois rondes (trois dimanches) |
 | Le Tour des Géants | poids lourd | de nuit, dans les rues : fumée de couleur, fumigènes, gradins dans les virages ; chaque virage passé en fumée rapporte (prix du public, dix au plus) | Les trois circuits (trois dimanches) |
+| Le Derby d'Hiver | épave décorée | vingt épaves dans l'arène de la Ferraille sous la neige (`derbyneige`), boue, trois minutes, le dernier qui roule gagne | non |
 
 ## Ajouter une épreuve
 
@@ -46,13 +47,16 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 
 ## Ce qui reste
 
-But final : les dix épreuves du plan, chacune avec sa règle et son ambiance ; on part, on court, la carrière est intacte au retour. Le lot 13 (le système et les trois premières épreuves) est fait. Du lot 14, il reste :
+Les dix épreuves du plan sont faites, chacune avec sa règle et son ambiance. Le banc court les dix du début à la fin, et `--ids=temoin:as+derby+belvedere+…` prouve pour chacune que la carrière est intacte au retour.
 
-| Épreuve | Réglages prévus | Ce qui manque au code |
-|---|---|---|
-| Le Derby d'Hiver | `derby` sur `derbyarena`, pluie et boue, `dur: false`, sans mini-championnat | places d'un derby dans `Game.invSettle`, épaves décorées |
+- La Nuit des Deux Étages et les soirées d'hiver en kart passent par ce système, avec le kart en salle : suivre « Ajouter une épreuve » plus haut.
+- Jamais essayé : écouter la fanfare et la foule (les machines de travail n'ont pas de son), un vrai téléphone.
 
-1. Après le lot 14 : revoir les mois (`mo`) pour qu'un pilote de kart reçoive d'abord les Glaces et les Tondeuses, et que « quatre par saison » en donne quatre quand les dimanches libres suffisent (deux à trois aujourd'hui).
-2. La Nuit des Deux Étages et les soirées d'hiver en kart sont prévues avec le kart en salle : suivre « Ajouter une épreuve » plus haut.
+Calendrier : une saison va de mars à octobre ; `mo` doit donc contenir au moins un mois entre 2 et 9. Un pilote de kart reçoit d'abord les Tondeuses et les Glaces (`kart: 1`) ; « quatre par saison » en donne quatre, trois au pire en première saison de kart. Le banc le vérifie.
 
-Pièges : `sanQCfg` refuse un circuit absent de `TRACK_ORDER`, d'où `Game.qm.trk` ; dans un banc, `c.rules.rules = 'custom'` et `c.rules.pitmode = 0` pour que le pilote automatique fasse ses relais ; la place se lit avec `finishPos` (pénalités comprises), pas `rank`.
+Pièges :
+- `sanQCfg` refuse un circuit absent de `TRACK_ORDER`, d'où `Game.qm.trk`.
+- Dans un banc, `c.rules.rules = 'custom'` et `c.rules.pitmode = 0` pour que le pilote automatique fasse ses relais.
+- La place se lit avec `finishPos` (pénalités comprises), pas `rank`. En course de côte et en duel, c'est `Game.invStep` qui la calcule.
+- Une ambiance ne touche jamais à la course : ni obstacle, ni hasard à graine. Elle est retirée au départ suivant et au retour au QG ; tout ce qu'elle ajoute hors de son groupe (sur les voitures, dans la page) se retire dans son `stop()`.
+- Le public d'une ambiance se place derrière la barrière avec `derriere(s, côté, distance)` : sur les circuits à grands dégagements, il est loin ; choisir un circuit aux murs proches si le public compte.
