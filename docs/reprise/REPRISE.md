@@ -33,7 +33,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
-| 9. Arrivées, première partie | Kart **en ligne** ; formules à hypercars en cours | PR 159, `docs/ARRIVEES.md` |
+| 9. Arrivées, première partie | Kart, formules et Grand Prix **en ligne** ; électrique à hypercars en cours | PR 159, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
 | 11. Avant le départ | Pas commencé | |
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
@@ -165,8 +165,9 @@ Lots 9, 10. **Pris le 29 décembre 2026.** Une pull request pour deux ou trois s
 
 En ligne depuis la reprise :
 - PR 159 : le moteur des arrivées (la fête se joue sur le vrai circuit, à la même heure, sous le même ciel), le kart, et la fin de course hors podium : ta voiture rentre, ton mécano t'attend, une phrase sur ta course. Les autres sports gardent leur ancienne fête (`PodiumAncien`) jusqu'à leur fiche.
+- Formule régionale, formule Espoirs et Grand Prix : chacun son lieu, sa scène, sa récompense et sa fin de course hors podium. Vus en Hyper Max : gagné, 2e, 3e, 9e, abandon, nuit, pluie, anglais, petit téléphone. Les sons (hymne) sont écrits mais n'ont pas pu être écoutés ici.
 
-Reste : les 24 autres fiches, dans l'ordre du plan.
+Reste : les 21 autres fiches, dans l'ordre du plan.
 
 Ajouté dans un module du fil 1 : les dents gardent leur détail fin au niveau 1 (`js/06g-perso.js`), une bouche ouverte montrait des trous.
 
