@@ -177,9 +177,10 @@ const Cockpit = (() => {
     put(new THREE.CapsuleGeometry(0.012, 0.034, 4, 8), -sd * 0.014, 0.032, -0.022, 0.15, 0, sd * 0.3);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
   });
-  const E1 = new THREE.Vector3(), E2 = new THREE.Vector3();
+  const E1 = new THREE.Vector3(), E2 = new THREE.Vector3(); let car0 = 0, main = 0;          // car0 : milieu du volant ; main : rayon où se tiennent les mains (volant rond), 0 : poignées fixes
   /* le bras : épaule, coude un peu en dehors et plus bas, poignet serré dans le gant */
-  function limb(A, a, b, sd) { E1.copy(a).lerp(b, 0.48); E1.x += sd * 0.05; E1.y -= 0.045; bar(A[0], a, E1, 0.1); bar(A[1], E1, b, 0.082); A[2].position.copy(E1); E2.copy(b).lerp(E1, 0.28); bar(A[3], E2, b, 0.072); }
+  /* plus la main passe du mauvais côté (volant très tourné), plus le coude s'écarte : l'avant-bras arrive par le côté au lieu de barrer l'écran du volant */
+  function limb(A, a, b, sd) { const k = clamp(1 - (b.x - car0) * sd / 0.12, 0, 1.6); E1.copy(a).lerp(b, 0.48); E1.x += sd * (0.05 + 0.13 * k); E1.y -= 0.045 + 0.02 * k; bar(A[0], a, E1, 0.1); bar(A[1], E1, b, 0.082); A[2].position.copy(E1); E2.copy(b).lerp(E1, 0.28); bar(A[3], E2, b, 0.072); }
   /* barre entre deux points (montant, bras) */
   function bar(o, a, b, t) { V.subVectors(b, a); const L = V.length(); o.position.copy(a).addScaledVector(V, 0.5); o.scale.set(t, L, t); Q.setFromUnitVectors(Y, V.normalize()); o.quaternion.copy(Q); }
   /* Finitions 9 : un volant par famille de voitures.
@@ -217,10 +218,13 @@ const Cockpit = (() => {
     dial(172, 27, 17, 0.55 + 0.25 * clamp(rpm, 0, 1), T('HUILE')); dial(222, 27, 17, (heat - 50) / 90, T('EAU'));
     dial(172, 73, 17, fuel, T('ESS.')); dial(222, 73, 17, 0.62, 'V');
   }
-  function drawKart(c, g, rpm) {
+  /* place et tour écrits sur le volant : ceux de la partie en cours en qualifications (avant : la place de la grille et « T1/50 ») */
+  let iciT = -1, iciV = null;
+  const ici = (G, c) => { const q = G.race.state === 'qualy' && G.qualy && G.qualy.segs; if (q && iciV && Math.abs(G.time - iciT) < 0.25) return iciV; const Q = q ? Qualy.board(G) : null; if (!Q) return ['P' + (c.rank || 1), T('T{l}', { l: Math.min(c.lapNo || 1, G.race.laps || 1) }) + '/' + (G.race.laps || 1)]; const h = Qualy.hud(G); iciT = G.time; return (iciV = [/^P/.test(h.pos) ? h.pos : '—', Q.name + ' ' + Q.clock]); };
+  function drawKart(G, c, g, rpm) {
     cx.fillStyle = '#c9e7c0'; cx.fillRect(4, 4, 248, 88); cx.fillStyle = '#0d1a10'; cx.textAlign = 'left';          // écran à cristaux liquides, fond vert
     cx.font = 'bold 15px monospace'; cx.fillText(String(Math.round(rpm * 15000 / 50) * 50).padStart(5, ' ') + ' RPM', 12, 24);
-    cx.textAlign = 'right'; cx.fillText('P' + (c.rank || 1) + '  ' + T('T{l}', { l: c.lapNo || 1 }), 244, 24);
+    cx.textAlign = 'right'; cx.fillText(ici(G, c).join('  '), 244, 24);
     cx.textAlign = 'center'; cx.font = 'bold 44px monospace'; cx.fillText(g, 28, 70);          // kart à boîte : le rapport, puis le dernier tour
     cx.font = 'bold 32px monospace'; cx.fillText(isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? fmtTime(c.lastLap) : '-:--.---', 150, 68);
     for (let i = 0; i < 10; i++) { cx.fillStyle = i < Math.round(clamp((rpm - 0.4) / 0.6, 0, 1) * 10) ? '#0d1a10' : 'rgba(13,26,16,.15)'; cx.fillRect(12 + i * 23.5, 80, 20, 6); }
@@ -230,11 +234,11 @@ const Cockpit = (() => {
     const y0 = bar ? 8 : 0;
     cx.fillStyle = '#ffffff'; cx.font = 'bold 54px sans-serif'; cx.textAlign = 'center'; cx.fillText(g, 128, 66 + y0 / 2);
     cx.textAlign = 'right'; cx.font = 'bold 30px sans-serif'; cx.fillText(String(v), 248, 50 + y0); cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(G.profile.opt.units ? 'mph' : 'km/h', 248, 66 + y0);
-    cx.textAlign = 'left'; cx.fillStyle = '#ffffff'; cx.font = 'bold 24px sans-serif'; cx.fillText('P' + (c.rank || 1), 8, 46 + y0);
-    cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(T('T{l}', { l: Math.min(c.lapNo || 1, G.race.laps || 1) }) + '/' + (G.race.laps || 1), 8, 64 + y0);
+    cx.textAlign = 'left'; cx.fillStyle = '#ffffff'; cx.font = 'bold 24px sans-serif'; const I = ici(G, c); cx.fillText(I[0], 8, 46 + y0);
+    cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(I[1], 8, 64 + y0);
     if (c.ers != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = c.ersMode === 2 ? '#ffd23f' : '#3ddc84'; cx.fillRect(8, 82, 240 * clamp(c.ers / 100, 0, 1), 8); }
     else if (c.energy != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = '#4db5ff'; cx.fillRect(8, 82, 240 * clamp(c.energy / 100, 0, 1), 8); }
-    if (c.drs) { cx.fillStyle = '#2fd36b'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.font = 'bold 14px sans-serif'; cx.textAlign = 'center'; cx.fillText('DRS', 128, 18 + y0); }
+    if (c.drs) { cx.fillStyle = '#2fd36b'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.font = 'bold 14px sans-serif'; cx.textAlign = 'center'; cx.fillText(G.curDisc && G.curDisc.active ? T('LIGNE') : 'DRS', 128, 18 + y0); }
     else if (c.p2pT > 0) { cx.fillStyle = '#ff8a1f'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.font = 'bold 14px sans-serif'; cx.textAlign = 'center'; cx.fillText('P2P', 128, 18 + y0); }          // push-to-pass (audit 8, lot D)
     else if (c.attackT > 0) { cx.fillStyle = '#b05cff'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#ffffff'; cx.font = 'bold 13px sans-serif'; cx.textAlign = 'center'; cx.fillText(T('ATTAQUE'), 128, 18 + y0); }
   }
@@ -247,10 +251,10 @@ const Cockpit = (() => {
   function draw(G, c) {
     const v = G.speedOut ? G.speedOut(Math.hypot(c.vx, c.vz)) : Math.round(Math.hypot(c.vx, c.vz) * 3.6), g = c.gear ? String(c.gear) : 'N', rpm = clamp(c.rpm || 0, 0, 1.05);
     const m = typeof MFD !== 'undefined' && MFD.open && MFD.screen ? MFD.screen() : null, an = style === 'stock';
-    const t = style + '|' + v + '|' + g + '|' + Math.round(rpm * (an ? 60 : 24)) + '|' + (m ? m.k : '') + '|' + (c.drs ? 1 : 0) + (c.attackT > 0 ? 1 : 0) + (c.p2pT > 0 ? 1 : 0) + '|' + (c.rank | 0) + '|' + (c.lapNo | 0) + '|' + Math.round(c.ers != null ? c.ers / 4 : c.energy != null ? c.energy / 4 : -1) + '|' + Math.round((c.heat || 0) / 4) + '|' + Math.round(c.fuel || 0);
+    const t = style + '|' + v + '|' + g + '|' + Math.round(rpm * (an ? 60 : 24)) + '|' + (m ? m.k : '') + '|' + (c.drs ? 1 : 0) + (c.attackT > 0 ? 1 : 0) + (c.p2pT > 0 ? 1 : 0) + '|' + ici(G, c).join() + '|' + Math.round(c.ers != null ? c.ers / 4 : c.energy != null ? c.energy / 4 : -1) + '|' + Math.round((c.heat || 0) / 4) + '|' + Math.round(c.fuel || 0);
     if (t === txt) return; txt = t;
     cx.setTransform(SC, 0, 0, SC, 0, 0); cx.fillStyle = '#05070a'; cx.fillRect(0, 0, 256, 96);
-    if (m) drawMfd(m); else if (an) drawAnalog(c, g, rpm); else if (style === 'kart') drawKart(c, g, rpm); else drawDigital(G, c, v, g, rpm, !leds.length);
+    if (m) drawMfd(m); else if (an) drawAnalog(c, g, rpm); else if (style === 'kart') drawKart(G, c, g, rpm); else drawDigital(G, c, v, g, rpm, !leds.length);
     tex.needsUpdate = true;
   }
   /* ---------- pièces du volant ---------- */
@@ -276,7 +280,7 @@ const Cockpit = (() => {
       box(spin, 0.05, 0.065, 0.006, sd * (hw - 0.055), 0.01, 0.026, metal);                                 // palettes, derrière
     }
     const n = f1 ? 15 : pr ? 12 : 10, w = hw * 1.25;
-    for (let i = 0; i < n; i++) led(spin, w / n * 0.7, -w / 2 + (i + 0.5) * w / n, 0.052, -0.018);
+    for (let i = 0; i < n; i++) led(spin, w / n * 0.7, w / 2 - (i + 0.5) * w / n, 0.052, -0.018);
     const sw = pr ? 0.12 : f1 ? 0.1 : 0.085, s = screen(); s.scale.set(sw, sw * 0.42, 1); s.position.set(0, 0.012, -0.0185); s.rotation.y = Math.PI; spin.add(s);
     const bx = sw / 2 + 0.016, nb = f1 || pr ? 8 : 4, bp = [[-bx, 0.028], [bx, 0.028], [-bx, -0.004], [bx, -0.004], [-bx, -0.036], [bx, -0.036], [-0.024, -0.045], [0.024, -0.045]];
     for (let i = 0; i < nb; i++) button(spin, i, bp[i][0], bp[i][1], -0.019);
@@ -296,7 +300,7 @@ const Cockpit = (() => {
     for (const a of [0, Math.PI, -Math.PI / 2]) bar(box(spin, 1, 1, 1, 0, 0, 0, sp), hub, new THREE.Vector3(Math.cos(a) * (rr - tube), Math.sin(a) * (rr - tube), dish), st === 'kart' ? 0.018 : 0.026);
     if (st === 'gt') {
       box(spin, 0.13, 0.085, 0.03, 0, -0.004, 0.002, carbon);                                               // moyeu en carbone, boutons et diodes
-      for (let i = 0; i < 9; i++) led(spin, 0.008, -0.044 + i * 0.011, 0.031, -0.0145);
+      for (let i = 0; i < 9; i++) led(spin, 0.008, 0.044 - i * 0.011, 0.031, -0.0145);
       const bp = [[-0.045, 0.012], [0.045, 0.012], [-0.045, -0.016], [0.045, -0.016], [-0.016, -0.034], [0.016, -0.034]];
       bp.forEach((b, i) => button(spin, i, b[0], b[1], -0.015));
       rotary(spin, -0.1, -0.012, -0.012); rotary(spin, 0.1, -0.012, -0.012, 0xffd23f);
@@ -364,7 +368,7 @@ const Cockpit = (() => {
     tilt.rotation.x = closed ? (yoke ? 0.35 : 0.5) : kind === 'kart' ? 0.7 : 0.25;
     spin = new THREE.Group(); tilt.add(spin);
     const gx = yoke ? buildYoke(style, acc) : buildRound(style, rr, acc, closed), gz = style === 'rally' ? -0.065 : -0.02;
-    gloves = [1, -1].map((sd, i) => { const o = new THREE.Mesh(HAND[i], glove); o.position.set(sd * gx, -0.01, gz + 0.015); spin.add(o); return o; });
+    gloves = [1, -1].map((sd, i) => { const o = new THREE.Mesh(HAND[i], glove); o.position.set(sd * gx, -0.01, gz + 0.015); spin.add(o); return o; }); car0 = E[0]; main = yoke ? 0 : gx;
     // bras : des épaules aux gants (recalculés à chaque image)
     const suit = new THREE.MeshLambertMaterial({ color: c.accent != null ? c.accent : 0x334455 });
     arms = [0, 1].map(() => [[LIMB, suit], [LIMB, suit], [ELB, suit], [CUFF, glove]].map(([g, m], i) => { const o = new THREE.Mesh(g, m); if (i === 2) o.scale.setScalar(0.088); root.add(o); return o; }));
@@ -432,7 +436,8 @@ const Cockpit = (() => {
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
       if (root) {
         root.visible = true;
-        spin.rotation.z = -clamp(p.steer || 0, -1, 1) * 1.7 + ChaseCam.hs.vib * 0.035;          // il tremble sur les vibreurs et dans l'herbe
+        spin.rotation.z = -clamp(p.steer || 0, -1, 1) * (main ? 1.7 : 1.45) + ChaseCam.hs.vib * 0.035;          // il tremble sur les vibreurs et dans l'herbe
+        if (main) { const a = spin.rotation.z, d = clamp(a, -0.9, 0.9) - a; gloves.forEach((o, i) => { const x = (i ? -1 : 1) * main; o.position.x = x * Math.cos(d) + 0.01 * Math.sin(d); o.position.y = x * Math.sin(d) - 0.01 * Math.cos(d); o.rotation.z = d; }); }          // volant rond : au-delà d'un quart de tour, les mains glissent sur la jante ; elles ne passent plus devant les compteurs
         root.updateMatrixWorld(true);
         for (let i = 0; i < 2; i++) { gloves[i].getWorldPosition(W2); root.worldToLocal(W2); limb(arms[i], shoulders[i], W2, i ? -1 : 1); }
         if (cv) draw(G, p);

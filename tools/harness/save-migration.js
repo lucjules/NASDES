@@ -70,6 +70,8 @@ const diff = (a, b, p, out) => {
     { const ro = ref.opt || {}; if (strip.opt && ro.cast === 1 && ro.cv == null && strip.opt.cast === 2) ro.cast = 2; }
     /* chantier 4 : « Très haut » s'insère avant Hyper (échelle qv 3 → 4) : Hyper 5 → 6, Hyper Max 6 → 7 */
     { const ro = ref.opt || {}; if (strip.opt && ro.qv === 3 && strip.opt.qv === 4) { ro.qv = 4; for (const k of ['quality', 'autoLv', 'autoTop']) if (typeof ro[k] === 'number' && ro[k] >= 5) ro[k]++; } }
+    /* écran de course (docs/ECRAN.md) : un seul classement, schéma des dégâts après un choc seulement ; les sept réglages fins du DRS ont disparu */
+    { const ro = ref.opt || {}, so = strip.opt || {}; if (ro.relative === 1 && so.relative === 0) ro.relative = 0; if (ro.carmap === 2 && so.carmap === 1) ro.carmap = 1; for (const k of ['drsGap', 'drsLap', 'drsZones', 'drsMin', 'drsK', 'drsRain', 'drsCat']) delete ro[k]; }
     /* audit 8, lot 0 : feux réalistes (startLock 1) posés une fois pour toutes les sauvegardes (12-save.js, startV) */
     if (strip.opt && strip.opt.startLock === 1 && ref.opt && ref.opt.startLock !== 1) ref.opt.startLock = 1;
     /* audit 8, lot A2 : option « voitures identiques » de la course rapide (same), neuve, à sa valeur par défaut */

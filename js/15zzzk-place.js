@@ -9,9 +9,9 @@
    Nouvel élément affiché en course : l'ajouter à FIXES (il ne bouge pas) ou à ORDRE. Banc : tools/harness/superpositions.js.
    ===================================================================== */
 const HudPlace = (() => {
-  const FIXES = ['lapBox', 'chrono', 'minimap', 'spdBox', 'drsTag', 'feHud', 'driftHud', 'mfd', 'redPanel', 'mgrBar', 'enduBar', 'tiltBar', 'steerZone', 'btnPit', 'btnGup', 'btnGdn', 'btnBrake', 'btnGas', 'btnAtk', 'duo1', 'duo2', 'duo3', 'duo4'];
+  const FIXES = ['lapBox', 'qualy', 'chrono', 'minimap', 'spdBox', 'drsTag', 'feHud', 'driftHud', 'mfd', 'redPanel', 'mgrBar', 'enduBar', 'tiltBar', 'steerZone', 'btnPit', 'btnGup', 'btnGdn', 'btnBrake', 'btnGas', 'btnAtk', 'duo1', 'duo2', 'duo3', 'duo4'];
   /* du plus important au moins important ; d'abord ce qui reste affiché (un message ne le fait jamais bouger), puis les messages */
-  const RESTE = ['tBar', 'tower', 'qualy', 'mirror', 'qBreak', 'tuto', 'elimHud', 'enduClock', 'vscD', 'wx', 'tyres', 'carMap', 'relative', 'delta'];
+  const RESTE = ['tBar', 'tower', 'mirror', 'qBreak', 'tuto', 'elimHud', 'enduClock', 'vscD', 'wx', 'tyres', 'carMap', 'relative', 'delta'];
   const PASSE = ['wrongWay', 'lights', 'pitgame', 'stuck', 'funHud', 'banner', 'warn', 'toast', 'pitBoard', 'hlAsk', 'tvFlag', 'radio', 'cast', 'tvPit', 'tvg', 'assistTag', 'cash', 'nowPlay', 'help', 'fps'];
   const ORDRE = RESTE.concat(PASSE), PASSAGER = new Set(PASSE);
   const FONDU = new Set(['toast', 'banner', 'warn', 'cash', 'assistTag', 'carMap']);          // cachés par l'opacité : la classe « on » dit s'ils sont là
@@ -19,7 +19,7 @@ const HudPlace = (() => {
   const COLONNE = new Set(['tower', 'wx']);          // rangés dans une colonne à l'échelle : le déplacement se compte dans cette échelle
   /* sur un petit écran, l'essentiel passe avant le confort : ces éléments-là laissent leur place à ceux d'ESSENTIEL, le temps du message */
   const CEDE = new Set(['wx', 'tyres', 'carMap', 'relative', 'delta', 'radio', 'cast', 'tvg', 'tvPit', 'tvFlag', 'hlAsk', 'nowPlay', 'enduClock']);
-  const ESSENTIEL = new Set(['tBar', 'mirror', 'qualy', 'qBreak', 'tuto', 'elimHud', 'vscD', 'wrongWay', 'lights', 'pitgame', 'stuck', 'banner', 'warn', 'toast', 'pitBoard']);
+  const ESSENTIEL = new Set(['tBar', 'mirror', 'qBreak', 'tuto', 'elimHud', 'vscD', 'wrongWay', 'lights', 'pitgame', 'stuck', 'banner', 'warn', 'toast', 'pitBoard']);
   const VITAL = new Set(['lights', 'wrongWay', 'pitgame', 'warn']);          // ceux-là font même s'effacer le rétroviseur ou le classement
   const LOIN = { tBar: 40, wx: 70, mirror: 170 };          // au-delà de cette distance de sa place, mieux vaut attendre que se promener
   const ECART = 5;
@@ -64,6 +64,14 @@ const HudPlace = (() => {
     for (const c of ['steerZone', 'btnGup', 'btnGdn', 'btnBrake', 'btnGas', 'btnAtk']) { const q = rect(el(c), c); if (q && q.r > innerWidth * 0.55) y = Math.min(y, q.a - ECART); }
     const v = Math.round(y) + 'px'; if (document.body.style.getPropertyValue('--bas') !== v) document.body.style.setProperty('--bas', v);
   }
+  /* téléphone, vues dans la voiture : le rétroviseur au milieu en haut, les boutons ronds de chaque côté, s'il y a la largeur (avant : le rétroviseur dessous, sur la route).
+     Rend les deux moitiés de la barre, ou null si elle reste d'un bloc */
+  function fente(L, R) {
+    const tb = el('tBar'), mi = el('mirror'), K = tb ? [...tb.children].filter((k) => k.offsetWidth) : [], m = document.body.classList.contains('touch') && mi && !mi.classList.contains('lfree') && K.length > 1 && rect(mi, 'mirror'), nl = Math.ceil(K.length / 2), nr = K.length - nl, w = m ? m.r - m.l : 0, c = innerWidth / 2;
+    const ok = !!m && c - w / 2 - 10 - nl * 48 + 8 >= L + ECART && c + w / 2 + 10 + nr * 48 - 8 <= R - ECART;
+    if (tb) { K.forEach((k, i) => { const v = ok && i === nl ? Math.round(w + 12) + 'px' : ''; if (k.style.marginLeft !== v) k.style.marginLeft = v; }); const v = ok && nl !== nr ? 'calc(50% - ' + (nl - nr) * 24 + 'px)' : ''; if (tb.style.left !== v) tb.style.left = v; }
+    if (!ok) return null; pose(tb, 0, 0); const r = rect(tb, 'tBar'); return r && [{ l: r.l, r: c - w / 2 - 10, a: r.a, b: r.b }, { l: c + w / 2 + 10, r: r.r, a: r.a, b: r.b }];
+  }
   function calc() {
     for (const id of FIXES.concat(ORDRE)) suis(id);
     if (!actif()) { for (const id of ORDRE) { const e = el(id); if (e) { libre(e); pose(e, 0, 0); e._la = 0; } } return; }
@@ -81,8 +89,11 @@ const HudPlace = (() => {
     }
     /* largeur libre entre les deux colonnes : les messages passent à la ligne au lieu de déborder dessus */
     const c = Math.max(180, Math.floor(R - L - 4 * ECART)); if (c !== cor) { cor = c; document.body.style.setProperty('--cor', c + 'px'); }
+    const deux = fente(L, R);
     for (const id of ORDRE) {
-      const e = el(id); if (!e) continue; libre(e); const q = rect(e, id); if (!q) { e._la = 0; continue; }
+      const e = el(id); if (!e) continue; libre(e); if (id === 'tBar' && deux) { P.push(...deux); e._la = 1; continue; }
+      if (id === 'delta' && !e.classList.contains('lfree')) { pose(e, 0, 0); continue; }          // à sa place dans l'encart des tours
+      const q = rect(e, id); if (!q) { e._la = 0; continue; }
       if (e.classList.contains('lfree') && Lay.data(Game).hud.p === 'custom') { pose(e, 0, 0); P.push(Object.assign(rect(e, id), { id })); continue; }          // placé à la main dans l'éditeur : on n'y touche pas
       const px = e._px || 0, py = e._py || 0, n = { l: q.l - px, r: q.r - px, a: q.a - py, b: q.b - py };
       /* un message déjà affiché garde sa place tant qu'elle est libre : il ne saute pas quand un autre disparaît */

@@ -8,11 +8,11 @@
      jaune) cohérentes ; tour idéal ≤ meilleur tour ;
    - affichage : encart des chronos visible en course (3 secteurs, meilleur tour, tour idéal), tes secteurs colorés sous ton chrono,
      tour de classement : dernier tour et secteurs ;
-   - DRS : catégories (Grand Prix oui ; stock-car sur ovale non ; GT seulement avec « Toutes » ; jamais sur ovale), nombre de zones et
-     longueur minimale réglables, écart à la détection et tour d'ouverture respectés en course par l'IA ;
+   - DRS : en Grand Prix seulement, jamais sur ovale ; un seul réglage (désactivé, automatique, à la touche) ; écart à la détection et tour
+     d'ouverture respectés en course par l'IA ; époque 2026 : ailerons actifs, le mot DRS n'apparaît plus et la touche ne parle pas d'écart ;
    - DRS à la touche : autorisé en zone, il reste fermé tant que tu n'appuies pas ; il s'ouvre à l'appui et se referme au freinage ;
-     automatique : il s'ouvre seul ; piste mouillée : fermé (sauf réglage « Autorisé ») ;
-   - gain en ligne droite pour les trois forces (vitesse au bout de la plus longue zone, départ à 85 % de la vitesse de pointe) ;
+     automatique : il s'ouvre seul ; piste mouillée : fermé ;
+   - gain en ligne droite (vitesse au bout de la plus longue zone, départ à 85 % de la vitesse de pointe) ;
    - volet : une centaine de sommets repérés sur la monoplace de Grand Prix, il s'ouvre (bord d'attaque plus haut) puis revient
      exactement au repos ;
    - push-to-pass (monoplaces d'ovale) : réserve calculée, l'appui l'active et la réserve baisse, l'IA s'en sert ;
@@ -100,7 +100,7 @@ async function race(br, disc, track, opt, field) {
       G.boost(); put(); G.raceAids(1 / 60); res.afterPress = p.drs;
       p.brk = 0.6; G.raceAids(1 / 60); res.afterBrake = p.drs; res.okAfterBrake = p.drsOk; p.brk = 0;
       C.mode = 1; put(); p.drsArm = false; G.raceAids(1 / 60); res.auto = p.drs;
-      Weather.wet = 0.6; put(); G.raceAids(1 / 60); res.wet = p.drs; C.rain = true; put(); G.raceAids(1 / 60); res.wetAllowed = p.drs; C.rain = false;
+      Weather.wet = 0.6; put(); G.raceAids(1 / 60); res.wet = p.drs;
       R.flag = 'yellow'; put(); G.raceAids(1 / 60); res.yellow = p.drs;
       C.mode = 2; Object.assign(R, { flag: keep.flag, state: keep.st }); Weather.wet = keep.wet; p.ai = keep.ai; p.drs = false; p.drsArm = false;
       return res;
@@ -110,9 +110,9 @@ async function race(br, disc, track, opt, field) {
     ok(/DRS autorisé : appuie sur X/.test(K.hint || ''), 'à la touche : le premier « autorisé » de la course dit quoi faire (« ' + (K.hint || '—') + ' »)');
     ok(K.afterBrake === false && K.okAfterBrake === false, 'à la touche : refermé au premier freinage, jusqu\'à la prochaine détection');
     ok(K.auto === true, 'automatique : ouvert sans appui');
-    ok(K.wet === false && K.wetAllowed === true && K.yellow === false, 'piste mouillée : fermé (ouvert avec « Autorisé ») ; drapeau jaune : fermé');
+    ok(K.wet === false && K.yellow === false, 'piste mouillée ou drapeau jaune : fermé');
 
-    /* gain en ligne droite (trois forces) et volet */
+    /* gain en ligne droite et volet */
     const V = await o.page.evaluate(() => {
       const G = NASDES.Game, c = G.cars.find((x) => x !== G.player && !x.absent && !x.out), z = Drs.zones()[0], res = { gain: [], len: Math.round(z.len) };
       const keep = { ctrl: c.ctrl, x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, drs: c.drs, A: c.drsA, cap: c.drsCap, tire: c.tire, dmg: c.dmg, draft: c.draft };
@@ -122,7 +122,7 @@ async function race(br, disc, track, opt, field) {
         const t = z.len / (0.95 * c.P.vMax); for (let i = 0; i < t * 120; i++) { c.thr = 1; c.brk = 0; c.steer = 0; stepCar(c, 1 / 120); }
         return Math.hypot(c.vx, c.vz) * 3.6;
       };
-      for (const k of DRS_K) { const a = run(false, k), b = run(true, k); res.gain.push(+(b - a).toFixed(1)); }
+      for (const k of [[Drs.cfg(G).acc, Drs.cfg(G).cap]]) { const a = run(false, k), b = run(true, k); res.gain.push(+(b - a).toFixed(1)); }
       Object.assign(c, keep); c.drs = false;
       /* volet */
       const g = G.cars.find((x) => x !== G.player && x.kind === 'f1' && !x.absent) || c;
@@ -136,31 +136,24 @@ async function race(br, disc, track, opt, field) {
       return res;
     });
     console.log('gain en bout de zone (' + V.len + ' m) :', V.gain.join(' / '), 'km/h · volet :', JSON.stringify(V.flap), 'écart au repos', V.closedErr.toExponential(1));
-    ok(V.gain[0] > 1 && V.gain[0] < V.gain[1] && V.gain[1] < V.gain[2] && V.gain[2] < 30, 'gain du DRS croissant avec la force : ' + V.gain.join(' < ') + ' km/h');
+    ok(V.gain[0] > 1 && V.gain[0] < 30, 'gain du DRS : ' + V.gain[0] + ' km/h');
     ok(V.flap && V.flap.n >= 40 && V.flap.lift > 0.05 && V.flap.lift < 0.12 && V.closedErr < 1e-5, 'volet : ' + (V.flap ? V.flap.n : 0) + ' sommets, bord d\'attaque relevé de ' + (V.flap ? Math.round(V.flap.lift * 100) : 0) + ' cm, retour exact au repos');
     errs.push(...o.errs); await o.ctx.close();
   }
 
-  /* 2 · réglages : catégories, ovale, zones et longueur */
+  /* 2 · quelles courses : jamais en GT ni sur ovale ; désactivé ; époque 2026 */
   {
     const o = await race(br, 'gt', 'road', {}, 8);
     const C = await o.page.evaluate(() => {
-      const G = NASDES.Game, o = G.profile.opt, res = {};
-      res.gt0 = Drs.on(G); o.drsCat = 1; res.gt1 = Drs.on(G); o.drsCat = 2; res.gt2 = Drs.on(G);
-      o.drsZones = 0; G._drsC = null; Drs.key = ''; res.z1 = Drs.zones().length; o.drsZones = 3; Drs.key = ''; res.z4 = Drs.zones().length;
-      o.drsMin = 3; Drs.key = ''; res.min400 = Drs.zones().map((z) => Math.round(z.len + 100)); o.drsMin = 1; o.drsZones = 2; o.drsCat = 0; Drs.key = '';
-      o.drs = 0; o.drsCat = 2; res.off = Drs.on(G); o.drs = 2; o.drsCat = 0;
-      return res;
+      const G = NASDES.Game, o = G.profile.opt, res = { gt: Drs.on(G) }; G.trackOverride = 'inter'; G.raceDiscId = 'stock'; G.startRace(3); res.oval = Drs.oval(); res.ov = Drs.on(G);
+      const gp = (era) => { Save.quick.last.era = era; G.raceDiscId = 'gp'; G.trackOverride = 'road'; G.startRace(3); G.race.state = 'green'; G.race.greenTime = G.time - 60; G.player.lapNo = 4; };
+      gp('gp26'); res.act = !!G.curDisc.active; res.on26 = Drs.on(G); G.player.ers = 5; G.player.p2pLeft = 0; G.player.p2pT = 0; G.raceAids(1 / 60); G.boost(); res.tag = document.getElementById('drsTag').textContent; res.msg = document.getElementById('toast').textContent;
+      o.drs = 0; res.off26 = Drs.on(G); o.drs = 2; gp(''); res.gp = Drs.on(G); res.n = Drs.zones().length; o.drs = 0; res.off = Drs.on(G); o.drs = 2; return res;
     });
-    console.log('réglages :', JSON.stringify(C));
-    ok(!C.gt0 && !C.gt1 && C.gt2, 'catégories : GT sans DRS, sauf avec « Toutes »');
-    ok(C.z1 === 1 && C.z4 >= 3 && C.min400.every((l) => l >= 400), 'nombre de zones (1 → ' + C.z1 + ', 4 → ' + C.z4 + ') et longueur minimale (400 m → ' + C.min400.join(', ') + ' m)');
-    ok(C.off === false, 'DRS désactivé : aucune catégorie');
+    console.log('courses :', JSON.stringify(C));
+    ok(!C.gt && C.oval && !C.ov, 'ni en GT ni sur ovale'); ok(C.gp && C.n >= 1 && C.n <= 3 && !C.off && !C.off26, 'Grand Prix : ' + C.n + ' zones ; désactivé : aucune course');
+    ok(C.act && C.on26 && !/DRS/.test(C.tag) && !/DRS|Infinity/.test(C.msg), 'époque 2026 : ailerons actifs, plus un mot de DRS (repère « ' + C.tag + ' », message « ' + C.msg + ' »)');
     errs.push(...o.errs); await o.ctx.close();
-    const o2 = await race(br, 'stock', 'inter', { drsCat: 2 }, 8);
-    const ov = await o2.page.evaluate(() => ({ oval: Drs.oval(), on: Drs.on(NASDES.Game), live: NASDES.Game._drsOn }));
-    ok(ov.oval && !ov.on && !ov.live, 'ovale : jamais de DRS, même avec « Toutes »');
-    errs.push(...o2.errs); await o2.ctx.close();
   }
 
   /* 3 · push-to-pass (monoplaces d'ovale) */

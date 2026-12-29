@@ -148,10 +148,10 @@ const MiniMap = (() => {
   function init() {
     cv = $('minimap'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const big = !document.body.classList.contains('touch'), w = big ? 196 : 132, h = big ? 132 : 80; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr; W = cv.width; H = cv.height;
-    const f = {}; pts = []; const n = 120;
+    const big = !document.body.classList.contains('touch'), w = big ? 224 : 132, h = big ? 156 : 80; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr; W = cv.width; H = cv.height;
+    const f = {}; pts = []; const n = 180;
     for (let i = 0; i < n; i++) { Track.frame(i * Track.total / n, f); pts.push([f.x, f.z]); }
-    const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]), pad = 10 * dpr;
+    const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]), pad = (big ? 20 : 13) * dpr;
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     S = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (z1 - z0)); ox = (W - S * (x1 - x0)) / 2 - S * x0; oz = (H - S * (z1 - z0)) / 2 - S * z0;
   }
@@ -163,7 +163,19 @@ const MiniMap = (() => {
     for (let i = 0; i <= pts.length; i++) { const q = pts[i % pts.length]; if (i) g.lineTo(X(q[0]), Z(q[1])); else g.moveTo(X(q[0]), Z(q[1])); }
     g.lineWidth = 8 * dpr; g.strokeStyle = G.race.flag === 'yellow' && !G.race.rolling ? '#a8872a' : '#4b525e'; g.stroke();
     g.lineWidth = 5 * dpr; g.strokeStyle = G.race.flag === 'yellow' && !G.race.rolling ? '#ffd23f' : '#767e8c'; g.stroke();
-    const f = {}; Track.frame(0, f); g.fillStyle = '#fff'; g.fillRect(X(f.x) - 1 * dpr, Z(f.z) - 5 * dpr, 2 * dpr, 10 * dpr);        // ligne d'arrivée
+    /* zones d'aileron en vert, le long du tracé ; secteurs : un trait et leur numéro, sauf là où l'on n'en chronomètre pas */
+    const L = Track.total, D = G.curDisc || {}, f = {};
+    if (G._drsOn) { g.lineWidth = 5 * dpr; g.strokeStyle = UIC.good(); for (const z of Drs.zones()) { const u = Track.wrap(z.b - z.a), n = Math.ceil(u / L * pts.length) + 1; g.beginPath(); for (let i = 0; i <= n; i++) { Track.frame(Track.wrap(z.a + u * i / n), f); if (i) g.lineTo(X(f.x), Z(f.z)); else g.moveTo(X(f.x), Z(f.z)); } g.stroke(); } }
+    const trait = (s, e, c) => { Track.frame(s, f); const nx = Math.cos(f.th) * e, nz = -Math.sin(f.th) * e; g.lineWidth = 2 * dpr; g.strokeStyle = c; g.beginPath(); g.moveTo(X(f.x) - nx, Z(f.z) - nz); g.lineTo(X(f.x) + nx, Z(f.z) + nz); g.stroke(); };
+    if (!NO_SECTORS.has(D.id) && !Track.dirt) {
+      g.font = '800 ' + (H > 100 * dpr ? 10 : 8) * dpr + 'px Barlow,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (let k = 0; k < 3; k++) {
+        if (k) trait(k * L / 3, 5 * dpr, '#dfe6f2'); Track.frame((k + 0.5) * L / 3, f); const e = (H > 100 * dpr ? 12 : 9) * dpr; let nx = Math.cos(f.th), nz = -Math.sin(f.th);
+        if ((X(f.x) - W / 2) * nx + (Z(f.z) - H / 2) * nz < 0) { nx = -nx; nz = -nz; }          // le numéro à l'extérieur du tracé
+        g.fillStyle = 'rgba(233,238,246,.8)'; g.fillText('S' + (k + 1), clamp(X(f.x) + nx * e, 7 * dpr, W - 7 * dpr), clamp(Z(f.z) + nz * e, 6 * dpr, H - 6 * dpr));
+      }
+    }
+    trait(0, 6 * dpr, '#fff');          // ligne d'arrivée
     for (const c of G.cars) {
       if (c.gone || c === G.player) continue;
       g.fillStyle = hex6(c.color); g.beginPath(); g.arc(X(c.x), Z(c.z), 2.4 * dpr, 0, 6.2832); g.fill();
@@ -187,14 +199,7 @@ const SETTINGS = [
   { key: 'qualyFmt', g: 'race', label: 'Format des qualifications', hint: 'Course rapide. Un tour lancé · deux manches d\'un tour (les 10 meilleurs en 2e manche) · élimination en direct Q1, Q2, Q3 · celui de la série choisie (Q1/Q2/Q3, Fast 12 et Fast 6, hyperpole, manches…). En carrière, toujours celui de la série.', opts: ['Un tour', 'Deux manches', 'Élimination', 'Format de la série'] },
   { key: 'redflag', g: 'race', label: 'Drapeau rouge', hint: 'Après un gros accident, la course est interrompue : réparations et pneus au choix, puis nouveau départ', opts: ['Non', 'Oui'] },
   /* audit 8 (lot D) : aileron mobile (15n-race.js, Drs) */
-  { key: 'drs', g: 'race', label: 'DRS (aileron mobile)', hint: 'À la touche : tu l\'ouvres toi-même quand il est autorisé (X, bouton X de la manette, ou le repère DRS sur écran tactile) ; les adversaires décident seuls. Automatique : il s\'ouvre tout seul', opts: ['Désactivé', 'Automatique', 'À la touche'] },
-  { key: 'drsGap', g: 'race', dep: (o) => o.drs > 0, label: 'DRS : écart à la détection', hint: 'Écart maximal avec la voiture de devant au point de détection', opts: ['0,5 s', '0,8 s', '1,0 s', '1,2 s', '1,5 s'] },
-  { key: 'drsLap', g: 'race', dep: (o) => o.drs > 0, label: 'DRS : à partir du tour', hint: 'Premier tour où le DRS peut s\'ouvrir', opts: ['1', '2', '3', '4', '5'] },
-  { key: 'drsZones', g: 'race', dep: (o) => o.drs > 0, label: 'DRS : nombre de zones', hint: 'Les plus longues lignes droites du circuit en reçoivent une', opts: ['1', '2', '3', '4'] },
-  { key: 'drsMin', g: 'race', dep: (o) => o.drs > 0, label: 'DRS : longueur minimale d\'une ligne droite', hint: 'Une ligne droite plus courte n\'a pas de zone', opts: ['150 m', '220 m', '300 m', '400 m'] },
-  { key: 'drsK', g: 'race', dep: (o) => o.drs > 0, label: 'DRS : force', hint: 'Gain de vitesse quand l\'aileron est ouvert', opts: ['Faible', 'Normale', 'Forte'] },
-  { key: 'drsRain', g: 'race', dep: (o) => o.drs > 0, label: 'DRS sous la pluie', hint: 'Sur piste mouillée, la direction de course le ferme, comme en vrai', opts: ['Fermé', 'Autorisé'] },
-  { key: 'drsCat', g: 'race', dep: (o) => o.drs > 0, label: 'DRS : catégories', hint: 'Grand Prix seulement, toutes les monoplaces, ou toutes les catégories ; jamais sur ovale', opts: ['Grand Prix', 'Monoplaces', 'Toutes'] },
+  { key: 'drs', g: 'race', label: 'DRS (aileron mobile)', hint: 'Grand Prix : à la touche, tu l\'ouvres toi-même quand il est autorisé (X, bouton X de la manette, ou le repère DRS au doigt) ; automatique, il s\'ouvre tout seul. Époque 2026 : les ailerons passent seuls en mode ligne droite', opts: ['Désactivé', 'Automatique', 'À la touche'] },
   { key: 'p2p', g: 'race', label: 'Push-to-pass (monoplaces d\'ovale)', hint: 'Un surplus de puissance à la touche du DRS, une réserve de secondes par course (environ 12 % de la durée de course)', opts: ['Non', 'Oui'] },
   { key: 'limits', g: 'race', label: 'Limites de piste', hint: 'Circuits routiers : couper un virage = avertissement ; au 4e, pénalité', opts: ['Non', 'Oui'] },
   { key: 'ballast', g: 'race', label: 'Lest des vainqueurs (carrière)', hint: '10 kg par victoire de la saison, 50 kg au plus (moins pour une petite voiture) : la voiture accélère, freine et tourne un peu moins bien', opts: ['Non', 'Oui'] },
@@ -251,6 +256,7 @@ const SETTINGS = [
   { key: 'delta', g: 'view', label: 'Delta au meilleur tour', hint: 'Avance ou retard en direct sur ton meilleur tour', opts: ['Non', 'Oui'] },
   { key: 'tyres', g: 'view', label: 'État des 4 pneus', hint: 'Usure (et température en simulation) de chaque pneu', opts: ['Non', 'Oui'] },
   { key: 'carmap', g: 'view', label: 'Schéma de la voiture', hint: 'Les pièces abîmées en couleur (vert intact, jaune, orange, rouge), avec l\'usure des pneus', opts: ['Non', 'Après un choc', 'Toujours'] },
+  { key: 'ckhud', g: 'view', label: 'Écran en vue Cockpit', hint: 'Presque vide : la voiture a ses propres compteurs, l\'écran garde ta place, le tour et ce qui prévient. Tab montre le classement', opts: ['Presque vide', 'Complet'] },
   { key: 'tower', g: 'view', label: 'Tour de classement', hint: 'Complet : tous les pilotes (resserré autour de toi si la place manque). Compact : le haut du classement et ta place', opts: ['Complet', 'Compact'] },
   { key: 'twGap', g: 'view', label: 'Colonne du classement', hint: 'Écart au leader, intervalle avec la voiture de devant, dernier tour ou secteurs (touche G, bouton R3 de la manette, clic sur l\'en-tête)', opts: ['Au leader', 'Intervalle', 'Dernier tour', 'Secteurs'] },
   { key: 'chrono', g: 'view', label: 'Meilleurs secteurs', hint: 'Encart en course : meilleur temps de chaque secteur et son auteur, meilleur tour, tour idéal', opts: ['Non', 'Oui'] },
