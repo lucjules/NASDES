@@ -67,6 +67,19 @@ const RECIT_SCENES = [
 const Recit = (() => {
   const PATH_OF = { mono: 'V', elec: 'V', ovale: 'O', terre: 'O', endu: 'E' };
   const MS = Object.fromEntries(RECIT_SCENES.map((s) => [s.id, s]));
+  /* une scène de carrière dite avec les gens de ce sport (RECIT_SPORT, 15zqb-recits-sports.js) : son chef à la place d'Odile, ses mots à la première victoire et au premier podium */
+  const troc = (x, k) => { const f = (w) => (w === 'odile' ? k : w), d = x.d && Object.assign({}, x.d, x.d.avec ? { avec: x.d.avec.map(f) } : {}, x.d.qui ? { qui: Object.fromEntries(Object.entries(x.d.qui).map(([a, b]) => [f(a), b.vers ? Object.assign({}, b, { vers: f(b.vers) }) : b])) } : {}); return Object.assign({}, x, x.w ? { w: f(x.w) } : {}, d ? { d } : {}, x.ask ? { ask: x.ask.map((a) => (a.then ? Object.assign({}, a, { then: a.then.map((t) => troc(t, k)) }) : a)) } : {}); };
+  function moment(c, id) {
+    const s = MS[id], R = typeof RECIT_SPORT !== 'undefined' ? RECIT_SPORT[c.cat] : null; if (!s || !R) return s;
+    if (id === 'm_pod1' && R.pod) return Object.assign({}, s, { cards: R.pod }); let L = s.cards.map((x) => troc(x, R.chef)); if (id === 'm_win1' && R.win) L = [R.win].concat(L.slice(1));
+    return Object.assign({}, s, { at: id === 'm_slump' ? '@sport' : s.at, cards: L });
+  }
+  /* l'arrivée dans un sport : à la première manche de la première saison dans cette catégorie, sauf si une voie de l'histoire l'ouvre déjà */
+  function arrivee(c) {
+    const st = c.rc, R = typeof RECIT_SPORT !== 'undefined' ? RECIT_SPORT[c.cat] : null, k = 'dep_' + c.cat; if (!R || !R.depart || st.flags[k] || c.round) return;
+    const av = c.dc && (c.dc.seasons || []).filter((x) => x.season < c.season).pop(); if (c.season > 1 && (!av || (av.cat || 'kart') === c.cat)) return;
+    if (st.stage) { st.flags[k] = 1; return; } if (!st.q.includes('sp:dep')) st.q.push('sp:dep');
+  }
   const on = (c) => !!c && Pilote.on(c) && !!c.rc;
   const seasons = () => (typeof HIST_SEASONS !== 'undefined' ? HIST_SEASONS : {});
   const order = () => { const S = seasons(), o = (typeof HIST_ORDER !== 'undefined' ? HIST_ORDER : []).filter((k) => S[k]); for (const k in S) if (!o.includes(k)) o.push(k); return o; };
@@ -120,6 +133,7 @@ const Recit = (() => {
     if (!out && rank === 1) push('m_win1'); else if (!out && rank <= 3) push('m_pod1');
     st.bad = out || rank > 10 ? Math.min(9, (st.bad | 0) + 1) : 0;
     const sk = 'ms' + c.season, mk = 'mm' + c.season, h = Pilote.h2hOf(c);
+    { const R = typeof RECIT_SPORT !== 'undefined' ? RECIT_SPORT[c.cat] : null, k = 'av_' + c.cat; if (R && R.avance && !S && !st.flags[k] && !st.q.includes('sp:av') && !out && rank <= 5 && c.round >= 3) { st.q.push('sp:av'); res.q.push('sp:av'); } }          // ce qui te fait avancer dans ce sport
     if (st.bad >= 3 && !st.flags[sk]) { st.flags[sk] = 1; st.q.push('m:m_slump'); res.q.push('m_slump'); }
     if (!Patron.on(c) && h.r[1] - h.r[0] >= 3 && !st.flags[mk]) { st.flags[mk] = 1; st.q.push('m:m_mate'); res.q.push('m_mate'); }
     return res;
@@ -164,11 +178,12 @@ const Recit = (() => {
     return { e, at: (S.cat || 'kart') === 'kart' ? '@fin' : HIST_VEN[S.cal[S.cal.length - 1]] ? HIST_VEN[S.cal[S.cal.length - 1]].at : 'tilleuls', cards: [].concat(e.title && E.title ? E.title : [], E[outcome] || E.ok || []) };
   }
   function next(c) {
-    if (!on(c)) return null; const st = sync(c), stage0 = st.stage;
+    if (!on(c)) return null; const st = sync(c), stage0 = st.stage; arrivee(c);
     while (st.q.length) {
       const it = st.q[0];
       if (it.startsWith('go:')) { const s = Hist.scene(it.slice(3)); if (s && !st.seen[s.id]) return { s, stage: s.k, it }; st.q.shift(); continue; }
-      if (it.startsWith('m:')) { const s = MS[it.slice(2)]; if (s) return { s, stage: stage0, it, ms: 1 }; st.q.shift(); continue; }
+      if (it.startsWith('m:')) { const s = moment(c, it.slice(2)); if (s) return { s, stage: stage0, it, ms: 1 }; st.q.shift(); continue; }
+      if (it === 'sp:dep' || it === 'sp:av') { const R = typeof RECIT_SPORT !== 'undefined' ? RECIT_SPORT[c.cat] : null, L = R && (it === 'sp:dep' ? R.depart : R.avance); if (L) return { s: { id: '', at: R.lieu, cards: L }, stage: stage0, it, sp: (it === 'sp:dep' ? 'dep_' : 'av_') + c.cat }; st.q.shift(); continue; }
       if (it === 'ice') { st.q.shift(); if (st.ice === 1) st.q.unshift('go:ice_new'); st.flags.ice_done = 1; continue; }
       if (it.startsWith('post:')) {
         const [, key, r] = it.split(':'); st.stage = key; const d = Hist.due(st, 'post', +r)[0]; st.stage = stage0;
@@ -182,7 +197,7 @@ const Recit = (() => {
   /* une scène de la file est jouée : on la retire (les jalons sont notés pour ne plus revenir) */
   function done(c, x) {
     const st = c.rc; if (!x) return;
-    if (x.ms) st.flags[x.s.id] = 1;
+    if (x.ms) st.flags[x.s.id] = 1; if (x.sp) st.flags[x.sp] = 1;
     if (x.it.startsWith('post:')) { if (!Hist.due(Object.assign({}, st, { stage: x.stage }), 'post', +x.it.split(':')[2]).length) st.q.shift(); }
     else if (st.q[0] === x.it) st.q.shift();
     if (x.s.id === 'fork' && st.path && Hist.scene('teo_wake') && !st.seen.teo_wake) st.q.unshift('go:teo_wake');          // la voie choisie : le réveil de Téo
@@ -237,5 +252,5 @@ const Recit = (() => {
     else if (cat === 'kart') teo(c);
     return { c, made: true };
   }
-  return { RECIT_SCENES, MS, on, init, sync, stageOf, act1, rOf, teo, afterRace, endSeason, onMove, next, done, due, pactRace, autoAll, san, fromStory };
+  return { RECIT_SCENES, MS, moment, on, init, sync, stageOf, act1, rOf, teo, afterRace, endSeason, onMove, next, done, due, pactRace, autoAll, san, fromStory };
 })();

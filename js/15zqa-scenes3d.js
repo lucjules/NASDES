@@ -19,6 +19,17 @@ const HIST_LOOK = {
   lou: { sexe: 'f', age: 34, taille: 1.68, cheveux: 'long', chev: 'roux', oeil: 2, visage: { fin: 0.2 }, tenue: { type: 'veste', c1: 0x2b6b55, c2: 0xe8e4d8, motif: 1, pant: 0x2a3040 }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x6a2a1a }] },
   marcel: { sexe: 'h', age: 66, taille: 1.76, corpulence: 0.5, cheveux: 'court', chev: 'blanc', barbe: 0.9, visage: { nezLarge: 0.4, joues: 0.4 }, tenue: { type: 'chemise', c1: 0x8a2b1f, pant: 0x33507a }, coiffe: [{ type: 'casquette', c1: 0x7a1d14, c2: 0x5c140e }] },
   ines: { sexe: 'f', age: 37, taille: 1.72, peau: 'noire', teint: 0xffe8d8, cheveux: 'queue', chev: 'noir', visage: { fin: 0.4, pommettes: 0.3 }, tenue: { type: 'polo', c1: 0x555b66, pant: 0x1c2028 } },
+  claire: { sexe: 'f', age: 39, taille: 1.7, cheveux: 'long', chev: 'chatain', oeil: 1, visage: { fin: 0.3, pommettes: 0.2 }, tenue: { type: 'costume', c1: 0x1f2f4f, c2: 0xf0ece4, cravate: false } },
+  vic: { sexe: 'h', age: 52, taille: 1.78, corpulence: 0.35, muscle: 0.4, cheveux: 'court', chev: 'chatain', barbe: 0.45, visage: { nezBosse: 0.5, carre: 0.4, oreilles: 0.3 }, tenue: { type: 'pilote', c1: 0x2c6e49, c2: 0xe8e2cc, motif: 5, sale: 0.45, num: 14 } },
+  nils: { sexe: 'h', age: 24, taille: 1.85, cheveux: 'peigne', chev: 'blond', oeil: 1, visage: { fin: 0.4, machoire: 0.3, pommettes: 0.3 }, tenue: { type: 'pilote', c1: 0x1b1b1f, c2: 0xd8b45a, c3: 0xf0f2f5, motif: 4, num: 3 } },
+  helene: { sexe: 'f', age: 63, taille: 1.72, peau: 'agee', teint: 0xe8c4a4, cheveux: 'chignon', chev: 'blanc', visage: { fin: 0.3, nezLong: 0.3 }, tenue: { type: 'costume', c1: 0x5b1f2a, c2: 0xf0ece4, cravate: false }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x2a1a1a }] },
+  yanis: { sexe: 'h', age: 25, taille: 1.76, peau: 'noir', cheveux: 'afro', chev: 'noir', visage: { fin: 0.3, levres: 0.2 }, tenue: { type: 'pilote', c1: 0x0b6e8a, c2: 0xe9ebee, c3: 0x15171c, motif: 2, num: 21 } },
+  solene: { sexe: 'f', age: 57, taille: 1.75, cheveux: 'queue', chev: 'roux', oeil: 2, visage: { fin: 0.4, menton: 0.3, nezPointe: 0.2 }, tenue: { type: 'veste', c1: 0x14213d, c2: 0xe9ebee, motif: 1, pant: 0x1b2130 }, coiffe: [{ type: 'audio' }] },
+  gaby: { sexe: 'f', age: 48, taille: 1.66, corpulence: 0.35, cheveux: 'queue', chev: 'chatain', visage: { rond: 0.3, joues: 0.3 }, tenue: { type: 'chemise', c1: 0x8a3b12, pant: 0x3a4458, sale: 0.4 }, coiffe: [{ type: 'casquette', c1: 0x5a2a14, c2: 0xe8dcc0, filet: true }] },
+  jade: { sexe: 'f', age: 27, taille: 1.7, muscle: 0.3, cheveux: 'queue', chev: 'noir', visage: { carre: 0.2, pommettes: 0.4 }, tenue: { type: 'pilote', c1: 0x2f5d3a, c2: 0xe8c04a, c3: 0xf0f2f5, motif: 2, sale: 0.5, num: 9 } },
+  berenice: { sexe: 'f', age: 58, taille: 1.71, cheveux: 'long', chev: 'gris', visage: { fin: 0.35, pommettes: 0.3 }, tenue: { type: 'veste', c1: 0x1f4d3a, c2: 0xe8e4d8, motif: 1, pant: 0x20262c }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x20262c }] },
+  noa: { sexe: 'h', age: 26, taille: 1.79, cheveux: 'epais', chev: 'brun', visage: { rond: 0.2, bouche: 0.2 }, barbe: 0.25, tenue: { type: 'pilote_ouverte', c1: 0x1f4d3a, c2: 0xe8e4d8, motif: 4 } },
+  halden: { sexe: 'h', age: 34, taille: 1.87, muscle: 0.3, cheveux: 'court', chev: 'blond', oeil: 1, visage: { carre: 0.4, machoire: 0.5, nezLong: 0.3 }, tenue: { type: 'pilote', c1: 0x5a1f2b, c2: 0xd8dce2, c3: 0x15171c, motif: 4, num: 1 } },
 };
 const Scene3D = (() => {
   const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), { LIEUX } = Plateau, tmp = V(), tm2 = V();
@@ -36,6 +47,7 @@ const Scene3D = (() => {
     if (L.soiree) { f.tenue = { type: 'costume', c1: k === 'hero' ? 0x1b2436 : k === 'teo' ? 0x2a2a30 : [0x2a3a4a, 0x4a2438, 0x24302a, 0x1a2030][(c1 || 0) % 4] }; f.coiffe = net; }
     else if (L.froid) { f.tenue = { type: 'veste', c1: c1 || 0x3a5a7a, c2: 0x20242c, motif: 2, gants: 0x22262e, pant: 0x2a303c }; f.coiffe = [{ type: 'bonnet', c1: c1 || 0x8a2a2a, c2: 0xf0f2f5 }].concat(net); }
     else if ((L.assis || L.ville) && f.ville) { f.tenue = f.ville; f.coiffe = net; }
+    if (f.sexe === 'f' && k !== 'hero') f.visage = Object.assign({ levres: 0.35, yeux: 0.3, sourcils: -0.4, machoire: -0.45, menton: -0.25 }, f.visage);          // les traits de base sont durs vus de près
     if (L.soiree || L.froid || L.assis || L.ville) f.acc = [];          // la minerve et le protège-côtes restent au circuit
     if (L.assis && k !== 'hero' && k !== 'odile') f.coiffe = net;          // pas de casquette à table
     delete f.ville; return f;
@@ -103,13 +115,13 @@ const Scene3D = (() => {
   /* assis à table : les avant-bras posés, les mains qui accompagnent la phrase */
   function mainsTable(s, p, k) { const t = p.t, b = k * Math.max(0, Math.sin(t * 2.3)) * 0.12, y = 0.765, z = 0.44; for (const [a, sg] of [['aL', 0], ['aR', 1]]) s[a] = { r: 'r', k: 1, t: [0.13 + sg * 0.02, y + (sg ? b : b * 0.4), z + (sg ? 0.03 : 0)], f: [-0.45, 0.02 + b * 2, 0.9], n: [0, -1, 0], g: k ? 'large' : 'repos', p: [0.9, -0.5, -0.2] }; }
   function joue(st, s, c) {
-    const d = c.d || {}, sp = c.w ? P[c.w] : null, h = P.hero, t = c.t || ''; tour++; if (d.ev) for (const e of [].concat(d.ev)) S.joue(e);
+    const tel = auTel(s, c), d = tel ? Object.assign({ cam: 'pilote' }, c.d, { qui: Object.assign({ h: { g: 'telephone', v: humeur(c.t || '') } }, c.d && c.d.qui) }) : c.d || {}, sp = c.w && !tel ? P[c.w] : null, h = P.hero, t = c.t || ''; tour++; if (d.ev) for (const e of [].concat(d.ev)) S.joue(e);
     for (const k in P) { const p = P[k], w = (d.qui || {})[k === 'hero' ? 'h' : k] || {}; if (w.p) { p.root.position.set(w.p[0], 0, w.p[1]); if (w.p[2] != null) p.root.rotation.y = w.p[2]; p.assis = false; } if (w.cache != null) { p.cache = !!w.cache; p.root.visible = !p.cache; } p.parle(0);
       if (p === sp && !c.ask) { bouge(p, d.g || (lieu(at).assis ? 'parle' : TALK[(tour + p.id) % TALK.length]), d.o); p.visage(d.v || humeur(t)); donne(p, d.obj != null ? d.obj : w.obj != null ? w.obj : p.objK); p.dit = 1; }
       else { bouge(p, w.g || (p === h && c.ask ? 'ecoute' : p.objK === 'casque' ? 'casque_bras' : ['ecoute', 'repos', 'bras_croises', 'poches'][(p.id + (tour >> 2)) % 4]), w.o); p.visage(w.v || (p === h && c.ask ? { haut: 0.2, sourire: 0.1 } : { sourire: 0.08 })); if (w.obj != null) donne(p, w.obj); p.dit = 0; }
       p.but = w.vers || (p === sp ? (d.vers || 'h') : sp ? c.w : p === h ? '' : 'h'); }
     const n = d.cam || (c.bilan ? 'large' : c.ask ? 'pilote' : !sp ? (S.vu ? 'deux' : 'large') : S.dernier === c.w ? 'gros' : S.vu && tour % 3 === 0 ? 'deux' : tour % 2 ? 'epaule' : 'moyen'); S.vu = 1; S.dernier = c.w || '';
-    const m = /^reac:(.+)$/.exec(n); filme(m ? 'gros' : n === 'pilote' ? 'moyen' : n, m ? P[m[1] === 'h' ? 'hero' : m[1]] : n === 'pilote' ? h : sp || h); regards(); for (const k in P) if (!P[k].vuU) { P[k].vuU = 1; P[k].fade = 1; P[k].update(0.02); }
+    const m = /^reac:(.+)$/.exec(n); filme(m ? 'gros' : n === 'pilote' ? 'moyen' : n, m ? P[m[1] === 'h' ? 'hero' : m[1]] : n === 'pilote' ? h : sp || h); if (!tel && !d.qui && h.auTel) bouge(h, 'repos'); h.auTel = tel; regards(); for (const k in P) if (!P[k].vuU) { P[k].vuU = 1; P[k].fade = 1; P[k].update(0.02); }
     if (!d.cam || /^(epaule|gros|moyen|pilote|deux|reac)/.test(n)) { h.root.updateMatrixWorld(true); filme(plan.n, m ? P[m[1] === 'h' ? 'hero' : m[1]] : n === 'pilote' ? h : sp || h); }
   }
   function regards() { for (const k in P) { const p = P[k], b = p.but; if (Array.isArray(b)) p.regarde(V(...b)); else { const o = b && P[b === 'h' ? 'hero' : b]; p.regarde(o && o !== p && !o.cache ? tete(o, p.oeilV || (p.oeilV = V())) : null); } } }
@@ -117,12 +129,14 @@ const Scene3D = (() => {
   function parle(v) { for (const k in P) if (P[k].dit) P[k].parle(v ? 1 : 0); }
 
   /* qui est là : tous ceux qui parlent tant que le lieu ne change pas */
-  function troupe(cards, i, k0) { const L = [], see = (c) => { if (c.w && c.w !== 'hero' && !L.includes(c.w)) L.push(c.w); for (const w of (c.d && c.d.avec) || []) if (!L.includes(w)) L.push(w); for (const a of c.ask || []) for (const t of a.then || []) if (!t.at || t.at === k0) see(t); }; for (let j = i; j < cards.length; j++) { const c = cards[j]; if (j > i && ((c.at || cards.at0) !== k0)) break; see(c); } return L.slice(0, 3); }
+  function troupe(cards, i, k0, s) { const L = [], see = (c) => { if (c.w && c.w !== 'hero' && !L.includes(c.w) && !auTel(s, c)) L.push(c.w); for (const w of (c.d && c.d.avec) || []) if (!L.includes(w)) L.push(w); for (const a of c.ask || []) for (const t of a.then || []) if (!t.at || t.at === k0) see(t); }; for (let j = i; j < cards.length; j++) { const c = cards[j]; if (j > i && ((c.at || cards.at0) !== k0)) break; see(c); } return L.slice(0, 3); }
+  /* tel : celui qui parle est au bout du fil ; on voit le pilote, le téléphone à l'oreille */
+  const auTel = (s, c) => !!c.w && c.w !== 'hero' && !!((c.d && c.d.tel) || (s && s.tel));
   const lieuDe = (s, c) => Hist.lieu((c.d && c.d.lieu) || c.at || s.at || 'tilleuls');
   /* montre une carte ; pret() : le lieu est là, le texte peut s'écrire. Renvoie faux si la 3D est impossible */
   function carte(SC, c, pret) {
     if (Perso.ok === false && SC.sans3d) return false; const n = ++seq, k = lieuDe(SC.s, c), cards = SC.cards.map((x) => (x === c ? c : x)); if (!lieu(k)) { ferme(); return false; }
-    const L = SC.cards.slice(SC.i), seg = []; for (const x of L) { if (lieuDe(SC.s, x) !== k) break; for (const w of troupe([x], 0, k)) if (!seg.includes(w)) seg.push(w); } if (!seg.length && SC.s.avec) seg.push(...SC.s.avec); for (const w in P) if (at === k && w !== 'hero' && !seg.includes(w) && seg.length < 3) seg.push(w); seg.length = Math.min(seg.length, 3);
+    const L = SC.cards.slice(SC.i), seg = []; for (const x of L) { if (lieuDe(SC.s, x) !== k) break; for (const w of troupe([x], 0, k, SC.s)) if (!seg.includes(w)) seg.push(w); } if (!seg.length && SC.s.avec) seg.push(...SC.s.avec); for (const w in P) if (at === k && w !== 'hero' && !seg.includes(w) && seg.length < 3) seg.push(w); seg.length = Math.min(seg.length, 3);
     const go = () => { if (n !== seq) return; try { if (at !== k || !S || q !== niveau()) bati(k, SC.st, seg); else if (seg.some((w) => !P[w])) place(SC.st, seg); joue(SC.st, SC.s, c); } catch (e) { console.warn('discussion 3D', e); SC.sans3d = true; ferme(); pret(false); return; } Perso.images().then(() => { if (n !== seq) return; on = true; document.body.classList.add('sc3'); last = 0; image(); requestAnimationFrame(() => noir(false)); pret(true); }); };
     if (at === k && S && on && q === niveau()) { if (seg.some((w) => !P[w]) || (c.d && c.d.qui && Object.values(c.d.qui).some((w) => w.p))) { noir(true); setTimeout(go, 230); } else go(); return true; }          // quelqu'un arrive ou change de place : un fondu, personne n'apparaît d'un coup
     noir(true); Perso.load().then((ok) => { if (n !== seq) return; if (!ok) { SC.sans3d = true; ferme(); noir(false); pret(false); return; } setTimeout(go, on ? 260 : 30); }); return true;
@@ -161,5 +175,5 @@ const Scene3D = (() => {
       l.position.set(1.5, y + 1.2, 2.5); sc.add(l, new THREE.HemisphereLight(0xdfe8ff, 0x6a6058, LUX * 0.55), p.root); sc.background = new THREE.Color(0x2a3444); c.position.set(0.22, y + 0.02, 1.0); c.lookAt(0, y - 0.05, 0); R.toneMapping = THREE.NoToneMapping; rt.texture.colorSpace = THREE.SRGBColorSpace; R.setRenderTarget(rt); R.render(sc, c); R.readRenderTargetPixels(rt, 0, 0, N, N, px); R.setRenderTarget(ol); R.toneMapping = tm; R.setClearColor(cc, ca); rt.dispose(); p.dispose();
       const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N), g = (v) => { v /= 255; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); }; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = (j * N + i) * 4, b = ((N - 1 - j) * N + i) * 4; for (let n = 0; n < 3; n++) im.data[a + n] = g(px[b + n]); im.data[a + 3] = 255; } x.putImageData(im, 0, 0); return (PH[id] = cv.toDataURL('image/jpeg', 0.85)); });
   }
-  return { carte, lieuDe, objets: ['casque', 'vieux'].concat(Object.keys(OBJ)), parle, ferme, image, filme, portrait, vide, get on() { return on; }, get gens() { return P; }, get scene() { return S; }, get lieu() { return at; }, get cam() { return cam; }, set horloge(v) { horloge = v; }, get plan() { return plan; } };
+  return { carte, lieuDe, auTel, objets: ['casque', 'vieux'].concat(Object.keys(OBJ)), parle, ferme, image, filme, portrait, vide, get on() { return on; }, get gens() { return P; }, get scene() { return S; }, get lieu() { return at; }, get cam() { return cam; }, set horloge(v) { horloge = v; }, get plan() { return plan; } };
 })();
