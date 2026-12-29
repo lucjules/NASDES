@@ -60,7 +60,7 @@ const Pilotes = (() => {
   function step(G) {
     const now = performance.now(), dt = clamp((now - last) / 1000, 0, 0.05), cam = G.camera; last = now; if (!asked && G.lookLevel() >= 2) { asked = true; Perso.load().then((ok) => { if (ok) pret(G); else setTimeout(() => { asked = false; }, 30000); }); } const pl = G.player;
     for (const c of G.cars) {
-      const q = c.pil; if (!q) continue; const on = (c.bodyMesh.visible || !!(c.wRig && c.wRig.mesh.visible)) && !(G._hid && c === pl) && !c.gone; q.m.visible = on; if (!on) continue; const d2 = (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2;
+      const q = c.pil; if (!q) continue; const on = (c.bodyMesh.visible || !!(c.wRig && c.wRig.mesh.visible)) && !(G._hid && c === pl) && !c.gone; q.m.visible = on; if (!on) continue; const d2 = (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2; if (!q.p && c.glassMesh && d2 > 2500) { q.m.visible = false; continue; }          // derrière une vitre, à 50 m, on ne le voit plus
       if (!q.p) { const l = d2 < 144 ? 0 : 1; if (l !== q.l) { q.l = l; q.m.geometry = q.G[l]; } q.m.castShadow = c.bodyMesh.castShadow && d2 < 400; continue; }
       const p = q.p, k = 1 - Math.exp(-dt * 9), b = p.base, sf = Math.max(0.2, 1 - Math.hypot(c.vx || 0, c.vz || 0) / 60); q.st += ((c.steer || 0) * (0.35 + 0.95 * sf) - q.st) * k; q.lx += (clamp((c.aLat || 0) / 22, -1, 1) - q.lx) * (1 - Math.exp(-dt * 4)); q.lz += (clamp((c.aLong || 0) / 26, -1, 1) - q.lz) * (1 - Math.exp(-dt * 4));
       const o = p.o; o.braque = clamp(q.st, -0.8, 0.8); const s = Perso.GESTES.volant(p.t, p, o); s.sp = [(s.sp && s.sp[0]) || 0, (s.sp && s.sp[1]) || 0, ((s.sp && s.sp[2]) || 0)]; q.mn = (q.mn || 0) + dt; p.pose(s); p.t += dt;
