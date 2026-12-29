@@ -210,7 +210,7 @@ const Post = (() => {
     }
     const n = Math.min(8, hz.length); for (let i = 0; i < n; i++) U.uHz.value[i].set(hz[i][0], hz[i][1], hz[i][2], hz[i][3]); U.uHzN.value = n;
     // reflets de la scène (voitures, murs, panneaux) sur la piste mouillée
-    U.uSSR.value = racing || Photo.on ? clamp((wet - 0.08) / 0.5, 0, 1) * 0.72 : 0;
+    U.uSSR.value = !Podium.dedans && (racing || Photo.on) ? clamp((wet - 0.08) / 0.5, 0, 1) * 0.72 : 0;
   }
   const wanted = (G) => Look.level >= 3 && !Duo.on;
   function render(G, sc, camera) {

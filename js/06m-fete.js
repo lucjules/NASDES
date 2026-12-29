@@ -22,6 +22,9 @@ const Fete = (() => {
     boue(g, w, h) { g.fillStyle = '#6b5138'; g.fillRect(0, 0, w, h); speck(g, w, h, 3000, ['#7c6044', '#59422c', '#86694c', '#4d3925'], 5); },
     tapis(g, w, h) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); speck(g, w, h, 5000, ['#f1f1f1', '#e6e6e6', '#ffffff'], 2); },
     rouille(g, w, h) { g.fillStyle = '#7d6552'; g.fillRect(0, 0, w, h); speck(g, w, h, 1600, ['#8f5530', '#6d4227', '#93877b', '#5c5148', '#a5663a'], 14); },
+    foin(g, w, h) { g.fillStyle = '#c9a650'; g.fillRect(0, 0, w, h); const R = mulberry32(21); for (let i = 0; i < 2600; i++) { g.strokeStyle = ['#e3c877', '#a9832f', '#d8b75e', '#8f6d28', '#f0dc96'][(R() * 5) | 0]; g.lineWidth = 1 + R() * 2; const x = R() * w, y = R() * h, a = (R() - 0.5) * 0.9, l = 12 + R() * 34; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } },
+    beton(g, w, h) { g.fillStyle = '#a7a9a8'; g.fillRect(0, 0, w, h); speck(g, w, h, 3000, ['#b2b4b3', '#9a9c9b', '#8f9190', '#bcbebd'], 4); },
+    terre(g, w, h) { g.fillStyle = '#8a6240'; g.fillRect(0, 0, w, h); speck(g, w, h, 3400, ['#9a7049', '#75512f', '#a57b54', '#6a4828'], 5); g.strokeStyle = 'rgba(60,38,20,.55)'; const R = mulberry32(6); for (let i = 0; i < 60; i++) { let x = R() * w, y = R() * h; g.lineWidth = 1 + R() * 2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - 0.5) * 60; y += (R() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); } },
     pierre(g, w, h) { g.fillStyle = '#8b877f'; g.fillRect(0, 0, w, h); speck(g, w, h, 2600, ['#9a968d', '#77736b', '#a8a49a', '#6c675f'], 7); }
   };
   const tex = (k, u, v) => { const q = k + (u || 1) + '|' + (v || 1); if (!TX[q]) { const t = TX[q] = canvas(512, 512, DRAW[k]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(u || 1, v || 1); } return TX[q]; };
@@ -74,8 +77,11 @@ const Fete = (() => {
     };
     K.group = (x, y, z) => { const q = new THREE.Group(); q.position.set(x || 0, y || 0, z || 0); g.add(q); return q; };
     K.dispose = () => { if (g.parent) g.parent.remove(g); for (const o of own) o.dispose(); for (const m of mats.values()) m.dispose(); };
-    return Object.assign(K, MEUBLES(K));
+    /* matière faite ailleurs (écran…) : rangée et rendue avec le reste */
+    K.garde = (m, t) => { mats.set(m.uuid, m); if (t) own.push(t); return m; };
+    return Object.assign(K, MEUBLES(K), ...LIEUX.map((f) => f(K)));
   }
+  const LIEUX = [], CHOSES = {}, COUPES = {};          // complétés par 06n-fete-lieux.js et par les fiches
 
   /* ---------- le mobilier ---------- */
   const MEUBLES = (K) => ({
@@ -144,7 +150,7 @@ const Fete = (() => {
       parechocs() { const w = 1.15; K.at(0, 0.12, 0, 0, () => { K.box(w * 0.7, 0.13, 0.06, 0, 0, 0, m); for (const e of [-1, 1]) K.box(w * 0.2, 0.13, 0.06, e * w * 0.43, 0.02, -0.035, m, -e * 0.42, 0, e * 0.09); K.box(0.34, 0.1, 0.008, -0.12, -0.005, 0.036, 0xf2f2ee, 0, 0, 0.06); K.sign(0.32, 0.08, -0.12, -0.005, 0.042, 0, { bg: 0xf2f2ee, fg: 0x222222, txt: T('CASSE-1'), font: '900 ' }); }); h = 0.12; l = 0.42; },
       nain() { K.cyl(0.11, 0.12, 0.04, 0, 0.02, 0, K.mat(0x4d7f35, 0.9)); K.lathe([[0, 0.04], [0.09, 0.04], [0.105, 0.12], [0.08, 0.24], [0.045, 0.28], [0, 0.29]], m); K.ball(0.062, 0, 0.32, 0.005, m); K.ball(0.016, 0, 0.318, 0.066, m); K.add(new THREE.ConeGeometry(0.07, 0.2, 20), m, 0, 0.44, -0.01, 0, -0.12); K.add(new THREE.ConeGeometry(0.05, 0.13, 16), m, 0, 0.25, 0.045, 0, Math.PI - 0.15); for (const e of [-1, 1]) { K.bar([e * 0.08, 0.23, 0], [e * 0.1, 0.13, 0.05], 0.02, m); K.ball(0.035, e * 0.045, 0.055, 0.05, m, [1, 0.7, 1.4]); } h = 0.2; l = 0.11; },
       masse() { base(0.2, 0.2); const n = K.mat(c, 0.25, 1); K.tor(0.24, 0.12, 0, 0.6, 0, K.mat(0x17181b, 0.95)); for (let i = 0; i < 16; i++) { const a = i * TAU / 16; K.box(0.08, 0.05, 0.22, Math.cos(a) * 0.355, 0.6 + Math.sin(a) * 0.355, 0, 0x1d1e22, 0, 0, a); } K.cyl(0.15, 0.15, 0.2, 0, 0.6, 0, n, Math.PI / 2); K.box(0.12, 0.16, 0.12, 0, 0.27, 0, n); K.sign(0.2, 0.2, 0, 0.6, 0.102, 0, { bg: c, fg: 0x2a1d08, txt: String(rank + 1), font: '900 ' }); h = 0.5; l = 0.38; }
-    }; (P[kind] || P.coupe)(); if (kind !== 'geant' || !o.haut) g.scale.setScalar(s * (o.k || 1)); K.done(); g.userData = { h: h * g.scale.y, l: l * g.scale.x + 0.02, K }; return g;
+    }; if (COUPES[kind]) { const q = COUPES[kind](K, { rank, m, c, o, base, anses }); h = q.h; l = q.l; } else (P[kind] || P.coupe)(); if (kind !== 'geant' || !o.haut) g.scale.setScalar(s * (o.k || 1)); K.done(); g.userData = { h: h * g.scale.y, l: l * g.scale.x + 0.02, K }; return g;
   }
   /* bouteille : 'soda' (plastique orange), 'jus' (verre clair), 'champ' (champagne), 'eau' */
   function bottle(kind, fin) {
@@ -163,9 +169,10 @@ const Fete = (() => {
     else if (kind === 'chiffon') K.box(0.14, 0.1, 0.03, 0, 0, 0, 0xd9d2bd);
     else if (kind === 'enveloppe') { K.box(0.24, 0.13, 0.006, 0, 0.02, 0, 0xf3ecd8); K.sign(0.2, 0.09, 0, 0.02, 0.004, 0, { bg: 0xf3ecd8, fg: 0x2e7d32, txt: T('PRIME'), font: '900 ' }); }
     else if (kind === 'laurier') { const m = K.mat(0x2f7a3a, 0.8), R = mulberry32(8); for (let i = 0; i < 54; i++) { const a = i / 54 * TAU; K.add(new THREE.SphereGeometry(0.035, 6, 5), m, Math.cos(a) * 0.2, R() * 0.03, Math.sin(a) * 0.25, -a, 0.5, R(), [0.5, 0.35, 1.6]); if (i % 5 === 0) K.ball(0.026, Math.cos(a) * 0.205, 0.035, Math.sin(a) * 0.255, [0xffffff, 0xe83a5a, 0xffd23f][(i / 5) % 3]); } }
+    else if (CHOSES[kind]) CHOSES[kind](K, o);
     K.done(); K.g.userData = { K }; return K.g;
   }
   /* un casque posé par terre ou sur une caisse : celui de la fiche (look.casque), origine au sol */
   function casque(o) { const g = new THREE.Group(), h = Coiffes.casque({ x: 0.078, z: 0.098, cz: 0, y: 0, top: 0.115 }, 1.06, Object.assign({ leve: 0.35 }, o)); h.position.y = o && o.type === 'ouvert' ? 0.075 : 0.165; g.add(h); return g; }
-  return { kit, prize, bottle, thing, casque, stripes, tex, canvas, OR, ARGENT, METAL };
+  return { kit, prize, bottle, thing, casque, stripes, tex, canvas, OR, ARGENT, METAL, LIEUX, CHOSES, COUPES };
 })();
