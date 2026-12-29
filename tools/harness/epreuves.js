@@ -64,6 +64,22 @@ async function regles(br) {
     }, en);
     check((en ? /The Ice Trophy[\s\S]*Just this race[\s\S]*No thanks/ : /Le Trophée des Glaces[\s\S]*Juste cette course[\s\S]*Non merci/).test(t.let) && t.st === 'yes' && (en ? /RACE THE EVENT/ : /COURIR L'ÉPREUVE/).test(t.jour) && (en ? /HOW MANY/ : /COMBIEN/).test(t.page), 'lettre, page et jour de l\'épreuve (' + (en ? 'anglais' : 'français') + ')', en ? t : t.jour.slice(0, 200));
   }
+  /* chaque bouton de la lettre, appuyé pour de vrai : « mini » était lu comme une durée (« min »), et la course n'avait plus de nombre de tours */
+  const btn = await p.evaluate(() => {
+    const G = NASDES.Game, bad = [], laps = {}; let n = 0;
+    for (const ev of EPREUVES) {
+      const keys = (() => { const e = poser(ev.id, {}), d = document.createElement('div'); d.innerHTML = G.invLetter(G.root.career, e); return [...d.querySelectorAll('[data-hx^="inv:"]')].map((x) => x.dataset.hx); })();
+      for (const end of keys.filter((k) => /:(one|mini|no)$/.test(k))) {
+        const e = poser(ev.id, {}), how = end.split(':').pop();
+        for (const k of keys.filter((x) => !/:(one|mini|no)$/.test(x)).concat(end)) { G.hubAct(k); n++; if (!Epreuves.DUR.includes(e.min) || !ev.cats[e.cat]) bad.push([k, e.min, e.cat]); }
+        if (e.st !== (how === 'no' ? 'no' : 'yes') || !!e.mini !== (how === 'mini')) bad.push([end, e.st, e.mini]);
+      }
+      ev.cats.forEach((x, i) => { const c = Epreuves.catId(x); for (const m of Epreuves.DUR) for (const t of ev.tracks) { const v = lapsForMin(m, t, c), s = raceSecs(v, t, c) / 60; if (!(v >= 3) || !(s > 0) || (v > 3 && Math.abs(s - m) > 2)) bad.push([ev.id, c, t, m, v, s]); (laps[ev.id + ' ' + c + ' ' + t] = laps[ev.id + ' ' + c + ' ' + t] || []).push(m + ' min = ' + v + ' tours'); } });
+    }
+    return { n, bad, laps };
+  });
+  check(btn.n > 12 && !btn.bad.length, 'chaque bouton de la lettre fait ce qu\'il dit (' + btn.n + ' appuis), et chaque durée donne un vrai nombre de tours', btn.bad.slice(0, 6));
+  if (process.argv.includes('--tours')) console.log(JSON.stringify(btn.laps, null, 1));
   if (errs.length) fail('erreurs de page : ' + errs.slice(0, 2).join(' ; ')); await ctx.close();
 }
 
