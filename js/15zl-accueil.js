@@ -55,7 +55,7 @@ const Showroom = (() => {
     D.hemi = new THREE.HemisphereLight(0xe4ebff, 0x4a4d55, LUX); sc.add(D.hemi);
     const lamp = (x, y, z, tx, tz, c, an) => { const l = new THREE.SpotLight(c, 1, 26, an, 0.75, 1.6); l.position.set(x, y, z); l.target.position.set(tx, 0.3, tz); sc.add(l, l.target); return l; };
     spot = lamp(3.6, 6.6, 4.2, 0, 0, 0xfff3e2, 0.66); D.l2 = lamp(-4.4, 6.4, 1.6, -0.6, -0.8, 0xeaf2ff, 0.72); D.l3 = lamp(1.0, 6.6, -3.4, 0.8, -5.2, 0xffffff, 0.95);
-    if (q === 2) { spot.castShadow = D.l2.castShadow = true; for (const l of [spot, D.l2]) { l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.045; l.shadow.camera.near = 1; l.shadow.camera.far = 16; } }
+    if (q === 2) { spot.castShadow = D.l2.castShadow = true; for (const l of [spot, D.l2]) { l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02; l.shadow.camera.near = 1; l.shadow.camera.far = 16; } }
     decoM = q ? CarFinish.patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 })) : new THREE.MeshLambertMaterial({ vertexColors: true });
     carM = q === 2 ? CarFinish.patch(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.06 })) : q ? CarFinish.patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.15 })) : new THREE.MeshLambertMaterial({ vertexColors: true });
     D.floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), mat(0xffffff, 0.34, 0)); D.floor.rotation.x = -Math.PI / 2; D.floor.receiveShadow = true; sc.add(D.floor);
@@ -417,7 +417,8 @@ const Showroom = (() => {
     const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * (hb ? 1.3 : 1.45) + 2.6;          // va-et-vient lent, toujours de trois quarts avant
     const size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), wide = asp >= 1.2;
     if (vs) { const f = Visite.camera(G, cam, size, dt, reduce, niv, car); shift(f[0], f[1], reduce ? 1 : 1 - Math.exp(-dt * 4)); D.hemi.intensity = D.hemi0 * f[2]; }
-    if (niv) { sc.background.setHex(niv === 1 ? 0x263250 : vs && niv > 2 ? 0x2b3957 : 0x0d1119); sc.fog.color.copy(sc.background); sc.fog.far = niv === 1 ? 58 : vs ? 90 : 64; }          // la visite sort du bâtiment : on voit le soir else if (foc[0] || foc[1]) shift(0, 0, 1);
+    if (niv) { sc.background.setHex(niv === 1 ? 0x263250 : vs && niv > 2 ? 0x2b3957 : 0x0d1119); sc.fog.color.copy(sc.background); sc.fog.far = niv === 1 ? 58 : vs ? 90 : 64; }          // la visite sort du bâtiment : on voit le soir
+    if (!vs && (foc[0] || foc[1])) shift(0, 0, 1);
     if (vs); else if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
     cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : qk ? 60 : 46;

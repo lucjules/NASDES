@@ -102,8 +102,8 @@ const Locaux = (() => {
     for (const e of [-1, 1]) K.box(3.1, 0.05, 0.03, 0.75, 2.56, 0.42 + e * 0.17, STEEL); for (let i = 0; i < 9; i++) K.box(0.03, 0.03, 0.34, -0.6 + i * 0.34, 2.56, 0.42, STEEL); K.cyl(0.12, 2.2, 0.6, 2.64, -0.3, TARP, 0, Math.PI / 2); zero();
   }
   /* la tente : quatre pieds, une toile en pointe aux couleurs de l'écurie, un volant tout autour, des ampoules */
-  function tente(w, d, body, acc, z0) {
-    at(0, 0, z0, 0); const H = 2.3, a = w / 2, b = d / 2, cone4 = (y, h, c, inv) => { const g = new THREE.ConeGeometry(Math.SQRT1_2, h, 4, 1, true); g.rotateY(Math.PI / 4); g.scale(w + 0.1, 1, d + 0.1); if (inv) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } g.computeVertexNormals(); } K.put(g, 0, y + h / 2, 0, c); };
+  function tente(w, d, body, acc, x0, z0) {
+    at(x0, 0, z0, 0); const H = 2.3, a = w / 2, b = d / 2, cone4 = (y, h, c, inv) => { const g = new THREE.ConeGeometry(Math.SQRT1_2, h, 4, 1, true); g.rotateY(Math.PI / 4); g.scale(w + 0.1, 1, d + 0.1); if (inv) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } g.computeVertexNormals(); } K.put(g, 0, y + h / 2, 0, c); };
     cone4(H + 0.26, 0.95, body); cone4(H + 0.25, 0.94, mul(body, 0.8), true); K.cyl(0.03, 0.14, 0, H + 1.24, 0, STEEL);
     for (const s of [-1, 1]) { K.box(w + 0.1, 0.27, 0.02, 0, H + 0.13, s * (b + 0.04), body); K.box(0.02, 0.27, d + 0.1, s * (a + 0.04), H + 0.13, 0, body); K.box(w + 0.11, 0.05, 0.024, 0, H + 0.02, s * (b + 0.04), acc); K.box(0.024, 0.05, d + 0.11, s * (a + 0.04), H + 0.02, 0, acc);
       for (const e of [-1, 1]) { K.box(0.036, H + 0.25, 0.036, s * a, (H + 0.25) / 2, e * b, [0.66, 0.68, 0.72]); K.box(0.18, 0.012, 0.18, s * a, 0.008, e * b, STEEL); K.rbox(0.34, 0.12, 0.24, 0.04, s * (a + 0.02), 0.08, e * (b + 0.02), GRAPH); }
@@ -136,7 +136,7 @@ const Locaux = (() => {
   /* ---------- niveau 1 : la camionnette et la tente, au paddock, à la tombée du jour ---------- */
   function paddock(ti, o) {
     const body = BoxDecor.arr(ti.body), acc = BoxDecor.arr(ti.acc == null ? 0xffffff : ti.acc), S = o.size || { x: 1.4, z: 2 }, tw = Math.max(5.0, S.x + 3.1), td = Math.max(4.6, S.z + 1.3), V = van(S), zv = V.z, O = BoxDecor.OUT.paddock;
-    if (!o.tall) tente(tw, td, body, acc, -DZ); K.rbox(Math.min(tw, S.x + 2.1), 0.012, S.z + 1.5, 0.004, 0, 0.004, 0, [0.09, 0.095, 0.11]); fourgon(V.x, V.z, V.ry, body, acc);
+    if (!o.tall) tente(tw + 0.7, td, body, acc, 0.35, -DZ); K.rbox(Math.min(tw, S.x + 2.1), 0.012, S.z + 1.5, 0.004, 0, 0.004, 0, [0.09, 0.095, 0.11]); fourgon(V.x, V.z, V.ry, body, acc);
     /* la caisse à outils de Sam, le compresseur, les pneus */
     P.chest(K, -tw / 2 + 0.55, -td / 2 + 0.85 - DZ, 0.75, RED, 1.05); if (o.cups) o.cups.slice(0, 3).forEach((m, i) => coupe(V.x + 1.98 + i * 0.05, 0.56, zv - 0.35 + i * 0.36, 0.3, [GOLD, GOLD, SILV, BRON][m] || GOLD)); P.compressor(K, O[0], O[2] - 0.265); K.at(0, 0, 0); for (const [x, z, n] of [[3.05, -2.85, 6], [3.42, -2.6, 5], [3.1, -2.45, 4]]) for (let i = 0; i < n; i++) P.tyre(K, x, 0.075 + i * 0.145, z, 0.15, 0.14, RUB, true);
     for (const [x, c] of [[1.55, RED], [1.92, [0.1, 0.35, 0.75]]]) { K.rbox(0.3, 0.4, 0.17, 0.03, x, 0.2, zv + 0.4, c); K.tube([[x - 0.1, 0.4, zv + 0.4], [x, 0.47, zv + 0.4], [x + 0.1, 0.4, zv + 0.4]], 0.013, c); }

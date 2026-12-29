@@ -123,8 +123,9 @@ const BoxDecor = (() => {
     if (!pd) {
       const wall = fx ? [0.78, 0.81, 0.85] : [0.47, 0.51, 0.57], wal2 = wall.map((v) => v * 0.8), low = fx ? [0.2, 0.23, 0.28] : [0.13, 0.15, 0.19];
       /* murs en panneaux, plinthe, bande à la couleur de l'écurie, poteaux, poutres du plafond ; le côté de la caméra reste ouvert */
-      for (let i = 0; i < 10; i++) { const x = -9.9 + i * 2.2; K.box(2.17, 5.9, 0.06, x, 4.15, -7.03, wall); K.box(2.17, 1.16, 0.08, x, 0.6, -7.02, low); }
-      K.box(22, 7.2, 0.02, 0, 3.6, -7.08, wal2); K.box(22, 0.13, 0.1, 0, 1.25, -7.0, body); K.box(22, 0.12, 0.12, 0, 0.06, -6.98, BLACK);
+      const W = suite ? 20.05 : 22, X = suite ? 0.975 : 0;          // suite : le mur du fond s'arrête à la pièce voisine, qui a le sien
+      for (let i = 0; i < 10; i++) { const c = suite && !i, w = c ? 0.25 : 2.17, x = c ? -8.93 : -9.9 + i * 2.2; K.box(w, 5.9, 0.06, x, 4.15, -7.03, wall); K.box(w, 1.16, 0.08, x, 0.6, -7.02, low); }
+      K.box(W, 7.2, 0.02, X, 3.6, -7.08, wal2); K.box(W, 0.13, 0.1, X, 1.25, -7.0, body); K.box(W, 0.12, 0.12, X, 0.06, -6.98, BLACK);
       if (suite) {          // deux grandes ouvertures vers la suite, un pilier entre elles
         for (const [z, d] of [[-6.75, 0.6], [-3.45, 1.5], [0.6, 1.8]]) { K.box(0.16, 5.9, d, -9.03, 4.15, z, wall); K.box(0.18, 1.2, d, -9.02, 0.6, z, low); K.box(0.2, 0.13, d, -9.0, 1.25, z, body); K.box(0.2, 0.12, d, -8.98, 0.06, z, BLACK); }
         for (const [z, d] of [[-5.33, 2.26], [-1.5, 2.4]]) { K.box(0.16, 4.2, d, -9.03, 5.0, z, wall); K.box(0.24, 0.14, d + 0.1, -9.02, 2.87, z, GRAPH); for (const e of [-1, 1]) K.box(0.24, 2.9, 0.08, -9.02, 1.45, z + e * d / 2, GRAPH); }
@@ -132,9 +133,9 @@ const BoxDecor = (() => {
         for (let i = 0; i < 6; i++) { const z = -6 + i * 2.2; K.box(0.06, 5.9, 2.17, -9.03, 4.15, z, wall); K.box(0.08, 1.16, 2.17, -9.02, 0.6, z, low); }
         K.box(0.1, 0.13, 13.4, -9.0, 1.25, -0.4, body); K.box(0.12, 0.12, 13.4, -8.98, 0.06, -0.4, BLACK);
       }
-      for (const z of [-4.9, -1.4, 2.1]) { K.box(24, 0.34, 0.16, 0, 6.95, z, GRAPH); K.box(24, 0.03, 0.3, 0, 6.77, z, GRAPH); }
+      for (const z of [-4.9, -1.4, 2.1]) { K.box(W + 2 * !suite, 0.34, 0.16, X, 6.95, z, GRAPH); K.box(W + 2 * !suite, 0.03, 0.3, X, 6.77, z, GRAPH); }
       /* gaines et chemins de câbles au mur */
-      K.cyl(0.16, 22, 0, 6.1, -6.75, STEEL, 0, Math.PI / 2); K.tube([[-8.9, 3.9, -6.9], [-3, 3.9, -6.9], [9, 3.9, -6.9]], 0.025, STEEL); K.tube([[-8.2, 3.9, -6.92], [-8.2, 1.4, -6.92]], 0.025, STEEL, 3); K.rbox(0.5, 0.7, 0.16, 0.02, -8.2, 1.95, -6.9, [0.55, 0.58, 0.62]);
+      K.cyl(0.16, W, X, 6.1, -6.75, STEEL, 0, Math.PI / 2); K.tube([[-8.9, 3.9, -6.9], [-3, 3.9, -6.9], [9, 3.9, -6.9]], 0.025, STEEL); K.tube([[-8.2, 3.9, -6.92], [-8.2, 1.4, -6.92]], 0.025, STEEL, 3); K.rbox(0.5, 0.7, 0.16, 0.02, -8.2, 1.95, -6.9, [0.55, 0.58, 0.62]);
       /* extincteur, trousse de secours */
       K.cyl(0.075, 0.42, -7.4, 1.72, -6.88, RED); K.ball(0.075, -7.4, 1.93, -6.88, RED); K.cyl(0.02, 0.08, -7.4, 2.03, -6.88, BLACK); K.tube([[-7.38, 2.03, -6.86], [-7.27, 1.9, -6.84], [-7.3, 1.6, -6.84]], 0.011, BLACK);
     }
