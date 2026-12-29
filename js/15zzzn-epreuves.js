@@ -62,7 +62,7 @@ Object.assign(Game, {
   },
   invAct(v) {
     const cr = this.career, [id, k] = v.split(':'), e = this.invEntry(id); if (!e) return;
-    if (k.startsWith('cat')) e.cat = clamp(+k.slice(3) | 0, 0, EPREUVE[id].cats.length - 1); else if (k.startsWith('min')) e.min = +k.slice(3);
+    if (/^cat\d+$/.test(k)) e.cat = clamp(+k.slice(3), 0, EPREUVE[id].cats.length - 1); else if (/^min\d+$/.test(k)) e.min = +k.slice(3);          // « mini » (le mini-championnat) commence aussi par « min » : lu comme une durée, il donnait une course sans nombre de tours
     else if (k === 'try') { this.invGo(e, true); return; }
     else if (k === 'drop') { if (this._evAsk !== id) { this._evAsk = id; this.renderHub(); return; } Epreuves.drop(cr, e); this.toast(T('Forfait déclaré : rien ne change dans ta carrière'), 2200); }
     else if (Epreuves.answer(cr, e, k)) { Sound.chime(); this.toast(k === 'no' ? T('Invitation déclinée') : T('Rendez-vous {d}', { d: Temps.label(Epreuves.day(cr, e), true) }), 2600); this.dayEv = this.dayEv.filter((x) => x.k !== 'inv'); }
@@ -89,7 +89,7 @@ Object.assign(Game, {
     this.startRace(); this.race.state = 'menu'; this.beginRace();
   },
   /* nombre de tours : trois à l'essai, sinon la durée choisie ; une manche qualificative en prend une part */
-  invLaps() { const Q = this.qm, P = EPREUVE[Q.ev].kind === 'heats' ? EV_HEATS[Q.p] : null; return Q.tr ? 3 : lapsForMin(Q.min * (P ? P.sh : 1), Track.def, this.curDisc); },
+  invLaps() { const Q = this.qm, P = EPREUVE[Q.ev].kind === 'heats' ? EV_HEATS[Q.p] : null; return Q.tr ? 3 : lapsForMin((Q.min > 0 ? Q.min : 10) * (P ? P.sh : 1), Track.def, this.curDisc); },
   invStart() { const Q = this.qm, ev = EPREUVE[Q.ev]; if (!Q.tr) this.toast(T(ev.rule), 5200); },
   /* arrivée (Game.settleQuick) : la place dans ta classe quand il y en a plusieurs */
   invSettle() {
@@ -112,7 +112,7 @@ Object.assign(Game, {
     if (R.nx) { set('resTitle', T(R.nx === 'final' ? 'QUALIFIÉ !' : 'REPÊCHAGE')); h += '<div class="note"><b>' + T(R.nx === 'final' ? 'Tu es en finale. Elle part à minuit.' : 'Il reste une chance : les deux premiers du repêchage vont en finale.') + '</b></div>'; set('againTxt', T(R.nx === 'final' ? 'LA FINALE' : 'LE REPÊCHAGE')); }
     else if (x) {
       if (R.part === 1) set('resTitle', T('ÉLIMINÉ'));
-      const cl = Endu.on && Endu.on.cls; h += g(cl ? T('Ta place en {c}', { c: T(cl) }) : T('Ta place'), r.out ? T('Abandon') : R.part === 1 ? T('pas de finale') : ord(r.rank)) + (x.money ? g(T('Prix de l\'épreuve'), '+' + fmtMoney(x.money), 'tot') : '');
+      const cl = Endu.on && Endu.on.cls; h += g(cl ? T('Ta place en {c}', { c: T(cl) }) : T('Ta place'), r.out ? T('Abandon') : R.part === 1 ? T('pas de finale') : ord(r.rank), r.out ? 'neg' : '') + (x.money ? g(T('Prix de l\'épreuve'), '+' + fmtMoney(x.money), 'tot') : '');
       if (R.e.mini) h += '<h3 style="margin-top:12px">' + escH(T(ev.mini.name)) + ' · ' + T(x.done ? 'classement final' : 'après {a} manches sur 3', { a: x.k + 1 }) + '</h3>' + this.invTable(this.root.career, R.e, 6);
       if (x.done) h += '<div class="evgain">' + (x.cup ? '<div>' + evIcon('cup') + '<b>' + escH(T(ev.cup)) + '</b><small>' + T(['', 'La coupe rejoint ta vitrine', 'La coupe d\'argent rejoint ta vitrine', 'La coupe de bronze rejoint ta vitrine'][x.cup]) + '</small></div>' : '') +
         (x.gift ? '<div>' + evIcon(ev.ico) + '<b>' + escH(T(ev.gift.name)) + '</b><small>' + T(ev.gift.k === 'helm' ? 'Nouveau casque, à choisir dans Livrée' : 'Nouvelle livrée, à choisir dans Livrée') + '</small></div>' : '') +
