@@ -2600,7 +2600,7 @@ Object.assign(I18N.en, {
   'Hors trajectoire : mouillé': 'Off the racing line: wet',
   'LIGNE DROITE': 'STRAIGHT MODE',
   'VIRAGE': 'CORNER MODE',
-  'LIGNE': 'STRAIGHT',
+  'USURE PNEUS': 'TYRE WEAR',
   'HYBRIDE': 'HYBRID',
   'BATTERIE': 'BATTERY',
   'ATTAQUES {a}': 'ATTACKS {a}',

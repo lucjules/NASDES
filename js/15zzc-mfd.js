@@ -371,5 +371,5 @@ const MFD = (() => {
   el.addEventListener('touchstart', () => { tap = true; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, () => { tap = false; }, { passive: true });
   document.body.appendChild(el);
 
-  return { tick, plans, exitEst, adv, rowsOf, screen: () => scr, toggle: (G, pg) => setOpen(G, !open, open ? null : pg == null ? utile(G) : pg), close: (G) => setOpen(G, false), nav, get open() { return open; }, get page() { return page; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); }, PAGES };
+  return { tick, plans, exitEst, adv, rowsOf, infoOf, screen: () => scr, toggle: (G, pg) => setOpen(G, !open, open ? null : pg == null ? utile(G) : pg), close: (G) => setOpen(G, false), nav, get open() { return open; }, get page() { return page; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); }, PAGES };
 })();

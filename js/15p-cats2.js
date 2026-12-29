@@ -86,7 +86,7 @@ Object.assign(Game, {
       c.ers = clamp(c.ers + gain - use, 0, 100);
     }
     const el = $('feHud'), p = this.player;
-    if (el && p.ers != null) { const mono = $('spdBox').classList.contains('mono'), e = Math.round(p.ers), m = T(['RÉCUPÉRATION', 'ÉQUILIBRÉ', 'DÉPASSEMENT'][p.ersMode == null ? 1 : p.ersMode]), txt = (mono ? m : T('Hybride {e} % · {m}', { e, m }))          /* cadran : la charge est l'arc intérieur */ + (this._drsOn && this.curDisc.active ? ' · ' + T(p.drs ? 'LIGNE DROITE' : 'VIRAGE') : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; el.dataset.l = T('HYBRIDE'); } el.classList.toggle('low', p.ers < 10); el.classList.toggle('atk', p.ersMode === 2); }
+    if (el && p.ers != null) { const mono = $('spdBox').classList.contains('mono'), e = Math.round(p.ers), m = T(['RÉCUPÉRATION', 'ÉQUILIBRÉ', 'DÉPASSEMENT'][p.ersMode == null ? 1 : p.ersMode]), txt = (mono ? m : T('Hybride {e} % · {m}', { e, m }))          /* cadran : la charge est l'arc intérieur */ + (this._drsOn && this.curDisc.active ? (mono ? '\n' : ' · ') + T(p.drs ? 'LIGNE DROITE' : 'VIRAGE') : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; el.dataset.l = T('HYBRIDE'); } el.classList.toggle('low', p.ers < 10); el.classList.toggle('atk', p.ersMode === 2); }
   },
   energyStep(dt) {
     const D = this.curDisc, R = this.race; if (!D || R.state !== 'green') return;

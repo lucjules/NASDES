@@ -194,8 +194,9 @@ const StockCar = (() => {
 
     /* ---------- détails de la tôle ---------- */
     if (!S.bare) for (const s of [1, -1]) {          // rétroviseurs sur leur pied
-      const zm = cf - (S.zm || 0.16), xm = S.xm || 0.965, ym = belt(zm) + (S.ym || 0.09), g = new THREE.SphereGeometry(0.1, L >= 3 ? 14 : 6, L >= 3 ? 10 : 4).scale(1, 0.66, 0.62);
-      B.addGeo(g, M.makeTranslation(s * xm, ym, zm), () => body, 0, s > 0 ? 3 : 4); CarFinish.bar(B, [s * (XB(zm) + 0.01), belt(zm) - 0.02, zm + 0.02], [s * (xm - 0.035), ym - 0.03, zm], 0.03, DARK, s > 0 ? 3 : 4); if (L >= 2) box(0.13, 0.085, 0.01, s * xm, ym, zm - 0.06, CHROME, s > 0 ? 3 : 4);
+      const zm = cf - (S.zm || 0.16), xm = S.xm || 0.965, ym = belt(zm) + (S.ym || 0.09), g = new THREE.SphereGeometry(0.1, L >= 3 ? 14 : 6, L >= 3 ? 10 : 4).scale(1, 0.66, 0.62), q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) if (q.getZ(i) < -0.03) q.setZ(i, -0.03); g.computeVertexNormals();          // coque plate derrière : la glace est posée dessus (avant : une plaque grise dans le vide, 3 cm derrière)
+      B.addGeo(g, M.makeTranslation(s * xm, ym, zm), () => body, 0, s > 0 ? 3 : 4); CarFinish.bar(B, [s * (XB(zm) + 0.01), belt(zm) - 0.02, zm + 0.02], [s * (xm - 0.035), ym - 0.03, zm], 0.03, DARK, s > 0 ? 3 : 4); if (L >= 2) box(0.125, 0.078, 0.008, s * xm, ym, zm - 0.031, CHROME, s > 0 ? 3 : 4);
     }
     if (L >= 2) {
       const w = L >= 3 ? 0.009 : 0.013, on = (z, y) => side(z, y) + 0.002;

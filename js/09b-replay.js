@@ -13,7 +13,7 @@ const Mirror = (() => {
     quadScene = new THREE.Scene();
     quadCam = new THREE.OrthographicCamera(1, -1, 1, -1, 0, 1);                       // gauche/droite inversés : l'image est retournée horizontalement
     quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false, side: THREE.DoubleSide })));
-    rear = new THREE.PerspectiveCamera(48, W / H, 0.5, 2200);
+    rear = new THREE.PerspectiveCamera(48, W / H, 0.5, 4500);          // comme la caméra de course : plus court, le ciel (2 600 m) était coupé par un disque pâle au milieu
   }
   /* rect : position du cadre HTML (pixels CSS) ; le canvas occupe toute la fenêtre */
   function render(renderer, scene, car, rect) {

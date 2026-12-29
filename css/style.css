@@ -2046,11 +2046,12 @@ body:not(.touch) #rpmFill{background:linear-gradient(90deg,#38e07b 0 110px,#ffd2
 body.cb1:not(.touch) #rpmFill{background:linear-gradient(90deg,#4da3ff 0 110px,#ffd23f 130px 180px,#e07b00 200px)}
 body:not(.touch) #erBar{order:2;margin:6px 0 0}
 body:not(.touch) #spdBox>#spdSide{order:3;position:static;width:auto;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;min-height:20px}
+body:not(.touch) #spdBox>#spdSide:not(:has(>:not([hidden]))){display:none}
 body:not(.touch) #spdSide>#feHud{order:-1;flex:1;max-width:none;padding:0;border:0;border-radius:0;background:none;font:700 12px/1.2 Barlow,sans-serif}
 body:not(.touch) #spdSide>#feHud button{padding:4px 8px;min-height:24px;pointer-events:auto}
 body:not(.touch) #spdSide>#drsTag{margin-left:auto}
 body:not(.touch) #spdBox>#mech{order:4}body:not(.touch) #spdBox>#surf{order:4;height:auto;margin:0}body:not(.touch) #spdBox>#surf:not(:empty){margin-top:4px}
-body:not(.touch) #spdBox>#tire{order:5;grid-column:auto;margin-top:5px}body:not(.touch) #spdBox>#fuel{order:6;grid-column:auto;margin-top:5px}body:not(.touch) #spdBox>#dmg{order:7;margin-top:5px}
+body:not(.touch) #spdBox>#tire{order:5;margin-top:5px}body:not(.touch) #spdBox>#fuel{order:6;margin-top:5px}body:not(.touch) #spdBox>#dmg{order:7;margin-top:5px}
 body:not(.touch) #tower{padding:8px 10px;background:rgba(8,12,24,.74);font-size:15px;min-width:212px}
 body:not(.touch) #tower .row{line-height:20px;gap:7px}body:not(.touch) #tower .row:not(.q) .n{display:none}body:not(.touch) #tower .row b{width:20px}body:not(.touch) #tower .row i{width:5px;height:15px;border:0;border-radius:2px}
 body:not(.touch) #tower .row em{min-width:56px}body:not(.touch) #tower .row .y{width:26px;font-size:12px}body:not(.touch) #tower .row .d{width:22px;font-size:10px}
@@ -2058,15 +2059,15 @@ body:not(.touch) #tower .row.me:not(.q){font-size:19px;line-height:26px}
 body:not(.touch) #lapBox{background:rgba(8,12,24,.74)}
 /* monoplaces : un cadran rond (régime autour, batterie à l'intérieur), le reste à sa gauche */
 #dial{display:none}
-body:not(.touch) #spdBox.mono{width:282px;min-height:158px;grid-template-columns:1fr 160px;padding:4px 6px 4px 14px}
+body:not(.touch) #spdBox.mono{width:282px;min-height:168px;box-sizing:border-box;grid-template-columns:1fr 160px;padding:4px 6px 4px 14px}
 body:not(.touch) #spdBox.mono>*{grid-column:1}body:not(.touch) #spdBox.mono>:is(#rpm,#erBar){display:none}
-body:not(.touch) #spdBox.mono>#dial{display:block;grid-column:2;grid-row:1/9;width:160px;height:160px}
+body:not(.touch) #spdBox.mono>#dial{display:block;width:160px;height:160px}body:not(.touch) #spdBox.mono>:is(#dial,div:first-of-type){position:absolute;right:6px;top:calc(50% - 80px);width:160px}          /* hors de la grille : sinon il étire les lignes de gauche */
 #dial path{fill:none;stroke-linecap:butt}#dial .f{stroke:rgba(255,255,255,.14);stroke-width:12}#dial .c{stroke:rgba(8,12,24,.9);stroke-width:13;stroke-dasharray:.7 4.300;stroke-dashoffset:-4.3}#dial .e{stroke:rgba(255,255,255,.12);stroke-width:5}
 #dialR{stroke:url(#dialG);stroke-width:12;stroke-dasharray:0 200}#dialR.x{stroke:#b05cff}#dialE{stroke:#4da3ff;stroke-width:5;stroke-dasharray:0 200;transition:stroke-dasharray .2s}#dialE.use{stroke:#ff9f2e}#dialE.rec{stroke:#38e07b}#dialE.low{stroke:#ff4545}
 body.cb1 #dialR{stroke:#4da3ff}body.cb1 #dialR.x{stroke:#e07b00}#spdBox.mono:has(#erBar[hidden]) :is(#dialE,#dial .e){display:none}
-body:not(.touch) #spdBox.mono>div:first-of-type{grid-column:2;grid-row:1/9;display:grid;justify-content:center;justify-items:center;align-content:center;gap:0;height:160px}
+body:not(.touch) #spdBox.mono>div:first-of-type{display:grid;justify-content:center;justify-items:center;align-content:center;gap:0;height:160px}
 body:not(.touch) #spdBox.mono #gearN{font-size:56px;margin:0;min-width:0;order:0;grid-row:1}body:not(.touch) #spdBox.mono #spd{font-size:32px;min-width:0;grid-row:2;text-align:center}body:not(.touch) #spdBox.mono #spdUnit{grid-row:3;line-height:1}
-body:not(.touch) #spdBox.mono>#spdSide{order:8;flex-direction:column;align-items:flex-start;gap:5px;margin:4px 0 0}body:not(.touch) #spdBox.mono #drsTag{margin:0}body:not(.touch) #spdBox.mono{align-content:center}body:not(.touch) #spdBox.mono #feHud{width:100%;flex-direction:column;align-items:flex-start;gap:0;font:800 13px/1.25 Barlow,sans-serif}#spdBox.mono #feHud::before{content:attr(data-l);font-size:10px;letter-spacing:.08em}body:not(.touch) #spdBox.mono :is(#tire,#dmg,#fuel){margin-top:3px;white-space:normal}body:not(.touch) #spdBox.mono :is(#tire,#dmg,#fuel) b{display:block;font-size:13px;letter-spacing:0}
+body:not(.touch) #spdBox.mono>#spdSide{order:8;flex-direction:column;align-items:flex-start;gap:5px;margin:4px 0 0}body:not(.touch) #spdBox.mono #drsTag{margin:0}body:not(.touch) #spdBox.mono{align-content:center}body:not(.touch) #spdBox.mono #feHud{width:100%;flex-direction:column;align-items:flex-start;gap:0;font:800 13px/1.25 Barlow,sans-serif}#spdBox.mono #feHud>span{white-space:pre-line}#spdBox.mono #feHud::before{content:attr(data-l);font-size:10px;letter-spacing:.08em}body:not(.touch) #spdBox.mono :is(#tire,#dmg,#fuel){margin-top:3px;white-space:normal}body:not(.touch) #spdBox.mono :is(#tire,#dmg,#fuel) b{display:block;font-size:13px;letter-spacing:0}
 /* vue Cockpit : la voiture a ses compteurs, l'écran ne garde que les tours, la place et ce qui prévient (Réglages, Affichage, « Vue Cockpit ») */
 body.ck:not(.lay-hud) :is(#tower,#minimap,#relative,#tyres,#chrono){display:none!important}
 body.ck:not(.lay-hud) #spdBox{background:none!important;min-height:0!important;padding:0!important}body.ck:not(.lay-hud) #spdBox>:not(#spdSide,#mech,#surf){display:none!important}body.ck:not(.lay-hud) #spdBox>#spdSide{position:static;margin:0}body.ck #spdSide>#feHud:not(.atk,.low){display:none}

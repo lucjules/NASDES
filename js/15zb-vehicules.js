@@ -177,7 +177,7 @@ const Cockpit = (() => {
     put(new THREE.CapsuleGeometry(0.012, 0.034, 4, 8), -sd * 0.014, 0.032, -0.022, 0.15, 0, sd * 0.3);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
   });
-  const E1 = new THREE.Vector3(), E2 = new THREE.Vector3(); let car0 = 0, main = 0;          // car0 : milieu du volant ; main : rayon où se tiennent les mains (volant rond), 0 : poignées fixes
+  const E1 = new THREE.Vector3(), E2 = new THREE.Vector3(); let car0 = 0, main = 0, mir = null;          // car0 : milieu du volant ; main : rayon où se tiennent les mains (volant rond), 0 : poignées fixes
   /* le bras : épaule, coude un peu en dehors et plus bas, poignet serré dans le gant */
   /* plus la main passe du mauvais côté (volant très tourné), plus le coude s'écarte : l'avant-bras arrive par le côté au lieu de barrer l'écran du volant */
   function limb(A, a, b, sd) { const k = clamp(1 - (b.x - car0) * sd / 0.12, 0, 1.6); E1.copy(a).lerp(b, 0.48); E1.x += sd * (0.05 + 0.13 * k); E1.y -= 0.045 + 0.02 * k; bar(A[0], a, E1, 0.1); bar(A[1], E1, b, 0.082); A[2].position.copy(E1); E2.copy(b).lerp(E1, 0.28); bar(A[3], E2, b, 0.072); }
@@ -238,7 +238,7 @@ const Cockpit = (() => {
     cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(I[1], 8, 64 + y0);
     if (c.ers != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = c.ersMode === 2 ? '#ffd23f' : '#3ddc84'; cx.fillRect(8, 82, 240 * clamp(c.ers / 100, 0, 1), 8); }
     else if (c.energy != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = '#4db5ff'; cx.fillRect(8, 82, 240 * clamp(c.energy / 100, 0, 1), 8); }
-    if (c.drs) { cx.fillStyle = '#2fd36b'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.font = 'bold 14px sans-serif'; cx.textAlign = 'center'; cx.fillText(G.curDisc && G.curDisc.active ? T('LIGNE') : 'DRS', 128, 18 + y0); }
+    if (c.drs) { cx.fillStyle = '#2fd36b'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.textAlign = 'center'; const act = G.curDisc && G.curDisc.active; cx.font = 'bold ' + (act ? 11 : 14) + 'px sans-serif'; cx.fillText(act ? T('LIGNE DROITE') : 'DRS', 128, (act ? 17 : 18) + y0, 84); }
     else if (c.p2pT > 0) { cx.fillStyle = '#ff8a1f'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.font = 'bold 14px sans-serif'; cx.textAlign = 'center'; cx.fillText('P2P', 128, 18 + y0); }          // push-to-pass (audit 8, lot D)
     else if (c.attackT > 0) { cx.fillStyle = '#b05cff'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#ffffff'; cx.font = 'bold 13px sans-serif'; cx.textAlign = 'center'; cx.fillText(T('ATTAQUE'), 128, 18 + y0); }
   }
@@ -398,11 +398,11 @@ const Cockpit = (() => {
       box(root, hw * 2.1, 0.06, 0.12, 0, yt, zt, dark);                                                     // haut du pare-brise
       box(root, hw * 2.3, 0.04, 1.6, 0, yt + 0.03, zt - 0.86, roof);                                        // pavillon
       }
-      box(root, 0.2, 0.05, 0.02, 0, yt - 0.06, zt - 0.03, trim);                                            // rétroviseur intérieur
+      mir = box(root, 0.2, 0.05, 0.02, 0, yt - 0.06, zt - 0.03, trim);                                      // rétroviseur intérieur : seulement si celui de l'écran est coupé
     }
     root.visible = false;
   }
-  function clear() { if (root && root.parent) root.parent.remove(root); root = null; spin = null; gloves = []; arms = []; car = null; txt = ''; leds = []; btns = []; rots = []; shift = null; ledK = ''; }
+  function clear() { if (root && root.parent) root.parent.remove(root); root = null; spin = null; mir = null; gloves = []; arms = []; car = null; txt = ''; leds = []; btns = []; rots = []; shift = null; ledK = ''; }
   /* diodes : vertes, rouges puis bleues avec le régime ; tout clignote en bleu au rupteur, en alternance dans la voie des stands (limiteur) */
   function lights(p) {
     const r = clamp(p.rpm || 0, 0, 1.05), pit = !!p.pit, n = leds.length, bl = (performance.now() / 110 | 0) & 1;
@@ -435,7 +435,7 @@ const Cockpit = (() => {
       p.group.visible = !p.gone;
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
       if (root) {
-        root.visible = true;
+        root.visible = true; if (mir) mir.visible = !Mirror.on;
         spin.rotation.z = -clamp(p.steer || 0, -1, 1) * (main ? 1.7 : 1.45) + ChaseCam.hs.vib * 0.035;          // il tremble sur les vibreurs et dans l'herbe
         if (main) { const a = spin.rotation.z, d = clamp(a, -0.9, 0.9) - a; gloves.forEach((o, i) => { const x = (i ? -1 : 1) * main; o.position.x = x * Math.cos(d) + 0.01 * Math.sin(d); o.position.y = x * Math.sin(d) - 0.01 * Math.cos(d); o.rotation.z = d; }); }          // volant rond : au-delà d'un quart de tour, les mains glissent sur la jante ; elles ne passent plus devant les compteurs
         root.updateMatrixWorld(true);
