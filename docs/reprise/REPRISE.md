@@ -43,8 +43,8 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides et replays gardés **en ligne** ; photo, vent et volant à faire | PR 155, `docs/AIDES.md` ; PR 156, `docs/REPLAYS.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
-| 19. Kart en salle, deux étages | **Codé**, à vérifier puis à mettre en ligne | Branche `claude/kart-deux-etages`, `docs/SALLES-RESTE.md` |
-| 20. Variété du kart | Pas commencé, deux tracés prêts | `docs/SALLES-RESTE.md` |
+| 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
+| 20. Variété du kart | **Commencé** | Branche `claude/kart-variete`, `docs/SALLES-RESTE.md` |
 | 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
 
@@ -127,9 +127,12 @@ Reste : saules, fougères et arbres en bacs en volume, puis les autres défauts 
 
 Lots 18, 19, 20. **Pris le 27 décembre 2026.** Une pull request par lot.
 
-En ligne depuis la reprise : le lot 18 (PR 164). Halle aux Palettes, Vieux Cinéma (tracé refait : le premier virage ne bouchonne plus), kart électrique, soirée avec accueil et comptoir, écho, course en ligne en salle.
+En ligne depuis la reprise :
+- Lot 18 (PR 164) : Halle aux Palettes, Vieux Cinéma (tracé refait : le premier virage ne bouchonne plus), kart électrique, soirée avec accueil et comptoir, écho, course en ligne en salle.
 
-Reste : le lot 19 est codé sur `claude/kart-deux-etages` (Parking Moins-Deux et Usine Haute), à vérifier en jeu ; puis le lot 20. Pas essayé : un vrai téléphone.
+- Lot 19 (PR 176) : plusieurs étages par circuit, Parking Moins-Deux et Usine Haute. Les 82 circuits d'avant sont identiques, vingt tours sans changer d'étage par erreur.
+
+Reste : le lot 20, commencé sur `claude/kart-variete`. Pas essayé : un vrai téléphone.
 
 ### Fil 6. Épreuves sur invitation
 
@@ -230,7 +233,7 @@ Fait : replays gardés après avoir fermé le jeu. Reste : réglages photo, vent
 ### Lots 18 à 20 : kart en salle
 Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md`.
 1. Lot 18 : fini, PR 164.
-2. Lot 19, branche `claude/kart-deux-etages` : plusieurs étages par circuit, Parking Moins-Deux et Usine Haute. Contrôler que les circuits d'avant ne changent pas.
+2. Lot 19 : fini, PR 176.
 3. Lot 20 : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, soirées d'hiver. La Nuit des Deux Étages passe par le système d'invitations du lot 13.
 
 ### Tests

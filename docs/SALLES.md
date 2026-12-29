@@ -50,10 +50,11 @@ les deux. En ligne, ni soirée, ni commissaire, ni record de salle.
   d'abscisse connue (débris, morceaux, cônes) donne sa hauteur : `Track.project(x, z, o, null, y)`.
 - **La dalle** (`salle.dalle`) s'ouvre toute seule autour des rampes. Sans dalle, la piste du haut est une passerelle sur poteaux.
 - Sous la dalle, la lumière vient de ses néons (`lumBas`), et l'écho de son plafond.
+- Voitures garées : trois sortes (`SORTES`, `05sc-etages.js`), deux dessins par sorte pour tout le parking.
 - **Mini-carte** : l'étage où tu roules est clair, l'autre est sombre et ses karts sont des points creux.
 - **Caméra télé** : des postes sous la dalle, au bord de la piste. Elle perd le kart 6 % du temps au Parking, 1 % à l'Usine, derrière un pilier.
 - Contrôles : le banc `salles` fait vingt tours dans chaque salle avec une conduite de clavier (murs, remises en piste) ; `tools/audit/empreinte.js --avec=<copie de main>`
-  compare tous les circuits : le jour du lot 19, 79 circuits comparés, 0 différence.
+  compare tous les circuits : le jour du lot 19, 82 circuits comparés, 0 différence.
 
 ## Ajouter une salle
 
