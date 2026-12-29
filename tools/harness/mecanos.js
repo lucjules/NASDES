@@ -17,14 +17,15 @@ const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/saves-v4/
 const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fails.push(m); };
 
 (async () => {
-  const br = await L.browser(), s = JSON.parse(JSON.stringify(base)); s.opt.quality = 2; s.opt.qv = 3;
+  const br = await L.browser(), s = JSON.parse(JSON.stringify(base)); s.opt.quality = 4; s.opt.qv = 4;
   const { page, errs } = await L.open(br, 'fixedres=1&seed=4', { storage: { 'ovalia.save.v3': JSON.stringify(s) }, viewport: { width: 960, height: 540 } });
   await page.evaluate(() => NASDES.Game.titleEnter());
   await page.waitForFunction(() => { const l = document.getElementById('raceLoad'); return NASDES.Game.hubOpen && (!l || !l.classList.contains('on')); });
   await page.evaluate(() => { const G = NASDES.Game; if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); } G.hubGo('home'); });
+  ok(await page.evaluate(() => Perso.load()), 'le corps se charge');
   for (const cat of CATS) {
     const r = await page.evaluate((cat) => {
-      const G = NASDES.Game, V = (x, y, z) => new THREE.Vector3(x, y, z); G.career.cat = cat; Showroom.clock = 0; G.render();
+      const G = NASDES.Game, V = (x, y, z) => new THREE.Vector3(x, y, z); G.career.cat = cat; Showroom.clock = 0; for (let i = 0; i < 4; i++) G.render();          // une personne par image
       const R = G.renderer, draw = R.render; R.render = () => {};          // on ne mesure que les poses
       const o = { nut: 0, nutN: 0, hose: 0, hand: 0, low: 9, knee: 9, at: '', ms: 0 }, v = V(0, 0, 0), ray = new THREE.Raycaster();
       try {
@@ -36,6 +37,11 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fail
           }
           if (T.gun.visible) { const a = v.set(0, -0.19, -0.036).applyMatrix4(T.gun.matrixWorld), P = T.line.geometry.attributes.position, n = P.count, E = BoxDecor.OUT[Showroom.tier]; const c0 = V(0, 0, 0), c1 = V(0, 0, 0), q = V(0, 0, 0); for (let i = 0; i < 7; i++) { c0.add(q.fromBufferAttribute(P, i)); c1.add(q.fromBufferAttribute(P, n - 8 + i)); } c0.divideScalar(7); c1.divideScalar(7); o.hose = Math.max(o.hose, T.line.visible ? c0.distanceTo(a) : 9, Math.hypot(c1.x - E[0], c1.y - E[1], c1.z - E[2])); }
           for (const m of Showroom.crew) if (m.root.visible) {
+            if (m.p) {          // le vrai corps : la paume est sur l'objet, la semelle et le genou au sol (un point sur sept, une fois sur quatre)
+              o.corps = (o.corps || 0) + 1; for (const l of m.L) if (l.gap > o.hand) { o.hand = l.gap; o.at = 'personne ' + m.i + ', main ' + (l.s > 0 ? 'gauche' : 'droite') + ', t = ' + t.toFixed(1); }
+              if (o.corps % 4 < 1.01) { const C = m.p.cloth, P = C.geometry.attributes.position; m.p.sk.update(); for (let i = 0; i < P.count; i += 7) { C.applyBoneTransform(i, v.fromBufferAttribute(P, i)); o.low = Math.min(o.low, v.applyMatrix4(C.matrixWorld).y); } }
+              if (m.i === 0 && T.gun.visible) o.knee = Math.max(o.knee === 9 ? 0 : o.knee, m.p.bones.shinL.getWorldPosition(v).y); continue;
+            }
             for (const l of m.L) { const e = l.want.distanceTo(l.wrist); if (e > o.hand) { o.hand = e; o.at = 'personne ' + m.i + ', main ' + (l.s > 0 ? 'gauche' : 'droite') + ', t = ' + t.toFixed(1); } l.foot.geometry.computeBoundingBox(); const P = l.foot.geometry.attributes.position; for (let i = 0; i < P.count; i += 3) o.low = Math.min(o.low, v.fromBufferAttribute(P, i).applyMatrix4(l.foot.matrixWorld).y); }
             const P = m.skin.geometry.attributes.position; for (let i = 0; i < P.count; i++) o.low = Math.min(o.low, P.getY(i)); if (m.i === 0 && T.gun.visible) o.knee = o.knee === 9 ? m.L[0].knee.y : Math.max(o.knee, m.L[0].knee.y);
           }
@@ -43,6 +49,7 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fail
       } finally { R.render = draw; }
       return o;
     }, cat), t = '[' + cat + '] ', cm = (x) => (x * 100).toFixed(1) + ' cm';
+    ok(r.corps > 100, t + 'les mécaniciens ont le vrai corps');
     ok(r.nutN > 5 && r.nut < 0.012, t + 'la douille touche l\'écrou (écart ' + cm(r.nut) + ', ' + r.nutN + ' instants)');
     ok(r.hose < 0.03, t + 'le tuyau relie le pistolet à la prise d\'air (écart ' + cm(r.hose) + ')');
     ok(r.hand < 0.025, t + 'les mains tiennent les objets (écart ' + cm(r.hand) + (r.hand >= 0.025 ? ' : ' + r.at : '') + ')');
