@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   7b. RÉTROVISEUR, CAMÉRAS TV / HÉLICO, REPLAY DE FIN DE COURSE, MODE PHOTO
+   7b. RÉTROVISEUR, CAMÉRAS TV / HÉLICO, REPLAY DE FIN DE COURSE (photo : 09d-photo.js)
    ===================================================================== */
 
 /* ---------- rétroviseur : une vue arrière rendue dans une petite texture, puis affichée retournée comme dans un vrai miroir ---------- */
@@ -240,33 +240,13 @@ const Replay = (() => {
     const k = v.a - Math.round(base / STEP); if (k < 1 || k > n) return false;
     n = k; acc = v.acc; const t = now(); events = events.filter((e) => e.t <= t); amb = amb.filter((a) => a[0] <= base + t); ev0 = 0; return true;
   }
+  /* vitesse d'une voiture à l'instant montré (m/s, x et z), même replay arrêté : le flou de vitesse des photos s'en sert (09d-photo.js) */
+  const vA = {}, vB = {};
+  function vitesse(i) { if (length() < STEP * 2) return [0, 0]; const t = clamp(P.t, STEP, length() - STEP); sample(i, t - STEP / 2, vA); sample(i, t + STEP / 2, vB); return vA.vis && vB.vis ? [(vB.x - vA.x) / STEP, (vB.z - vA.z) / STEP] : [0, 0]; }
   /* replays gardés (js/15zzzo-replays.js) : ce qu'il faut pour revoir la course plus tard, et le retour en mémoire */
   function grab() { held = true; return { CHUNK, NV, nc: ncars, n, base, chunks: chunks.slice(), events: events.map((e) => Object.assign({}, e)), amb: amb.slice() }; }
   function load(S, cars) { reset(cars); NV = S.NV; n = S.n; base = S.base; chunks = S.chunks; events = S.events || []; amb = S.amb || []; MAXN = Math.ceil(n / CHUNK) * CHUNK; }
   const bytes = () => chunks.reduce((a, c) => a + (c ? c.byteLength : 0), 0) + (spare ? spare.byteLength : 0);          // R10 : mémoire du tampon, bornée à MAXN images (25 min au plus ; R15 : et au plafond en octets)
   const mem = () => ({ bytes: bytes(), cap: MAXN * ncars * NV * 4, budget: CAP(), minutes: n * STEP / 60, maxMin: MAXN / CHUNK, events: events.length });          // refonte R15 : banc tools/harness/memoire.js
-  return { on, P, STEP, CHUNK, grab, load, get uid() { return uid; }, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, chase, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad };
+  return { on, P, STEP, CHUNK, grab, load, get uid() { return uid; }, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, chase, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad, vitesse };
 })();
-
-/* ---------- mode photo : caméra libre en orbite autour d'une voiture, capture en PNG ---------- */
-const Photo = {
-  on: false, yaw: 0.6, pitch: 0.22, dist: 11, fov: 55, target: null, shot: false,
-  begin(car) { this.on = true; this.target = car; this.yaw = car.th + Math.PI * 0.75; this.pitch = 0.22; this.dist = 11; this.fov = 55; document.body.classList.add('photo'); $('photo').classList.add('on'); },
-  end() { this.on = false; document.body.classList.remove('photo'); $('photo').classList.remove('on'); },
-  orbit(dx, dy) { this.yaw -= dx * 0.008; this.pitch = clamp(this.pitch + dy * 0.006, -0.05, 1.3); },
-  zoom(k) { this.dist = clamp(this.dist * k, 4, 60); },
-  apply(cam) {
-    const c = this.target; if (!c) return; const cp = Math.cos(this.pitch);
-    cam.position.set(c.x + Math.sin(this.yaw) * cp * this.dist, Math.max(0.6, c.y + 0.9 + Math.sin(this.pitch) * this.dist), c.z + Math.cos(this.yaw) * cp * this.dist); Plafonds.borne(cam.position, c); cam.lookAt(c.x, c.y + 0.9, c.z);
-    if (Math.abs(cam.fov - this.fov) > 0.1) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
-  },
-  save(canvas) {                // à appeler juste après le rendu, dans la même image
-    this.shot = false;
-    try {
-      canvas.toBlob((b) => {
-        if (!b) return; const a = document.createElement('a'), u = URL.createObjectURL(b);
-        a.href = u; a.download = (CFG.brand.slug || 'ovalia') + '-' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
-      }, 'image/png');
-    } catch (e) { console.warn(e); }
-  }
-};
