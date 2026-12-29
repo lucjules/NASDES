@@ -72,7 +72,7 @@ const G = {
     { n: 'photo', c: H + 'photo.js', t: 700, d: 200, r: 1 },          // chaque réglage photo agit seul, la course ne bouge pas, le fichier a la bonne taille
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
-    { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
+    { n: 'son', c: A + 'son.js', t: 300, d: 90, r: 1, seul: 1 },
     { n: 'musique', c: A + 'musique.js', t: 300, d: 24, r: 1, seul: 1 },
   ],
   affichage: [
