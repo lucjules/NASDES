@@ -4,6 +4,7 @@
    Trois lieux, selon la catégorie : l'atelier (ovales, terre, rallycross), le garage d'usine (circuits haut de gamme), la tente
    au paddock (kart, catégories pour rire). Tout le décor fixe tient dans un seul maillage, avec les matières des voitures
    (05n-finition.js : gomme, métal, carbone) : servantes à tiroirs, panneau d'outils, râtelier de roues, cric, compresseur, câbles.
+   Le local de ton écurie, niveau par niveau, reprend ces meubles : 06l-locaux.js.
    Le râtelier garde une place libre (RACK) : le mécanicien y prend et y repose la roue qu'il change (06e-mecanos.js).
    ===================================================================== */
 const BoxDecor = (() => {
@@ -105,7 +106,7 @@ const BoxDecor = (() => {
     K.rbox(0.15, 0.035, 0.12, 0.012, 0.22, 0.875, -0.08, WHITE, 0, 0.4); K.cyl(0.035, 0.18, 0.06, 0.95, -0.02, [0.1, 0.35, 0.75]); K.rbox(0.3, 0.16, 0.24, 0.02, -0.12, 0.34, 0, GRAPH); K.cyl(0.07, 0.2, 0.2, 0.36, 0, ORANGE); K.at(0, 0, 0);
   }
   /* rideau métallique sur le mur de gauche, avec ses glissières et son coffre */
-  function shutter(K, z, w, h) { for (let i = 0; i < Math.round(h / 0.16); i++) K.box(0.05, 0.13, w, -8.95, 0.1 + i * 0.16, z, [0.62, 0.65, 0.7], 0, 0, 0.12); for (const s of [-1, 1]) K.box(0.12, h, 0.1, -8.94, h / 2, z + s * (w / 2 + 0.05), GUN); K.rbox(0.4, 0.42, w + 0.3, 0.03, -8.85, h + 0.2, z, GRAPH); K.box(0.08, 0.05, 0.4, -8.9, 0.6, z, BLACK); for (let i = 0; i < 6; i++) K.box(0.012, 0.2, 0.09, -8.87, 1.0, z - w / 2 - 0.05 + (i % 2) * (w + 0.1), i < 2 ? YEL : BLACK); }
+  function shutter(K, z, w, h, X) { X = (X || -8.95) + 8.95; K.at(X, 0, 0); for (let i = 0; i < Math.round(h / 0.16); i++) K.box(0.05, 0.13, w, -8.95, 0.1 + i * 0.16, z, [0.62, 0.65, 0.7], 0, 0, 0.12); for (const s of [-1, 1]) K.box(0.12, h, 0.1, -8.94, h / 2, z + s * (w / 2 + 0.05), GUN); K.rbox(0.4, 0.42, w + 0.3, 0.03, -8.85, h + 0.2, z, GRAPH); K.box(0.08, 0.05, 0.4, -8.9, 0.6, z, BLACK); for (let i = 0; i < 6; i++) K.box(0.012, 0.2, 0.09, -8.87, 1.0, z - w / 2 - 0.05 + (i % 2) * (w + 0.1), i < 2 ? YEL : BLACK); K.at(0, 0, 0); }
   function stand(K, x, z, h) { for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; K.tube([[x + Math.cos(a) * 0.035, h - 0.05, z + Math.sin(a) * 0.035], [x + Math.cos(a) * 0.13, 0.012, z + Math.sin(a) * 0.13]], 0.013, RED, 2); } K.cyl(0.022, 0.12, x, h - 0.06, z, STEEL); K.box(0.09, 0.02, 0.05, x, h - 0.01, z, GUN); }
   /* lampe d'atelier sur pied */
   function lampStand(K, x, z, ry) { K.at(x, 0, z, ry); for (const a of [0, 2.1, 4.2]) K.tube([[0, 0.5, 0], [Math.cos(a) * 0.38, 0.02, Math.sin(a) * 0.38]], 0.012, YEL, 2); K.cyl(0.016, 1.5, 0, 1.2, 0, YEL); K.rbox(0.62, 0.05, 0.05, 0.01, 0, 1.95, 0, YEL); for (const s of [-1, 1]) { K.rbox(0.27, 0.2, 0.07, 0.015, s * 0.17, 1.86, 0.05, YEL, -0.15); K.box(0.22, 0.15, 0.01, s * 0.17, 1.855, 0.093, [0.9, 0.95, 1], -0.15); } K.at(0, 0, 0); }
@@ -113,14 +114,24 @@ const BoxDecor = (() => {
   /* tout le décor fixe d'un lieu ; ti : couleurs de l'écurie ; o : { off : voiture sur chandelles, size : taille de la voiture, own : le râtelier reçoit les roues de la catégorie } */
   function build(tier, ti, o) {
     const old = GeoBuilder.tagMat; GeoBuilder.tagMat = true; const B = new GeoBuilder(); GeoBuilder.tagMat = old;
-    const K = kit(B), body = arr(ti.body), fx = tier === 'factory', pd = tier === 'paddock'; let L = [];
+    const K = kit(B), GL = o.lv ? new GeoBuilder() : null, L = o.lv ? Locaux.fill(K, kit(GL), ti, o) : fill(K, tier, ti, o);          // o.lv : le local de l'écurie, de 1 à 5 (06l-locaux.js)
+    const g = B.build(); CarFinish.prep(g); g.userData.rack = L; if (GL) g.userData.glow = GL.build(); return g;
+  }
+  /* o.lv : la même salle dans un local à plusieurs pièces ; le mur de gauche s'ouvre alors sur la suite */
+  function fill(K, tier, ti, o) {
+    const body = arr(ti.body), fx = tier === 'factory', pd = tier === 'paddock', suite = o.lv >= 3; let L = [];
     if (!pd) {
       const wall = fx ? [0.78, 0.81, 0.85] : [0.47, 0.51, 0.57], wal2 = wall.map((v) => v * 0.8), low = fx ? [0.2, 0.23, 0.28] : [0.13, 0.15, 0.19];
       /* murs en panneaux, plinthe, bande à la couleur de l'écurie, poteaux, poutres du plafond ; le côté de la caméra reste ouvert */
       for (let i = 0; i < 10; i++) { const x = -9.9 + i * 2.2; K.box(2.17, 5.9, 0.06, x, 4.15, -7.03, wall); K.box(2.17, 1.16, 0.08, x, 0.6, -7.02, low); }
       K.box(22, 7.2, 0.02, 0, 3.6, -7.08, wal2); K.box(22, 0.13, 0.1, 0, 1.25, -7.0, body); K.box(22, 0.12, 0.12, 0, 0.06, -6.98, BLACK);
-      for (let i = 0; i < 6; i++) { const z = -6 + i * 2.2; K.box(0.06, 5.9, 2.17, -9.03, 4.15, z, wall); K.box(0.08, 1.16, 2.17, -9.02, 0.6, z, low); }
-      K.box(0.1, 0.13, 13.4, -9.0, 1.25, -0.4, body); K.box(0.12, 0.12, 13.4, -8.98, 0.06, -0.4, BLACK);
+      if (suite) {          // deux grandes ouvertures vers la suite, un pilier entre elles
+        for (const [z, d] of [[-6.75, 0.6], [-3.45, 1.5], [0.6, 1.8]]) { K.box(0.16, 5.9, d, -9.03, 4.15, z, wall); K.box(0.18, 1.2, d, -9.02, 0.6, z, low); K.box(0.2, 0.13, d, -9.0, 1.25, z, body); K.box(0.2, 0.12, d, -8.98, 0.06, z, BLACK); }
+        for (const [z, d] of [[-5.33, 2.26], [-1.5, 2.4]]) { K.box(0.16, 4.2, d, -9.03, 5.0, z, wall); K.box(0.24, 0.14, d + 0.1, -9.02, 2.87, z, GRAPH); for (const e of [-1, 1]) K.box(0.24, 2.9, 0.08, -9.02, 1.45, z + e * d / 2, GRAPH); }
+      } else {
+        for (let i = 0; i < 6; i++) { const z = -6 + i * 2.2; K.box(0.06, 5.9, 2.17, -9.03, 4.15, z, wall); K.box(0.08, 1.16, 2.17, -9.02, 0.6, z, low); }
+        K.box(0.1, 0.13, 13.4, -9.0, 1.25, -0.4, body); K.box(0.12, 0.12, 13.4, -8.98, 0.06, -0.4, BLACK);
+      }
       for (const z of [-4.9, -1.4, 2.1]) { K.box(24, 0.34, 0.16, 0, 6.95, z, GRAPH); K.box(24, 0.03, 0.3, 0, 6.77, z, GRAPH); }
       /* gaines et chemins de câbles au mur */
       K.cyl(0.16, 22, 0, 6.1, -6.75, STEEL, 0, Math.PI / 2); K.tube([[-8.9, 3.9, -6.9], [-3, 3.9, -6.9], [9, 3.9, -6.9]], 0.025, STEEL); K.tube([[-8.2, 3.9, -6.92], [-8.2, 1.4, -6.92]], 0.025, STEEL, 3); K.rbox(0.5, 0.7, 0.16, 0.02, -8.2, 1.95, -6.9, [0.55, 0.58, 0.62]);
@@ -129,16 +140,16 @@ const BoxDecor = (() => {
     }
     if (tier === 'shop') {
       chest(K, -6.3, -6.5, 0, RED, 1.25, true); chest(K, -4.85, -6.5, 0, RED, 1.35); chest(K, -3.35, -6.5, 0, RED, 1.35); toolBoard(K, -5.0, 2.16, -6.95, 2.7);
-      L = rack(K, o.own ? 'own' : RUB); compressor(K, OUT.shop[0], OUT.shop[2] - 0.265); jack(K, -3.1, 1.7, 2.3); lampStand(K, -4.4, -3.1, 0.95); engine(K, 3.75, -6.1, -0.5); shelf(K, 5.6, -6.65, 0, 1.7); shelf(K, 7.5, -6.65, 0, 1.7); cart(K, -2.15, -1.75, 0.35, RED); shutter(K, 1.5, 3.4, 3.3);
+      L = rack(K, o.own ? 'own' : RUB); compressor(K, OUT.shop[0], OUT.shop[2] - 0.265); jack(K, -3.1, 1.7, 2.3); lampStand(K, -4.4, -3.1, 0.95); engine(K, 3.75, -6.1, -0.5); shelf(K, 5.6, -6.65, 0, 1.7); shelf(K, 7.5, -6.65, 0, 1.7); cart(K, -2.15, -1.75, 0.35, RED); if (!suite) shutter(K, 1.5, 3.4, 3.3);
       K.rbox(1.3, 0.8, 0.05, 0.02, -1.6, 0.42, -6.78, body, -0.12); K.rbox(1.2, 0.3, 0.05, 0.02, -1.5, 0.17, -6.62, GRAPH, -0.16);          // panneaux de carrosserie de rechange, contre le mur
-      for (let i = 0; i < 3; i++) K.cyl(0.29, 0.86, -8.3, 0.43, -4.2 + i * 0.68, i === 1 ? [0.1, 0.28, 0.55] : GRAPH);
-      for (let i = 0; i < 4; i++) tyre(K, -8.35, 0.16 + i * 0.31, -1.4, 0.34, 0.3, RUB, true); for (let i = 0; i < 3; i++) tyre(K, -8.25, 0.16 + i * 0.31, -0.6, 0.34, 0.3, RUB, true);
+      if (!suite) for (let i = 0; i < 3; i++) K.cyl(0.29, 0.86, -8.3, 0.43, -4.2 + i * 0.68, i === 1 ? [0.1, 0.28, 0.55] : GRAPH);
+      { const z = suite ? 0.35 : -1.4; for (let i = 0; i < 4; i++) tyre(K, -8.35, 0.16 + i * 0.31, z, 0.34, 0.3, RUB, true); for (let i = 0; i < 3; i++) tyre(K, -8.25, 0.16 + i * 0.31, z + 0.8, 0.34, 0.3, RUB, true); }
     } else if (fx) {
-      chest(K, -6.5, -6.5, 0, GRAPH, 1.3, true); chest(K, -5.05, -6.5, 0, GRAPH, 1.4); L = rack(K, o.own ? 'own' : body); jack(K, -3.1, 1.7, 2.3); bottles(K, OUT.factory[0], OUT.factory[2] - 0.205); cart(K, -2.3, -2.35, 0.35, GRAPH); shelf(K, 5.6, -6.65, 0, 1.7); shutter(K, 1.5, 3.4, 3.3); engine(K, 3.75, -6.1, -0.5);
+      chest(K, -6.5, -6.5, 0, GRAPH, 1.3, true); chest(K, -5.05, -6.5, 0, GRAPH, 1.4); L = rack(K, o.own ? 'own' : body); jack(K, -3.1, 1.7, 2.3); bottles(K, OUT.factory[0], OUT.factory[2] - 0.205); cart(K, -2.3, -2.35, 0.35, GRAPH); shelf(K, 5.6, -6.65, 0, 1.7); if (!suite) shutter(K, 1.5, 3.4, 3.3); engine(K, 3.75, -6.1, -0.5);
       K.rbox(3.4, 0.05, 0.8, 0.01, -2.0, 0.76, -6.45, [0.16, 0.18, 0.22]); for (const x of [-3.6, -0.4]) { K.box(0.05, 0.74, 0.7, x, 0.37, -6.45, GUN); } K.box(3.1, 0.4, 0.03, -2.0, 0.5, -6.75, GRAPH);
       for (const x of [-3.05, -2.0, -0.95]) { K.rbox(0.98, 0.6, 0.04, 0.012, x, 1.2, -6.6, BLACK); K.box(0.05, 0.3, 0.05, x, 0.85, -6.65, GUN); K.box(0.3, 0.015, 0.18, x, 0.79, -6.62, GUN); K.box(0.42, 0.018, 0.14, x, 0.795, -6.25, BLACK); K.rbox(0.06, 0.03, 0.1, 0.008, x + 0.3, 0.8, -6.25, BLACK); }
       for (const x of [-2.75, -1.2]) { K.at(x, 0, -5.75, x > -2 ? 2.7 : 3.5); K.rbox(0.44, 0.07, 0.42, 0.02, 0, 0.5, 0, GRAPH); K.rbox(0.42, 0.5, 0.05, 0.02, 0, 0.84, -0.2, GRAPH, -0.1); K.cyl(0.025, 0.4, 0, 0.28, 0, GUN); for (let i = 0; i < 5; i++) K.tube([[0, 0.1, 0], [Math.cos(i * TAU / 5) * 0.27, 0.05, Math.sin(i * TAU / 5) * 0.27]], 0.014, GUN, 2); K.at(0, 0, 0); }
-      for (let i = 0; i < 4; i++) tyre(K, -8.3, 0.17 + i * 0.33, -2.4, 0.35, 0.32, body, true); for (let i = 0; i < 4; i++) tyre(K, -8.3, 0.17 + i * 0.33, -1.5, 0.35, 0.32, body, true);
+      { const z = suite ? 0.2 : -2.4; for (const d of [0, 0.9]) for (let i = 0; i < 4; i++) tyre(K, -8.3, 0.17 + i * 0.33, z + d, 0.35, 0.32, body, true); }
     } else {
       /* paddock : la nuit, sous l'auvent accroché au flanc du camion de l'écurie */
       const TR = [0.09, 0.11, 0.15]; K.rbox(14, 3.2, 2.4, 0.06, 0, 2.05, -8.25, TR); K.box(13.9, 0.5, 0.02, 0, 1.55, -7.03, body); K.box(13.6, 0.35, 2.2, 0, 0.32, -8.25, BLACK);
@@ -155,7 +166,7 @@ const BoxDecor = (() => {
     if (o.off) { const S = o.size, h = 0.33; for (const x of [-1, 1]) for (const z of [-0.95, 1.0]) stand(K, x * 0.5, z, h); }
     /* bandes au sol : la place de la voiture */
     if (!pd) { for (const s of [-1, 1]) K.box(0.1, 0.004, 7.2, s * 2.55, 0.003, 0, YEL); K.box(5.2, 0.004, 0.1, 0, 0.003, -3.6, YEL); }
-    const g = B.build(); CarFinish.prep(g); g.userData.rack = L; return g;
+    return L;
   }
   /* sol peint : dalles, joints, usure ; peint une fois par lieu */
   function floorTex(pd) {
@@ -172,5 +183,5 @@ const BoxDecor = (() => {
   }
   /* pistolet pneumatique (nez vers +z), tablette, chiffon */
   function gunMesh(mat) { const old = GeoBuilder.tagMat; GeoBuilder.tagMat = true; const B = new GeoBuilder(); GeoBuilder.tagMat = old; const K = kit(B); K.cyl(0.042, 0.17, 0, 0, 0, RED, Math.PI / 2, 0); K.cyl(0.046, 0.03, 0, 0, -0.09, BLACK, Math.PI / 2, 0); K.cyl(0.036, 0.05, 0, 0, 0.1, STEEL, Math.PI / 2, 0, 0.024); K.cyl(0.02, 0.095, 0, 0, 0.1675, CHROME, Math.PI / 2, 0); K.cyl(0.0225, 0.012, 0, 0, 0.18, GUN, Math.PI / 2, 0); K.cyl(0.047, 0.012, 0, 0, 0.03, BLACK, Math.PI / 2, 0); K.box(0.03, 0.012, 0.09, 0, 0.044, -0.02, GRAPH); K.rbox(0.036, 0.15, 0.048, 0.012, 0, -0.1, -0.02, BLACK, 0.12); K.box(0.014, 0.035, 0.014, 0, -0.06, 0.02, STEEL); K.cyl(0.013, 0.035, 0, -0.18, -0.034, [0.78, 0.58, 0.2], 0.12, 0); /* raccord d'air : le tuyau (06e-mecanos.js) part d'ici */ const g = B.build(); CarFinish.prep(g); return new THREE.Mesh(g, mat); }
-  return { build, floorTex, gunMesh, kit, RACK, OUT };
+  return { build, fill, floorTex, gunMesh, kit, RACK, OUT, arr, C: { RUB, STEEL, CHROME, GUN, BLACK, RED, GRAPH, YEL, ORANGE, WHITE, WOOD }, P: { tyre, chest, toolBoard, rack, jack, compressor, engine, shelf, cart, shutter, lampStand } };
 })();
