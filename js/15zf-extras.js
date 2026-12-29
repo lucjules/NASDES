@@ -504,7 +504,7 @@ const Podium = (() => {
     if (Soiree.now()) { Comptoir.arrivee(this); return; }          // soirée en salle : tout se fête au comptoir (15zzzl-comptoir.js)
     if (R.state === 'finished' && R.endT > 2.6 && !this._podDone && !Replay.on.v) {
       this._podDone = true;
-      if (podOk(this) && !(this.qm && this.player.rank > 1)) { const top = this.order.filter((c) => !c.gone || c.finished || this.qm).slice(0, 3);          // élimination : le podium si tu gagnes, avec les deux derniers éliminés
+      if (podOk(this) && !(this.qm && (this.qm.id === 'inv' ? !this.qm.last : this.player.rank > 1))) { const top = this.order.filter((c) => !c.gone || c.finished || this.qm).slice(0, 3);          // élimination : le podium si tu gagnes, avec les deux derniers éliminés
         if (top.length === 3) Podium.start(this, top, top.includes(this.player)); }
     }
     Podium.update(dt);

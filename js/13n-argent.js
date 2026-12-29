@@ -68,8 +68,8 @@ const Argent = (() => {
   /* ---------- ce que l'argent du pilote fait avancer, dès la première saison (prix en part d'une saison ordinaire) ----------
      installations personnelles : gardées toute la carrière, d'écurie en écurie */
   const PERSO = [
-    { id: 'simu', name: 'Simulateur à la maison', fx: '+2 points de développement par course à chaque niveau' },
-    { id: 'atel', name: 'Atelier personnel', fx: 'Pièces prêtes 5 % plus vite à chaque niveau' },
+    { id: 'simu', name: 'Simulateur à la maison', fx: '+2 pièces à dépenser par course à chaque niveau' },
+    { id: 'atel', name: 'Atelier personnel', fx: 'Améliorations prêtes 5 % plus vite à chaque niveau' },
     { id: 'gym', name: 'Salle de sport', fx: 'Compétences du pilote : 20 % d\'expérience en plus à chaque niveau' }
   ];
   const PERSO_K = [0.09, 0.18, 0.32], MECH_K = 0.12, TEST_K = 0.06, TEST_PTS = 8;
@@ -103,7 +103,7 @@ const Argent = (() => {
     const q = KIT.find((x) => x.id === id); if (!q || !Pilote.on(c) || hasKit(meta, id)) return null; const p = kitPrice(c, q); if (c.money < p) return null;
     c.money -= p; Inter.book(c, 'kit', p); (meta.kit = meta.kit || {})[id] = 1; return q;
   }
-  const sanKit = (k) => { const o = {}; if (k && typeof k === 'object') for (const q of KIT) if (k[q.id]) o[q.id] = 1; return o; };
+  const sanKit = (k) => { const o = {}; if (k && typeof k === 'object') { for (const q of KIT) if (k[q.id]) o[q.id] = 1; for (const ev of EPREUVES) if (k[Epreuves.giftId(ev)]) o[Epreuves.giftId(ev)] = 1; } return o; };
   /* le grand but : la moins chère des écuries. Le marché ouvre à l'intersaison, dès la deuxième saison */
   function dream(c) {
     if (!pilot(c)) return null; let t = 0; for (let i = 1; i < TEAMS.length; i++) if (Patron.priceOf(c, i) < Patron.priceOf(c, t)) t = i;

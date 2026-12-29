@@ -59,7 +59,7 @@
       $('seTitle').textContent = T('BILAN FINANCIER'); $('seSub').textContent = T('Saison {s} · ce que tu as gagné, ce que tu as dépensé', { s: m.season });
       let h;
       if (f) {
-        h = card(T('RECETTES'), this.finLines(f, 'in') + (f.oth > 0 ? row(T('Autres rentrées (séries parallèles, presse, pièces revendues)'), signed(f.oth)) : '') +
+        h = card(T('RECETTES'), this.finLines(f, 'in') + (f.oth > 0 ? row(T('Autres rentrées (séries parallèles, presse, améliorations revendues)'), signed(f.oth)) : '') +
           (f.prize ? row(T('Primes de fin de saison'), signed(f.prize)) + '<div class="note" style="margin:-2px 0 4px">' + T('classement {a} · objectif du sponsor {b} · promotion {c}', { a: fmtMoney(m.prize), b: fmtMoney(m.cOk ? m.cReward : 0), c: fmtMoney(m.promo) }) + '</div>' : '') +
           row(T('Total des recettes'), signed(f.inT), 'tot'));
         h += card(T('DÉPENSES'), (f.outT ? this.finLines(f, 'out') + (f.oth < 0 ? row(T('Autres dépenses'), signed(f.oth)) : '') : note(T('Aucune dépense cette saison.'))) + row(T('Total des dépenses'), signed(-f.outT), 'tot'));
@@ -70,8 +70,8 @@
       }
       $('seInfo').innerHTML = h;
       $('seTable').innerHTML = card(T('SAISON SUIVANTE'), '<div class="big" style="color:' + nd.col + '">' + T(nd.name) + '</div>' + note(T(nd.flat ? 'Même championnat, nouvelle saison : toutes les écuries ont travaillé pendant l\'intersaison.' : m.res === 'promo' ? 'Tu montes d\'une division : adversaires plus rapides, gains plus élevés.' : m.res === 'releg' ? 'Tu redescends d\'une division. Améliore la voiture et reviens plus fort.' : 'Tu restes dans la même division.'))) +
-        card(T('À QUOI SERT TON ARGENT'), Patron.on(cr) ? '<ul class="seul"><li>' + T('L\'usine et le personnel : la force de ton écurie d\'une saison à l\'autre, donc celle de tes deux voitures.') + '</li><li>' + T('Les pièces : tu les commandes dans la page Voiture, elles arrivent au fil des jours.') + '</li><li>' + T(Meta.ctr(cr, 'Le coéquipier : ses primes de course et ses points chez les constructeurs.')) + '</li><li>' + T('Les améliorations : ta voiture. Les deux partagent l\'atelier : la moins bonne rattrape les deux tiers de son retard sur l\'autre.') + '</li><li>' + T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).') + '</li></ul>' : '<ul class="seul"><li>' + T('Mets de côté pour racheter une écurie : c\'est le grand but.') + '</li><li>' +
-          T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).') + '</li><li>' + T('Un agent : de meilleures offres et une offre de plus (Mon argent).') + '</li><li>' + T('La voiture ne te coûte rien, mais ton argent peut l\'aider : accélérer une pièce, payer des essais, un mécanicien ou ton propre atelier.') + '</li></ul>');
+        card(T('À QUOI SERT TON ARGENT'), Patron.on(cr) ? '<ul class="seul"><li>' + T('L\'usine et le personnel : la force de ton écurie d\'une saison à l\'autre, donc celle de tes deux voitures.') + '</li><li>' + T('Les améliorations : tu les commandes dans la page Voiture, elles arrivent au fil des jours.') + '</li><li>' + T(Meta.ctr(cr, 'Le coéquipier : ses primes de course et ses points chez les constructeurs.')) + '</li><li>' + T('Les améliorations : ta voiture. Les deux partagent l\'atelier : la moins bonne rattrape les deux tiers de son retard sur l\'autre.') + '</li><li>' + T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).') + '</li></ul>' : '<ul class="seul"><li>' + T('Mets de côté pour racheter une écurie : c\'est le grand but.') + '</li><li>' +
+          T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).') + '</li><li>' + T('Un agent : de meilleures offres et une offre de plus (Mon argent).') + '</li><li>' + T('La voiture ne te coûte rien, mais ton argent peut l\'aider : accélérer une amélioration, payer des essais, un mécanicien ou ton propre atelier.') + '</li></ul>');
     },
     /* 3. contrats : offres d'écuries et sponsor de saison */
     seDeals(cr, m) {
@@ -135,7 +135,7 @@
         row(T('Force de l\'écurie'), stars(cr.tr[me], 5)) + (Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(Concept.forTeam(me, cr.seed), dId) + '</div>' : '') +
         row(T('Place de la voiture'), T('{r} sur {n} écuries', { r: ord(cr.tr.filter((x) => x > cr.tr[me]).length + 1), n: cr.tr.length })) + row(T('Vitesse de pointe'), Math.round(P.vMax * 3.6) + ' km/h') +
         (it && it.kind === 'gen' ? note(T('Nouvelle génération : tout le plateau découvre sa voiture, la hiérarchie peut changer dès la première course.')) : ''));
-      if (Pilote.on(cr)) h += card(T('HIVER À L\'USINE'), row(T('Points de développement'), '+' + Pilote.WINTER, 'ok') + note(T('L\'écurie a travaillé pendant l\'intersaison : ces points servent dès maintenant.')));
+      if (Pilote.on(cr)) h += card(T('HIVER À L\'USINE'), row(T('Pièces à dépenser'), '+' + Pilote.WINTER, 'ok') + note(T('L\'écurie a travaillé pendant l\'intersaison : ces points servent dès maintenant.')));
       if (Patron.on(cr)) h += this.bossCards(cr, ['motorNow'].concat(Motoriste.canB(cr) ? ['motorA', 'motorB'] : []), 'pcard');          // audit 8 (lot G)
       $('seInfo').innerHTML = h;
       const k = cr.contract, rv = this.cars[cr.rival];

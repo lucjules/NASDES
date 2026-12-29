@@ -487,12 +487,14 @@
     if (!skipped && Qualy.parcFerme) Qualy.parcFerme(G);
   }
   function showResults(G, skipped, again) {
+    if (!again) G.qPieces = 0;
     if (!again && G.wkQ != null && G.mode === 'career') Weekend.afterQualy(G);          // R4 : grille du week-end (séances simulées ensuite, grille inversée, pénalités)
     const rows = G.qualyRes, me = rows.find((r) => r.id === 0), info = G.qualyInfo || { segs: [], last: 0 };
     const grid = G.qualyGrid, gpos = grid ? new Map(grid.map((id, k) => [id, k + 1])) : null, differs = !!grid && grid.some((id, k) => !rows[k] || rows[k].id !== id);
     const pole = rows[0], segOf = (r) => (r.seg != null ? r.seg : info.last);
     let h = '<div class="qrow head"><b>' + T('CLASSEMENT') + '</b><span>' + (skipped || !me || !isFinite(me.t) ? T('qualifications passées') : T('ta place : P{n} · {t}', { n: me.pos, t: t3(me.t) })) + '</span></div>';
     if (differs) h += '<div class="qnote">' + esc(G.qualyNote || T('La grille de la course n\'est pas l\'ordre des qualifications.')) + ' <b>' + T('Tu pars P{n}.', { n: gpos.get(0) }) + '</b></div>';
+    if (G.qPieces) h += '<div class="qrow qpc">' + Compteurs.ic('pieces', 20) + '<span>' + T('Pièces à dépenser') + '</span><em>+' + G.qPieces + '</em></div>';
     if (G.tyreSets) h += '<div class="qst"><span>' + T('Pneus du départ') + '</span>' + [...new Set(G.tyreSets.map((s) => s.k))].map((k) => { const s = Trains.of(G, k).find((x) => x.on) || Trains.of(G, k)[0]; return '<div class="ts' + (k === G.player.comp ? ' on' : '') + '" data-st="' + k + '" role="button" aria-label="' + T(Tyres.info(k).name) + '" style="--c:' + Tyres.info(k).col + '"><b>' + Tyres.info(k).letter + '</b><small>' + (s.w < 0.005 ? T('neuf') : Math.max(1, Math.round(s.w * 100)) + ' %') + '</small></div>'; }).join('') + '</div>';
     const said = new Set();
     rows.forEach((r) => {

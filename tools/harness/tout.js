@@ -68,6 +68,7 @@ const G = {
     { n: 'plafonds', c: H + 'plafonds.js', t: 400, d: 96, r: 1 },
     { n: 'vues', c: H + 'vues.js', t: 400, d: 240, r: 1 },
     { n: 'aides', c: H + 'aides.js', t: 120, d: 24, r: 2 },
+    { n: 'replays-gardes', c: H + 'replays-gardes.js', t: 500, d: 200, r: 1 },          // garder une course, fermer le jeu, la revoir, l'effacer
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
@@ -108,6 +109,7 @@ const G = {
     { n: 'pilote-3', c: H + 'pilote.js --cats=gt,rx', t: 900, d: 882, r: 2 },
     { n: 'recit-1', c: H + 'recit.js --skip=B,C,D', t: 600, d: 344, r: 2 },
     { n: 'recit-2', c: H + 'recit.js --skip=A', t: 600, d: 186, r: 2 },
+    { n: 'epreuves', c: H + 'epreuves.js', t: 600, d: 180, r: 2 },
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },
@@ -149,6 +151,7 @@ const G = {
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600, d: 438 },
     { n: 'mecanos', c: H + 'mecanos.js', t: 300, d: 138, r: 1 },
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
+    { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
     { n: 'effets', c: H + 'effets.js --out=%c', t: 700, d: 872 },
     { n: 'sechage', c: H + 'sechage.js --out=%c', t: 500, d: 399 },
@@ -195,10 +198,12 @@ function tranche(all, spec) {
 const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workflows\/bancs|^vendor\//;          // sert à tous les bancs : tout est relancé
 const TABLE = [
+  [/05pa-arbres|05pb-decors/, ['image', 'plafonds']],          // aucun arbre sur la piste, aucun ne tourne
   [/15zh-details|05p-paysage|05-car|05t-stock|05d-livery|05db-logos|04a-marques|15q-custom|15x-editor|15ze-editor2|harness\/image/, ['image']],
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],
+  [/09b-replay|zzzo-replays|15zzi-temps-forts/, ['replays-gardes']],
   [/05-car|11-assist|11b-traj|10b-ligne|12-save/, ['aides']],
   [/track|circuits|04-world|05e-content|05-car|matieres|relief/, ['route']],
   [/doigt|08-input|15zzo-zones|15zg-phone|css\//, ['doigt']],
@@ -215,6 +220,7 @@ const TABLE = [
   [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|jours|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/career|pilote|argent|patron|weekend|intersaison|13k|rules|15-game/, ['carriere-vraie']],
+  [/epreuves|13o-temps|15zz-endurance|modes4|careerlife/, ['epreuves']],
   [/journal|temps-forts|career|save/, ['journal']],
   [/quick|15c-rules|15n-race|15-game|zd-modes|strategie|modes3|13b-meta/, ['promesses']],
   [/phys|05-car|05c-bodies|05b-mech|10-ai|10b-ligne|track|circuits|epoques|05zt-tours|cats2/, ['tours-vrais']],
@@ -234,7 +240,7 @@ const TABLE = [
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],
   [/public|tribunes|pitlife|figures|07-pit|03b-pits/, ['public']],
-  [/06[ghi]-|^perso|tools.perso/, ['perso']],
+  [/06[ghij]-|^perso|tools.perso/, ['perso']], [/06[ghijk]-|^perso|tools.perso|05[tuvx]|05va|05c-bodies|05s-modeles|05ze|15q-custom|15l-ambiance/, ['pilotes']],
   [/06[cef]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/04g-barriers|03-track|05h-tracks3/, ['effets', 'chevauchements']],          // dégagements : le bac à gravier doit rester là où le banc des effets le cherche

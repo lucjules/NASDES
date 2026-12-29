@@ -18,7 +18,7 @@ const Temps = (() => {
   const date = (d) => new Date(BASE + d * 864e5);
   /* « mar. 17 mars » ; long : « mardi 17 mars » */
   function label(d, long) { const x = date(d), w = T(DAYS[x.getUTCDay()]), n = x.getUTCDate(), m = T(MONTHS[x.getUTCMonth()]); return I18N.lang === 'en' ? (long ? w : w.slice(0, 3)) + ' ' + n + ' ' + m : (long ? w : w.slice(0, 3) + '.') + ' ' + n + ' ' + m; }
-  const today = (c, long) => label(get(c).d, long), endOf = (c, p) => label(get(c).d + p.l);
+  const dateOf = (d) => date(d).getTime(), today = (c, long) => label(get(c).d, long), endOf = (c, p) => label(get(c).d + p.l);
 
   /* ---------- la journée libre : une par course, à peu près à mi-chemin ; le pilote choisit ce qu'il en fait ---------- */
   const freeDay = (c) => raceDay(c, c.round) - Math.max(3, Math.round(gap(c) * 0.45));
@@ -27,7 +27,7 @@ const Temps = (() => {
   function choices(c) {
     return [
       { id: 'spon', name: 'Journée avec le sponsor', fx: '+' + fmtMoney(promo(c)) },
-      { id: 'work', name: 'Journée à l\'atelier', fx: Dev.jobs(c).length ? T('toutes les pièces avancent de {n} jours', { n: 2 }) : Dev.pts(c) ? T('+{n} points', { n: 5 }) : '+' + fmtMoney(Argent.round(promo(c) / 2)) },
+      { id: 'work', name: 'Journée à l\'atelier', fx: Dev.jobs(c).length ? T('toutes les améliorations avancent de {n} jours', { n: 2 }) : Dev.pts(c) ? T('+{n} pièces à dépenser', { n: 5 }) : '+' + fmtMoney(Argent.round(promo(c) / 2)) },
       { id: 'fans', name: 'Rencontre avec les fans', fx: T('ta popularité monte') }
     ];
   }
@@ -41,7 +41,7 @@ const Temps = (() => {
     return true;
   }
 
-  /* un jour passe ; renvoie ce qui arrive : { k: 'ok' | 'fail' (pièce), 'spon', 'press', 'free', 'race' } */
+  /* un jour passe ; renvoie ce qui arrive : { k: 'ok' | 'fail' (pièce), 'spon', 'press', 'free', 'inv' (lettre), 'evt' (jour d'épreuve), 'race' } */
   function step(c) {
     if (left(c) <= 0) return []; const t = get(c), out = []; t.d++;
     for (const e of Dev.day(c)) out.push(e);
@@ -49,6 +49,7 @@ const Temps = (() => {
     if (c.round === 0 && t.d === 2 && c.sponsorOffers.length && !c.storyKey) out.push({ k: 'spon' });
     if (left(c) === 2 && Career4.pressDue(c)) out.push({ k: 'press' });
     if (free(c)) out.push({ k: 'free' });
+    for (const e of Epreuves.step(c)) out.push(e);          // épreuves sur invitation : une lettre, ou le jour de la course (13p-epreuves.js)
     if (left(c) === 0) out.push({ k: 'race' });
     return out;
   }
@@ -61,5 +62,5 @@ const Temps = (() => {
     if (t && typeof t === 'object') return { s: Math.max(1, I(t.s, 999)), d: I(t.d, 999), a: I(t.a, 99) };
     return o.started ? { s: o.season, d: begun(o) || o.storyKey ? raceDay(o, o.round) : o.round > 0 ? raceDay(o, o.round - 1) : 0, a: 0 } : null;
   }
-  return { gap, get, raceDay, left, label, today, endOf, free, freeDay, choices, choose, step, toRace, san };
+  return { gap, get, raceDay, dateOf, left, label, today, endOf, free, freeDay, choices, choose, step, toRace, san };
 })();

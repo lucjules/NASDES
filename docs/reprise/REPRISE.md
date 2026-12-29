@@ -28,22 +28,22 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 1. Ce qui gâche l'image | **En ligne** | PR 147 et 152, `docs/IMAGE.md` |
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
-| 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, deux tests en échec | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
-| 5. Personnages | Base en ligne, pas encore visible en jouant. Pilote au volant **commencé** | PR 151 et 153 ; PR 157, branche `claude/project-thread-q3cq2q` |
+| 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, tests verts, à finir de vérifier puis à mettre en ligne | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
+| 5. Personnages | Base **en ligne** ; pilote au volant **en ligne** dans les voitures ouvertes ; le reste avance | PR 151, 153, 157, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
-| 7. Points | Pas commencé | `docs/reprise/ECURIE.md` |
+| 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
 | 9. Arrivées, première partie | **Commencé** : kart seulement | PR 159, branche `claude/project-thread-xhsrfc`, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé | Même branche que le lot 9 |
 | 11. Avant le départ | Pas commencé | |
-| 12. Nature et piste | **Commencé**, bien avancé | PR 158, branche `claude/project-thread-agponm`, `docs/NATURE.md` |
-| 13. Épreuves, première partie | **Écrit**, tests à finir puis à mettre en ligne | PR 162, branche `claude/project-thread-1as51q`, `docs/EPREUVES.md` |
-| 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md`, même branche |
+| 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
+| 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
+| 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md` |
 | 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
-| 17. Aides, volant, replay | Aides **en ligne** ; volant, vent, replays gardés et photo pas commencés | PR 155, `docs/AIDES.md` ; PR 156, branche `claude/project-thread-tx0lot`, `docs/SUITE-VOLANT-REPLAYS.md` |
+| 17. Aides, volant, replay | Aides et replays gardés **en ligne** ; photo, vent et volant à faire | PR 155, `docs/AIDES.md` ; PR 156, `docs/REPLAYS.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
-| 19. Kart en salle, deux étages | **Commencé** (fil 5), tracés prêts | `docs/SALLES-RESTE.md` |
+| 19. Kart en salle, deux étages | **Codé**, à vérifier puis à mettre en ligne | Branche `claude/kart-deux-etages`, `docs/SALLES-RESTE.md` |
 | 20. Variété du kart | Pas commencé, deux tracés prêts | `docs/SALLES-RESTE.md` |
 | 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
@@ -56,12 +56,8 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 
 | Pull request | Branche | Contenu |
 | --- | --- | --- |
-| 156 | `claude/project-thread-tx0lot` | Note seulement : volant, vent, replays, photo (17) |
-| 157 | `claude/project-thread-q3cq2q` | Pilote au volant (5) |
-| 158 | `claude/project-thread-agponm` | Arbres, herbe, asphalte, repères (12) |
 | 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
 | 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
-| 162 | `claude/project-thread-1as51q` | Trois épreuves sur invitation (13, 14) |
 | 165 | `claude/project-thread-5tfrl2` | Avant la course et pluie par sport (4) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
@@ -74,7 +70,12 @@ Chaque fil tient à jour **sa** partie, et seulement la sienne : ce qui est en l
 
 Lot 5. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-q3cq2q` (PR 157). Premier : les fils 7, 8 et 9 s'en servent.
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise :
+- PR 157 : ton pilote a un vrai corps dans le kart, la tondeuse, les sprint cars, les midgets, les modifieds et les poids lourds ; casques sculptés ; banc `pilotes`.
+
+Reste : mécaniciens du garage et des stands, voitures fermées et monoplaces, retoucher son visage après la création, fluidité.
+
+Déjà utilisable par tous : `Perso` et `Profils` (`docs/PERSONNAGES.md`).
 
 ### Fil 2. Création d'écurie, points et local
 
@@ -83,8 +84,10 @@ Lots 6, 7, 15. **Pris le 27 décembre 2026.** Branche de départ : `claude/proje
 En ligne depuis la reprise :
 - Lot 6 (PR 166) : créer son écurie en huit étapes, départ en kart, niveau au volant qui règle les aides et les adversaires, histoire du karting accordée à
   ton écurie. Vu en Hyper Max et au petit téléphone (debout et couché), pas sur un vrai téléphone.
+- Lot 7, les noms : Points, Pièces à dépenser, Confiance de l'écurie (ou Cote auprès des fans pour un patron), Ton argent, avec leur symbole, en français et en anglais (`docs/POINTS.md`).
+- Lot 7, l'écran d'après-course : ta place, puis les points, les pièces, la confiance et l'argent qui montent l'un après l'autre, avec la raison et le détail (`js/15zzzp-bilan.js`).
 
-Reste : lot 7, puis lot 15.
+Reste : le lot 15.
 
 À savoir pour les autres fils : le visage du joueur est `career.driver.look`. `Profils.joueur(career, sport)` et `Toi.of(career)` le lisent tous les deux : pas de deuxième réglage.
 Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : garder les deux.
@@ -99,20 +102,27 @@ En ligne depuis la reprise : rien encore.
 
 Lot 12. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-agponm` (PR 158).
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise (PR 158) : arbres en volume qui ne tournent plus, dans tous les décors ; herbe et asphalte refaits ; postes numérotés avec panneau lumineux, drapeaux et tours de télévision le long des lignes droites ; lumière de nuit qui laisse à la piste sa vraie couleur.
+
+Reste : saules, fougères et arbres en bacs en volume, puis les autres défauts du même genre (objet plat ou qui flotte, coupure de décor, sol trop lisse).
 
 ### Fil 5. Kart en salle
 
-Lots 18, 19, 20. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-evzbdw` (PR 164).
+Lots 18, 19, 20. **Pris le 27 décembre 2026.** Une pull request par lot.
 
 En ligne depuis la reprise : le lot 18 (PR 164). Halle aux Palettes, Vieux Cinéma (tracé refait : le premier virage ne bouchonne plus), kart électrique, soirée avec accueil et comptoir, écho, course en ligne en salle.
-Reste : lots 19 et 20, chacun dans sa pull request. Pas essayé : un vrai téléphone.
+
+Reste : le lot 19 est codé sur `claude/kart-deux-etages` (Parking Moins-Deux et Usine Haute), à vérifier en jeu ; puis le lot 20. Pas essayé : un vrai téléphone.
 
 ### Fil 6. Épreuves sur invitation
 
 Lots 13, 14. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-1as51q` (PR 162).
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise : le système d'invitations et les trois premières épreuves (PR 162). Corrigé au passage : en endurance, le jour et la nuit ne défilaient pas (l'ambiance remettait le ciel à zéro après les relais).
+
+Pour le fil 5 (kart en salle) : ajouter une épreuve = une ligne dans `EPREUVES` (`js/13p-epreuves.js`), voir « Ajouter une épreuve » dans `docs/EPREUVES.md`.
+
+Reste : les sept épreuves du lot 14.
 
 ### Fil 7. Podiums, un par sport
 
@@ -134,9 +144,10 @@ En ligne depuis la reprise : rien encore.
 
 ### Fil 10. Volant, replays gardés et photo
 
-Lot 17. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-tx0lot` (PR 156).
+Lot 17. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-tx0lot` (PR 156). Une pull request par point.
 
-En ligne depuis la reprise : rien encore.
+- Replays gardés : en ligne (PR 156, `docs/REPLAYS.md`). Limite 20 replays et 60 Mo, effaçables. Pas essayé : un vrai téléphone, un replay d'une course en ligne.
+- Réglages photo, bruit du vent, retour de force du volant : à faire, dans cet ordre (`docs/SUITE-VOLANT-REPLAYS.md`).
 
 ### Fil 11. Contrôle final en jeu
 
@@ -164,14 +175,11 @@ Rien n'est codé.
 - En Cockpit, en virage serré, le bras passe devant l'écran et l'arceau est coupé.
 
 ### Lot 5 : personnages
-1. PR 157 : le kart est bon. Corriger le midget et le sprint car, où le bassin et une main percent la carrosserie.
-2. Vérifier la tondeuse, le cockpit, le Kart fun, le garage, le replay et l'écran partagé. Lancer les bancs, compléter `docs/PERSONNAGES.md`, fusionner.
+1. Voitures ouvertes : **fait** (PR 157). Vu en Hyper Max : cockpit, Kart fun, garage vue casque, replay, écran partagé.
+2. Le banc `pilotes` mesure que rien ne traverse la tôle ; `tools/perso/studio.js` et `tools/perso/contextes.js` font les images.
 3. Remplacer les mécaniciens du garage, les équipes aux stands, puis les pilotes des voitures fermées et des monoplaces.
 4. Visage du joueur : **fait** avec le lot 6 (`driver.look`, réglé à la création, lu par `Profils.joueur` à travers `Toi`).
 5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
-
-### Lot 7 : points
-Détail : `docs/reprise/ECURIE.md`. Un seul nom par chose (Points, Pièces à dépenser, Confiance de l'écurie, Argent) et un seul écran animé après la course.
 
 ### Lots 8 et 16 : discussions en 3D
 1. PR 161 : trouver pourquoi l'image reste noire quand la scène tourne toute seule. C'est peut-être un vrai défaut.
@@ -189,25 +197,23 @@ Détail : `docs/reprise/ECURIE.md`. Un seul nom par chose (Points, Pièces à d�
 Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage en qualifications, arrêts aux stands revus en images, et un bouton pour passer tout ce qui retarde le départ. Commencer par la grille (`js/15zzh-tele.js`, `docs/PRESENTATION.md`), puis le garage (`docs/QUALIFICATIONS.md`). Utiliser `Profils`. Peu de personnages détaillés : la marge de triangles est faible.
 
 ### Lot 12 : nature et piste
-1. PR 158 : regarder les repères des lignes droites (postes numérotés, drapeaux, tours de télévision), jamais vus.
-2. Regarder les arbres de nuit, sous la pluie, en écran partagé, dans le rétroviseur et au replay.
-3. Refaire en volume les saules, les fougères et les arbres en bacs.
-4. Mesurer la fluidité en Hyper Max, lancer les bancs (aucun lancé), mettre en ligne.
+1. Refaire en volume les saules, les fougères et les arbres en bacs.
+2. Chercher les autres défauts du même genre : objet plat ou qui flotte, coupure de décor visible, sol trop lisse.
 
 ### Lots 13 et 14 : épreuves sur invitation
-1. PR 162 : remettre à jour sur main, finir les bancs `podium`, `trophees`, `journal` et `ui-en-1`, fusionner. Les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre se courent déjà du début à la fin.
+1. Fait : les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre (PR 162).
 2. Ajouter les sept autres : 500 du Grand Ovale, Montée du Belvédère, Duel des As, Ronde des Anciennes, 6 Heures des Tondeuses, Tour des Géants, Derby d'Hiver.
 
 ### Lot 15 : ton local
 Pas commencé. Cinq niveaux visibles, de la camionnette au siège, qui remplacent les pages de texte. À faire après les lots 6 et 7.
 
 ### Lot 17 : volant, vent, replays, photo
-Retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant), vent selon la vue, replays gardés après avoir fermé le jeu, réglages photo. Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md` (PR 156).
+Fait : replays gardés après avoir fermé le jeu. Reste : réglages photo, vent selon la vue, retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
 
 ### Lots 18 à 20 : kart en salle
 Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md`.
 1. Lot 18 : fini, PR 164.
-2. Lot 19, dans une pull request à part : plusieurs étages par circuit, puis le Parking Moins-Deux et l'Usine Haute. Contrôler que les 79 circuits d'avant ne changent pas.
+2. Lot 19, branche `claude/kart-deux-etages` : plusieurs étages par circuit, Parking Moins-Deux et Usine Haute. Contrôler que les circuits d'avant ne changent pas.
 3. Lot 20 : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, soirées d'hiver. La Nuit des Deux Étages passe par le système d'invitations du lot 13.
 
 ### Tests
