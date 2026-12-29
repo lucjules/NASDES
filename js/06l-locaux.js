@@ -46,6 +46,13 @@ const Locaux = (() => {
   /* une coupe sur son socle ; s : hauteur */
   function coupe(x, y, z, s, c) { const V = [[0, 0.14], [0.19, 0.14], [0.17, 0.19], [0.05, 0.25], [0.035, 0.4], [0.07, 0.44], [0.035, 0.48], [0.06, 0.54], [0.25, 0.68], [0.32, 0.9], [0.3, 0.9], [0.23, 0.71], [0, 0.6]].map((p) => new THREE.Vector2(p[0] * s, p[1] * s)); K.put(new THREE.LatheGeometry(V, 20), x, y, z, c); K.rbox(0.44 * s, 0.14 * s, 0.44 * s, 0.01, x, y + 0.07 * s, z, [0.1, 0.07, 0.05]); for (const e of [-1, 1]) K.put(new THREE.TorusGeometry(0.1 * s, 0.022 * s, 6, 14), x + e * 0.31 * s, y + 0.76 * s, z, c); }
   function cartons(x, z, n, sd) { let y = 0; for (let i = 0; i < n; i++) { const h = 0.34 + ((i * 7 + sd) % 3) * 0.05, w = 0.5 + ((i * 5 + sd) % 3) * 0.06; at(x, 0, z, ((i * 3 + sd) % 5 - 2) * 0.12); K.box(w, h, 0.44, 0, y + h / 2, 0, mul(CARD, 0.92 + ((i + sd) % 3) * 0.08)); K.box(0.07, 0.004, 0.445, 0, y + h + 0.001, 0, [0.76, 0.62, 0.42]); K.box(0.16, 0.09, 0.004, w * 0.2, y + h * 0.6, 0.222, WHITE); y += h; } zero(); }
+  /* les casiers des pilotes : le tien est ouvert, ton casque est posé dessus et ta combinaison pend dedans */
+  function casiers(x, z, ry, body, acc) {
+    at(x, 0, z, ry); K.rbox(1.38, 1.86, 0.03, 0.01, 0, 0.98, -0.23, GRAPH); K.box(1.38, 0.05, 0.48, 0, 0.04, 0, GRAPH); K.box(1.38, 0.03, 0.48, 0, 1.92, 0, GRAPH); for (const u of [-0.69, -0.23, 0.23, 0.69]) K.box(0.02, 1.86, 0.48, u, 0.98, 0, GRAPH);
+    for (const u of [-0.46, 0.46]) { K.rbox(0.44, 1.8, 0.02, 0.008, u, 0.98, 0.24, body); for (let i = 0; i < 4; i++) K.box(0.24, 0.012, 0.006, u, 1.64 + i * 0.04, 0.253, BLACK); K.box(0.03, 0.12, 0.02, u + 0.16, 1.0, 0.255, STEEL); } K.at(x + Math.cos(ry) * 0.24 + Math.sin(ry) * 0.24, 0, z - Math.sin(ry) * 0.24 + Math.cos(ry) * 0.24, ry + 1.35); K.rbox(0.44, 1.8, 0.02, 0.008, -0.22, 0.98, 0, body);
+    at(x, 0, z, ry); K.rbox(0.32, 0.55, 0.12, 0.04, 0, 1.45, 0, acc); for (const s of [-1, 1]) { K.box(0.09, 0.5, 0.09, s * 0.18, 1.42, 0, acc, 0, 0, s * 0.1); K.box(0.12, 0.62, 0.1, s * 0.08, 0.9, 0, acc); } K.box(0.33, 0.04, 0.125, 0, 1.3, 0, body); K.rbox(0.2, 0.09, 0.3, 0.02, 0, 0.12, 0.02, BLACK); E.box(0.4, 0.012, 0.03, 0, 1.89, 0.2, WARM);
+    const g = new THREE.SphereGeometry(0.15, 22, 16); g.scale(0.92, 1.02, 1.12); K.put(g, 0, 2.07, 0, (a, b, c) => (b > 2.13 ? acc : body)); K.rbox(0.24, 0.085, 0.09, 0.03, 0, 2.08, 0.115, BLACK); K.rbox(0.2, 0.07, 0.08, 0.03, 0, 1.98, 0.115, body); K.box(0.9, 0.05, 0.3, 0, 0.42, 0.75, OAK); for (const s of [-1, 1]) K.box(0.05, 0.4, 0.26, s * 0.36, 0.2, 0.75, GUN); zero();
+  }
   const cone = (x, z) => { K.rbox(0.36, 0.03, 0.36, 0.01, x, 0.015, z, ORANGE); K.cyl(0.13, 0.5, x, 0.28, z, ORANGE, 0, 0, 0.03); K.cyl(0.098, 0.1, x, 0.32, z, WHITE, 0, 0, 0.078); };
   const cadre = (x, y, z, w, h, c) => { K.rbox(w, h, 0.03, 0.008, x, y, z, BLACK); K.box(w - 0.08, h - 0.08, 0.008, x, y, z + 0.014, c); K.box(w * 0.5, h * 0.1, 0.004, x - w * 0.12, y + h * 0.22, z + 0.02, WHITE); K.box(w * 0.62, h * 0.18, 0.004, x, y - h * 0.12, z + 0.02, mul(c, 0.55), 0, 0, 0.08); };
   const rampe = (x, y, z, w, d, c) => { K.rbox(w + 0.06, 0.05, d + 0.06, 0.01, x, y + 0.03, z, GRAPH); E.box(w, 0.02, d, x, y, z, c || LAMP); };
@@ -88,15 +95,15 @@ const Locaux = (() => {
     for (const e of [-1, 1]) K.box(3.1, 0.05, 0.03, 0.75, 2.56, 0.42 + e * 0.17, STEEL); for (let i = 0; i < 9; i++) K.box(0.03, 0.03, 0.34, -0.6 + i * 0.34, 2.56, 0.42, STEEL); K.cyl(0.12, 2.2, 0.6, 2.64, -0.3, TARP, 0, Math.PI / 2); zero();
   }
   /* la tente : quatre pieds, une toile en pointe aux couleurs de l'écurie, un volant tout autour, des ampoules */
-  function tente(w, d, body, acc) {
-    const H = 2.3, a = w / 2, b = d / 2, cone4 = (y, h, c, inv) => { const g = new THREE.ConeGeometry(Math.SQRT1_2, h, 4, 1, true); g.rotateY(Math.PI / 4); g.scale(w + 0.1, 1, d + 0.1); if (inv) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } g.computeVertexNormals(); } K.put(g, 0, y + h / 2, 0, c); };
+  function tente(w, d, body, acc, z0) {
+    at(0, 0, z0, 0); const H = 2.3, a = w / 2, b = d / 2, cone4 = (y, h, c, inv) => { const g = new THREE.ConeGeometry(Math.SQRT1_2, h, 4, 1, true); g.rotateY(Math.PI / 4); g.scale(w + 0.1, 1, d + 0.1); if (inv) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } g.computeVertexNormals(); } K.put(g, 0, y + h / 2, 0, c); };
     cone4(H + 0.26, 0.95, body); cone4(H + 0.25, 0.94, mul(body, 0.8), true); K.cyl(0.03, 0.14, 0, H + 1.24, 0, STEEL);
     for (const s of [-1, 1]) { K.box(w + 0.1, 0.27, 0.02, 0, H + 0.13, s * (b + 0.04), body); K.box(0.02, 0.27, d + 0.1, s * (a + 0.04), H + 0.13, 0, body); K.box(w + 0.11, 0.05, 0.024, 0, H + 0.02, s * (b + 0.04), acc); K.box(0.024, 0.05, d + 0.11, s * (a + 0.04), H + 0.02, 0, acc);
       for (const e of [-1, 1]) { K.box(0.05, H + 0.25, 0.05, s * a, (H + 0.25) / 2, e * b, STEEL); K.box(0.18, 0.012, 0.18, s * a, 0.008, e * b, STEEL); K.rbox(0.34, 0.12, 0.24, 0.04, s * (a + 0.02), 0.08, e * (b + 0.02), GRAPH); }
       for (let i = 0; i < 4; i++) { const u = -a + (i + 0.5) * w / 4, v = -b + (i + 0.5) * d / 4, q = i % 2 ? 1 : -1; K.tube([[u - w / 8, H + 0.08 + q * 0.1, s * b], [u + w / 8, H + 0.08 - q * 0.1, s * b]], 0.01, STEEL, 2); K.tube([[s * a, H + 0.08 + q * 0.1, v - d / 8], [s * a, H + 0.08 - q * 0.1, v + d / 8]], 0.01, STEEL, 2); } }
     /* guirlande sous le volant, et une rampe au-dessus du travail */
     const n = 9; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, dip = 0.1 * Math.sin(u * Math.PI * 3) ** 2; E.ball(0.035, -a + u * w, H - 0.08 - dip, s * (b - 0.03), WARM); E.ball(0.035, s * (a - 0.03), H - 0.08 - dip, -b + u * d, WARM); }
-    K.rbox(1.9, 0.05, 0.1, 0.01, 0, H + 0.32, 0, GRAPH); E.box(1.8, 0.014, 0.07, 0, H + 0.29, 0, LAMP);
+    K.rbox(1.9, 0.05, 0.1, 0.01, 0, H + 0.32, 0, GRAPH); E.box(1.8, 0.014, 0.07, 0, H + 0.29, 0, LAMP); zero();
   }
 
   /* ---------- les travaux : un échafaudage, des bâches, du matériel, un panneau ; w : largeur du chantier, le long de x ; ry : tourné ---------- */
@@ -115,12 +122,16 @@ const Locaux = (() => {
     zero();
   }
 
+  const DZ = 0.95;          // la tente est un peu en arrière : la voiture est à son bord, aucun poteau ne passe devant
+  /* où se gare la camionnette, selon la taille de la voiture ; put : pose un objet sur son flanc, dans son repère */
+  function van(S) { const td = Math.max(4.6, (S ? S.z : 2) + 1.3), v = { x: -1.9, z: -td / 2 - 1.75 - DZ, ry: -0.06 }; v.put = (m, x, y, z) => { const c = Math.cos(v.ry), s = Math.sin(v.ry); m.position.set(v.x + x * c + z * s, y, v.z - x * s + z * c); m.rotation.y = v.ry; }; return v; }
+
   /* ---------- niveau 1 : la camionnette et la tente, au paddock, à la tombée du jour ---------- */
   function paddock(ti, o) {
-    const body = BoxDecor.arr(ti.body), acc = BoxDecor.arr(ti.acc == null ? 0xffffff : ti.acc), S = o.size || { x: 1.4, z: 2 }, tw = Math.max(5.0, S.x + 3.1), td = Math.max(4.6, S.z + 1.3), zv = -td / 2 - 1.75, O = BoxDecor.OUT.paddock;
-    if (!o.tall) tente(tw, td, body, acc); K.rbox(Math.min(tw, S.x + 2.1), 0.012, S.z + 1.5, 0.004, 0, 0.004, 0, [0.09, 0.095, 0.11]); fourgon(-1.9, zv, -0.06, body, acc);
+    const body = BoxDecor.arr(ti.body), acc = BoxDecor.arr(ti.acc == null ? 0xffffff : ti.acc), S = o.size || { x: 1.4, z: 2 }, tw = Math.max(5.0, S.x + 3.1), td = Math.max(4.6, S.z + 1.3), V = van(S), zv = V.z, O = BoxDecor.OUT.paddock;
+    if (!o.tall) tente(tw, td, body, acc, -DZ); K.rbox(Math.min(tw, S.x + 2.1), 0.012, S.z + 1.5, 0.004, 0, 0.004, 0, [0.09, 0.095, 0.11]); fourgon(V.x, V.z, V.ry, body, acc);
     /* la caisse à outils de Sam, le compresseur, les pneus */
-    P.chest(K, -tw / 2 + 0.55, -td / 2 + 0.85, 0.85, RED, 1.05); P.compressor(K, O[0], O[2] - 0.265); K.at(0, 0, 0); for (const [x, z, n] of [[3.05, -2.85, 6], [3.42, -2.6, 5], [3.1, -2.45, 4]]) for (let i = 0; i < n; i++) P.tyre(K, x, 0.075 + i * 0.145, z, 0.15, 0.14, RUB, true);
+    P.chest(K, -tw / 2 + 0.55, -td / 2 + 0.85 - DZ, 0.75, RED, 1.05); if (o.cups) o.cups.slice(0, 3).forEach((m, i) => coupe(V.x + 1.98 + i * 0.05, 0.56, zv - 0.35 + i * 0.36, 0.3, [GOLD, GOLD, SILV, BRON][m] || GOLD)); P.compressor(K, O[0], O[2] - 0.265); K.at(0, 0, 0); for (const [x, z, n] of [[3.05, -2.85, 6], [3.42, -2.6, 5], [3.1, -2.45, 4]]) for (let i = 0; i < n; i++) P.tyre(K, x, 0.075 + i * 0.145, z, 0.15, 0.14, RUB, true);
     for (const [x, c] of [[1.55, RED], [1.92, [0.1, 0.35, 0.75]]]) { K.rbox(0.3, 0.4, 0.17, 0.03, x, 0.2, zv + 0.4, c); K.tube([[x - 0.1, 0.4, zv + 0.4], [x, 0.47, zv + 0.4], [x + 0.1, 0.4, zv + 0.4]], 0.013, c); }
     /* le « bureau » : une table pliante, un portable, la caisse */
     at(-tw / 2 - 1.0, 0, 0.55, 1.25); K.rbox(1.5, 0.035, 0.68, 0.01, 0, 0.73, 0, WHITE); for (const s of [-1, 1]) for (const e of [-1, 1]) K.tube([[s * 0.62, 0.72, e * 0.26], [s * 0.62, 0.01, -e * 0.26]], 0.013, STEEL, 2); K.rbox(0.3, 0.12, 0.2, 0.015, 0.5, 0.81, 0.05, [0.16, 0.38, 0.26]); K.box(0.1, 0.02, 0.012, 0.5, 0.88, 0.05, STEEL); K.box(0.22, 0.012, 0.3, -0.5, 0.755, 0.06, WHITE, 0, 0.25); K.box(0.22, 0.012, 0.3, -0.42, 0.765, 0.02, [0.95, 0.9, 0.6], 0, -0.1); K.cyl(0.045, 0.22, -0.66, 0.86, -0.16, GRAPH); K.cyl(0.036, 0.07, 0.28, 0.785, 0.2, RED); zero(); portable(-tw / 2 - 1.0, 0.75, 0.55, 1.25);
@@ -164,7 +175,8 @@ const Locaux = (() => {
     /* le coin café des pilotes, contre le mur de gauche */
     K.rbox(0.56, 0.86, 0.56, 0.03, -5.75, 0.44, -1.75, WHITE); K.box(0.02, 0.3, 0.03, -5.45, 0.62, -1.55, STEEL); K.cyl(0.09, 0.2, -5.8, 0.97, -1.8, STEEL, 0, 0, 0.06); K.cyl(0.035, 0.08, -5.62, 0.91, -1.6, ORANGE); K.cyl(0.4, 0.03, -5.0, 0.68, -0.35, WHITE); K.cyl(0.03, 0.66, -5.0, 0.34, -0.35, GUN); K.cyl(0.22, 0.02, -5.0, 0.015, -0.35, GUN); K.cyl(0.036, 0.08, -4.9, 0.735, -0.25, RED); K.cyl(0.036, 0.08, -5.15, 0.735, -0.45, [0.1, 0.35, 0.75]); chaise(-5.6, 0.15, 1.7, [0.12, 0.33, 0.62]); chaise(-4.7, 0.65, 2.9, RED);
     /* le bureau du fond : une vieille table contre le mur de droite, des classeurs, un tableau de liège */
-    at(5.65, 0, -4.4, -Math.PI / 2); K.rbox(1.5, 0.05, 0.72, 0.012, 0, 0.74, 0, OAK); for (const s of [-1, 1]) K.rbox(0.36, 0.7, 0.66, 0.012, s * 0.54, 0.36, 0, mul(OAK, 0.85)); K.box(1.2, 0.8, 0.03, 0, 1.6, -0.48, [0.66, 0.48, 0.3]); for (const [u, v, c] of [[-0.35, 0.15, WHITE], [0.02, 0.1, [0.95, 0.9, 0.55]], [0.35, 0.18, WHITE], [-0.2, -0.18, [0.7, 0.85, 0.95]], [0.25, -0.16, WHITE]]) K.box(0.24, 0.27, 0.006, u, 1.6 + v, -0.46, c, 0, 0, (u * 7 % 1) * 0.12); for (let i = 0; i < 5; i++) K.box(0.06, 0.28, 0.2, 0.4 + i * 0.068, 0.905, -0.2, [RED, GRAPH, [0.1, 0.35, 0.75], GRAPH, [0.1, 0.5, 0.25]][i]); zero(); portable(5.6, 0.77, -4.3, -Math.PI / 2 - 0.15); siege(4.75, -4.35, Math.PI / 2, [0.42, 0.24, 0.16]);
+    at(5.65, 0, -4.4, -Math.PI / 2); K.rbox(1.5, 0.05, 0.72, 0.012, 0, 0.74, 0, OAK); for (const s of [-1, 1]) K.rbox(0.36, 0.7, 0.66, 0.012, s * 0.54, 0.36, 0, mul(OAK, 0.85)); K.box(1.2, 0.8, 0.03, 0, 1.6, -0.48, [0.66, 0.48, 0.3]); for (const [u, v, c] of [[-0.35, 0.15, WHITE], [0.02, 0.1, [0.95, 0.9, 0.55]], [0.35, 0.18, WHITE], [-0.2, -0.18, [0.7, 0.85, 0.95]], [0.25, -0.16, WHITE]]) K.box(0.24, 0.27, 0.006, u, 1.6 + v, -0.46, c, 0, 0, (u * 7 % 1) * 0.12); for (let i = 0; i < 5; i++) K.box(0.06, 0.28, 0.2, 0.4 + i * 0.068, 0.905, -0.2, [RED, GRAPH, [0.1, 0.35, 0.75], GRAPH, [0.1, 0.5, 0.25]][i]); zero(); portable(5.6, 0.77, -4.3, -Math.PI / 2 - 0.15); siege(4.75, -4.5, Math.PI / 2, [0.42, 0.24, 0.16]);
+    casiers(X - 0.33, -1.95 - 0.4, -Math.PI / 2, body, BoxDecor.arr(ti.acc == null ? 0xffffff : ti.acc));
     /* la grande porte, à moitié levée, et une seconde main de peinture au sol */
     P.shutter(K, 0.6, 2.6, 2.6, -X + 0.09); for (const s of [-1, 1]) K.box(0.08, 0.004, 5.6, s * 2.3, 0.013, -0.2, WHITE);
     if (o.works) chantier(-X + 0.35, -3.6, Math.PI / 2, 4.6, 3.4);
@@ -172,7 +184,7 @@ const Locaux = (() => {
   }
 
   /* ---------- les pièces des niveaux 3 à 5 : x0 est leur bord droit, elles s'étendent vers la gauche ---------- */
-  function salleBureau(x0, w, ti, big) {          // bureau, ou bureau d'études
+  function salleBureau(x0, w, ti, big, o) {          // bureau, ou bureau d'études
     const body = BoxDecor.arr(ti.body), x1 = x0 - w, cx = x0 - w / 2; piece(x0, x1, { mur: [0.8, 0.82, 0.84], bas: big ? null : mul(body, 0.75), sol: [0.2, 0.23, 0.29] });
     rampe(cx - w * 0.22, 3.3, -4.6, 1.8, 0.24); rampe(cx + w * 0.22, 3.3, -4.6, 1.8, 0.24);
     if (big) {
@@ -181,6 +193,7 @@ const Locaux = (() => {
       plante(x1 + 0.55, -6.3, 1.3);
     } else {
       bureau(x0 - 1.7, -5.7, 0.0, 1.9, 2); siege(x0 - 1.7, -4.75, Math.PI - 0.3); K.rbox(0.95, 1.9, 0.42, 0.015, x1 + 0.72, 0.95, -6.72, GRAPH); for (let j = 0; j < 4; j++) { K.box(0.88, 0.4, 0.02, x1 + 0.72, 0.28 + j * 0.45, -6.5, [0.2, 0.23, 0.28]); K.box(0.2, 0.02, 0.02, x1 + 0.72, 0.4 + j * 0.45, -6.48, STEEL); }
+      if (o.cups) o.cups.slice(0, 4).forEach((m, i) => coupe(x1 + 0.42 + i * 0.22, 1.9, -6.7 + (i % 2) * 0.1, i ? 0.32 : 0.44, [GOLD, GOLD, SILV, BRON][m] || GOLD));
       /* tableau blanc : le plan de la saison ; table de réunion */
       K.rbox(1.9, 1.05, 0.04, 0.012, cx - 0.35, 2.05, Z0 + 0.09, STEEL); K.box(1.82, 0.97, 0.01, cx - 0.35, 2.05, Z0 + 0.115, WHITE); for (let i = 0; i < 8; i++) K.box(0.17, 0.15, 0.008, cx - 1.05 + (i % 4) * 0.46, 2.25 - Math.floor(i / 4) * 0.36, Z0 + 0.124, [RED, [0.95, 0.85, 0.3], [0.3, 0.6, 0.9], [0.4, 0.75, 0.45]][(i * 3) % 4]);
       K.rbox(2.1, 0.05, 1.05, 0.015, cx - 0.2, 0.73, -2.5, OAK); for (const s of [-1, 1]) K.rbox(0.1, 0.7, 0.7, 0.02, cx - 0.2 + s * 0.75, 0.36, -2.5, GUN); for (const [a, z, r] of [[-0.6, -3.35, 0], [0.6, -3.35, 0.1], [-0.55, -1.6, Math.PI], [0.6, -1.65, Math.PI - 0.2]]) siege(cx - 0.2 + a, z, r, mul(body, 0.8)); K.box(0.6, 0.006, 0.42, cx, 0.76, -2.5, WHITE, 0, 0.1); K.cyl(0.036, 0.09, cx - 0.7, 0.8, -2.35, RED); plante(x0 - 0.55, -3.4, 1.1); lustre(cx - 0.2, 2.3, -2.5, 0.24, body);
@@ -192,7 +205,7 @@ const Locaux = (() => {
     /* roues au mur, capots suspendus, un moteur prêt, un comptoir */
     for (let i = 0; i < 4; i++) P.tyre(K, x0 - 0.45, 0.35 + (i % 2) * 0.72, -5.4 + Math.floor(i / 2) * 0.8, 0.32, 0.26, RUB, false, Math.PI / 2); K.at(0, 0, 0); P.engine(K, x0 - w / 2 + 0.3, -3.3, 0.5);
     K.rbox(2.4, 0.06, 0.7, 0.015, x0 - w / 2, 1.0, -1.35, OAK); K.rbox(2.3, 0.96, 0.6, 0.02, x0 - w / 2, 0.49, -1.35, mul(body, 0.75)); for (let i = 0; i < 4; i++) K.rbox(0.26, 0.16, 0.2, 0.012, x0 - w / 2 - 0.8 + i * 0.4, 1.11, -1.4, [CARD, RED, CARD, [0.1, 0.35, 0.75]][i]); K.rbox(0.24, 0.3, 0.02, 0.01, x0 - w / 2 + 0.9, 1.18, -1.4, BLACK, -0.3); E.box(0.21, 0.26, 0.004, x0 - w / 2 + 0.9, 1.184, -1.388, SCR, -0.3);
-    for (let i = 0; i < 2; i++) { K.rbox(1.3, 0.04, 0.9, 0.02, x1 + 1.5, 2.75 - i * 0.28, -5.5, i ? BoxDecor.arr(ti.acc == null ? 0xffffff : ti.acc) : body, 0.05); for (const s of [-1, 1]) K.cyl(0.008, 1.0, x1 + 1.5 + s * 0.55, 3.2, -5.5, STEEL); } K.box(1.4, 0.05, 0.05, x1 + 1.5, 3.65, -5.5, GUN);
+    for (let i = 0; i < 2; i++) { K.rbox(1.3, 0.04, 0.9, 0.02, x1 + 1.5, 2.75 - i * 0.28, -5.5, i ? BoxDecor.arr(ti.acc == null ? 0xffffff : ti.acc) : body, 0.05); for (const s of [-1, 1]) K.cyl(0.008, 1.0, x1 + 1.5 + s * 0.55, 3.2, -5.5, STEEL); } K.box(1.4, 0.05, 0.05, x1 + 1.5, 3.65, -5.5, GUN); casiers(x1 + 0.4, -1.4, Math.PI / 2, body, BoxDecor.arr(ti.acc == null ? 0xffffff : ti.acc));
   }
   /* le camion à tes couleurs, dehors, le flanc vers la caméra, l'avant à gauche */
   function camion(x0, w, ti, o) {
@@ -227,6 +240,7 @@ const Locaux = (() => {
     K.rbox(1.5, 0.12, 2.3, 0.03, cx, 0.62, -3.6, GRAPH); K.rbox(1.9, 0.1, 2.0, 0.03, cx, 0.08, -3.6, GUN); for (const a of [-1, 1]) for (const b of [-1, 1]) { K.tube([[cx + a * 0.8, 0.12, -3.6 + b * 0.8], [cx + a * 0.55, 0.58, -3.6 + b * 0.55]], 0.05, STEEL, 2); K.tube([[cx + a * 0.8, 0.12, -3.6 + b * 0.8], [cx + a * 0.68, 0.35, -3.6 + b * 0.68]], 0.075, YEL, 2); }
     /* baquet, volant, pédalier, arceau */
     K.rbox(0.5, 0.14, 0.62, 0.05, cx, 0.82, -3.25, BLACK); K.rbox(0.52, 0.82, 0.14, 0.05, cx, 1.18, -2.92, BLACK, 0.18); for (const s of [-1, 1]) { K.rbox(0.08, 0.24, 0.55, 0.03, cx + s * 0.27, 0.92, -3.25, body); K.rbox(0.07, 0.4, 0.2, 0.03, cx + s * 0.27, 1.25, -2.95, body); K.tube([[cx + s * 0.6, 0.68, -4.4], [cx + s * 0.55, 1.0, -4.0], [cx + s * 0.42, 1.12, -3.75]], 0.03, body, 8); } { const g = new THREE.TorusGeometry(0.16, 0.02, 10, 26); g.rotateX(-0.35); K.put(g, cx, 1.2, -3.72, BLACK); } K.rbox(0.18, 0.12, 0.05, 0.015, cx, 1.2, -3.74, GRAPH, -0.35); E.box(0.12, 0.06, 0.005, cx, 1.205, -3.71, [0.2, 0.9, 0.6], -0.35); K.cyl(0.04, 0.4, cx, 1.12, -3.95, GUN, 1.2, 0); for (const s of [-0.12, 0, 0.12]) K.rbox(0.07, 0.14, 0.02, 0.008, cx + s, 0.82, -4.35, STEEL, -0.5);
+    casiers(x1 + 0.4, -1.9, Math.PI / 2, body, BoxDecor.arr(ti.acc == null ? 0xffffff : ti.acc));
     /* la régie */
     bureau(x0 - 1.0, -0.9, Math.PI + 0.3, 1.5, 2, GRAPH); siege(x0 - 0.85, -0.05, Math.PI + 0.3, body); for (const X of [x1 + 0.25, x0 - 0.25]) E.box(0.04, 2.6, 0.04, X, 1.7, Z0 + 0.12, [0.2, 0.6, 1]); E.box(w - 0.6, 0.04, 0.04, cx, 3.4, Z0 + 0.12, [0.2, 0.6, 1]);
   }
@@ -236,6 +250,7 @@ const Locaux = (() => {
     for (let i = 0; i < n; i++) { const x = x0 - (i + 0.5) * st; socle(x, -3.7, st - 0.7, 5.4, body); rampe(x, 3.95, -3.7, 0.24, 3.4); K.box(0.7, 0.42, 0.03, x + st / 2 - 0.6, 0.95, -0.75, GRAPH, -0.5); K.cyl(0.02, 0.9, x + st / 2 - 0.6, 0.45, -0.8, STEEL); }
     if (musee) for (let i = 0; i < n; i++) { const x = x0 - (i + 0.5) * st; for (const y of [1.95, 2.75]) { K.box(st - 1.1, 0.04, 0.32, x, y, Z0 + 0.2, OAK); E.box(st - 1.2, 0.012, 0.03, x, y - 0.03, Z0 + 0.34, WARM); } }
     if (musee && o.cups) o.cups.slice(0, 24).forEach((m, i) => { const c = Math.floor(i / 8), k = i % 8; coupe(x0 - (c + 0.5) * st + (k % 4 - 1.5) * (st - 1.5) / 3.4, k < 4 ? 1.97 : 2.77, Z0 + 0.2, 0.52 - (k % 3) * 0.06, [GOLD, GOLD, SILV, BRON][m] || GOLD); });
+    if (!musee && o.cups) { K.box(4.2, 0.05, 0.34, cx, 1.5, Z0 + 0.22, OAK); E.box(4.0, 0.012, 0.03, cx, 1.46, Z0 + 0.38, WARM); o.cups.slice(0, 9).forEach((m, i) => coupe(cx - 1.8 + i * 0.45, 1.525, Z0 + 0.22, 0.52 - (i % 3) * 0.06, [GOLD, GOLD, SILV, BRON][m] || GOLD)); }
     if (!musee) { for (let i = 0; i < 4; i++) cadre(x0 - 1.1 - i * (w - 2.2) / 3, 2.7, Z0 + 0.07, 1.1, 0.8, i % 2 ? body : GRAPH); K.box(w, 0.1, 0.08, cx, 0.05, 1.1, GRAPH); K.box(w, 0.1, 0.08, cx, 3.2, 1.1, GRAPH); for (let i = 0; i <= n; i++) K.box(0.08, 3.2, 0.08, x0 - i * st, 1.6, 1.1, GRAPH); }
   }
   function hall(x0, w, ti) {          // le comptoir, l'emblème, les visiteurs
@@ -260,12 +275,12 @@ const Locaux = (() => {
     K.cyl(0.03, 2.5, cx + 2.4, 1.25, -1.2, OAK); K.cyl(1.35, 0.42, cx + 2.4, 2.5, -1.2, body, 0, 0, 0.04, 12); K.cyl(0.3, 0.08, cx + 2.4, 0.06, -1.2, GUN); for (let i = 0; i < 12; i++) E.ball(0.035, x1 + 0.3 + i * (w - 0.6) / 11, 2.5 - 0.22 * Math.sin((i / 11) * Math.PI * 3) ** 2, -5.4, WARM); for (const X of [x1 + 0.05, x0 - 0.05, cx]) K.cyl(0.025, 2.6, X, 1.3, -5.42, GUN);
   }
   /* largeurs des pièces, de droite à gauche, à partir du mur de gauche de la grande salle (x = −9,1) */
-  const SUITE = { 3: [['bureau', 5.4], ['pieces', 5.4], ['camion', 13]], 4: [['etudes', 6], ['soufflerie', 8.4], ['simulateur', 5.4], ['vitrine', 13.5]], 5: [['hall', 9], ['musee', 13.5], ['soufflerie', 8.4], ['simulateur', 5.4], ['terrasse', 11]] };
+  const SUITE = { 3: [['bureau', 5.4], ['pieces', 5.4], ['camion', 13]], 4: [['etudes', 6], ['soufflerie', 8.4], ['simulateur', 5.4], ['vitrine', 13.5]], 5: [['hall', 9], ['musee', 13.5], ['etudes', 6], ['soufflerie', 8.4], ['simulateur', 5.4], ['terrasse', 11]] };
   /* bord droit et milieu de chaque pièce d'un niveau : { bureau : { x0, cx, w }, … } */
   function plan(lv) { const o = {}; let x = -9.1; for (const [k, w] of SUITE[lv] || []) { o[k] = { x0: x, w, cx: x - w / 2 }; x -= w; } o.end = x; return o; }
   function suite(lv, ti, o) {
     const Q = plan(lv); dehors(Q.end, 11);
-    for (const [k, w] of SUITE[lv]) { const x = Q[k].x0; if (k === 'bureau') salleBureau(x, w, ti); else if (k === 'etudes') salleBureau(x, w, ti, true); else if (k === 'pieces') sallePieces(x, w, ti); else if (k === 'camion') camion(x, w, ti, o); else if (k === 'soufflerie') soufflerie(x, w, ti); else if (k === 'simulateur') simulateur(x, w, ti); else if (k === 'vitrine') vitrine(x, w, ti, o); else if (k === 'musee') vitrine(x, w, ti, o, true); else if (k === 'hall') hall(x, w, ti); else if (k === 'terrasse') terrasse(x, w, ti); }
+    for (const [k, w] of SUITE[lv]) { const x = Q[k].x0; if (k === 'bureau') salleBureau(x, w, ti, false, o); else if (k === 'etudes') salleBureau(x, w, ti, true, o); else if (k === 'pieces') sallePieces(x, w, ti); else if (k === 'camion') camion(x, w, ti, o); else if (k === 'soufflerie') soufflerie(x, w, ti); else if (k === 'simulateur') simulateur(x, w, ti); else if (k === 'vitrine') vitrine(x, w, ti, o); else if (k === 'musee') vitrine(x, w, ti, o, true); else if (k === 'hall') hall(x, w, ti); else if (k === 'terrasse') terrasse(x, w, ti); }
   }
   /* appelé par BoxDecor.build : remplit K (décor) et E (ce qui éclaire) ; rend les places du râtelier. o.works : un chantier est en cours */
   function fill(k, e, ti, o) {
@@ -273,5 +288,5 @@ const Locaux = (() => {
     if (lv <= 2 && o.off) for (const x of [-1, 1]) for (const z of [-0.95, 1.0]) { const S = 0.33; K.box(0.16, S, 0.16, x * 0.5, S / 2, z, RED); }
     K = E = null; return L;
   }
-  return { fill, plan, SUITE, NOMS: { bureau: 'Bureau', etudes: 'Bureau d\'études', pieces: 'Salle de pièces', camion: 'Camion', soufflerie: 'Soufflerie', simulateur: 'Simulateur', vitrine: 'Vitrine', hall: 'Hall', musee: 'Musée', terrasse: 'Terrasse' } };
+  return { fill, plan, van, SUITE, NOMS: { bureau: 'Bureau', etudes: 'Bureau d\'études', pieces: 'Salle de pièces', camion: 'Camion', soufflerie: 'Soufflerie', simulateur: 'Simulateur', vitrine: 'Vitrine', hall: 'Hall', musee: 'Musée', terrasse: 'Terrasse' } };
 })();

@@ -16,6 +16,9 @@ const Showroom = (() => {
      stock-cars, sur chandelles avec une roue démontée que les mécaniciens posent et déposent.
      q : 0 matières mates (Bas), 1 reflets (Moyen), 2 ombres et vernis (Haut et plus) */
   let q = -1, D = null, crew = null, wheelM = null, rackI = null, carM = null, decoM = null, off = -1, spot = null; const ENV = {};
+  /* le local de l'écurie (13s-local.js, 06l-locaux.js) : niv, son niveau de 1 à 5 (0 : pas de carrière à l'image, le lieu suit la catégorie) ; loc : ce qui a une texture
+     ou une voiture à lui (panneaux, vitres, voitures exposées) ; foc : la pièce éclairée, où se trouve la caméra */
+  let niv = 0, loc = null, park = [], foc = [0, 0], cupsL = [];
   let clock = null;          // heure imposée (s), pour les bancs de test et les captures
   /* en Auto, le garage se juge lui-même : plus de 36 ms par image (médiane de 8), il descend d'un cran (2 → 1 → 0) ; moins de 20 ms, il en essaie un
      de plus, une seule fois. Il part de 0 (la plus longue à construire est la qualité haute) et le résultat est gardé sur l'appareil. Sans cela, un appareil jamais mesuré (Auto part à « Haut »)
@@ -45,7 +48,7 @@ const Showroom = (() => {
   }
   function free(o) { o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); for (const k of [].concat(m.material)) if (k.map && k.map !== signTex && k.map !== tvTex && k.map !== Marques.tex()) k.map.dispose(); } }); }
   /* le contexte graphique a été perdu, ou le niveau de graphismes a changé : tout est refait à la prochaine image */
-  function reset() { gens(null); if (sc) { drop(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
+  function reset() { gens(null); if (sc) { drop(); empty(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
   function build(G) {
     q = hq(G); sc = new THREE.Scene(); sc.background = new THREE.Color(0x0a0e1a); sc.fog = new THREE.Fog(0x0a0e1a, 26, 64);
     cam = cam || new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 120); D = { deco: null };
@@ -93,21 +96,58 @@ const Showroom = (() => {
   }
   /* l'ambiance du garage selon la catégorie : paddock (kart, catégories pour rire), atelier (ovales, terre, rallycross), usine (circuits haut de gamme) */
   function tierOf(cat) { return !cat ? 'shop' : cat.fun || cat.id === 'kart' ? 'paddock' : cat.eco >= 1.3 ? 'factory' : 'shop'; }
-  function setTier(R, t, ti) {
-    const k = t + '|' + ti.body + '|' + (off >= 0) + '|' + (rackI ? 1 : 0) + '|' + !!(car && car.userData.size.y > 2.6); if (k === tierSig) return; tierSig = k; tier = t;
+  function setTier(R, t, ti, wk) {
+    const S = car && car.userData.size, big = !!(S && S.y > 2.6), k = t + '|' + niv + (wk ? 'w' : '') + '|' + cupsL.join('') + '|' + (niv === 1 && S ? S.x.toFixed(1) + 'x' + S.z.toFixed(1) : '') + '|' + ti.acc + '|' + ti.body + '|' + (off >= 0) + '|' + (rackI ? 1 : 0) + '|' + big; if (k === tierSig) return; tierSig = k; tier = t;
     const pd = t === 'paddock', fx = t === 'factory';
-    if (D.deco) { sc.remove(D.deco); D.deco.geometry.dispose(); }
-    const lv = CarLOD.lv; CarLOD.lv = q === 2 ? Math.max(3, lv) : q ? 2 : 1; try { D.deco = new THREE.Mesh(BoxDecor.build(t, ti, { off: off >= 0, own: !!rackI, tall: !!(car && car.userData.size.y > 2.6), size: car && car.userData.size }), decoM); } finally { CarLOD.lv = lv; }
-    D.deco.castShadow = D.deco.receiveShadow = q === 2; sc.add(D.deco);
+    if (D.deco) { sc.remove(D.deco); D.deco.geometry.dispose(); } if (D.glow) { sc.remove(D.glow); D.glow.geometry.dispose(); D.glow = null; } empty();
+    const lv = CarLOD.lv; CarLOD.lv = q === 2 ? Math.max(3, lv) : q ? 2 : 1; try { D.deco = new THREE.Mesh(BoxDecor.build(t, ti, { off: off >= 0, own: !!rackI, tall: big, size: S, lv: niv, works: wk, cups: cupsL }), decoM); } finally { CarLOD.lv = lv; }
+    D.deco.castShadow = D.deco.receiveShadow = q === 2; sc.add(D.deco); if (D.deco.geometry.userData.glow) { D.glow = new THREE.Mesh(D.deco.geometry.userData.glow, glowM); sc.add(D.glow); }
     if (rackI) { const m = new THREE.Matrix4(), L = D.deco.geometry.userData.rack; rackI.count = L.length; L.forEach(([x, y], i) => rackI.setMatrixAt(i, m.makeRotationY(-Math.PI / 2).setPosition(x, y, BoxDecor.RACK.z))); rackI.instanceMatrix.needsUpdate = true; rackI.visible = !pd; }
     if (D.floor.material.map) D.floor.material.map.dispose(); D.floor.material.map = BoxDecor.floorTex(pd); D.floor.material.color.setHex(pd ? 0x6b6e76 : fx ? 0xaab1bd : 0x858c98); if (q) D.floor.material.roughness = pd ? 0.92 : fx ? 0.2 : 0.3; D.floor.material.needsUpdate = true;
-    D.neons.visible = !pd; D.tele.visible = fx; D.pole.visible = pd; D.arm.visible = !pd;
-    D.sign.position.set(pd ? 0 : 0.4, fx ? 2.35 : pd ? 2.02 : 2.42, pd ? -7.02 : -6.93); D.mon.position.set(pd ? -4.4 : -7.9, pd ? 1.9 : 2.7, pd ? -4.6 : -3.4); D.mon.rotation.y = pd ? 0.6 : 0.95;
+    const van = niv === 1 ? Locaux.van(S) : null; D.neons.visible = !pd; D.neons.position.y = niv === 2 ? -2.72 : 0; D.tele.visible = fx; D.pole.visible = pd; D.arm.visible = !pd;
+    D.sign.position.set(pd ? 0 : 0.4, fx ? 2.35 : pd ? 2.02 : 2.42, pd ? -7.02 : -6.93); D.mon.position.set(pd ? -4.4 : -7.9, pd ? 1.9 : 2.7, pd ? -4.6 : -3.4); D.mon.rotation.y = pd ? 0.6 : 0.95; D.sign.rotation.y = 0; D.sign.scale.setScalar(1);
+    if (van) { D.sign.scale.setScalar(0.82); van.put(D.sign, 0.95, 1.62, 0.98); D.mon.position.set(-3.3, 1.9, -1.9); D.mon.rotation.y = 0.8; } else if (niv === 2) D.mon.position.set(-5.1, 2.7, -2.9);
     D.hemi.intensity = LUX * (q ? (pd ? 0.22 : 0.3) : pd ? 0.6 : 0.75); const f = q ? 1 : 0.6; const g = fx ? 0.72 : 1; spot.intensity = LUX * (pd ? 30 : 34 * g) * f; D.l2.intensity = LUX * (pd ? 9 : 22 * g) * f; D.l3.intensity = LUX * (pd ? 7 : 13 * g) * f;
     if (pd) { spot.position.set(5.2, 4.6, 7.5); D.l2.position.set(-0.6, 2.98, 0.2); D.l2.angle = 1.15; D.l3.position.set(0.5, 2.9, -3.2); D.l3.angle = 1.2; } else { spot.position.set(3.6, 6.6, 4.2); D.l2.position.set(-4.4, 6.4, 1.6); D.l2.angle = 0.72; D.l3.position.set(1.0, 6.6, -3.4); D.l3.angle = 0.95; }
     sc.environment = q ? envOf(R, pd) : null; sc.environmentIntensity = pd ? 0.6 : 0.85;
+    if (van) { D.hemi.intensity = LUX * (q ? 0.62 : 0.8); spot.position.set(5.2, 4.3, 7.5); D.l2.position.set(-0.4, 2.5, 0.3); D.l2.intensity = LUX * 16 * f; D.l3.position.set(1.4, 5.2, 2.2); D.l3.target.position.set(-1.6, 1.2, -4.2); D.l3.angle = 0.62; D.l3.intensity = LUX * 26 * f; } else D.l3.target.position.set(0.8, 0.3, -5.2);          // la tombée du jour : le ciel éclaire encore, une lampe donne sur la camionnette
+    D.L0 = [spot, D.l2, D.l3].map((l) => [l, l.position.x, l.position.z, l.target.position.x, l.target.position.z]); foc = [0, 0]; shift(0, 0, 1);
     D.hemi0 = D.hemi.intensity; D.env0 = sc.environmentIntensity;
-    sc.background.setHex(pd ? 0x060a14 : 0x0d1119); sc.fog.color.copy(sc.background);
+    sc.background.setHex(van ? 0x263250 : pd ? 0x060a14 : 0x0d1119); sc.fog.color.copy(sc.background); sc.fog.near = van ? 14 : 26; sc.fog.far = van ? 58 : 64; if (niv) furnish(ti, S);
+  }
+  /* la lumière suit la pièce où l'on se trouve : trois projecteurs pour tout le local */
+  function shift(x, z, k) { foc[0] += (x - foc[0]) * k; foc[1] += (z - foc[1]) * k; for (const [l, a, b, c, d] of D.L0 || []) { l.position.x = a + foc[0]; l.position.z = b + foc[1]; l.target.position.x = c + foc[0]; l.target.position.z = d + foc[1]; } }
+  /* ce que le maillage du décor ne sait pas porter : le nom sur le camion et dans le hall, l'écran du simulateur, la maquette de la soufflerie, les vitres */
+  const glowM = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); let glassM = null;
+  function furnish(ti, S) {
+    loc = new THREE.Group(); sc.add(loc); if (niv < 3) return; const P = Locaux.plan(niv), add = (m, x, y, z, r) => { m.position.set(x, y, z); if (r) m.rotation.y = r; loc.add(m); return m; }, name = (w, x, y, z, r) => add(new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.156), new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false })), x, y, z, r);
+    glassM = glassM || new THREE.MeshStandardMaterial({ color: 0xbcd6ee, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }); const glass = (w, h, x, y, z, r) => { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassM), x, y, z, r); m.renderOrder = 3; return m; };
+    for (const k in P) if (P[k].w && !['camion', 'terrasse', 'hall', 'vitrine', 'musee'].includes(k)) glass(1.9, 2.2, P[k].x0 - P[k].w, 2.1, -4.03, Math.PI / 2);
+    if (P.camion) { const c = P.camion.cx - 0.3, s = Math.sin(0.05), k = Math.cos(0.05); name(5.6, c + 1.7 * k + 1.245 * s, 2.72, -4.3 - 1.7 * s + 1.245 * k, 0.05); }
+    if (P.hall) name(3.9, P.hall.cx + 0.8, 2.75, -6.87); if (P.vitrine) glass(P.vitrine.w, 3.0, P.vitrine.cx, 1.65, 1.1); if (P.terrasse) { glass(P.terrasse.w, 0.8, P.terrasse.cx, 0.62, -5.4); }
+    if (P.soufflerie) D.mq = add(new THREE.Mesh(new THREE.BufferGeometry(), mat(0xd4d8de, 0.55)), P.soufflerie.cx, 0.55, -4.35, Math.PI / 2);
+    if (P.simulateur) { const g = new THREE.CylinderGeometry(2.1, 2.1, 1.95, 36, 1, true, Math.PI - 1.1, 2.2), t = simTex(); add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, toneMapped: false })), P.simulateur.cx, 1.58, -4.0); }
+    model();
+  }
+  /* la maquette de la soufflerie : la voiture de la carrière, en gris, à l'échelle qui tient dans la veine */
+  function model() { const m = D && D.mq; if (!m || !m.parent || !prev) return; m.geometry = prev.bodyMesh.geometry; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, k = Math.min(3.1 / (b.max.z - b.min.z), 1.35 / (b.max.y - b.min.y), 1.6 / (b.max.x - b.min.x)); m.scale.setScalar(k); m.position.y = 0.55 - b.min.y * k; }
+  function simTex() {          // la route vue du simulateur : ciel, collines, piste, vibreurs, chrono
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 420; const x = c.getContext('2d'), W = 1024, H = 420, h = 190, g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3f86d6'); g.addColorStop(1, '#cfe4f5'); x.fillStyle = g; x.fillRect(0, 0, W, h); x.fillStyle = '#5d7f5c'; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 32; i++) x.lineTo(i * 32, h - 14 - 16 * Math.sin(i * 0.7) - 9 * Math.sin(i * 1.9)); x.lineTo(W, h); x.fill(); x.fillStyle = '#3f7a35'; x.fillRect(0, h, W, H - h);
+    const X = (u, v) => 512 + 150 * (1 - v) * (1 - v) + u * (18 + 760 * v), Y = (v) => h + (H - h) * v, strip = (a, b, col) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(X(a, i / 20), Y(i / 20)); for (let i = 20; i >= 0; i--) x.lineTo(X(b, i / 20), Y(i / 20)); x.fill(); };
+    strip(-0.62, 0.62, '#4a4d55'); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const a = Math.pow(i / 14, 2), b = Math.pow((i + 1) / 14, 2); x.fillStyle = i % 2 ? '#d23b3b' : '#f2f2f2'; x.beginPath(); x.moveTo(X(s * 0.62, a), Y(a)); x.lineTo(X(s * 0.7, a), Y(a)); x.lineTo(X(s * 0.7, b), Y(b)); x.lineTo(X(s * 0.62, b), Y(b)); x.fill(); } strip(-0.3, -0.24, 'rgba(60,220,120,.65)');
+    x.fillStyle = 'rgba(6,10,18,.8)'; x.fillRect(30, 26, 230, 74); x.fillStyle = '#ffd23f'; x.font = 'bold 40px sans-serif'; x.fillText('1:18.402', 46, 78); x.fillStyle = 'rgba(6,10,18,.8)'; x.fillRect(790, 26, 200, 74); x.fillStyle = '#39d98a'; x.fillText('-0.214', 822, 78);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; return t;
+  }
+  /* les voitures exposées (vitrine de l'usine, musée du siège) : une par sport couru, la plus récente d'abord ; construites une par image, quand on visite */
+  function expo(G, c, ti) {
+    if (niv < 4 || !loc || !c) return; const P = Locaux.plan(niv), r = P.vitrine || P.musee, L = Local.sports(c).slice(0, 3), i = park.length; if (!r || i >= L.length) return;
+    const kind = (DISC[CAT[L[i]].disc] || DISC.stock).body || 'stock', old = CarLOD.lv; CarLOD.lv = q === 2 ? 2 : 1; CarLOD.park = { off: -1 }; let o = null;
+    try { o = new Car({ num: c.driver && c.driver.num != null ? c.driver.num : 24, color: ti.body, accent: ti.acc }); if (prev && prev.spo) o.spoFix = prev.spo; rebuildCar(o, kind, Object.assign(G.playerLivery(kind), { mdl: Patron.on(c) ? Modeles.own(G, kind) : Modeles.ofTeam(kind, c.team) })); } catch (e) { console.warn('expo', e); park.push(null); return; } finally { CarLOD.lv = old; CarLOD.park = null; }
+    o.brakeMesh.visible = false; o.bodyMesh.material = carM; const g = o.group, x = r.x0 - (i + 0.5) * r.w / 3; g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g), m = b.getCenter(new THREE.Vector3()); g.position.set(-m.x, -b.min.y, -m.z); const h = new THREE.Group(); h.add(g); h.position.set(x, 0.17, -3.7); h.rotation.y = 0.42; loc.add(h); o.bodyMesh.castShadow = q === 2; o.hold = h; park.push(o);
+  }
+  function empty() {
+    for (const o of park) if (o) { Pilotes.drop(o); if (o.hold) o.hold.removeFromParent(); o.bodyMesh.geometry.dispose(); o.decals.geometry.dispose(); if (o.glassMesh) o.glassMesh.geometry.dispose(); } park = []; if (D) D.mq = null;
+    if (!loc) return; if (sc) sc.remove(loc); loc.traverse((m) => { if (m.isMesh && m.geometry && !(prev && m.geometry === prev.bodyMesh.geometry)) { m.geometry.dispose(); if (m.material !== glassM) { if (m.material.map && m.material.map !== signTex) m.material.map.dispose(); m.material.dispose(); } } }); loc = null;
   }
   /* ---------- l'écurie ---------- */
   const hx = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
@@ -189,10 +229,10 @@ const Showroom = (() => {
   /* ---------- les personnages de l'atelier (06g-perso.js) : liste de { id, f : fiche, x, z, yaw, g : geste, vis : visage, voit : point regardé }.
      Le corps se charge à la première demande ; en attendant, ou sans lui, les mécaniciens d'avant et le pilote au volant restent à l'image ---------- */
   let gensOk = false, gensAsk = false; const GENS = new Map(); let gensT = 0;
-  function gens(L, dt, n) {
+  function gens(L, dt, keep) {
     if (!L) { if (GENS.size) { for (const g of GENS.values()) g.p.dispose(); GENS.clear(); } return; }
     if (!gensAsk) { gensAsk = true; Perso.fin(q > 0); Perso.load().then((v) => { gensOk = !!v; }); }
-    if (!gensOk) return; for (const m of crew) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = D.pad.visible = false;
+    if (!gensOk) return; if (!keep) { for (const m of crew) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = D.pad.visible = false; if (wheelM) wheelM.visible = false; }
     const seen = new Set(), t = performance.now(); let made = 0;
     for (const o of L) {
       seen.add(o.id); let g = GENS.get(o.id); const s = JSON.stringify(o.f) + q;
@@ -275,14 +315,14 @@ const Showroom = (() => {
   function syncCar(G) { const p = G.player; if (p && p.group) show(G, 'p' + (p._paintSig || ''), p.kind || 'stock', p.num, p.color, p.accent, Object.assign({}, p.livery, { mdl: p.mdl }), p.spo); }
   /* construit la voiture montrée : personne au volant (sauf pour choisir le casque), détail d'au moins « Très haut » (elle est seule à l'image) */
   function show(G, tag, kind, num, col, acc, lv, spo) {
-    const pn = Garage.on(G), drv = tag === 'n' && !gensOk && !(G.nc && G.nc.step === 7) || pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' ? 2 : -1, s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
+    const pn = Garage.on(G), drv = tag === 'n' && !gensOk && !(G.nc && G.nc.step === 7) || pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' && niv !== 1 ? 2 : -1,          /* sous la tente, pas de chandelles ni de râtelier */ s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
     if (car && s === sig) return;
     drop(); sig = s; tag0 = tag; off = of; const old = CarLOD.lv; CarLOD.lv = q ? Math.max(G.lookLevel() >= 4 ? 4 : 3, old) : 2; CarLOD.park = drv ? null : { off: of };
     try {
       prev = new Car({ num, color: col, accent: acc }); if (spo) prev.spoFix = spo; rebuildCar(prev, kind, lv);
       if (of >= 0) spare(kind, lv, acc);
     } finally { CarLOD.lv = old; CarLOD.park = null; }
-    prev.brakeMesh.visible = false; prev.bodyMesh.material = carM; car = prev.group; place();
+    prev.brakeMesh.visible = false; prev.bodyMesh.material = carM; car = prev.group; place(); model();
     car.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = q === 2 && (o === prev.bodyMesh || o === prev.glassMesh); }); if (prev.glassMesh) prev.glassMesh.castShadow = false;
   }
   /* la roue démontée, et ses sœurs au râtelier */
@@ -293,18 +333,19 @@ const Showroom = (() => {
   }
   /* sponsors de la voiture montrée sur le mur du fond, des deux côtés de l'enseigne */
   function wallAds() {
-    const L = prev && prev.spo || [], s = tier + '|' + L.slice(0, 5); if (s === D.adSig) return; D.adSig = s;
+    const L = prev && prev.spo || [], s = tier + niv + '|' + L.slice(0, 5) + (niv === 1 ? tierSig : ''); if (s === D.adSig) return; D.adSig = s;
     if (D.ads) { sc.remove(D.ads); D.ads.geometry.dispose(); D.ads = null; } if (!L.length) return;
     const S = Marques.sheet(false), pd = tier === 'paddock', fx = tier === 'factory', z = pd ? -7.0 : -6.94;
     const put = (b, cx, cy, w) => S.q(b, [cx - w / 2, cy - w / 6, z], [cx + w / 2, cy - w / 6, z], [cx + w / 2, cy + w / 6, z], [cx - w / 2, cy + w / 6, z]);
     /* un bloc de largeur w : la principale, puis deux rangs de deux partenaires */
     const block = (cx, y, w) => { put(L[0], cx, y, w); L.slice(1, 5).forEach((b, i) => put(b, cx + ((i & 1) - 0.5) * w * 0.51, y - w * (i < 2 ? 0.265 : 0.44), w * 0.49)); };
-    if (pd) block(-2.75, 2.72, 1.5); else if (fx) block(-3.2, 2.98, 2.5); else block(-2.54, 2.78, 1.85);          // à gauche de l'enseigne : vu de l'accueil
-    if (!pd) block(5.4, 3.3, 3.2);          // à droite : vu en tournant autour de la voiture
+    if (niv === 1) { L.slice(0, 4).forEach((b, i) => S.q(b, [-0.55 + i * 0.8, 0.98, 0], [0.19 + i * 0.8, 0.98, 0], [0.19 + i * 0.8, 1.227, 0], [-0.55 + i * 0.8, 1.227, 0])); D.ads = S.mesh('mur'); Locaux.van(car && car.userData.size).put(D.ads, 0, 0.02, 0.985); sc.add(D.ads); return; }          // sur le flanc de la camionnette
+    if (niv === 2) block(-2.15, 2.72, 1.15); else if (pd) block(-2.75, 2.72, 1.5); else if (fx) block(-3.2, 2.98, 2.5); else block(-2.54, 2.78, 1.85);          // à gauche de l'enseigne : vu de l'accueil
+    if (!pd && niv !== 2) block(5.4, 3.3, 3.2);          // à droite : vu en tournant autour de la voiture
     D.ads = S.mesh('mur'); D.ads.receiveShadow = q === 2; sc.add(D.ads);
   }
   function drop() {
-    uncover();
+    uncover(); if (D && D.mq) D.mq.geometry = new THREE.BufferGeometry();
     if (car) sc.remove(car); if (D) D.stand.visible = false;
     if (prev) { Pilotes.drop(prev); prev.bodyMesh.geometry.dispose(); prev.decals.geometry.dispose(); if (prev.glassMesh) prev.glassMesh.geometry.dispose(); prev = null; }
     if (wheelM) { sc.remove(wheelM); sc.remove(rackI); wheelM.geometry.dispose(); rackI.dispose(); wheelM = rackI = null; }
@@ -357,23 +398,25 @@ const Showroom = (() => {
   const hcards = (w) => { const e = document.querySelector('#hub .hinfo'); return e && e.offsetParent ? Math.max(0, innerWidth - e.getBoundingClientRect().left) / Math.max(1, innerWidth) * w : w * 0.26; };
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   function render(G) {
-    const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G), nc = G.newcOpen && G.nc ? G.nc : null; if (!(nc || G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
+    const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G), nc = G.newcOpen && G.nc ? G.nc : null, vs = !Garage.on(G) && Visite.on(G); if (!(nc || vs || G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
     if (sc) pace(G); if (sc && q !== hq(G)) reset(); if (!sc) build(G);
     const R = G.renderer, now = clock == null ? performance.now() : clock * 1000, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     const reduce = G.profile && G.profile.opt && G.profile.opt.motion;
     /* à l'accueil : la voiture de la dernière carrière ; au garage (Personnaliser) : la voiture qu'on modifie */
-    const cr = nc || Garage.on(G) || qk || ml ? null : hb ? G.career : latest(), ti = nc ? ncInfo(G, nc) : qk ? quickInfo(G) : teamInfo(G, cr);
+    const cr = nc || Garage.on(G) || qk || ml ? null : hb || vs ? G.career : latest(), ti = nc ? ncInfo(G, nc) : qk ? quickInfo(G) : teamInfo(G, cr);
+    niv = nc ? 1 : cr ? Local.lv(cr) : 0; cupsL = cr ? Local.cups(cr) : []; const wk = !!cr && !!Local.works(cr); if (wheelM) wheelM.visible = true;
     if (nc) ncCar(G, nc, ti); else if (qk) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else syncCar(G);
     const ql = Save.quick && Save.quick.last;
-    setTier(R, Garage.on(G) ? 'shop' : tierOf(cr || nc ? ti.cat : ql && CAT[ql.cat]), ti);
+    setTier(R, Garage.on(G) ? 'shop' : niv ? (niv === 1 ? 'paddock' : niv < 4 ? 'shop' : 'factory') : tierOf(ql && CAT[ql.cat]), ti, wk); if (vs) expo(G, cr, ti);
     dress(G, cr, ti); wallAds(); poseCrew(G, now / 1000, ti, reduce);
-    gens(nc ? ncGens(nc, ti) : null, dt, nc); cover(G, nc, dt, ti, now / 1000, reduce);
+    gens(nc ? ncGens(nc, ti) : vs ? Visite.gens(G, cr, ti, car, niv) : hb && wk ? Visite.ouvriers(niv, car) : null, dt, hb); cover(G, nc, dt, ti, now / 1000, reduce);
     if (D.hemi0 != null) { const u = nc && nc.step === 0 ? 1 : 0; D.hemi.intensity = D.hemi0 * (1 + 1.7 * u); sc.environmentIntensity = D.env0 * (1 + 0.7 * u); }          // étape « Toi » : le visage est éclairé de face, comme devant un miroir
-    D.mon.visible = !hb && !nc;          // page « Course » : l'écran passerait derrière le nom de l'écurie, et la page dit déjà tout
+    D.mon.visible = !hb && !nc && !vs && !(wk && niv === 2);          // page « Course » : l'écran passerait derrière le nom de l'écurie, et la page dit déjà tout
     spin += dt * (reduce ? 0 : 0.18);
     const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * (hb ? 1.3 : 1.45) + 2.6;          // va-et-vient lent, toujours de trois quarts avant
     const size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), wide = asp >= 1.2;
-    if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
+    if (vs) { const f = Visite.camera(G, cam, size, dt, reduce, niv, car); shift(f[0], f[1], reduce ? 1 : 1 - Math.exp(-dt * 4)); D.hemi.intensity = D.hemi0 * f[2]; } else if (foc[0] || foc[1]) shift(0, 0, 1);
+    if (vs); else if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
     cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : qk ? 60 : 46;
     const px = !wide ? 0 : qk ? qside(size.x) / 2 : hb ? hcards(size.x) * 0.47 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
@@ -387,8 +430,8 @@ const Showroom = (() => {
     cam.updateProjectionMatrix(); }
     { const t = performance.now(); if (slow && !q && clock == null && sig === drawnSig && t - drawn < 30 && !Garage.on(G)) return true; drawn = t; drawnSig = sig; }          // l'image d'avant reste à l'écran
     const sh = R.shadowMap.enabled, tm = R.toneMapping, ex = R.toneMappingExposure; R.shadowMap.enabled = q === 2; R.toneMapping = q ? THREE.NeutralToneMapping : THREE.NoToneMapping; R.toneMappingExposure = 1;
-    R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex;
+    if (vs) Visite.voile(sc, dt, reduce, mat); R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex;
     return true;
   }
-  return { render, reset, set clock(t) { clock = t; }, set turn(a) { spin = a; }, get tools() { return D && { gun: D.gun, line: D.line, rag: D.rag, pad: D.pad, wheel: wheelM }; }, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
+  return { render, reset, set clock(t) { clock = t; }, set turn(a) { spin = a; }, get tools() { return D && { gun: D.gun, line: D.line, rag: D.rag, pad: D.pad, wheel: wheelM }; }, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get niveau() { return niv; }, get people() { return GENS; }, get expose() { return park.filter(Boolean).length; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
 })();

@@ -32,6 +32,9 @@ const Local = (() => {
   /* une nouvelle saison commence, l'écurie est vendue ou change de sport : le chantier de l'hiver est fini */
   const season = (c) => { if (c.rd && c.rd.fw) finish(c); };
   const seen = (c) => { if (!c.rd.fn) return false; delete c.rd.fn; return true; };
+  /* ce que le local expose : les coupes gagnées (1 or, 2 argent, 3 bronze : championnats, puis victoires et podiums), les sports courus, le plus récent d'abord */
+  function cups(c) { const L = (c.hist || []).filter((h) => h.rank >= 1 && h.rank <= 3).map((h) => h.rank).sort(), s = c.stats || {}, w = Math.min(12, s.wins | 0), p = Math.min(12, Math.max(0, (s.podiums | 0) - (s.wins | 0))); for (let i = 0; i < w; i++) L.push(1); for (let i = 0; i < p; i++) L.push(2 + (i % 2)); return L.slice(0, 24); }
+  function sports(c) { const L = [c.cat]; for (const s of ((c.dc && c.dc.seasons) || []).slice().reverse()) if (CAT[s.cat] && !L.includes(s.cat)) L.push(s.cat); return L; }
   const name = (l) => NOM[clamp(l, 1, 5)];
-  return { NOM, DIT, DAYS, san, top, lvOf, lv, mine, works, next, start, finish, day, season, seen, name, fresh: (c) => mine(c) && c.rd.fn === 1 };
+  return { NOM, DIT, DAYS, san, top, lvOf, lv, mine, works, next, start, finish, day, season, seen, name, cups, sports, fresh: (c) => mine(c) && c.rd.fn === 1 };
 })();
