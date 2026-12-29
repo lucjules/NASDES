@@ -1411,6 +1411,7 @@ Object.assign(I18N.en, {
 "Visage et corps": "Face and body",
 "Son visage et son corps. On te verra partout avec.": "Their face and body. You will be seen with them everywhere.",
 "Peau, cheveux, yeux, traits, carrure et taille : ton pilote change partout dans le jeu.": "Skin, hair, eyes, features, build and height: your driver changes everywhere in the game.",
+"Ni la taille ni la carrure ne changent ta vitesse.": "Neither height nor build changes your speed.",
 "Ton pilote est à jour": "Your driver is up to date",
 "Carrure": "Build",
 "petit gabarit": "small",

@@ -402,7 +402,7 @@ const Showroom = (() => {
   const hcards = (w) => { const e = document.querySelector('#hub .hinfo'); return e && e.offsetParent ? Math.max(0, innerWidth - e.getBoundingClientRect().left) / Math.max(1, innerWidth) * w : w * 0.26; };
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   function render(G) {
-    const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G), nc = G.newcOpen && G.nc ? G.nc : null, ed = nc && nc.edit, vs = !nc && !Garage.on(G) && Visite.on(G);          // ed : le joueur retouche son pilote, dans le garage de sa carrière
+    const qk = G.quickOpen && !Garage.on(G), hb = !G.newcOpen && G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G), nc = G.newcOpen && G.nc ? G.nc : null, ed = nc && nc.edit, vs = !nc && !Garage.on(G) && Visite.on(G);          // ed : le joueur retouche son pilote, dans le garage de sa carrière
     if (!(nc || vs || G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
     if (sc) pace(G); if (sc && q !== hq(G)) reset(); if (!sc) build(G);
     const R = G.renderer, now = clock == null ? performance.now() : clock * 1000, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
