@@ -86,7 +86,7 @@ const Sfx = (() => {
     if (!Sound.live()) return;
     const p = G.player, R = G.race, run = R.state === 'green' || R.state === 'finished', v = Math.hypot(p.vx, p.vz), cock = ChaseCam.mode >= 2;
     at(wind.g.gain, run ? Math.pow(clamp(v / 85, 0, 1), 2) * (cock ? 0.12 : 0.07) : 0, 0.2); at(wind.f.frequency, 700 + v * 14, 0.2);
-    at(rain.g.gain, Weather.rain * (cock ? 0.09 : 0.055), 0.4);
+    at(rain.g.gain, Weather.rain * (cock ? 0.09 : 0.055) * (1 - 0.5 * (Game._tunIn || 0)) + Weather.verre * 0.1, 0.4);          // sous un toit elle s'éloigne ; sur une verrière elle tambourine (05sd-serre-hangar.js)
     swell *= Math.exp(-dt / 2.4);
     /* audit 8 (lot H) : le public est dans les tribunes : il s'entend quand on passe devant, plus fort devant les grandes (avant : le même murmure partout) */
     const cr = R.state === 'menu' || !p.pj ? 0 : crowdNear(p.pj.s); at(crowd.g.gain, R.state === 'menu' ? 0 : 0.006 + cr * (0.045 + 0.02 * (p.rank <= 3 ? 1 : 0)) + swell * (0.05 + 0.06 * cr), 0.35);

@@ -22,19 +22,22 @@
   const TUN_IN = 20, TUN_MIN = 0.22, EYE_MAX = 2.4, EYE_MIN = 0.7, LAMP_N = 1.9, SOD = new THREE.Color(0xffb366), ASPH = new THREE.Color(0x6f6d6a), smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const tunDepth = (s) => { for (const [a, b] of Feat.tun) { const u = Track.wrap(s - a), L = b - a; if (u <= L) return Math.min(u, L - u); } return -1; };
   G.tunReset = function () { this._tunK = 1; this._tunF = 0; this._tunIn = 0; this._eye = 1; this._hemiC = null; this._hemiG = null; };          // refonte R14 : appelé au début de Game.startRace (ancienne surcouche)
+  /* salle ouverte (05sb-salles.js, prof) : la même chose que sous un tunnel, en plus doux ; une grande porte laisse entrer plus de jour qu'une bouche de tunnel */
+  const HALL_IN = 22, HALL_MIN = 0.72;
   const wl = G.weatherLook;
   G.weatherLook = function (dt) {
     wl.apply(this, arguments);
-    if (!Feat.tun.length || !this.hemi) { this._tunK = 1; this._eye = 1; this._tunIn = Salles.on() ? 1 : 0; return; }          // sous un toit, la pluie ne tombe pas
+    const hall = this.camera ? Salles.prof(this.camera.position.x) : null;
+    if ((!Feat.tun.length && hall == null) || !this.hemi) { this._tunK = 1; this._eye = 1; this._tunIn = Salles.on() ? 1 : 0; return; }          // sous un toit, la pluie ne tombe pas
     if (this._wl === 0) { this._hemiB = this.hemi.intensity; this._sunB = this.sun.intensity; }          // intensités de base, recalculées toutes les 0,1 s
     if (this._hemiB == null) return;
     if (!this._hemiC || !this._tunIn) { this._hemiC = (this._hemiC || new THREE.Color()).copy(this.hemi.color); this._hemiG = (this._hemiG || new THREE.Color()).copy(this.hemi.groundColor); }          // couleurs de base (posées par applyLook), prises hors du tunnel
     const cam = this.camera, q = this._tq || (this._tq = {}), p = this.player, nt = clamp(this.look && this.look.nt != null ? this.look.nt : this.look && this.look.night ? 1 : 0, 0, 1);
     let d = -1;
-    if (cam) { Track.project(cam.position.x, cam.position.z, q, p && p.pj ? p.pj.s : undefined); if (Math.abs(q.lat) < Track.HW + 8 && cam.position.y < Track.elevAt(q.s) + 7) d = tunDepth(q.s); }
-    const st = Math.min(1, (dt || 0.016) * 6), f0 = this._tunF || 0, fT = d < 0 ? 0 : smoothstep(0, TUN_IN, d);          // f : 0 dehors ou à la bouche, 1 au cœur du tunnel
+    if (hall != null) d = hall > 0 ? hall : -1; else if (cam) { Track.project(cam.position.x, cam.position.z, q, p && p.pj ? p.pj.s : undefined); if (Math.abs(q.lat) < Track.HW + 8 && cam.position.y < Track.elevAt(q.s) + 7) d = tunDepth(q.s); }
+    const st = Math.min(1, (dt || 0.016) * 6), f0 = this._tunF || 0, fT = d < 0 ? 0 : smoothstep(0, hall != null ? HALL_IN : TUN_IN, d), MIN = hall != null ? HALL_MIN : TUN_MIN;          // f : 0 dehors ou à la bouche, 1 au cœur du tunnel
     const f = this._tunF = f0 + (fT - f0) * st; let tin = (this._tunIn || 0) + ((d < 0 ? 0 : 1) - (this._tunIn || 0)) * st; if (tin < 0.002) tin = 0; this._tunIn = tin;          // tunIn : sous la voûte (la pluie s'arrête)
-    const sk = 1 - (1 - TUN_MIN) * f, hk = 1 + (0.35 + 0.65 * TUN_MIN + (LAMP_N - 0.35 - 0.65 * TUN_MIN) * nt - 1) * f;          // le jour : soleil et ciel cachés ; la nuit : les lampes
+    const sk = 1 - (1 - MIN) * f, hk = 1 + (0.35 + 0.65 * MIN + (LAMP_N - 0.35 - 0.65 * MIN) * nt - 1) * f;          // le jour : soleil et ciel cachés ; la nuit : les lampes
     this._tunK = sk;
     const B = (this._hemiB * hk + this._sunB * sk) / Math.max(0.01, this._hemiB + this._sunB), eyeT = clamp(Math.pow(B, -0.7), EYE_MIN, EYE_MAX), e = this._eye || 1;
     this._eye = Math.exp(Math.log(e) + (Math.log(eyeT) - Math.log(e)) * Math.min(1, (dt || 0) * (eyeT > e ? 0.9 : 1.8)));

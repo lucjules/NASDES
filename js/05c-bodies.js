@@ -150,11 +150,12 @@ function fitDecals(dg, body, wheels) {
 }
 /* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
 function rebuildCar(car, kind, lv) {
+  /* car.pivot.scale : le mini-kart est le même kart, plus petit (KARTS[].k, 05t-kart.js) */
   car.mdl = lv && lv.mdl != null ? Modeles.any(kind, lv.mdl) : Modeles.forCar(kind, car, Game);          // modèle de la catégorie (05s-modeles.js)
   CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, Object.assign(lv ? {} : teamLook(car), lv, car.mdl ? { mdl: car.mdl } : car.fk ? { fk: car.fk } : null)); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
   CarFinish.prep(g); car._bandComp = car.comp; car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
-  car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num, car.mdl); fitDecals(car.decals.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind, car.mdl); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;
+  car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num, car.mdl); fitDecals(car.decals.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null); car.kind = kind || 'stock'; setVehDim(car, car.kind); if (car.pivot) car.pivot.scale.setScalar(car.kind === 'kart' && car.mdl > 0 && KARTS[car.mdl - 1] && KARTS[car.mdl - 1].k || 1); { const bg = brakeGeoFor(car.kind, car.mdl); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;
   const ink = Modeles.isEra(car.kind, car.mdl) ? Modeles.get(car.kind, car.mdl).ink : null;          // voiture d'époque : chiffres noirs sur pastille blanche
   car.decals.material = lv && (lv.font || (lv.ncol != null && lv.ncol !== 0xffffff)) ? digitAtlas(lv.font | 0, lv.ncol == null ? 0xffffff : lv.ncol) : ink != null ? digitAtlas(0, ink) : decalMat;
   car.livery = lv || null; setLogos(car);          // sponsors (05db-logos.js), une fois la tôle et les numéros en place

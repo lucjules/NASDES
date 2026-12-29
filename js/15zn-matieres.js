@@ -97,7 +97,7 @@ const TrackState = (() => {
   /* état « après les essais » : trajectoire gommée (plus dans les virages), gravillons à l'extérieur des virages et le long des bords */
   function reset(G) {
     const T = Track.total; ds = Math.max(2, T / 2048); ns = Math.max(8, Math.ceil(T / ds)); ds = T / ns; hw = Track.HW; cw = 2 * hw / NL;
-    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL); Db = new Float32Array(ns * NL); wetOn = false; row = 0; best = 0; Weather.dry = 0; soak();
+    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL); Db = new Float32Array(ns * NL); wetOn = false; row = 0; best = 0; soak(); abris();
     const line = geometry();
     if (typeof Line !== 'undefined') { Line.ensure(); for (let i = 0; i < ns; i++) line[i] = Line.latAt(i * ds); }          // lot 7 : la gomme suit la vraie ligne de course
     for (let i = 0; i < ns; i++) {
@@ -112,6 +112,14 @@ const TrackState = (() => {
     Ab = null; if (Track.def.mixed) { Ab = new Uint8Array(ns); for (let i = 0; i < ns; i++) Ab[i] = Track.dirtAt(i * ds) ? 0 : 255; }          // rallycross : ni joints ni reprises d'asphalte sur les portions de terre
     upload(); key = Track.id + ':' + T;
     buildMesh(G);
+  }
+  /* salle ouverte sur dehors (05sd-serre-hangar.js) : la piste sous le toit ne reçoit pas la pluie ; les roues y ramènent un peu d'eau sur les dix premiers mètres.
+     Hb : part sèche garantie de chaque rangée ; Weather.dry en tient compte dès le départ, donc le choix des gommes aussi */
+  let Hb = null;
+  function abris() {
+    Hb = null; const S = Track.def.salle; if (!S || !S.porte) { Weather.dry = 0; return; } Hb = new Float32Array(ns); let n = 0;
+    for (let i = 0; i < ns; i++) { Track.frame(i * ds, F); const p = Salles.prof(F.x); Hb[i] = p <= 0 ? 0 : 0.55 + 0.45 * smooth01(p / 10); n += Hb[i]; }
+    Weather.dry = n / ns; for (let i = 0; i < ns; i++) Db.fill(Hb[i], i * NL, (i + 1) * NL);
   }
   /* vitesse à laquelle chaque case sèche seule : par plaques, plus lentement en bas du dévers, où l'eau descend */
   function soak() {
@@ -184,12 +192,12 @@ const TrackState = (() => {
      best : ce qui a séché sur le meilleur passage de chaque rangée, en moyenne sur le tour (Weather.dry) */
   function water(dt) {
     const w = Weather.wet, r = Weather.rain;
-    if (w <= 0) { if (wetOn) { Db.fill(0); wetOn = false; row = 0; best = 0; Weather.dry = 0; dirty = true; } return; }
+    if (w <= 0) { if (wetOn) { Db.fill(0); wetOn = false; row = 0; best = 0; dirty = true; abris(); } return; }
     wetOn = true;
     const T = 30 * dt, wash = Math.exp(-T * r / 4), dry = r > 0.08 ? 0 : 1 - Math.exp(-T * Weather.dryRate()), i1 = Math.min(ns, row + Math.ceil(ns / 30));
     for (let i = row; i < i1; i++) {
-      let m = 0, a = 0, b = 0;
-      for (let j = 0; j < NL; j++) { const k = i * NL + j, d = (Db[k] + dry * Eb[k] * (1 - Db[k])) * wash; Db[k] = d; if (j > 1 && a + b + d > m) m = a + b + d; a = b; b = d; }
+      let m = 0, a = 0, b = 0; const h = Hb ? Hb[i] : 0;
+      for (let j = 0; j < NL; j++) { const k = i * NL + j, d = Math.max(h, (Db[k] + dry * Eb[k] * (1 - Db[k])) * wash); Db[k] = d; if (j > 1 && a + b + d > m) m = a + b + d; a = b; b = d; }
       best += m / 3;
     }
     row = i1; if (row >= ns) { Weather.dry = clamp(best / ns, 0, 1); row = 0; best = 0; }
@@ -198,8 +206,8 @@ const TrackState = (() => {
   /* humidité au point (s, lat), entre deux cases ; ref : l'arbitre du jeu en ligne prend la valeur la plus favorable, sa carte n'est pas
      exactement celle de l'autre joueur */
   function wetAt(s, lat, ref) {
-    const w = Weather.wet; if (!Db || !wetOn || w <= 0) return w; if (ref) return Math.max(0, w * (1 - Math.max(Weather.dry, Math.abs(lat) > hw ? 0 : Db[at(s, lat)])) - 0.2);
-    if (Math.abs(lat) > hw) return w;
+    const w = Weather.wet; if (!Db || !(wetOn || Hb) || w <= 0) return w; if (ref) return Math.max(0, w * (1 - Math.max(Weather.dry, Math.abs(lat) > hw ? 0 : Db[at(s, lat)])) - 0.2);
+    if (Math.abs(lat) > hw) return Hb ? w * (1 - Hb[((Math.floor(s / ds) % ns) + ns) % ns]) : w;
     const u = clamp((lat + hw) / cw - 0.5, 0, NL - 1.001), j = Math.floor(u), i = ((Math.floor(s / ds) % ns) + ns) % ns, k = i * NL + j;
     return w * (1 - lerp(Db[k], Db[k + 1], u - j));
   }

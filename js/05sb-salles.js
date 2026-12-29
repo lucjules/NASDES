@@ -10,6 +10,8 @@
      echo     [force, retour, aigus gardés (Hz)] : béton et tôle renvoient tout, le velours étouffe ; le délai vient de la taille de la salle
      sol, mur, plafond, bloc : couleurs · blocs : les deux couleurs des protections · filet : couleur du ruban lumineux (facultatif)
    d.sol(x, z) : hauteur du sol (m) à x et z comptés depuis le coin x-, z- de la piste ; absent, le sol est plat.
+     porte    salle ouverte sur dehors (avec ouvert: true) : le bâtiment s'arrête à cette abscisse x (m), la piste continue au-delà, sous la pluie s'il pleut
+     verre    toit de verre : la pluie tape dessus, la piste reste sèche · murs, toit : false quand le lieu bâtit les siens (BATI, 05sd-serre-hangar.js)
    deux étages : 05sc-etages.js.
    ===================================================================== */
 Object.assign(CFG.career.skies, {          // el, az, nt, cov : 15zm-rendu2.js (le soleil au zénith donne l'ombre des lampes, juste sous le kart)
@@ -42,6 +44,7 @@ const Salles = (() => {
   const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10), SPH = new THREE.SphereGeometry(0.5, 8, 6), UP = [0, 1, 0], DOWN = [0, -1, 0];
   const on = () => !!(Track.def && Track.def.salle), C = (h) => rgb(h), WH = C(0xf2f4f7), DK = C(0x24282e), STEEL = C(0x9aa3ad), TY = C(0x1a1c20);
   const SKIN = [0xf1c9a5, 0xd9a47a, 0xa8714f, 0x6e4a33].map(C), CLOTH = [0x2f6fd6, 0xd62839, 0x2a3038, 0xf2b134, 0x1d3f72, 0xe8e8e8, 0x7d3c98, 0xe67e22].map(C);
+  const JAMBES = [0x2a3038, 0x33415c, 0x4a5568, 0x6b5b4a, 0x1f2329, 0x7d8590].map(C), CHEVEUX = [0x1c1512, 0x3a2618, 0x6b4526, 0x9a7440, 0x8d8a86, 0x2a1d18].map(C), SPH2 = new THREE.SphereGeometry(0.5, 10, 8);
   let lampes = [], rubans = [], halo = null, board = null, guichet = null;          // le tableau des temps
 
   /* ---------- la salle : ses murs, et de la place pour le décor ---------- */
@@ -55,15 +58,16 @@ const Salles = (() => {
     const sol = d.sol ? (x, z) => { let bd = 1e9, y = 0; for (const p of P) { const q = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (q < bd) { bd = q; y = p[2]; } } bd = Math.sqrt(bd); return bd > R0 + 4 ? brut(x, z) : lerp(y, brut(x, z), smooth01((bd - R0) / 4)); } : brut;
     /* aucune piste à moins de r mètres du bord, entre les hauteurs a et b (deux étages : chacun son décor) */
     const libre = (x, z, r, a, b) => { const q = (Track.HW + 1.8 + r) ** 2; for (const p of P) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < q && (a == null || (p[2] > a - 3 && p[2] < b + 0.5))) return false; return true; };
-    const H = { def: d, S, x0: x0 - m[0], x1: x1 + m[1], z0: z0 - m[2], z1: z1 + m[3], tx0: x0, tx1: x1, tz0: z0, tz1: z1, h: S.h, sol, libre, P }; H.dalle = S.dalle ? Etages.plan(H, S.dalle) : null; return H;          // dalle : le plancher de l'étage du haut (05sc-etages.js)
+    const H = { def: d, S, x0: x0 - m[0], x1: S.porte ? x0 + S.porte : x1 + m[1], z0: z0 - m[2], z1: z1 + m[3], tx0: x0, tx1: x1, tz0: z0, tz1: z1, h: S.h, sol, libre, P }; H.dalle = S.dalle ? Etages.plan(H, S.dalle) : null; return H;          // dalle : le plancher de l'étage du haut (05sc-etages.js)
   }
   /* ---------- construction ---------- */
   function world(parent) {
-    const LV = Game.worldLevel = Game.sceneryLevel ? Game.sceneryLevel() : 2, d = Track.def, S = d.salle, H = plan(), HW = Track.HW, f = {};
+    Arbres.reset(); const LV = Game.worldLevel = Game.sceneryLevel ? Game.sceneryLevel() : 2, d = Track.def, S = d.salle, H = plan(), HW = Track.HW, f = {};
     const B = new GeoBuilder(), D = new GeoBuilder(), G = new GeoBuilder(), LA = new GeoBuilder(), FI = new GeoBuilder(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Z = new THREE.Vector3();          // B : sol et piste (matières, ombres) · D : le reste · G : ce qui brille · LA : les lampes du toit · FI : le ruban des protections
     /* lumière peinte : plus claire sous chaque lampe */
     const nx = Math.max(1, Math.round((H.x1 - H.x0) / S.pas)), nz = Math.max(1, Math.round((H.z1 - H.z0) / S.pas)), px = (H.x1 - H.x0) / nx, pz = (H.z1 - H.z0) / nz;
-    const lum = (x, z, y) => { if (y != null && H.dalle && y < H.dalle.y - 1.2 && H.dalle.a(x, z)) return Etages.lum(H, x, z); const u = (x - H.x0) / px - 0.5, v = (z - H.z0) / pz - 0.5, a = 0.5 + 0.5 * Math.cos(TAU * u), b = 0.5 + 0.5 * Math.cos(TAU * v); return lerp(S.lum[0], S.lum[1], a * b * 0.75 + (a + b) * 0.125); };
+    const lum0 = (x, z, y) => { if (y != null && H.dalle && y < H.dalle.y - 1.2 && H.dalle.a(x, z)) return Etages.lum(H, x, z); const u = (x - H.x0) / px - 0.5, v = (z - H.z0) / pz - 0.5, a = 0.5 + 0.5 * Math.cos(TAU * u), b = 0.5 + 0.5 * Math.cos(TAU * v); return lerp(S.lum[0], S.lum[1], a * b * 0.75 + (a + b) * 0.125); };
+    const lum = !S.porte ? lum0 : (x, z, y) => { const e = H.x1 - x; return e < 0 ? 1 : e > 30 ? lum0(x, z, y) : lerp(1, lum0(x, z, y), smooth01(e / 30)); };          // porte ouverte : le jour entre
     const lit = (c, x, z, k, y) => { const l = lum(x, z, y) * (k || 1);          // y : hauteur du point ; sous une dalle, la lumière vient de ses néons
       return [Math.min(1, c[0] * l), Math.min(1, c[1] * l), Math.min(1, c[2] * l)]; };
     const put = (g, x, y, z, sx, sy, sz, rot, col, on2) => { Q.setFromEuler(E.set(0, rot || 0, 0)); M.compose(V.set(x, y, z), Q, Z.set(sx, sy, sz)); (on2 || D).addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
@@ -72,14 +76,16 @@ const Salles = (() => {
 
     Paille.reset(LV); buildPitArea(B, LV, parent); Barriers.build(PitLayout.want.disc); Cones.reset();
     guichet = null; piste(); sol(); murs(); toit(); if (d.niveaux) Etages.batir({ parent, LV, H, S, B, D, G, LA, FI, put, put3, lit, BOX, CYL });
-    const c = { parent, LV, H, S, B, D, G, put, put3, glow, lit, lum, BOX, CYL, SPH, rnd: hash2, personne };
+    const c = { parent, LV, H, S, B, D, G, FI, LA, put, put3, glow, lit, lum, BOX, CYL, SPH, rnd: hash2, personne };
+    if (BATI[d.id]) BATI[d.id](c);
     if (LV >= 0) { salon(c); (DECOR[d.id] || (() => {}))(c); }
     { const g = new THREE.Group(), DB = new GeoBuilder(); Depart.build(DB, g, LV); if (DB.p.length) g.add(new THREE.Mesh(DB.build(), new THREE.MeshLambertMaterial({ vertexColors: true }))); g.position.y = Track.elevAt(0); g.traverse((o) => { o.userData.plain = true; }); parent.add(g); }
 
     const add = (b, mat, plain, L) => { if (!b.p.length) return; for (const g of b.buildChunks(48)) { const m = new THREE.Mesh(g, mat); if (L) L.push(m); m.userData.noLift = true; if (plain) m.userData.plain = true; parent.add(m); } };
     add(B, new THREE.MeshLambertMaterial({ vertexColors: true })); add(D, new THREE.MeshLambertMaterial({ vertexColors: true }), true); const BR = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }); add(G, BR, true); lampes = []; rubans = []; add(LA, BR, true, lampes); add(FI, BR, true, rubans); halos(parent);
-    { const o = new THREE.Object3D(); o.userData.salle = { x: (H.x0 + H.x1) / 2, z: (H.z0 + H.z1) / 2, a: Math.PI / 2, hw: (H.z1 - H.z0) / 2, hl: (H.x1 - H.x0) / 2, y: H.h }; parent.add(o); }          // les caméras restent dans la salle (09c-plafonds.js)
-    CROWD_GRP = null;
+    if (S.porte) Night.attach(parent);
+    { const o = new THREE.Object3D(); o.userData.salle = { x: (H.x0 + H.x1) / 2, z: (H.z0 + H.z1) / 2, a: Math.PI / 2, hw: (H.z1 - H.z0) / 2, hl: (H.x1 - H.x0) / 2, y: H.h, ouvert: !!S.porte }; parent.add(o); }          // les caméras restent dans la salle (09c-plafonds.js)
+    Arbres.flush(parent, LV); CROWD_GRP = null;
     return { world: parent };
 
     /* la chaussée, ses lignes, le damier, les protections */
@@ -110,10 +116,10 @@ const Salles = (() => {
     }
     /* le sol de la salle, par carreaux ; un peu sous la piste, et absent dessous */
     function sol() {
-      const st = d.sol ? (LV < 2 ? 3 : 2) : LV < 0 ? 6 : LV < 2 ? 3 : 2, F = C(S.sol), F2 = F.map((v) => v * 0.965), bas = d.sol ? 0.08 : 0.02;
+      const st = d.sol ? (LV < 2 ? 3 : 2) : LV < 0 ? 6 : LV < 2 ? 3 : 2, F = C(S.sol), F2 = F.map((v) => v * 0.965), bas = d.sol ? 0.08 : 0.02, sec = S.porte ? 10 / Track.total : 0;          // sec : une rangée de piste à l'abri, le sol de la salle est aussi sec qu'elle (TrackState)
       for (let x = H.x0, i = 0; x < H.x1; x += st, i++) for (let z = H.z0, j = 0; z < H.z1; z += st, j++) {
-        const X1 = Math.min(H.x1, x + st), Z1 = Math.min(H.z1, z + st), y = (a, b) => H.sol(a, b) - bas;
-        B.quad([x, y(x, z), z], [x, y(x, Z1), Z1], [X1, y(X1, Z1), Z1], [X1, y(X1, z), z], lit(((i >> 1) + (j >> 1)) & 1 ? F : F2, (x + X1) / 2, (z + Z1) / 2, 1, 0), UP);
+        const X1 = Math.min(H.x1, x + st), Z1 = Math.min(H.z1, z + st), y = (a, b) => H.sol(a, b) - bas, q = (a, b) => (sec ? [a, y(a, b), b, 1.5, sec] : [a, y(a, b), b]);
+        B.quad(q(x, z), q(x, Z1), q(X1, Z1), q(X1, z), lit(((i >> 1) + (j >> 1)) & 1 ? F : F2, (x + X1) / 2, (z + Z1) / 2, 1, 0), UP);
       }
     }
     /* murs : bas foncé, bande de couleur, haut clair ; tournés vers l'intérieur (vus de dehors, ils ne cachent rien : caméra hélico) */
@@ -138,11 +144,18 @@ const Salles = (() => {
       if (S.fermes !== false && LV >= 0) for (let i = 0; i <= nx; i++) { const x = H.x0 + i * px; for (const y of [H.h - 0.12, H.h - 0.85]) put(BOX, x, y, (H.z0 + H.z1) / 2, 0.16, 0.14, H.z1 - H.z0, 0, T2);
         if (LV >= 1) for (let z = H.z0, k = 0; z < H.z1 - 0.5; z += 2.4, k++) put3(BOX, x, H.h - 0.48, z + 1.2, 0.06, 0.06, 2.5, (k & 1 ? 1 : -1) * 0.29, 0, 0, T2); }
     }
-    /* quelqu'un debout, tourné vers r */
+    /* quelqu'un debout, tourné vers r : des membres ronds et une posture parmi cinq (bras ballants, croisés, levé, téléphone, mains sur la rambarde) ; de loin (Moyen et moins), trois blocs suffisent */
     function personne(x, y, z, r, k, h, B2) {
-      const cl = CLOTH[(hash2(k, 3) * CLOTH.length) | 0], sk = SKIN[(hash2(k, 5) * SKIN.length) | 0], pa = CLOTH[(hash2(k, 7) * 3) | 0]; h = h || 1.58 + hash2(k, 9) * 0.24;
-      put(BOX, x, y + h * 0.25, z, 0.3, h * 0.5, 0.2, r, pa, B2); put(BOX, x, y + h * 0.63, z, 0.4, h * 0.3, 0.24, r, cl, B2); put(SPH, x, y + h * 0.88, z, 0.21, 0.26, 0.22, 0, sk, B2);
-      if (LV >= 2) for (const e of [-1, 1]) put(BOX, x + Math.cos(r) * e * 0.25, y + h * 0.6, z - Math.sin(r) * e * 0.25, 0.09, h * 0.3, 0.12, r, cl, B2);
+      const cl = CLOTH[(hash2(k, 3) * CLOTH.length) | 0], sk = SKIN[(hash2(k, 5) * SKIN.length) | 0], pa = JAMBES[(hash2(k, 7) * JAMBES.length) | 0], G2 = B2 || D; h = h || 1.58 + hash2(k, 9) * 0.24;
+      if (LV < 2) { put(BOX, x, y + h * 0.25, z, 0.3, h * 0.5, 0.2, r, pa, B2); put(BOX, x, y + h * 0.63, z, 0.4, h * 0.3, 0.24, r, cl, B2); put(SPH, x, y + h * 0.88, z, 0.21, 0.26, 0.22, 0, sk, B2); return; }
+      const cs = Math.cos(r), sn = Math.sin(r), q = h / 1.75, W = (p) => [x + (cs * p[0] + sn * p[2]) * q, y + p[1] * q, z + (cs * p[2] - sn * p[0]) * q], ha = CHEVEUX[(hash2(k, 11) * CHEVEUX.length) | 0], f = hash2(k, 13) < 0.5, pose = (hash2(k, 15) * 5) | 0;
+      /* une suite d'anneaux [x, y, z, demi-largeur, demi-profondeur], à n côtés, en travers de l'axe d (0 : debout, 1 : vers l'avant) */
+      const tube = (L, n, col, d) => { let P = null; for (const [a, b, c, u, v] of L) { const R = []; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * TAU, e = Math.cos(t) * u, g = Math.sin(t) * v; R.push(d ? [a + e, b + g, c] : [a + e, b, c + g]); } if (P) for (let i = 0; i < n; i++) { const j = (i + 1) % n, m = [(P[i][0] + R[i][0] + P[j][0] + R[j][0]) / 4, (P[i][1] + R[i][1] + P[j][1] + R[j][1]) / 4, (P[i][2] + R[i][2] + P[j][2] + R[j][2]) / 4], H3 = d ? [m[0] - a, m[1] - b, 0] : [m[0] - (a + P.a) / 2, 0.02, m[2] - (c + P.c) / 2]; G2.quad(W(P[i]), W(R[i]), W(R[j]), W(P[j]), col, [cs * H3[0] + sn * H3[2], H3[1], cs * H3[2] - sn * H3[0]]); } R.a = a; R.c = c; P = R; } };
+      const so = hash2(k, 17) * 0.05, SH = C(0x2a2422); for (const e of [-1, 1]) { tube([[e * 0.09, 0.86, 0, 0.095, 0.1], [e * (0.1 + so), 0.48, 0.01, 0.065, 0.07], [e * (0.105 + so), 0.08, -0.01, 0.048, 0.052]], 6, pa); tube([[e * (0.105 + so), 0.1, 0, 0.05, 0.07], [e * (0.11 + so), 0, 0.045, 0.055, 0.14]], 6, SH); }
+      tube(f ? [[0, 0.8, 0, 0.17, 0.12], [0, 0.98, 0, 0.135, 0.1], [0, 1.2, 0, 0.165, 0.12], [0, 1.4, 0, 0.17, 0.1], [0, 1.47, 0, 0.07, 0.06]] : [[0, 0.82, 0, 0.165, 0.115], [0, 1.02, 0, 0.165, 0.115], [0, 1.26, 0, 0.2, 0.125], [0, 1.41, 0, 0.195, 0.1], [0, 1.48, 0, 0.075, 0.065]], 8, cl);
+      const bras = (e, co, ma) => { const ep = [e * 0.205, 1.38, 0]; for (const [a, b, c1, r0, r1] of [[ep, co, cl, 0.058, 0.046], [co, ma, hash2(k, 19) < 0.5 ? sk : cl, 0.044, 0.034]]) { const dz = Math.abs(b[2] - a[2]) > Math.abs(b[1] - a[1]) ? 1 : 0; tube([[a[0], a[1], a[2], r0, r0], [b[0], b[1], b[2], r1, r1]], 5, c1, dz); } put(SPH, W(ma)[0], W(ma)[1], W(ma)[2], 0.085 * q, 0.1 * q, 0.085 * q, r, sk, B2); };
+      if (pose === 1) { bras(-1, [-0.25, 1.12, 0.06], [0.08, 1.16, 0.2]); bras(1, [0.25, 1.12, 0.06], [-0.08, 1.12, 0.22]); } else if (pose === 2) { bras(-1, [-0.27, 1.1, 0], [-0.25, 0.84, 0.05]); bras(1, [0.33, 1.6, 0.03], [0.27, 1.88, 0.06]); } else if (pose === 3) { bras(-1, [-0.26, 1.1, 0], [-0.24, 0.84, 0.06]); bras(1, [0.25, 1.17, 0.1], [0.08, 1.44, 0.28]); put(BOX, W([0.08, 1.5, 0.31])[0], W([0.08, 1.5, 0.31])[1], W([0.08, 1.5, 0.31])[2], 0.075, 0.14, 0.012, r, TY, B2); } else if (pose === 4) { bras(-1, [-0.27, 1.13, 0.05], [-0.2, 1.03, 0.3]); bras(1, [0.27, 1.13, 0.05], [0.2, 1.03, 0.3]); } else { bras(-1, [-0.26, 1.1, -0.01], [-0.25, 0.84, 0.04]); bras(1, [0.26, 1.1, -0.01], [0.25, 0.84, 0.04]); }
+      tube([[0, 1.45, 0, 0.05, 0.05], [0, 1.55, 0.01, 0.048, 0.05]], 6, sk); { const t = W([0, 1.64, 0.015]); put(SPH2, t[0], t[1], t[2], 0.185 * q, 0.25 * q, 0.21 * q, r, sk, B2); const c1 = W([0, 1.675, -0.018]); put(SPH2, c1[0], c1[1], c1[2], 0.2 * q, 0.22 * q, 0.215 * q, r, ha, B2); if (f) { const c2 = W([0, 1.55, -0.075]); put(SPH2, c2[0], c2[1], c2[2], 0.17 * q, 0.26 * q, 0.1 * q, r, ha, B2); } else if (hash2(k, 21) < 0.3) { const c2 = W([0, 1.72, 0.1]); put(BOX, c2[0], c2[1], c2[2], 0.16 * q, 0.02, 0.12 * q, r, cl, B2); } }
     }
   }
 
@@ -199,16 +212,23 @@ const Salles = (() => {
   }
   const HW1 = new THREE.Color(1, 1, 1);
   /* éclairage : celui de la salle, ou celui de la finale */
-  function sky(id, clair) { if (!on()) return id; const f = Soiree.finale() && !clair; for (const m of lampes) m.visible = !f; for (const m of rubans) m.visible = f || !!Track.def.salle.filet; return Track.def.salle.ciel + (f ? 'N' : ''); }
-  function update(G, dt) { if (!on()) return; lueurs(G); if (!board) return; board.t += dt; if (board.t < 1 && board.t >= 0) return; board.t = 0; ecran(G); }
+  function sky(id, clair) { if (!on()) return id; const f = Soiree.finale() && !clair; for (const m of lampes) m.visible = !f; for (const m of rubans) m.visible = f || !!Track.def.salle.filet; const ci = Track.def.salle.ciel; return ci ? ci + (f ? 'N' : '') : f ? 'night' : Track.def.salle.verre && Weather.verre > 0.1 && id !== 'night' ? 'grey' : id; }          // sans ciel à elle (verrière, porte ouverte) : celui de la course
+  /* salle ouverte (fiche porte) : de quel côté de la porte est-on ? prof : mètres depuis la porte vers le fond, négatif dehors ; null si la salle est fermée */
+  const PF = {}; let pk = '', px = 0;
+  function prof(x) { const d = Track.def; if (!d || !d.salle || !d.salle.porte) return null; const k = Track.id + Track.total; if (k !== pk) { pk = k; px = 1e9; for (let s = 0; s < Track.total; s += 1) { Track.frame(s, PF); px = Math.min(px, PF.x); } px += d.salle.porte; } return px - x; }
+  const abri = (s) => { const d = Track.def; if (!d || !d.salle) return 0; if (!d.salle.porte) return 1; Track.frame(s, PF); return prof(PF.x) > 0 ? 1 : 0; };          // 1 : la piste est sous un toit à cette abscisse
+  const part = () => { if (!on() || !Track.def.salle.porte) return 0; let n = 0; for (let s = 0; s < Track.total; s += 2) n += abri(s) * 2; return Math.min(1, n / Track.total); };          // part du tour à l'abri de la pluie
+  const ferme = () => on() && !Track.def.salle.ouvert;
+  function update(G, dt) { if (!on()) return; lueurs(G); if (VIE[Track.id]) VIE[Track.id](G, dt); if (!board) return; board.t += dt; if (board.t < 1 && board.t >= 0) return; board.t = 0; ecran(G); }
 
   /* l'écho de la salle pour la voiture c (14-sound.js) : aller et retour jusqu'au toit ou au mur le plus proche ; null hors d'une salle */
   function echo(c) {
-    const S = on() && Track.def.salle, R = S && Plafonds.salles[0]; if (!S) return null; const E = S.echo || [0.35, 0.5, 2600], m = R ? Math.min(R.y - c.y, Plafonds.libre(c.pj.s), R.hl - Math.abs((c.x - R.x) * Math.sin(R.a) + (c.z - R.z) * Math.cos(R.a)), R.hw - Math.abs((c.x - R.x) * Math.cos(R.a) - (c.z - R.z) * Math.sin(R.a))) : S.h;
+    const S = on() && Track.def.salle, R = S && Plafonds.salles[0]; if (!S || (S.porte && prof(c.x) < 0)) return null; const E = S.echo || [0.35, 0.5, 2600], m = R ? Math.min(R.y - c.y, Plafonds.libre(c.pj.s), R.hl - Math.abs((c.x - R.x) * Math.sin(R.a) + (c.z - R.z) * Math.cos(R.a)), R.hw - Math.abs((c.x - R.x) * Math.cos(R.a) - (c.z - R.z) * Math.sin(R.a))) : S.h;
     return { g: E[0], fb: E[1], lp: E[2], d: clamp(2 * (Math.max(1, m) + 0.6 * S.h) / 343, 0.02, 0.2) };
   }
 
-  /* ---------- le décor propre à chaque salle ---------- */
+  /* ---------- le bâtiment propre à une salle (murs et toit, à tous les niveaux), ce qui y bouge, son décor ---------- */
+  const BATI = {}, VIE = {};
   const DECOR = {
     halle(c) {
       const { H, LV, put, put3, glow, lit, rnd } = c, MONT = C(0x2458b8), LISSE = C(0xe8711c), PAL = C(0xb98d5a), CART = [0xc79f6c, 0xb98f5c, 0xd2ae7e, 0x8fa6b8, 0xe3e5e6].map(C), FILM = C(0xdfe7ec);
@@ -253,5 +273,5 @@ const Salles = (() => {
       for (let x = H.tx0 + 14; x < H.tx1 - 26; x += 1.1) { const z = H.tz1 - 8.2; if (H.libre(x, z, 0.4)) { put(BOX, x, H.sol(x, z) - 0.2, z, 1.1, 0.7, 0.3, 0, BOIS); glow(x, H.sol(x, z) + 0.2, z, 0.16, 0.12, 0.16, 0, C(0xffd28a)); } }
     }
   };
-  return { on, world, update, DECOR, sky, echo, get guichet() { return on() ? guichet : null; } };
+  return { on, ferme, prof, abri, part, world, update, DECOR, BATI, VIE, sky, echo, get guichet() { return on() ? guichet : null; } };
 })();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Banc du kart en salle (docs/SALLES.md) :
-   1 · chaque salle : la piste se referme, le kart est celui de la salle, il n'y pleut pas ; une course en pilote automatique : la caméra reste sous le toit
+   1 · chaque salle : la piste se referme, le kart est celui de la salle, il n'y pleut pas (salle ouverte : il pleut dehors, jamais sous le toit) ; une course en pilote automatique : la caméra reste sous le toit
        et entre les murs, aucun kart ne traverse les protections, aucun saut de position, tous roulent encore à la fin ;
    2 · la soirée entière dans la première salle : essais, deux manches, finale, ticket ; grilles à l'envers puis aux points ;
    3 · les tirages d'avant (défi du jour, semaine, coupes) ne contiennent aucune salle ;
@@ -23,15 +23,15 @@ async function salle(br, id) {
     G.hideTitle(); G.raceDiscId = 'kart'; G.trackOverride = id; P._autoOn = false; G.startRace(21); G.race.laps = 9; G.race.state = 'menu'; G.beginRace(); Tele.skip();
     AI.make(P, G.rng, 0, false); P.ctrl = (c, dd) => AI.control(c, dd, G);
     const a = {}, b = {}; Track.frame(0.01, a); Track.frame(Track.total - 0.01, b); D.ferme = Math.hypot(a.x - b.x, a.z - b.z); D.era = G.curDisc.era;
-    let R = Plafonds.salles[0], px = null; Object.assign(D, { cam: 0, n: 0, mur: 0, saut: 0, etage: 0, pluie: 0, murs: !!R });
+    let R = Plafonds.salles[0], px = null; Object.assign(D, { cam: 0, n: 0, mur: 0, saut: 0, etage: 0, pluie: 0, murs: !!R, ouvert: !!Track.def.salle.ouvert, sec: 0, eau: 0 });
     for (let i = 0; i < 60 * 130; i++) {
-      G.update(1 / 60); const c = G.camera.position; D.pluie = Math.max(D.pluie, Weather.wet, Weather.windSpd); if (G.race.state !== 'green') continue;
-      if (R) { D.n++; const u = Math.abs((c.x - R.x) * Math.sin(R.a) + (c.z - R.z) * Math.cos(R.a)), v = Math.abs((c.x - R.x) * Math.cos(R.a) - (c.z - R.z) * Math.sin(R.a)); if (c.y > R.y || u > R.hl || v > R.hw) D.cam++; }
+      G.update(1 / 60); const c = G.camera.position; D.pluie = Math.max(D.pluie, Weather.wet, D.ouvert ? 0 : Weather.windSpd); if (G.race.state !== 'green') continue; if (D.ouvert) for (const k of G.cars) if (!k.absent) { const m = Salles.prof(k.x); if (m > 12) D.sec = Math.max(D.sec, wetAt(k)); else if (m < 0) D.eau = Math.max(D.eau, wetAt(k)); }
+      if (R && !(D.ouvert && Salles.prof(c.x) <= 0)) { D.n++; const u = Math.abs((c.x - R.x) * Math.sin(R.a) + (c.z - R.z) * Math.cos(R.a)), v = Math.abs((c.x - R.x) * Math.cos(R.a) - (c.z - R.z) * Math.sin(R.a)); if (c.y > R.y || u > R.hl || v > R.hw) D.cam++; }
       if (i % 3 === 0) { const now = G.cars.map((k) => (k.absent ? null : [k.x, k.z, k.y])); if (px) G.cars.forEach((k, j) => { if (!now[j] || !px[j]) return; const d = Math.hypot(now[j][0] - px[j][0], now[j][1] - px[j][1]); if (d > 2.5) D.saut++; if (Math.abs(now[j][2] - px[j][2]) > 1) D.etage++; if (Math.abs(k.pj.lat) > Track.HW + 4.5) D.mur++; }); px = now; }
     }
     D.tours = G.cars.filter((c) => !c.absent).map((c) => +(c.dist / Track.total).toFixed(1)); return D;
   }, id);
-  ok(r.ferme < 0.6, t + 'la piste se referme (' + r.ferme.toFixed(2) + ' m)'); ok(r.era === 'kloc', t + 'kart de la salle : ' + r.era); ok(r.pluie === 0, t + 'ni pluie ni vent, même en demandant la pluie');
+  ok(r.ferme < 0.6, t + 'la piste se referme (' + r.ferme.toFixed(2) + ' m)'); ok(r.era === 'kloc', t + 'kart de la salle : ' + r.era); if (r.ouvert) ok(r.pluie > 0.3 && r.sec < 0.02 && r.eau > 0.3, t + 'il pleut : piste mouillée dehors (' + r.eau.toFixed(2) + '), sèche sous le toit (' + r.sec.toFixed(2) + ')'); else ok(r.pluie === 0, t + 'ni pluie ni vent, même en demandant la pluie');
   ok(r.murs && !r.cam, t + 'caméra sous le toit et entre les murs (' + r.cam + ' sur ' + r.n + ')'); ok(!r.mur && !r.saut && !r.etage, t + 'karts derrière les protections ' + r.mur + ', sauts ' + r.saut + ', changements d\'étage ' + r.etage);
   ok(Math.min(...r.tours) > 2, t + 'tout le monde roule : ' + Math.min(...r.tours) + ' à ' + Math.max(...r.tours) + ' tours en 2 min'); ok(!errs.length, t + 'aucune erreur' + (errs.length ? ' : ' + errs[0] : '')); await ctx.close();
 }
