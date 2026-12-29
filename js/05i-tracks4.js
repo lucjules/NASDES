@@ -53,6 +53,8 @@ for (const id of ['riviera', 'ring', 'sarthe', 'brique', 'mont', 'kart2', 'rx2',
   if (d.mx) d.mixed = [[u(d.mx[0], 0), u(d.mx[1], 1)]];
   if (d.jk) d.joker = { u0: u(d.jk[0], d.jk[1]), u1: u(d.jk[0], d.jk[2]) };
 }
+/* la même arène en plein hiver, pour le Derby d'Hiver seulement (13p-epreuves.js) : ni dans TRACK_ORDER, ni dans les listes des catégories */
+TRACKS.derbyneige = Object.assign({}, TRACKS.derbyarena, { id: 'derbyneige', name: 'Arène de la Ferraille', temp: 10, pal: { grass: [0xeef3f8, 0xe5ecf3], apron: 0xb9b2a8, talus: 0xdfe8f0, ground: 0xe6edf4, hills: [0xdfe7ef, 0xcfd9e3, 0xe8eef4, 0xc5d0dc], peaks: 1.2, snow: true, trees: 'snow' } });
 TRACK_ORDER.push('riviera', 'ring', 'sarthe', 'brique', 'mont', 'kart2', 'rx2', 'drift', 'derbyarena', 'stadium');
 for (const [d, ts] of [['stock', ['brique', 'mont']], ['truck', ['brique']], ['retro', ['brique', 'ring']], ['indy', ['brique', 'riviera']], ['gt', ['ring', 'sarthe', 'mont', 'riviera']],
   ['gp', ['riviera', 'ring', 'mont']], ['proto', ['sarthe', 'ring', 'mont']], ['hyper', ['sarthe', 'ring', 'mont']], ['fe', ['riviera']], ['kart', ['kart2']], ['mower', ['kart2']],

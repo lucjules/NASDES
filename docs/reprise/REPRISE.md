@@ -38,7 +38,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 11. Avant le départ | Pas commencé | |
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
-| 14. Épreuves, deuxième partie | **En ligne**, sauf le Derby d'Hiver | Fin de `docs/EPREUVES.md` |
+| 14. Épreuves, deuxième partie | **En ligne** | PR 180, 182, 184 et celle du Derby, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | **En ligne** ; retour de force à valider sur un vrai volant | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md`, `docs/VOLANT.md` |
@@ -156,8 +156,9 @@ Pour le fil 5 (kart en salle) : ajouter une épreuve = une ligne dans `EPREUVES`
 - Lot 14 : les 500 du Grand Ovale (rangs de trois, ballons) et les 6 Heures des Tondeuses (relais, fanfare). Vu en Hyper Max. Le son de la fanfare est écrit mais n'a pas pu être écouté ici.
 - Lot 14 : la Montée du Belvédère (course de côte, deux montées) et le Duel des As (poursuite dans le stade). Au passage, le Stade des Titans a de vrais spectateurs à la place de boîtes de couleur (Très haut et Hyper Max).
 - Lot 14 : la Ronde des Anciennes (image et gens d'époque, panneau du stand) et le Tour des Géants (camions de nuit, fumée de couleur, prix du public). Lettre d'invitation lisible en entier sur un petit téléphone couché.
+- Lot 14 : le Derby d'Hiver (épaves décorées, arène sous la neige). Calendrier revu : le kart commence par les Tondeuses et les Glaces, « quatre par saison » en donne quatre (trois au pire).
 
-Reste du lot 14 : le Derby d'Hiver et le calendrier (branche `claude/epreuves-derby-calendrier`).
+Reste : rien dans ces deux lots. Les dix épreuves sont courues du début à la fin par le banc `epreuves`, et la preuve « même saison avec et sans l'épreuve » passe pour chacune. Pas essayé : un vrai téléphone, une vraie écoute du son (fanfare, foule).
 
 ### Fil 7. Podiums, un par sport
 
@@ -239,8 +240,7 @@ Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage 
 2. Chercher les autres défauts du même genre : objet plat ou qui flotte, coupure de décor visible, sol trop lisse.
 
 ### Lots 13 et 14 : épreuves sur invitation
-1. Fait : les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre (PR 162).
-2. Ajouter les sept autres : 500 du Grand Ovale, Montée du Belvédère, Duel des As, Ronde des Anciennes, 6 Heures des Tondeuses, Tour des Géants, Derby d'Hiver.
+Fini : les dix épreuves et les mini-championnats (PR 162, 180, 182, 184 et celle du Derby).
 
 ### Lot 17 : volant, vent, replays, photo
 Fait : replays gardés après avoir fermé le jeu, réglages photo, vent selon la vue, retour de force (Chrome et Edge sur ordinateur). Reste : l'essayer sur un vrai volant, avec la liste à la fin de `docs/VOLANT.md`.

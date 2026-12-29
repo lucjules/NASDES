@@ -491,7 +491,7 @@ const Game = {
   },
   /* ce qui suit la caméra ou les voitures : ombres, lumière (tunnel), phares, pluie. Aussi pendant un replay, un ralenti ou un flashback
      (avant : les phares, les ombres et la pluie y restaient à l'endroit où la course s'était arrêtée) */
-  followView(dt) { Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt); LigneSol.update(this); },
+  followView(dt) { Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Ambiances.neige ? 0 : Weather.rain, dt); LigneSol.update(this); },
   /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
      on est coincé, IA du drift), y compris pendant un replay comme avant */
   tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); this.qmTick(dt); Tele.tick(this, dt); Moments.tick(this, dt); Moments.askTick(this, dt); },          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)          // R8 : avant-course, habillage et caméra télé
@@ -1553,7 +1553,7 @@ const Game = {
     const W = Weather, P = W.plan, R = this.race, p = this.player; if (Salles.on()) return '';
     const t = R.state === 'green' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0, lap = p.lastLap > 0 && p.lastLap < 1e5 ? p.lastLap : lapRace(Track.def, this.curDisc), left = Strat.left(this, p), tr = (d) => Math.max(1, Math.round(d / lap));
     const dans = (a, b, d) => (tr(d) < 2 ? T(a) : T(b, { n: tr(d) }));
-    if (W.rain > 0.08) { const d = P.rainEnd - t; return T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' + (d > 0 && d < 4 * lap && d < left * lap ? ' · ' + dans('fin dans 1 tour', 'fin dans {n} tours', d) : ''); }
+    if (W.rain > 0.08) { const d = P.rainEnd - t; return T(Ambiances.neige ? 'NEIGE' : 'PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' + (d > 0 && d < 4 * lap && d < left * lap ? ' · ' + dans('fin dans 1 tour', 'fin dans {n} tours', d) : ''); }
     const at = RedFlag.at != null && !R.redDone ? RedFlag.at : P.rainAt >= t && P.rainEnd > P.rainAt ? P.rainAt : null, d = at == null ? 0 : at - t;
     if (d > 0 && d < 5 * lap && d < left * lap) return dans('Pluie dans 1 tour', 'Pluie dans {n} tours', d);
     return W.lineWet() > 0.1 ? T('PISTE HUMIDE') + ' · ' + Math.round(W.lineWet() * 100) + ' %' : W.wet > 0.1 ? T('Hors trajectoire : mouillé') : '';

@@ -9,7 +9,7 @@ const LIVERY = {
     { id: 'fade', name: 'Dégradé', need: 'first_finish' }, { id: 'flame', name: 'Flammes', need: 'first_win' }, { id: 'bolt', name: 'Éclair', need: 'rain_win' },
     { id: 'chevron', name: 'Chevrons', need: 'podium10' }, { id: 'checker', name: 'Damier', need: 'wins5' }, { id: 'side', name: 'Flancs', need: 'promo1' },
     { id: 'zones3', name: 'Trois zones', need: null }, { id: 'fadeV', name: 'Dégradé vertical', need: null }, { id: 'fadeD', name: 'Dégradé diagonal', need: null },
-    { id: 'jour24', name: 'Vingt-quatre heures', need: 'kit_ep_peupliers' }, { id: 'ovale500', name: 'Grand Ovale', need: 'kit_ep_ovale' }, { id: 'annees70', name: 'Années 70', need: 'kit_ep_anciennes' }, { id: 'routier', name: 'Grand routier', need: 'kit_ep_geants' }          // gagnées dans une épreuve sur invitation (13p-epreuves.js)
+    { id: 'jour24', name: 'Vingt-quatre heures', need: 'kit_ep_peupliers' }, { id: 'ovale500', name: 'Grand Ovale', need: 'kit_ep_ovale' }, { id: 'annees70', name: 'Années 70', need: 'kit_ep_anciennes' }, { id: 'routier', name: 'Grand routier', need: 'kit_ep_geants' }, { id: 'rafistole', name: 'Rafistolée', need: 'kit_ep_derby' }          // gagnées dans une épreuve sur invitation (13p-epreuves.js)
   ],
   FONTS: [{ name: 'Course', f: 'italic 900 64px "Arial Black",Impact,Arial,sans-serif', need: null }, { name: 'Étroite', f: '900 70px Impact,"Arial Narrow",sans-serif', need: null },
     { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' },
@@ -67,6 +67,7 @@ function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
       case 'ovale500': { const W = [0.97, 0.97, 0.95]; if (cz > 1.3) return W; if (cz < -1.5) return acc; if (top) return Math.abs(cx) < 0.2 ? acc : Math.abs(cx) < 0.42 ? W : body; return side && cy < yMid ? (cy > yMid - 0.1 ? W : acc) : body; }          // nez blanc, double bande bordée de blanc, arrière à ta seconde couleur
       case 'annees70': { const u = side ? (cy - yLo) * 3.4 - cz * 0.22 + 0.35 : top ? 2.2 - Math.abs(cx) * 4.2 : -1, C = [[0.42, 0.18, 0.09], [0.86, 0.34, 0.08], [0.98, 0.72, 0.18]], k = Math.floor(u / 0.42); return u > 0 && k < 3 ? C[k] : side && cy < yMid - 0.1 && u <= 0 ? mix3(body, [0.42, 0.18, 0.09], 0.15) : body; }          // brun, orange, jaune : trois bandes qui remontent vers l'arrière
       case 'routier': { const ch = 0.55 + 0.4 * Math.abs(Math.sin(cy * 23)); if (side && cy < yMid - 0.06) return [ch * 0.94, ch * 0.97, ch]; if (side && cy < yMid + 0.02) return acc; if (top && Math.abs(cx) > 0.5 && Math.abs(cx) < 0.62) return acc; return cz < -1.2 ? mix3(body, dark, 0.45) : body; }          // bas chromé, filet à ta seconde couleur, arrière assombri
+      case 'rafistole': { const i = side ? Math.floor((cz + 3) / 0.95) : top ? 20 + Math.floor((cz + 3) / 1.3) * 2 + (cx > 0 ? 1 : 0) : 40 + (cz > 0 ? 1 : 0), h = Math.abs(Math.sin(i * 12.9898 + 3.1) * 43758.5) % 1; return h < 0.34 ? body : h < 0.56 ? acc : h < 0.74 ? [0.62, 0.65, 0.68] : h < 0.88 ? [0.52, 0.27, 0.14] : z3; }          // des panneaux de récupération : ta couleur, l'autre, de l'apprêt gris et de la rouille
       case 'none': return body;
       case 'half': return cz > 0.1 ? body : acc;
       case 'fade': return mix3(body, acc, smooth01((-cz + 1.6) / 3.6));

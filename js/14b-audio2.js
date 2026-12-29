@@ -119,7 +119,7 @@ const Sfx = (() => {
     if (!Sound.live()) return;
     const p = G.player, R = G.race, run = R.state === 'green' || R.state === 'finished', v = Math.hypot(p.vx, p.vz), cock = ChaseCam.mode >= 2;
     if (run || R.state === 'qualy') { const m = ChaseCam.mode; wind.run(Vent.place(m, p), Vent.air(p), volOf(G.profile.opt.vvent), Vent.cote(p), 1, m === vue ? 0.16 : 0.05); vue = m; stat.vent = Vent.air(p); } else { wind.quiet(0.2); stat.vent = 0; }
-    at(rain.g.gain, Weather.rain * (cock ? 0.09 : 0.055) * (1 - 0.5 * (Game._tunIn || 0)) + Weather.verre * 0.1, 0.4);          // sous un toit elle s'éloigne ; sur une verrière elle tambourine (05sd-serre-hangar.js)
+    at(rain.g.gain, Weather.rain * (cock ? 0.09 : 0.055) * (Ambiances.neige ? 0.15 : 1) * (1 - 0.5 * (Game._tunIn || 0)) + Weather.verre * 0.1, 0.4);          // sous un toit elle s'éloigne ; sur une verrière elle tambourine (05sd-serre-hangar.js)
     swell *= Math.exp(-dt / 2.4);
     /* audit 8 (lot H) : le public est dans les tribunes : il s'entend quand on passe devant, plus fort devant les grandes (avant : le même murmure partout) */
     const cr = R.state === 'menu' || !p.pj ? 0 : crowdNear(p.pj.s); at(crowd.g.gain, R.state === 'menu' ? 0 : 0.006 + cr * (0.045 + 0.02 * (p.rank <= 3 ? 1 : 0)) + swell * (0.05 + 0.06 * cr), 0.35);
@@ -325,7 +325,7 @@ const Chatter = (() => {
     if (R.rolling) S.flag = 'green';          // tour de lancement : ce n'est pas un drapeau jaune (ni la radio, ni le commentateur)
     else if (R.flag !== S.flag) { if (R.flag === 'yellow') { radio('yellow', null, 3, { still: () => G.race.flag === 'yellow' }); cast('yellow', null, 0, 3); } else if (S.flag === 'yellow') { radio('green', null, 3, { still: () => G.race.flag !== 'yellow' }); cast('green', null, 1, 3); } S.flag = R.flag; }
     // météo
-    if (Weather.rain > 0.12 && !S.rain) { if (radio('rain', null, 2)) { S.rain = true; S.dry = false; cast('rain', null, 0, 2); } }
+    if (Weather.rain > 0.12 && !S.rain && !Ambiances.neige) { if (radio('rain', null, 2)) { S.rain = true; S.dry = false; cast('rain', null, 0, 2); } }
     if (Weather.wet > 0.65 && !S.rainHard) { if (radio('rainHard', null, 2)) { S.rainHard = true; cast('rainHard', null, 1, 2); } }
     if (S.rain && !S.dry && Weather.rain < 0.03 && Weather.lineWet() < 0.25) { if (radio('dry', null, 2)) { S.dry = true; S.rain = false; S.rainHard = false; cast('dry', null, 0, 2); } }
     // tour par tour, tête de course

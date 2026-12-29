@@ -1272,6 +1272,7 @@ body.evold :is(#tower,#relative,#pos,#lapSec,#gaps,#delta,#drsTag,#wx){display:n
 @keyframes pellicule{0%{transform:translate(0,0)}20%{transform:translate(-24px,14px)}40%{transform:translate(18px,-22px)}60%{transform:translate(-12px,-16px)}80%{transform:translate(26px,20px)}100%{transform:translate(0,0)}}
 @media (prefers-reduced-motion:reduce){#pellicule i{animation:none}}
 body:is(.inmenu,.replay,.photo,.resopen) #pellicule i{animation:none}
+body.evclimb #pos{display:block}          /* sans classement à l'écran, la place provisoire de la montée reste affichée */
 body.evclimb :is(#tower,#relative,#lapSec,.sub:has(#lapLast),.sub:has(#lapBest)){display:none!important}
 body.endurace #enduClock{display:block}body.endumate #enduBar{display:flex}body.endumate #touch{display:none}
 body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit #enduBar,body.photo #enduClock,body.photo #enduBar,body.replay #enduClock,body.replay #enduBar,#results.on~#enduClock,#results.on~#enduBar,body.paused #enduBar{display:none}
