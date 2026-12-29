@@ -30,8 +30,8 @@ const DETAIL = process.argv.includes('--detail'), MAX_PTS = 12, MAX_JAMBES = 70,
       o.choc = [p, near.find((c) => c.pil && c.pil.G)].filter(Boolean).map((c) => {
         const q = c.pil, F = q.F, moy = (B) => { const R = c.restPos, m = [0, 0, 0]; let n = 0; for (let i = 0; i < R.length / 3; i++) if (Math.hypot(R[i * 3] - F.B[0], R[i * 3 + 1] - F.B[1], R[i * 3 + 2] - F.B[2]) < 0.17) { n++; for (let j = 0; j < 3; j++) m[j] += B[i * 3 + j]; } return new THREE.Vector3(...m).divideScalar(n || 1); };
         for (const [x, z] of [[1, 0.1], [0.7, 1]]) dentCar(c, { lx: x * c.hw, lz: z * c.hl, dx: -x, dz: -0.3 * z, amt: 34, seq: c.dents++ });
-        const m0 = moy(c.restPos), m1 = moy(c.geo.attributes.position.array); Pilotes.suit(c, q); const t = m0.clone().applyQuaternion(q.h.quaternion).add(q.h.position), e = { bouge: +m0.distanceTo(m1).toFixed(3), ecart: +t.distanceTo(m1).toFixed(3) };
-        c.geo.attributes.position.array.set(c.restPos); c.geo.attributes.position.needsUpdate = true; c.dents = 0; Pilotes.suit(c, q); e.retour = +q.h.position.length().toFixed(3); return e;
+        const m0 = moy(c.restPos), m1 = moy(c.geo.attributes.position.array); Pilotes.suivre(c, q); const t = m0.clone().applyQuaternion(q.h.quaternion).add(q.h.position), e = { bouge: +m0.distanceTo(m1).toFixed(3), ecart: +t.distanceTo(m1).toFixed(3) };
+        c.geo.attributes.position.array.set(c.restPos); c.geo.attributes.position.needsUpdate = true; c.dents = 0; Pilotes.suivre(c, q); e.retour = +q.h.position.length().toFixed(3); return e;
       });
       const a = p.pil; rebuildCar(p, k, p.livery); o.refait = !!p.pil && p.pil !== a && !(a && a.m && a.m.parent); o.out = out; return o;
     }, d);

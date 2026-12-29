@@ -54,7 +54,7 @@ async function regles(br) {
   });
   console.log('1 et 2. Calendrier et gains'); console.log('    lettres par saison : ' + JSON.stringify(r.n));
   check(!r.pb.length, 'dimanches libres, jamais avant la finale, sauvegarde fidèle, lettres ignorées sans effet', r.pb);
-  check(r.cal[0] === r.tot && r.cal[1] >= 3 && r.cal[2] === 'glaces,tondeuses', 'les ' + r.tot + ' épreuves arrivent toutes, le kart commence par les tondeuses et les glaces', r.cal);
+  check(r.cal[0] === r.tot && r.cal[1] >= 3 && r.cal[2].split(',').every((k) => ['glaces', 'tondeuses', 'etages'].includes(k)), 'les ' + r.tot + ' épreuves arrivent toutes, le kart commence par ses propres épreuves (tondeuses, glaces, deux étages)', r.cal);
   check(r.zero === 0, 'réglage « Aucune » : aucune lettre'); check(r.rs.join() === '2,3,4', 'mini-championnat : trois dimanches de suite', r.rs);
   check(r.last.done && r.last.champ === 1 && r.last.cup === 1 && r.last.gift && r.pts.id === 0 && r.pts.p === 65 && r.pay, 'champion : coupe, livrée, argent', r.last); check(r.ct.length === 1, 'un patron t\'a remarqué', r.ct);
   check(r.heat[0] === 'rep' && r.heat[1] === 'final' && r.heat[2] > 8 && r.heat[3] === 'final' && r.heat[4] === 1, 'manche, repêchage, finale', r.heat);
