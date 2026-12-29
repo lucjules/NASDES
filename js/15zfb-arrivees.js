@@ -6,7 +6,10 @@
      prix       la récompense (Fete.prize) ; bout : la bouteille (Fete.bottle) ; gouttes : ses couleurs
      pilote(F, c)  retouche la fiche d'un pilote de ce sport (Profils)
      decor(K, C)   le décor · gens(C) les proches · pilotes(C) la place et les gestes des trois premiers
-     voitures(C)   les voitures garées · cams(C) les plans · dit(C) les phrases · vie(t, dt, C) ce qui bouge
+     voitures(C)   les voitures garées ({ i : rang } ou { car, brut : 1 } pour une autre voiture, telle quelle, cabossée) · cams(C) les plans · dit(C) les phrases · vie(t, dt, C) ce qui bouge
+     facultatif : foule(C) le public debout (Fete.foule) · duo { fiche(F), place(C) } un second pilote par voiture · photo { t, d, txt } la photo souvenir · film : image des années 70
+                  debut(C) à l'ouverture · lampes { o, places, face, dos, k } la nuit · dedans(C) : on est sous un toit · min : 2 pour un duel · retour : la fin de course hors podium
+     un geste peut porter : porte ('laurier', 'fleurs', 'tablier', 'medaille'), anime(u, a, C) appelée à chaque image, sol : 1 (y règle le geste, pas la place) ; gestes en plus : lance, epaule, poignee, tend
    C : me (ta voiture), mi (ton rang, 0 à 2), top (les trois voitures), nuit, pluie, demi (demi-largeur libre), fx (particules), lieu (nom du circuit).
    Repère : +z vers la caméra, x en travers, le circuit derrière.
    ===================================================================== */
