@@ -81,3 +81,8 @@ Banc : `tools/harness/piste-gp.js`.
 
 - Ne jamais écrire dans les tables du jeu (`DISC`, `AERO_OF`, `GEARS`…) : l'anti-triche les surveille. `Epoques.disc()` rend une copie.
 - Un réglage de `drive` ajouté doit aussi être effacé dans `applyDiscipline` (`js/05c-bodies.js`), sinon il reste sur la voiture quand on change d'époque.
+
+## Le karting : des karts, pas des années
+
+`EPOQUES.kart` se sert du même mécanisme pour des **sortes de kart** (`Epoques.kinds('kart')`). Rien ne vieillit en carrière (`Epoques.ages`), et une salle
+impose son kart (`salleKart`, `Epoques.fit`). Le temps de référence d'une salle est celui du kart de location (`lapK(id, circuit)`). Voir `docs/SALLES.md`.

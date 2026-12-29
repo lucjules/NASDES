@@ -86,13 +86,17 @@ const HIST_RADIO = {
    grid (au moment de lancer la manche r), end (bilan de saison), go (scène appelée par le moteur) ;
    if(st) : condition ; again : rejouée à chaque tentative (saison de rebond) ; at : décor.
    Carte : t (texte) avec w (qui parle ; sans w : narration) ; if(st) ; fx (effets) ; ask : choix [{ t, fx, then:[cartes] }],
-   timer (s) et def (choix par défaut à la fin du décompte). Paramètres du texte : {name}, {goals}, {rank}, {wins}, {tw}. */
+   timer (s) et def (choix par défaut à la fin du décompte). Paramètres du texte : {name}, {goals}, {rank}, {wins}, {tw}, {age}, {nr} (nombre de manches).
+   st.own (posé par Recit.sync) : le joueur court dans sa propre écurie ; certaines cartes ont alors un autre texte. */
 const HIST_SCENES = [
   /* ===== prologue ===== */
   { id: 'pro_a', k: 'pro', on: 'go', at: 'tilleuls', cards: [
-    { t: HT('Samedi, neuf heures quarante. Les grilles des Tilleuls s\'ouvrent. Tu as douze ans, un casque trop grand et l\'impression que tout le monde te regarde.', 'Saturday, nine forty. The gates of Les Tilleuls swing open. You\'re twelve, your helmet is too big, and you feel like everyone is watching.') },
-    { t: HT('Une femme en bleu de travail chronomètre les karts de location. Elle lève à peine les yeux.', 'A woman in blue overalls is timing the rental karts. She barely looks up.') },
-    { w: 'odile', t: HT('Toi, le nouveau casque. Mentonnière serrée.', 'You. The new helmet. Strap tight.') },
+    { if: (st) => !!st.own, t: HT('Samedi, neuf heures quarante. Ta camionnette passe les grilles des Tilleuls. Tu as {age} ans, une écurie à ton nom et l\'impression que tout le monde te regarde.', 'Saturday, nine forty. Your van rolls through the gates of Les Tilleuls. You\'re {age}, you have a team of your own, and you feel like everyone is watching.') },
+    { if: (st) => !!st.own, t: HT('Une femme en bleu de travail chronomètre les karts du club. Elle regarde ton blason, puis toi. Elle ne sourit pas.', 'A woman in blue overalls is timing the club karts. She looks at your crest, then at you. She doesn\'t smile.') },
+    { if: (st) => !!st.own, w: 'odile', t: HT('Toi, l\'écurie toute neuve. Mentonnière serrée.', 'You. The brand new team. Strap tight.') },
+    { if: (st) => !st.own, t: HT('Samedi, neuf heures quarante. Les grilles des Tilleuls s\'ouvrent. Tu as {age} ans, un casque trop grand et l\'impression que tout le monde te regarde.', 'Saturday, nine forty. The gates of Les Tilleuls swing open. You\'re {age}, your helmet is too big, and you feel like everyone is watching.') },
+    { if: (st) => !st.own, t: HT('Une femme en bleu de travail chronomètre les karts de location. Elle lève à peine les yeux.', 'A woman in blue overalls is timing the rental karts. She barely looks up.') },
+    { if: (st) => !st.own, w: 'odile', t: HT('Toi, le nouveau casque. Mentonnière serrée.', 'You. The new helmet. Strap tight.') },
     { w: 'odile', t: HT('Le kart ne fait pas de miracles : il fait ce que tu lui demandes. Tu me fais trois tours, sans te presser.', 'The kart doesn\'t do miracles. It does what you ask it to. Give me three laps. No rush.') }
   ] },
   { id: 'pro_b', k: 'pro', on: 'go', at: 'tilleuls', cards: [
@@ -111,16 +115,22 @@ const HIST_SCENES = [
     { if: (st) => !!st.flags.p_beat, w: 'odile', t: HT('Il a toujours un pneu froid quand il perd.', 'His tyre is always cold when he loses.') },
     { if: (st) => !st.flags.p_beat, t: HT('Téo gagne. Dans le dernier tour, il te reprend une seconde entière. Il le sait, et il le montre.', 'Téo wins. On the last lap he takes a whole second off you. He knows it, and he shows it.') },
     { if: (st) => !st.flags.p_beat, w: 'teo', t: HT('Pas mal, pour un premier jour. Reviens quand tu veux.', 'Not bad for a first day. Come back any time.') },
-    { w: 'odile', t: HT('Il y a une coupe de club cet hiver. Vingt euros la manche. Demande à tes parents.', 'There\'s a club cup this winter. Twenty euros a round. Ask your parents.') },
-    { w: 'fam', at: 'maison', t: HT('Vingt euros la manche. Six manches. Plus le casque, qui est trop grand.', 'Twenty euros a round. Six rounds. Plus the helmet, which is too big.') },
-    { w: 'fam', at: 'maison', t: HT('… On en reparle au dîner.', '…We\'ll talk about it over dinner.') },
-    { at: 'maison', t: HT('Au dîner, on en reparle. C\'est oui. Tu ne finis pas ton assiette.', 'At dinner, you talk about it. It\'s a yes. You don\'t finish your plate.') }
+    { if: (st) => !!st.own, w: 'odile', t: HT('Il y a une coupe de club. Ton écurie y a sa place. Viens avec un kart propre et un mécano réveillé.', 'There\'s a club cup. Your team has a place in it. Bring a clean kart and a mechanic who\'s awake.') },
+    { if: (st) => !!st.own, w: 'sam', t: HT('Le kart est propre. Pour le mécano, on verra.', 'The kart is clean. As for the mechanic, we\'ll see.') },
+    { if: (st) => !!st.own, w: 'fam', at: 'maison', t: HT('L\'essence, les pneus, les engagements… Et c\'est toi qui tiens la caisse, maintenant ?', 'Fuel, tyres, entry fees… And you\'re the one holding the money now?') },
+    { if: (st) => !!st.own, at: 'maison', t: HT('Au dîner, on refait les comptes au dos d\'une enveloppe. Ça passe. Tu ne finis pas ton assiette.', 'At dinner, you go over the numbers on the back of an envelope. It works out. You don\'t finish your plate.') },
+    { if: (st) => !st.own, w: 'odile', t: HT('Il y a une coupe de club cet hiver. Vingt euros la manche. Demande à tes parents.', 'There\'s a club cup this winter. Twenty euros a round. Ask your parents.') },
+    { if: (st) => !st.own, w: 'fam', at: 'maison', t: HT('Vingt euros la manche. Six manches. Plus le casque, qui est trop grand.', 'Twenty euros a round. Six rounds. Plus the helmet, which is too big.') },
+    { if: (st) => !st.own, w: 'fam', at: 'maison', t: HT('… On en reparle au dîner.', '…We\'ll talk about it over dinner.') },
+    { if: (st) => !st.own, at: 'maison', t: HT('Au dîner, on en reparle. C\'est oui. Tu ne finis pas ton assiette.', 'At dinner, you talk about it. It\'s a yes. You don\'t finish your plate.') }
   ] },
 
   /* ===== S1 · coupe du club ===== */
   { id: 's1_new', k: 's1', on: 'pre', r: 1, at: 'tilleuls', cards: [
-    { t: HT('Coupe du club des Tilleuls. Six manches, douze karts, tous pareils. Ils sentent l\'essence et le vieux caoutchouc.', 'Les Tilleuls Club Cup. Six rounds, twelve karts, all the same. They smell of fuel and old rubber.') },
-    { w: 'sam', t: HT('Salut. Moi, c\'est Sam. Je m\'occupe des karts du club. Donc du tien.', 'Hi. I\'m Sam. I look after the club karts. So, yours.') },
+    { if: (st) => !!st.own, t: HT('Coupe du club des Tilleuls. {nr} manches. Ta camionnette se gare entre deux camions qui valent dix fois son prix.', 'Les Tilleuls Club Cup. {nr} rounds. Your van parks between two trucks worth ten times as much.') },
+    { if: (st) => !!st.own, w: 'sam', t: HT('J\'ai monté ton moteur hier soir. Il tourne rond. Moi, un peu moins.', 'I fitted your engine last night. It runs smoothly. Me, a bit less so.') },
+    { if: (st) => !st.own, t: HT('Coupe du club des Tilleuls. Six manches, douze karts, tous pareils. Ils sentent l\'essence et le vieux caoutchouc.', 'Les Tilleuls Club Cup. Six rounds, twelve karts, all the same. They smell of fuel and old rubber.') },
+    { if: (st) => !st.own, w: 'sam', t: HT('Salut. Moi, c\'est Sam. Je m\'occupe des karts du club. Donc du tien.', 'Hi. I\'m Sam. I look after the club karts. So, yours.') },
     { w: 'sam', t: HT('Le chrono, en haut : ton tour en cours. Juste dessous, l\'écart avec ton meilleur tour. Rouge, tu perds du temps. Vert, tu en gagnes.', 'The timer up top: your current lap. Just below, the gap to your best lap. Red, you\'re losing time. Green, you\'re gaining.') },
     { w: 'odile', t: HT('L\'objectif : {goals}. Téo s\'en souviendra.', 'The target: {goals}. Téo will remember.') },
     { w: 'odile', t: HT('Un dernier conseil avant ta première manche ? Demande. C\'est gratuit.', 'One last tip before your first round? Ask. It\'s free.') },
@@ -140,7 +150,7 @@ const HIST_SCENES = [
       { t: HT('Samedi, je m\'entraîne.', 'Saturday, I\'m training.'), fx: { form: 1, flag: 'train' }, then: [{ w: 'teo', t: HT('Sérieux ? … Bon. Plus de frites pour moi.', 'Seriously? …Fine. More chips for me.') }, { t: HT('Trente tours aux Tilleuls, sans personne, sous la pluie fine. Tu relances un peu plus tôt à chaque sortie de virage.', 'Thirty laps at Les Tilleuls, alone in the drizzle. You get on the throttle a little earlier out of every corner.') }] }
     ] }
   ] },
-  { id: 's1_fam', k: 's1', on: 'pre', r: 6, at: 'maison', cards: [
+  { id: 's1_fam', k: 's1', on: 'pre', r: 6, at: 'maison', if: (st) => !st.own, cards: [
     { t: HT('Le Grand Prix du Club se court à la Plage des Mouettes. Points comptés une fois et demie. Inscription : quarante euros, avec les pneus neufs.', 'The Club Grand Prix is at Plage des Mouettes. Points count one and a half times. Entry: forty euros, new tyres included.') },
     { w: 'fam', t: HT('Quarante euros… Ce mois-ci, c\'est juste. On pourrait peut-être sauter celle-là ?', 'Forty euros… This month is tight. Maybe we skip this one?') },
     { w: 'hero', ask: [
@@ -151,13 +161,14 @@ const HIST_SCENES = [
 
   /* ===== S2 · régional ===== */
   { id: 's2_new', k: 's2', on: 'pre', r: 1, at: 'vignes', cards: [
-    { t: HT('Treize ans. Championnat régional : seize karts, des camions-ateliers, et des parents qui crient plus fort que les moteurs.', 'Thirteen. Regional championship: sixteen karts, workshop trucks, and parents louder than the engines.') },
+    { t: HT('{age} ans. Championnat régional : seize karts, des camions-ateliers, et des parents qui crient plus fort que les moteurs.', '{age} years old. Regional championship: sixteen karts, workshop trucks, and parents louder than the engines.') },
     { w: 'sam', t: HT('Nouveau cette année : les réglages. Pression, hauteur, pignon. Et les pneus s\'usent pour de vrai. Ménage-les en fin de course.', 'New this year: setup. Pressure, ride height, sprocket. And the tyres really wear now. Look after them late in the race.') },
     { if: (st) => !!st.flags.wash, w: 'sam', t: HT('Au fait : les karts du club n\'ont jamais été aussi propres. Merci.', 'By the way: the club karts have never been this clean. Thanks.'), fx: { sam: 1 } },
     { if: (st) => !!st.flags.loan, w: 'odile', t: HT('Et tu me dois toujours quarante euros. Je note tout.', 'And you still owe me forty euros. I write everything down.') },
     { w: 'odile', t: HT('Cette année, l\'objectif : {goals}.', 'This year\'s target: {goals}.') },
-    { w: 'fam', at: 'maison', t: HT('Deux commerçants veulent mettre leur nom sur ton kart. Ton premier sponsor. Choisis.', 'Two local shops want their name on your kart. Your first sponsor. Pick one.') },
-    { w: 'hero', ask: [
+    { if: (st) => !!st.own, w: 'fam', at: 'maison', t: HT('Trois clients de la boulangerie ont vu ta camionnette passer. Ils ont demandé si c\'était une vraie écurie. J\'ai dit oui.', 'Three customers at the bakery saw your van go by. They asked if it was a real racing team. I said yes.') },
+    { if: (st) => !st.own, w: 'fam', at: 'maison', t: HT('Deux commerçants veulent mettre leur nom sur ton kart. Ton premier sponsor. Choisis.', 'Two local shops want their name on your kart. Your first sponsor. Pick one.') },
+    { if: (st) => !st.own, w: 'hero', ask: [
       { t: HT('Boulangerie Fournier : deux cents euros par course finie.', 'Fournier Bakery: two hundred euros per finished race.'), fx: { spon: 'pain', flag: 'sp_pain' }, then: [{ t: HT('Le logo est une baguette qui sourit. Tu fais comme si c\'était normal.', 'The logo is a smiling baguette. You act like that\'s normal.') }] },
       { t: HT('Garage du Pont : les pneus offerts toute la saison.', 'Garage du Pont: free tyres all season.'), fx: { spon: 'garage', flag: 'sp_garage' }, then: [{ w: 'sam', t: HT('Des pneus gratuits. Je l\'aime déjà, ce garage.', 'Free tyres. I already love this garage.') }] }
     ] }
@@ -211,9 +222,10 @@ const HIST_SCENES = [
 
   /* ===== S3 · national ===== */
   { id: 's3_new', k: 's3', on: 'pre', r: 1, at: 'valmont', cards: [
-    { t: HT('Quatorze ans. Championnat national. Vingt karts, des pilotes venus de tout le pays, et des tribunes.', 'Fourteen. National championship. Twenty karts, drivers from all over the country, and grandstands.') },
-    { w: 'sam', t: HT('Ton kart est plus rapide, et plus nerveux. Il faut choisir un moteur. Deux préparateurs, deux caractères.', 'Your kart is faster, and twitchier. Time to pick an engine. Two tuners, two personalities.') },
-    { w: 'hero', ask: [
+    { t: HT('{age} ans. Championnat national. Vingt karts, des pilotes venus de tout le pays, et des tribunes.', '{age} years old. National championship. Twenty karts, drivers from all over the country, and grandstands.') },
+    { if: (st) => !!st.own, w: 'sam', t: HT('Le national, c\'est un autre monde. J\'ai révisé ton moteur deux fois. La deuxième, c\'était pour me rassurer.', 'Nationals are another world. I rebuilt your engine twice. The second time was to calm my nerves.') },
+    { if: (st) => !st.own, w: 'sam', t: HT('Ton kart est plus rapide, et plus nerveux. Il faut choisir un moteur. Deux préparateurs, deux caractères.', 'Your kart is faster, and twitchier. Time to pick an engine. Two tuners, two personalities.') },
+    { if: (st) => !st.own, w: 'hero', ask: [
       { t: HT('Le moteur agile : il sort fort des virages.', 'The nimble engine: punchy out of corners.'), fx: { car: 'sprint' }, then: [{ w: 'sam', t: HT('Bon choix pour les petites pistes. Valmont va te demander du courage.', 'Good choice for the tight tracks. Valmont will ask for courage.') }] },
       { t: HT('Le moteur puissant : il pousse dans les lignes droites.', 'The powerful engine: strong down the straights.'), fx: { car: 'muscle' }, then: [{ w: 'sam', t: HT('Valmont va adorer. Les Docks, un peu moins.', 'Valmont will love it. The Docks, less so.') }] }
     ] },
@@ -283,7 +295,7 @@ const HIST_END = {
   },
   s3: {
     ok: [{ w: 'odile', t: HT('{rank} au national. Tu as fait ce qu\'il fallait. Les gens commencent à parler de toi.', '{rank} at the nationals. You did what was needed. People are starting to talk about you.') }],
-    title: [{ t: HT('Titre national de karting, à quatorze ans. Le téléphone de la maison sonne toute la soirée.', 'National karting title at fourteen. The phone at home rings all evening.') }],
+    title: [{ t: HT('Titre national de karting. Le téléphone de la maison sonne toute la soirée.', 'National karting title. The phone at home rings all evening.') }],
     fail: [{ w: 'odile', t: HT('Le national est dur. On recommence la saison. Tu connais les pistes, maintenant.', 'The nationals are tough. We run the season again. You know the tracks now.') }],
     forced: [{ w: 'odile', t: HT('Pas de titre. Mais deux personnes dans les tribunes ont noté ton nom. C\'est ça qui compte.', 'No title. But two people in the stands wrote your name down. That\'s what counts.') }]
   }

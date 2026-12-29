@@ -26,7 +26,7 @@ Object.assign(TRACKS, {
     pal: { grass: [0x74994f, 0x6e924a], talus: 0x668a46, ground: 0x70954d, hills: [0x7a9460, 0x86a06a, 0x708a58, 0x90a874], peaks: 0.4, rise: 4, rock: 0x857f72, trees: 'loin' },
     rails: { kind: 'armco', near: 8, run: 'asphalt', depth: 24 },
     segs: [['S', 885], ['A', 90, 30, 0], ['S', 90], ['A', 90, 30, 0], ['S', 422.402], ['A', -135, 28, 0], ['S', 522.94], ['A', 90, 60, 0], ['S', 108.995], ['A', 45, 70, 0], ['S', 333.005], ['A', 90, 38, 0], ['S', 68], ['A', -90, 34, 0], ['S', 148.924], ['A', 48.576, 60, 0], ['S', 154.267], ['A', 41.424, 120, 0], ['S', 349.627], ['A', 90, 45, 0]] },
-  cendre: { id: 'cendre', aiR: 14, name: 'Circuit du Mont-Cendre', width: 14, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 4, infield: 6, lapEst: 75, lapCat: 'gp', speedGoal: 84, theme: 'volcan', noLake: true, terrain: true, scape: 'lava', asph: [0x33363b, 0x2f3237], field: 24,
+  cendre: { id: 'cendre', aiR: 14, name: 'Circuit du Mont-Cendre', width: 14, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 4, infield: 6, lapEst: 75, lapCat: 'gp', speedGoal: 84, theme: 'volcan', noLake: true, terrain: true, scape: 'lava', asph: [0x4d4f53, 0x4a4c4f], field: 24,
     pal: { grass: [0x55504c, 0x4f4a46], talus: 0x47413d, ground: 0x514b47, hills: [0x4a423e, 0x574b44, 0x423c39, 0x60534a], peaks: 1.2, rise: 30, rock: 0x4a4440, trees: 'none' },
     rails: { kind: 'armco', near: 4, run: 'gravel', depth: 22, zones: [[1, 1, 'tyre'], [11, 11, 'tyre'], [17, 17, 'tyre']] },
     pr: [[2, 0.5, 5], [4, 0.5, 13], [6, 0.5, 21], [8, 0.5, 30], [10, 0.5, 39], [11, 0.5, 44], [12, 0.6, 38], [14, 0.5, 27], [16, 0.4, 13], [16, 0.9, 6], [18, 0.5, 4], [20, 0.5, 2], [22, 0.4, 0]],

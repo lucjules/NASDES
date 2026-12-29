@@ -16,10 +16,12 @@ const Sound = (() => {
       noise = noiseOf(ctx);
       /* audit 8 (lot H) : un vrai moteur par catégorie (14c-moteurs.js), les quatre voitures les plus proches chacune avec le sien (avant : une
          seule), les pneus et la route, et l'écho des murs et des tunnels */
-      { const d = ctx.createDelay(0.25), g = ctx.createGain(), fb = ctx.createGain(), f = ctx.createBiquadFilter(); g.gain.value = 0; fb.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 2600; d.connect(f); f.connect(g); f.connect(fb); fb.connect(d); g.connect(buses.eng); echo = { in: d, d, g, fb }; }
+      { const d = ctx.createDelay(0.25), g = ctx.createGain(), fb = ctx.createGain(), f = ctx.createBiquadFilter(); g.gain.value = 0; fb.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 2600; d.connect(f); f.connect(g); f.connect(fb); fb.connect(d); g.connect(buses.eng); echo = { in: d, d, g, fb, f }; }
       const wet = ctx.createGain(); wet.connect(buses.eng); wet.connect(echo.in);
       engP = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); engP.connect(wet); roadG = ctx.createGain(); roadG.connect(buses.fx);
-      eng = Moteurs.voice(ctx, engP, false); road = Moteurs.route(ctx, roadG); skid = Moteurs.gomme(ctx, buses.fx); opp = [];
+      /* en salle (05sb-salles.js), les pneus résonnent aussi : sans moteur à essence, c'est eux qu'on entend */
+      const gom = ctx.createGain(); gom.connect(buses.fx); echo.send = ctx.createGain(); echo.send.gain.value = 0; echo.send.connect(echo.in); gom.connect(echo.send); roadG.connect(echo.send);
+      eng = Moteurs.voice(ctx, engP, false); road = Moteurs.route(ctx, roadG); skid = Moteurs.gomme(ctx, gom); opp = [];
       for (let i = 0; i < 4; i++) { const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); pn.connect(wet); opp.push({ v: Moteurs.voice(ctx, pn, true), pn, c: null, gear: 0, cutT: 0 }); }
       const mk = (type, freq, q) => { const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const ff = ctx.createBiquadFilter(); ff.type = type; ff.frequency.value = freq; ff.Q.value = q; const gg = ctx.createGain(); gg.gain.value = 0; src.connect(ff); ff.connect(gg); gg.connect(buses.fx); src.start(); return { f: ff, g: gg }; };
       rumble = mk('lowpass', 220, 0.7);                    // grondement du peloton
@@ -79,12 +81,12 @@ const Sound = (() => {
     if (running && !p.gone) {
       const gr = carPerf(p).grip * (p.surface === 1 ? PH.gripApron : 1), beta = v > 2 ? Math.atan2(Math.abs(sideSpeed(p)), Math.abs(p.vf || 0) + 0.5) * 57.3 : 0, acc = thr > 0.6 && p.gear <= 1 && v < 13 && v > 0.4 && p.manual !== 2 ? thr * (1 - v / 13) * clamp((p.P.accel || 8) / 9, 0, 1.2) : 0, own = p.pj;
       const s = own ? own.s : 0, dirt = Track.dirt || (Track.dirtAt && Track.dirtAt(s)), kerb = own && p.surface <= 1 && !dirt ? Track.kerbAt(s, own.lat) : false;
-      road.run({ kind: p.kind, v, beta, load: Math.abs(p.aLat || 0) / Math.max(4, gr), side: sideSpeed(p), front: Math.abs(p.steer || 0) > 0.7 && beta < 3, brk: v > 5 ? p.brk || 0 : 0, spin: acc, surf: p.surface | 0, dirt, wet: dirt || !(Weather.wet > 0) ? 0 : wetAt(p), kerb, flat: !rp && !!p.flat, drs: !rp && !!p.drs, draft: at ? 0 : p.draft || 0, scrape: rp ? 0 : p.scrapeSpd || 0, soft: !!p.scrapeSoft, air: !!p.air, damp: cock });
+      road.run({ kind: p.kind, v, beta, load: Math.abs(p.aLat || 0) / Math.max(4, gr), side: sideSpeed(p), front: Math.abs(p.steer || 0) > 0.7 && beta < 3, brk: v > 5 ? p.brk || 0 : 0, lock: p.lockK || 0, spin: Math.max(acc, p.spinK || 0), surf: p.surface | 0, dirt, wet: dirt || !(Weather.wet > 0) ? 0 : wetAt(p), kerb, flat: !rp && !!p.flat, drs: !rp && !!p.drs, draft: at ? 0 : p.draft || 0, scrape: rp ? 0 : p.scrapeSpd || 0, soft: !!p.scrapeSoft, air: !!p.air, damp: cock });
       if (!rp && !!p.drs !== J.drs) { J.drs = !!p.drs; J.flaps++; Moteurs.flap(ctx, buses.fx, t, J.drs, clamp(v / 45, 0.4, 1)); }
     } else road.quiet();
-    /* ---- murs et tunnels : le son revient ---- */
-    { let g = 0, d = 0.03, fb = 0; if (running && p.pj && Track.total) { const s = p.pj.s; if (typeof trackTunnel === 'function' && trackTunnel(s)) { g = 0.5; d = 0.055; fb = 0.55; } else { const w = Math.min(Math.abs(Barriers.outer(s) - p.pj.lat), Math.abs(Barriers.inner(s) - p.pj.lat)); g = 0.3 * clamp(1 - (w - 1) / 9, 0, 1); d = 0.004 + 2 * clamp(w, 0, 20) / 343; } }
-      echo.g.gain.setTargetAtTime(g, t, 0.12); echo.fb.gain.setTargetAtTime(fb, t, 0.12); echo.d.delayTime.setTargetAtTime(d, t, 0.15); }
+    /* ---- murs, tunnels et salles : le son revient ---- */
+    { let g = 0, d = 0.03, fb = 0, lp = 2600, sd = 0; const R = running && Salles.echo(p); if (R) { g = R.g; d = R.d; fb = R.fb; lp = R.lp; sd = 0.8; } else if (running && p.pj && Track.total) { const s = p.pj.s; if (typeof trackTunnel === 'function' && trackTunnel(s)) { g = 0.5; d = 0.055; fb = 0.55; } else { const w = Math.min(Math.abs(Barriers.outer(s) - p.pj.lat), Math.abs(Barriers.inner(s) - p.pj.lat)); g = 0.3 * clamp(1 - (w - 1) / 9, 0, 1); d = 0.004 + 2 * clamp(w, 0, 20) / 343; } }
+      echo.g.gain.setTargetAtTime(g, t, 0.12); echo.fb.gain.setTargetAtTime(fb, t, 0.12); echo.d.delayTime.setTargetAtTime(d, t, 0.15); echo.f.frequency.setTargetAtTime(lp, t, 0.3); echo.send.gain.setTargetAtTime(sd, t, 0.2); }
     /* ---- les autres ---- : grondement du peloton, et les quatre plus proches (90 m) chacun avec son moteur, sa place et son effet Doppler */
     let near = 0; const N = [];
     for (const c of cars) if (c !== p && !c.gone && !c.absent) { const dx = c.x - Lx, dz = c.z - Lz, d2 = dx * dx + dz * dz; if (d2 < 3600) near += 1 - Math.sqrt(d2) / 60; if (running && d2 < 8100 && !(c.out && !rp && Math.hypot(c.vx, c.vz) < 1)) { let i = N.length; while (i && N[i - 1].d2 > d2) i--; N.splice(i, 0, { c, d2, dx, dz }); if (N.length > 4) N.pop(); } }
@@ -142,13 +144,14 @@ const Sound = (() => {
 
 /* mini-carte : le tracé, les voitures (le joueur cerclé de blanc), le tracé passe au jaune sous drapeau jaune */
 const MiniMap = (() => {
-  let cv = null, g = null, pts = null, S = 1, W = 0, H = 0, ox = 0, oz = 0, dpr = 1;
+  let cv = null, g = null, pts = null, haut = 0, S = 1, W = 0, H = 0, ox = 0, oz = 0, dpr = 1;
   function init() {
     cv = $('minimap'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); dpr = Math.min(window.devicePixelRatio || 1, 2);
     const big = !document.body.classList.contains('touch'), w = big ? 196 : 132, h = big ? 132 : 80; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr; W = cv.width; H = cv.height;
     const f = {}; pts = []; const n = 120;
-    for (let i = 0; i < n; i++) { Track.frame(i * Track.total / n, f); pts.push([f.x, f.z]); }
+    for (let i = 0; i < n; i++) { Track.frame(i * Track.total / n, f); pts.push([f.x, f.z, Track.etages ? Track.elevAt(i * Track.total / n) : 0]); }
+    haut = Track.etages ? Math.max(...pts.map((q) => q[2])) / 2 : 0;
     const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]), pad = 10 * dpr;
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     S = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (z1 - z0)); ox = (W - S * (x1 - x0)) / 2 - S * x0; oz = (H - S * (z1 - z0)) / 2 - S * z0;
@@ -157,7 +160,7 @@ const MiniMap = (() => {
   function draw(G) {
     if (!g || document.body.classList.contains('nomap')) return;
     g.clearRect(0, 0, W, H);
-    g.lineJoin = 'round'; g.beginPath();
+    g.lineJoin = 'round'; if (haut) { etages(G); return; } g.beginPath();
     for (let i = 0; i <= pts.length; i++) { const q = pts[i % pts.length]; if (i) g.lineTo(X(q[0]), Z(q[1])); else g.moveTo(X(q[0]), Z(q[1])); }
     g.lineWidth = 8 * dpr; g.strokeStyle = G.race.flag === 'yellow' && !G.race.rolling ? '#a8872a' : '#4b525e'; g.stroke();
     g.lineWidth = 5 * dpr; g.strokeStyle = G.race.flag === 'yellow' && !G.race.rolling ? '#ffd23f' : '#767e8c'; g.stroke();
@@ -165,6 +168,17 @@ const MiniMap = (() => {
     for (const c of G.cars) {
       if (c.gone || c === G.player) continue;
       g.fillStyle = hex6(c.color); g.beginPath(); g.arc(X(c.x), Z(c.z), 2.4 * dpr, 0, 6.2832); g.fill();
+    }
+    const p = G.player; g.fillStyle = '#ffc400'; g.strokeStyle = '#fff'; g.lineWidth = 1.6 * dpr; g.beginPath(); g.arc(X(p.x), Z(p.z), 4 * dpr, 0, 6.2832); g.fill(); g.stroke();
+  }
+  /* deux étages (05sc-etages.js) : l'étage du bas, puis celui du haut par-dessus ; celui où tu roules est clair, l'autre est sombre, et ses karts sont de petits points creux */
+  function etages(G) {
+    const n = pts.length, la = (p) => (Track.elevAt(p.pj.s) > haut ? 1 : 0), moi = la(G.player), J = G.race.flag === 'yellow' && !G.race.rolling, dot = (c, r, plein) => { g.beginPath(); g.arc(X(c.x), Z(c.z), r * dpr, 0, 6.2832); if (plein) { g.fillStyle = hex6(c.color); g.fill(); } else { g.strokeStyle = hex6(c.color); g.lineWidth = 1.3 * dpr; g.stroke(); } };
+    for (const et of [0, 1]) {
+      g.beginPath(); let on = false; for (let i = 0; i <= n; i++) { const q = pts[i % n], k = q[2] > haut ? 1 : 0, p = pts[(i + n - 1) % n]; if (k === et || (i && (p[2] > haut ? 1 : 0) === et)) { if (on) g.lineTo(X(q[0]), Z(q[1])); else g.moveTo(X(q[0]), Z(q[1])); on = k === et; } else on = false; }
+      const ici = et === moi; g.lineWidth = 8 * dpr; g.strokeStyle = et ? '#12161f' : '#2a303a'; g.stroke(); g.lineWidth = 5 * dpr; g.strokeStyle = ici ? (J ? '#ffd23f' : '#aab4c4') : J ? '#7a6422' : '#4a5260'; g.stroke();
+      if (!et) { const f = {}; Track.frame(0, f); g.fillStyle = '#fff'; g.fillRect(X(f.x) - 1 * dpr, Z(f.z) - 5 * dpr, 2 * dpr, 10 * dpr); }
+      for (const c of G.cars) if (!c.gone && c !== G.player && la(c) === et) dot(c, 2.4, ici);
     }
     const p = G.player; g.fillStyle = '#ffc400'; g.strokeStyle = '#fff'; g.lineWidth = 1.6 * dpr; g.beginPath(); g.arc(X(p.x), Z(p.z), 4 * dpr, 0, 6.2832); g.fill(); g.stroke();
   }
@@ -207,7 +221,11 @@ const SETTINGS = [
   { key: 'pitgame', g: 'assist', label: 'Mini-jeu des mécanos', hint: 'Appuie (E, Y à la manette, bouton au doigt) quand le curseur est dans la zone verte pour gagner du temps', opts: ['Non', 'Oui'] },
   { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },
   { key: 'coach', g: 'race', only: 'career', label: 'Adaptation automatique', hint: 'Tes dernières courses rendent les adversaires un peu plus rapides ou plus lents (2 % au plus)', opts: ['Non', 'Oui'] },
-  { key: 'assist', g: 'assist', label: 'Aide à la conduite', hint: 'Légère : garde ton couloir quand tu lâches la direction, coupe le gaz avant un mur · Forte : quasi automatique · Les deux réduisent tes dégâts juste après le départ', opts: ['Aucune', 'Légère', 'Forte'] },
+  { key: 'assist', g: 'assist', label: 'Aide à la direction', hint: 'Garde ton couloir quand tu lâches la direction ; elle s\'efface dès que tu braques · Réduit aussi tes dégâts juste après le départ', opts: ['Aucune', 'Légère', 'Forte'] },
+  { key: 'brakeA', g: 'assist', label: 'Aide au freinage', hint: 'Légère : coupe le gaz quand tu arrives trop vite dans un virage · Forte : freine aussi à ta place', opts: ['Aucune', 'Légère', 'Forte'] },
+  { key: 'abs', g: 'assist', label: 'ABS', hint: 'Sans : pédale à fond, les roues se bloquent, la voiture tire tout droit et use ses pneus ; juste avant, elle freine un peu plus fort. Pour une manette ou un pédalier · Sans effet sur terre, en drift et en rallycross', opts: ['Non', 'Oui'] },
+  { key: 'tc', g: 'assist', label: 'Antipatinage', hint: 'Sans : trop de gaz au départ ou en sortie de virage lent, les roues patinent et l\'arrière s\'échappe ; bien dosée, la voiture relance un peu mieux. Pour une manette ou un pédalier · Sans effet sur terre, en drift et en rallycross', opts: ['Sans', 'Moyen', 'Complet'] },
+  { key: 'rline', g: 'assist', label: 'Trajectoire au sol', hint: 'La meilleure ligne, dessinée sur la piste : vert, accélère · jaune, lève le pied · rouge, freine. Suit ta vitesse, tes pneus et la pluie', opts: ['Non', 'Virages', 'Tout le tour'] },
   { key: 'esp', g: 'assist', label: 'Aide de stabilité', hint: 'Moyenne : la voiture décroche moins tôt et le gaz est réduit en glissade · Complète : le tête-à-queue devient rare · Sans : la voiture glisse quand on lui en demande trop · Sans effet en drift, sur terre et en rallycross', opts: ['Sans', 'Moyenne', 'Complète'] },
   { key: 'hint', g: 'assist', label: 'Conseils de pilotage', hint: 'Affiche LÂCHE / FREINE quand tu abordes un virage trop vite', opts: ['Non', 'Oui'] },
   { key: 'gearbox', g: 'assist', label: 'Boîte de vitesses', hint: 'Manuelle : F / Maj pour monter, V / Ctrl pour descendre (croix haut / bas à la manette, boutons + / − en tactile)', opts: ['Automatique', 'Manuelle'] },
@@ -250,6 +268,7 @@ const SETTINGS = [
   { key: 'chrono', g: 'view', label: 'Meilleurs secteurs', hint: 'Encart en course : meilleur temps de chaque secteur et son auteur, meilleur tour, tour idéal', opts: ['Non', 'Oui'] },
   { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
   /* R8 : retransmission télé (15zzh-tele.js) */
+  { key: 'prep', g: 'hud', label: 'Écran avant la course', hint: 'Le ciel, la pluie tour par tour et le choix des pneus, avant chaque course où il y a un choix. Non : l\'ingénieur choisit', opts: ['Non', 'Oui'] },
   { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Météo, grille, moteurs ; Complet ajoute le survol du circuit en carrière. En course rapide : version courte, une fois par circuit. Un appui la passe', opts: ['Non', 'Court', 'Complet'] },
   { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : arrêts, drapeaux, arrivée ; bagarres, meilleur tour et pénalités avec « Messages en course : Tous »', opts: ['Non', 'Oui'] },
   { key: 'irep', g: 'hud', label: 'Ralenti sous neutralisation', hint: 'Après un accident, la neutralisation propose de le revoir au ralenti (T ou bouton Vue) ; la course attend', opts: ['Non', 'Proposé', 'Automatique'] },

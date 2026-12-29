@@ -104,7 +104,7 @@ Object.assign(Game, {
   /* nouveau record au contre-la-montre (et au chrono de la semaine) : il part avec son fantôme */
   olRecord(lapTime) {
     const sp = this.special; if (!sp || sp.id !== 'ta' || !sp.gk || !isFinite(lapTime)) return;
-    const [cat, track] = sp.gk.split(':'); if (!CAT[cat] || !TRACKS[track] || TRACKS[track].user) return;
+    const [cat, track] = sp.gk.split(':'); if (!CAT[cat] || !TRACKS[track] || TRACKS[track].user || TRACKS[track].salle) return;          // une salle a son propre mur des records (15zzzk-soiree.js)
     const r = Save.quick.tt[sp.gk], g = r && r.g && r.g.length >= 12 && Math.abs(r.t - lapTime) < 0.02 ? r.g : null;
     const code = g ? GhostShare.encode({ cat, track, t: lapTime, name: Online.me ? Online.me.name : '', g }) : null;
     const t = Math.round(lapTime * 1000) / 1000;
@@ -153,7 +153,7 @@ Online.parts.push({
     const tab = this.qTab; if (!Online.cfg || (tab !== 'tt' && tab !== 'week')) return;
     const main = document.querySelector('#qkBody .qmain'); if (!main) return;
     let h = '';
-    if (tab === 'tt') { const q = quickCfg(); if (TRACKS[q.track] && !TRACKS[q.track].user) h = Epoques.has(q.cat) && Epoques.keep(q.cat, q.era) ? '<div class="qsec olb"><div class="qh">' + T('Classement du monde') + '</div><div class="qnote">' + T('Les voitures d\'époque n\'ont pas de classement du monde : ton record reste sur ton appareil.') + '</div></div>'
+    if (tab === 'tt') { const q = quickCfg(); if (TRACKS[q.track] && !TRACKS[q.track].user) h = TRACKS[q.track].salle ? '' : Epoques.has(q.cat) && Epoques.keep(q.cat, q.era) ? '<div class="qsec olb"><div class="qh">' + T('Classement du monde') + '</div><div class="qnote">' + T('Les voitures d\'époque n\'ont pas de classement du monde : ton record reste sur ton appareil.') + '</div></div>'
       : this.boardBox(Boards.ttKey(q.cat, q.track), T('Classement du monde')); }
     else {
       const W = Week.make(), sel = W.list[clamp(this.wkSel | 0, 0, 2)];

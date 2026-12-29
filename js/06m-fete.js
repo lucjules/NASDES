@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   6k. LE MATÉRIEL DES ARRIVÉES : caisses, buvette, barrières, coupes, bouteilles… (docs/ARRIVEES.md)
+   6m. LE MATÉRIEL DES ARRIVÉES : caisses, buvette, barrières, coupes, bouteilles… (docs/ARRIVEES.md)
    Un décor d'arrivée se pose sur la vraie piste, dans la vraie scène : même ciel, même heure, mêmes ombres. Repère local : l'origine est au
    sol, au milieu de la piste ; +z va vers la caméra, x en travers ; le circuit est derrière (z négatif). Mètres.
    Fete.kit() rend un atelier : K.box(…), K.cyl(…), K.sign(…)… ajoutent des formes ; K.done() les réunit, une par matière.
@@ -165,5 +165,7 @@ const Fete = (() => {
     else if (kind === 'laurier') { const m = K.mat(0x2f7a3a, 0.8), R = mulberry32(8); for (let i = 0; i < 54; i++) { const a = i / 54 * TAU; K.add(new THREE.SphereGeometry(0.035, 6, 5), m, Math.cos(a) * 0.2, R() * 0.03, Math.sin(a) * 0.25, -a, 0.5, R(), [0.5, 0.35, 1.6]); if (i % 5 === 0) K.ball(0.026, Math.cos(a) * 0.205, 0.035, Math.sin(a) * 0.255, [0xffffff, 0xe83a5a, 0xffd23f][(i / 5) % 3]); } }
     K.done(); K.g.userData = { K }; return K.g;
   }
-  return { kit, prize, bottle, thing, stripes, tex, canvas, OR, ARGENT, METAL };
+  /* un casque posé par terre ou sur une caisse : celui de la fiche (look.casque), origine au sol */
+  function casque(o) { const g = new THREE.Group(), h = Coiffes.casque({ x: 0.078, z: 0.098, cz: 0, y: 0, top: 0.115 }, 1.06, Object.assign({ leve: 0.35 }, o)); h.position.y = o && o.type === 'ouvert' ? 0.075 : 0.165; g.add(h); return g; }
+  return { kit, prize, bottle, thing, casque, stripes, tex, canvas, OR, ARGENT, METAL };
 })();

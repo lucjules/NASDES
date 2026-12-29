@@ -11,17 +11,17 @@ const CUSTOM = {
   TYRE: ['Pneus noirs', 'Lettres blanches', 'Lettres jaunes', 'Flanc blanc'],
   NEON: [0x22e5ff, 0xff2bd6, 0x39ff6a, 0xff8a1a, 0x9b5cff, 0xff2a2a, 0x2a6bff, 0xffffff],
   LAMP: [{ name: 'Blanc', c: null }, { name: 'Halogène jaune', c: 0xffd27a }, { name: 'Xénon bleuté', c: 0xc9dcff }, { name: 'LED', c: 0xf0f6ff }, { name: 'Ambre rétro', c: 0xffad42 }, { name: 'Couleur libre', c: -1 }],
-  HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag', 'Flammes', 'Éclair', 'Étoiles', 'Chrome'],
+  HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag', 'Flammes', 'Éclair', 'Étoiles', 'Chrome', 'Cristal de glace', 'Braises'],
   GST: ['Gants unis', 'Gants bicolores', 'Gants dorés'],
   /* R11 : la collection. Ce qui se gagne en carrière (victoires, titres, défis, licences) ; kit_… : les casques de créateur, achetés avec l'argent du pilote (13n-argent.js) */
-  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome'], gst: [null, 'podium10', 'div3'] },
+  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome', 'kit_ep_glaces', 'kit_ep_terre'], gst: [null, 'podium10', 'div3'] },
   NPOS: ['Portières et toit', 'Portières', 'Toit'],
   NOUT: ['Contour fin', 'Contour épais', 'Sans contour'],
   SND: ['Standard', 'Grave', 'Rageur'],
   STK: ['Étoile', 'Rond', 'Éclair', 'Flamme', 'Cœur', 'Damier', 'Couronne', 'Ailes'],
   ZONES: ['Capot', 'Portières', 'Toit', 'Arrière'],
   SIZES: [0.2, 0.28, 0.38, 0.5, 0.64],
-  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 10], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 2] },
+  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 12], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 2] },
   KEYS: ['c', 'a', 'pat', 'bc', 'ac', 'font', 'ncol', 'rim', 'wing', 'logo', 'z3', 'rimSt', 'tyre', 'neon', 'lamp', 'lampC', 'hc1', 'hc2', 'hpat', 'suit', 'glv', 'gst', 'npos', 'nout', 'nsh', 'snd', 'stk'],
   SLOTS: 5, MAXSTK: 6
 };
@@ -114,7 +114,7 @@ function readLiveryCode(txt, meta) {
   helmet = function (B, x, y, z, s, col) {
     const L = CUR_LV; if (!L || CarLOD.lv < 3 || CarLOD.park) return hm(B, x, y, z, s, col);
     const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(20, 14)), M, helmTone(x, y, z, s, col), 0);
+    B.addGeo(casqueForme(...helmSeg(CarLOD.lv >= 4 ? 28 : 20, 14), L.hpat | 0), M, helmTone(x, y, z, s, col), 0);
     if (B.arms) return;          // la carrosserie a déjà dessiné le buste, les bras et les gants (stock-car, 05t-stockcar.js)
     const suit = rgb(L.suit >= 0 ? L.suit : L._body != null ? L._body : 0x333a44);
     const S = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y - 0.24 * s, z - 0.02 * s));
@@ -142,7 +142,7 @@ function custAtlas(font, col, out, sh) {
     g.fillStyle = hex6(col); g.fillText(t, x, y);
   }
   const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
-  return (_custAtl[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));          // devant les autocollants (-3), comme decalMat (audit 8, lot F)
+  return (_custAtl[key] = decalSkin(t, -4));          // devant les autocollants (-3), comme decalMat (audit 8, lot F)
 }
 function decalPos(car, npos) {          // 1 : portières seules · 2 : toit seul (les carrés retirés sont réduits à un point)
   const p = car.decals.geometry.attributes.position, V = 25; if (!npos || p.count % V) return;          // grilles de 25 sommets (05-car.js, audit 7) : 0 et 1 flancs, 2 dessus, 3 et 4 dérive (Hypercar, lot F ; avant, toujours trois)
@@ -168,7 +168,7 @@ const STICKERS = (() => {
     draw(7, () => { g.moveTo(-6, 12); g.bezierCurveTo(-30, -30, -50, -34, -60, -26); g.lineTo(-44, -16); g.lineTo(-56, -6); g.lineTo(-38, 0); g.lineTo(-48, 12); g.lineTo(-24, 14); g.lineTo(-6, 30);
       g.lineTo(6, 30); g.lineTo(24, 14); g.lineTo(48, 12); g.lineTo(38, 0); g.lineTo(56, -6); g.lineTo(44, -16); g.lineTo(60, -26); g.bezierCurveTo(50, -34, 30, -30, 6, 12); });
     const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
-    return (mat = new THREE.MeshBasicMaterial({ map: t, vertexColors: true, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    return (mat = decalSkin(t, -3, { vertexColors: true, alphaTest: 0.3 }));
   }
   /* rayon vertical (axe y) ou latéral (axe x) contre la coque (masque 1, hors ailerons et rétroviseurs) : valeur la plus « extérieure » */
   function cast(P, mk, pt, ax, ia, ib, ta, tb, sign) {
@@ -234,7 +234,7 @@ const STICKERS = (() => {
       quad([x, ym + 0.014, z], [-1, 0, 0], [0, sl / n, 1 / n], h, s);
     }
     if (!pos.length) return null;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
   return { material, geometry };
 })();

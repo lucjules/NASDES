@@ -108,7 +108,7 @@ const SET_REGROUP = {
   foes: ['chaos', 'aiAdapt', 'coach'],
   carr: ['teamOrders', 'ballast', 'revgrid', 'press'],
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg'],          // choisis en course rapide et en carrière : pas ici
-  drive: ['assist', 'esp', 'hint', 'gearbox', 'autogas', 'flash', 'cam', 'mirror'],
+  drive: ['assist', 'brakeA', 'abs', 'tc', 'esp', 'rline', 'hint', 'gearbox', 'autogas', 'flash', 'cam', 'mirror'],
   drive2: ['pitmode', 'pitgame', 'clutch', 'scHold'],
   gfx: ['quality'],
   gfx2: ['fpsCap', 'draw', 'battery', 'showFps'],
@@ -119,7 +119,7 @@ const SET_REGROUP = {
   hud: ['hud', 'msgs', 'map', 'txt', 'cb', 'motion'],
   hudc: ['tower', 'twGap', 'chrono', 'relative', 'delta'],
   hudv: ['tyres', 'carmap', 'spot'],
-  tv: ['tvintro', 'tvgfx', 'irep'],
+  tv: ['prep', 'tvintro', 'tvgfx', 'irep'],
   ctrl: ['onehand'],
   vib: ['vib', 'vibHit', 'vibKerb', 'vibLand', 'vibGear', 'vibAlert']
 };
@@ -142,7 +142,7 @@ Object.assign(Game, {
       $('tCont').setAttribute('aria-label', T('Continuer') + ' : ' + who);
       $('tStorySub').textContent = list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours');
     } else {
-      $('tContK').textContent = T('NOUVELLE CARRIÈRE'); $('tContName').textContent = T('Du kart au sommet'); $('tContSub').textContent = T('Choisis ta catégorie et ton pilote');
+      $('tContK').textContent = T('NOUVELLE CARRIÈRE'); $('tContName').textContent = T('Du kart au sommet'); $('tContSub').textContent = T('Crée ton écurie : ton kart, ton moteur, tes couleurs');
       $('tCont').setAttribute('aria-label', T('Nouvelle carrière')); $('tStorySub').textContent = '';
     }
   },
@@ -191,7 +191,7 @@ Object.assign(Game, {
     const list = Save.careers();
     let h = list.map((c) => this.careerCard(c)).join('');
     const full = list.length >= Save.MAX_CAREERS;
-    h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Choisis ta catégorie et ton pilote')) + '</span></div>';
+    h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Crée ton écurie : ton kart, ton moteur, tes couleurs')) + '</span></div>';
     $('crList').innerHTML = h;
     $('crCount').textContent = list.length ? (list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours')) : T('Aucune carrière pour l\'instant');
     const CATS = CATEGORIES.filter((k) => !k.fun), n = CATS.filter((k) => Save.unlocked(k.id)).length;
@@ -228,7 +228,7 @@ Object.assign(Game, {
         row('Comment jouer', 'Commandes, règles de course, stands, carrière', chip('how', 'Ouvrir ▸') + chip('tuto', 'Tutoriel ▸')) +
         row('Sauvegarde', 'Exporter pour garder une copie ou changer d\'appareil ; importer pour restaurer.', chip('export', 'Exporter') + chip('import', 'Importer')) +
         '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
-        row('Tout effacer', 'Carrières, trophées, livrée et réglages : repartir de zéro.', chip('wipe', 'Effacer', 'danger')) +
+        row('Tout effacer', 'Carrières, trophées, livrée, réglages et replays gardés : repartir de zéro.', chip('wipe', 'Effacer', 'danger')) +
         row('Crédits', 'Les outils, polices et pictogrammes utilisés par le jeu.', chip('credits', 'Voir')) + '<div class="credits" id="slCred" hidden></div>';
     } else if (g === 'ctrl') h = row('Touches et essai en direct', 'Choisis tes touches, règle ta manette, ton volant ou le tactile, et essaie tout de suite', chip('calib', 'Ouvrir ▸', 'on')) + this.optRows(['ctrl']);
     else if (g === 'race') h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>' + this.optRows(['start']) + this.optRows(['foes']);
@@ -286,7 +286,7 @@ Object.assign(Game, {
     return b;
   },
   wipeAll() {
-    this.root = Save.wipe(); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
+    this.root = Save.wipe(); Rejeux.clear().catch(() => {}); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
     Input.setKeys(Save.keys); for (const k of ['steer', 'gas', 'brake']) delete Input.padMap[k];
     this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(volOf(Save.opt.vol, 60));
     this.persist(); this.renderSettings(); this.toast(T('Tout a été effacé'), 2000);

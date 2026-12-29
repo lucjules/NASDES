@@ -34,7 +34,7 @@ const Perso = (() => {
 
   /* ---------- la fiche → le corps ---------- */
   const PEAU = { clair: {}, claire: {}, age: {}, agee: {}, noir: { afr: 1 }, noire: { afr: 1 }, asie: { asi: 1 }, asief: { asi: 1 } };
-  const CHEV = { brun: 0x3a2417, noir: 0x15110f, chatain: 0x6b4527, blond: 0xc79a55, roux: 0x9a4a1e, gris: 0x8d8b88, blanc: 0xd8d6d0 };
+  const CHEV = { brun: 0x3a2417, noir: 0x15110f, chatain: 0x6b4527, blond: 0xc79a55, roux: 0x7c3a18, gris: 0x8d8b88, blanc: 0xd8d6d0 };
   /* taille d'un corps, en mètres, selon l'âge et le sexe */
   const TAILLE = [[4, 1.03, 1.02], [6, 1.16, 1.15], [8, 1.28, 1.27], [10, 1.39, 1.39], [12, 1.5, 1.52], [14, 1.64, 1.6], [16, 1.73, 1.63], [18, 1.77, 1.65], [60, 1.76, 1.64], [80, 1.72, 1.6]];
   function tailleOf(age, f) { let i = 0; while (i < TAILLE.length - 2 && age > TAILLE[i + 1][0]) i++; const a = TAILLE[i], b = TAILLE[i + 1], k = clamp((age - a[0]) / (b[0] - a[0]), 0, 1); return mix(a[1 + f], b[1 + f], k); }
@@ -65,7 +65,7 @@ const Perso = (() => {
     const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = colr ? new Float32Array(n * 3) : null, si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), ix = [[], [], []]; let o = 0; const at = {};
     for (const [k, p] of L) {
       at[k] = o; place(p, X, pos, o * 3); uv.set(p.uv, o * 2); si.set(p.si, o * 4); sw.set(p.sw, o * 4); if (col) { const c = colr(k, p); for (let i = 0; i < p.n; i++) col.set(c, (o + i) * 3); }
-      for (let l = 0; l < 3; l++) { const t = p.lod[Math.min(l, p.lod.length - 1)], a = new Uint32Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t[i] + o; ix[l].push(a); } o += p.n;
+      for (let l = 0; l < 3; l++) { const t = p.lod[Math.min(k === 'dents' && l === 1 ? 0 : l, p.lod.length - 1)], a = new Uint32Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t[i] + o; ix[l].push(a); } o += p.n;
     }
     if (tweak) tweak(pos, uv, at);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
@@ -140,7 +140,7 @@ const Perso = (() => {
   let uid = 0;
   /* make(fiche) → { root, …, geste(nom, options), update(dt), visage({…}), regarde(point), tient(objet, 'L' ou 'R'), habille(tenue), lod(niveau), dispose() } */
   function make(look, opt) {
-    const L = Object.assign({}, BASE, look), T = Tenues.of(L.tenue); if (L.sexe === 'f' && !look.peau) L.peau = 'claire'; if (L.age > 50 && (L.peau === 'clair' || L.peau === 'claire')) L.peau = L.sexe === 'f' ? 'agee' : 'age'; if (L.age > 62 && !look.chev) L.chev = L.age > 72 ? 'blanc' : 'gris'; if (L.sexe === 'f' && look.cheveux == null) L.cheveux = 'queue';
+    const L = Object.assign({}, BASE); look = look || {}; for (const k in look) if (look[k] !== undefined) L[k] = look[k]; const T = Tenues.of(L.tenue); if (L.sexe === 'f' && !look.peau) L.peau = 'claire'; if (L.age > 50 && (L.peau === 'clair' || L.peau === 'claire')) L.peau = L.sexe === 'f' ? 'agee' : 'age'; if (L.age > 62 && !look.chev) L.chev = L.age > 72 ? 'blanc' : 'gris'; if (L.sexe === 'f' && look.cheveux == null) L.cheveux = 'queue';
     const G = body(L, T), J = G.J, root = new THREE.Group(), B = {}, bones = D.bones.map((k, i) => { const b = B[k] = new THREE.Bone(); b.name = k; const p = D.parent[i]; b.position.copy(J[k]); if (p >= 0) { b.position.sub(J[D.bones[p]]); B[D.bones[p]].add(b); } else root.add(b); return b; });
     root.updateMatrixWorld(true); const inv = bones.map((b) => new THREE.Matrix4().makeTranslation(-J[b.name].x, -J[b.name].y, -J[b.name].z)), sk = new THREE.Skeleton(bones, inv), I = new THREE.Matrix4();
     const mSkin = mat({ map: tex('peau-' + L.peau, true), vertexColors: true, alphaTest: 0.3, alphaToCoverage: true }, 0.58), mHair = G.hair ? keyM('ch' + G.cut, () => mat({ map: tex('cheveux-' + G.cut, true), vertexColors: true, alphaTest: 0.38, side: THREE.DoubleSide }, 0.62)) : null;
@@ -149,7 +149,7 @@ const Perso = (() => {
     p.cloth = add(G.cloth, Tenues.material(T, FIN)); p.hold = {};
     for (const s of ['L', 'R']) { const h = p.hold[s] = new THREE.Group(), q = p.hb[s]; h.quaternion.copy(q.q); h.position.copy(q.y).multiplyScalar(q.len * 0.95).addScaledVector(q.z, 0.028 * G.s); B['hand' + s].add(h); }
     p.head = new THREE.Group(); p.head.position.copy(J.head).negate(); B.head.add(p.head); p.coiffe = Coiffes.put(p, L.coiffe);          // p.head : repère du corps au repos, attaché à la tête
-    Object.assign(p, METHODS); p.initPose(); return p;
+    Object.assign(p, METHODS); p.initPose(); p.acc = L.acc && L.acc.length && typeof Accessoires !== 'undefined' ? Accessoires.put(p, L.acc) : []; return p;
   }
   const METHODS = {
     lod(n) { if (n === this.lodN) return; this.lodN = n; for (const m of [this.skin, this.cloth, this.hair]) if (m) m.geometry = m.userData.lods[n]; this.skin.morphTargetInfluences = n < 2 ? (this.skin.morphTargetInfluences || []) : undefined; },
@@ -163,12 +163,13 @@ const Perso = (() => {
     tient(obj, s, pos, rot) { s = s || 'R'; const h = this.hold[s]; if (this.held[s]) h.remove(this.held[s]); this.held[s] = obj || null; if (!obj) return this; const g = obj; g.position.set(...(pos || [0, 0, 0])); g.rotation.set(...(rot || [0, 0, (s === 'L' ? 1 : -1) * Math.PI / 2])); h.add(g); return this; },
     paume(s, out) { return this.hold[s].getWorldPosition(out || V()); },
     traits(dt) {
+      for (const a of this.acc) if (a.step) a.step(this.t);
       const m = this.skin.morphTargetInfluences, d = this.skin.morphTargetDictionary; if (!m || !d) return; this.blinkT -= dt; if (this.blinkT < -0.16) this.blinkT = 1.6 + ((Math.sin(this.t * 91.7) + 1) * 2.2); const cl = this.blinkT < 0 ? Math.sin(clamp(-this.blinkT / 0.16, 0, 1) * Math.PI) : 0, k = 1 - Math.exp(-dt * 7), F = this.face, w = this.want;
       for (const n in d) F[n] = mix(F[n] || 0, w[n] || 0, k); const t = this.t, tk = this.talk ? this.talk * clamp(0.32 + 0.34 * Math.sin(t * 11.3) + 0.3 * Math.sin(t * 17.9 + 1) - 0.35 * (Math.sin(t * 2.1) > 0.75 ? 1 : 0), 0, 1) : 0;
       for (const n in d) m[d[n]] = F[n]; m[d.clin] = Math.max(cl, w.clin || 0); m[d.ouvre] = Math.min(1, F.ouvre + tk * 0.55); m[d.o] = Math.min(1, F.o + tk * 0.3 * (0.5 + 0.5 * Math.sin(t * 6.7)));
     },
     dispose() { if (this.root.parent) this.root.parent.remove(this.root); this.sk.dispose(); this.skin.material.dispose(); freeBody(this.G); },
   };
-  const P = { ok: false, load, images, make, fin, finOn, tex, mat, METHODS, V, shape, get D() { return D; }, CHEV, PEAU, tailleOf, lin };
+  const P = { ok: false, load, images, make, fin, finOn, tex, mat, METHODS, V, shape, get D() { return D; }, CHEV, PEAU, tailleOf, lin, lisse: smooth };
   return P;
 })();

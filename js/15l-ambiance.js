@@ -31,9 +31,28 @@ function rimSpokes(B, M, x, y, z, r, col) {
 }
 /* visière : une bande dont les bords suivent les facettes de la sphère du casque (avant : en marches d'escalier) */
 const visorAt = (lx, ly, lz) => Math.abs(Math.atan2(lx, lz)) < 1.2 && Math.abs(ly) < 0.068;
+/* la forme du casque : plus étroit que profond, visière en retrait, mentonnière en avant, bas coupé au ras du cou (avant : une boule).
+   Les triangles sont coupés le long des bords du dessin (visière ; décor hp : bande, deux tons, couronne, damier) : bords nets, sans marches */
+function casqueForme(w, h, hp) {
+  const g = new THREE.SphereGeometry(0.16, w, h).toNonIndexed(), P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) {
+    let x = P[i] * 0.87, y = P[i + 1], z = P[i + 2] * 0.97; const f = z / 0.16, k = Math.abs(y) < 0.055 && Math.abs(Math.atan2(x, z)) < 1.1 ? 0.965 : 1, m = y < 0 && f > 0 ? smooth01(-y / 0.07) * f : 0;
+    x *= k * (1 - 0.06 * m); z = z * k + 0.03 * m; if (y < -0.118) y = -0.118 + (y + 0.118) * 0.2; P[i] = x; P[i + 1] = y; P[i + 2] = z;
+  }
+  const c = Math.cos(1.2), s = Math.sin(1.2), L = [[c, 0, -s, 0], [-c, 0, -s, 0]]; if (hp === 1) L.push([1, 0, 0, 0.035], [1, 0, 0, -0.035]); if (hp === 2) L.push([0, 1, 0, 0.01]); if (hp === 4) L.push([0, 1, 0, 0.085], [0, 1, 0, 0.11]);
+  if (hp === 5) for (let i = -3; i <= 3; i++) L.push([1, 0, 0, i / 22], [0, 1, 0, i / 22]); if (h !== 14) L.push([0, 1, 0, 0.068], [0, 1, 0, -0.068]);          // 14 rangées : deux d'entre elles tombent déjà au bord de la visière
+  let T = []; for (let i = 0; i < P.length; i += 9) T.push(Array.from(P.subarray(i, i + 9)));
+  for (const [a, b, d, e] of L) {
+    const O = []; for (const t of T) {
+      const D = [0, 3, 6].map((i) => t[i] * a + t[i + 1] * b + t[i + 2] * d - e), n = D.filter((v) => v > 1e-5).length, m = D.filter((v) => v < -1e-5).length; if (!n || !m) { O.push(t); continue; }
+      const q = [], r = []; for (let i = 0; i < 3; i++) { const j = (i + 1) % 3, A = t.slice(i * 3, i * 3 + 3), B = t.slice(j * 3, j * 3 + 3); if (D[i] >= -1e-5) q.push(A); if (D[i] <= 1e-5) r.push(A); if ((D[i] > 1e-5 && D[j] < -1e-5) || (D[i] < -1e-5 && D[j] > 1e-5)) { const u = D[i] / (D[i] - D[j]), M = A.map((v, l) => v + (B[l] - v) * u); q.push(M); r.push(M); } }
+      for (const p of [q, r]) for (let i = 2; i < p.length; i++) O.push([...p[0], ...p[i - 1], ...p[i]]);
+    } T = O;
+  }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(T.flat(), 3)); o.computeVertexNormals(); g.dispose(); return o;
+}
 function helmet(B, x, y, z, s, col) {
   if (CarLOD.lv < 3 || CarLOD.park) return; const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-  B.addGeo(new THREE.SphereGeometry(0.16, 20, 14), M, (cx, cy, cz, nx, ny, nz) => (visorAt((cx - x) / s, (cy - y) / s, (cz - z) / s) ? [0.06, 0.07, 0.09] : col), 0);
+  B.addGeo(casqueForme(CarLOD.lv >= 4 ? 28 : 20, 14), M, (cx, cy, cz, nx, ny, nz) => (visorAt((cx - x) / s, (cy - y) / s, (cz - z) / s) ? [0.06, 0.07, 0.09] : col), 0);
 }
 /* vitres : en Hyper, les triangles de vitre passent dans un maillage transparent (on voit le pilote) */
 const GLASS_LIN = [0.13, 0.19, 0.27].map(lin);
@@ -203,8 +222,8 @@ const Post = (() => {
       rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(w, h) });
       mat.uniforms.tColor.value = rt.texture; mat.uniforms.tDepth.value = rt.depthTexture; mat.uniforms.uRes.value.set(w, h);
     }
-    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode !== 3 && !Photo.on && !Replay.on.v && !Podium.on;
-    const calm = Podium.on || !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
+    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode !== 3 && !Photo.on && !Replay.on.v && !Podium.scene;
+    const calm = Podium.scene || !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
     U.uNear.value = camera.near; U.uFar.value = camera.far;
     U.uSpeed.value = calm || !o.fxBlur ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
     U.uFocus.value = Math.max(6, camera.position.distanceTo(PV.set(p.x, p.y + 0.8, p.z)) * 2.2); U.uDof.value = !o.fxDof ? 0 : chase && racing && !o.motion ? 1 : Photo.on ? 0.6 : 0;          // chaque effet a son réglage
@@ -267,7 +286,7 @@ const Amb = (() => {
     Weather.sun = Math.max(-1, evo.sun0 + lerp(SKY_SUN(P[i]), SKY_SUN(P[i + 1]), f) - SKY_SUN(P[0]));
     Weather.tAir = evo.air0 + lerp(SKY_AIR(P[i]), SKY_AIR(P[i + 1]), f) - SKY_AIR(P[0]);
     const night = P[i] === 'night' ? P[i + 1] === 'night' || f < 0.4 : P[i + 1] === 'night' && f > 0.6;          // lot 11 : plusieurs heures de nuit de suite (avant : les projecteurs s'éteignaient au début de chaque tranche), et l'aube les éteint
-    if (night !== !!L.night) { L.night = night; Night.apply(night); G.detail(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
+    if (night !== !!L.night) { L.night = night; Night.apply(night); if (!Replay.on.v) G.detail(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
   }
   /* ---- reflets en temps réel (Hyper Max) : un cube de reflets autour de la voiture du joueur ---- */
   /* refonte R15 : une face du cube par image, à tour de rôle (le cube entier est refait toutes les 6 images) ; avant, les 6 faces et le
@@ -326,7 +345,7 @@ const Amb = (() => {
       const c = G.cars[i], h = heat[i]; if (!(h >= 0.04) || !c || c.absent || c.gone || !c.group.visible || !c.wheels) continue;
       const rig = c.wRig && c.wRig.mesh.visible;
       CC.setRGB(h, h * h * 0.42, h * h * h * h * 0.12); c.pivot.updateWorldMatrix(true, false);
-      for (let j = 0; j < c.wheels.length; j++) { const w = c.wheels[j]; if (k >= brakes.instanceMatrix.count) break; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx != null ? w.gx : w.x + Math.sign(w.x) * 0.029, w.y, w.z));          /* audit 2 : contre la face de la jante, derrière les rayons (avant : à l'intérieur de la jante pleine, donc invisible) */ if (rig && w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); const o = Chassis.off(c, j); M5.premultiply(M4.makeTranslation(o[0], o[1] + (rig ? w.sy || 0 : 0), o[2])); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
+      for (let j = 0; j < c.wheels.length; j++) { const w = c.wheels[j]; if (k >= brakes.instanceMatrix.count) break; if (w.gx == null) continue; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx, w.y, w.z));          /* derrière les rayons ; une jante fermée ne laisse rien voir (avant : posé devant la jante, il la couvrait d'un rond rouge) */ if (rig && w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); const o = Chassis.off(c, j); M5.premultiply(M4.makeTranslation(o[0], o[1] + (rig ? w.sy || 0 : 0), o[2])); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
     }
     brakes.count = k; if (k) { brakes.instanceMatrix.needsUpdate = true; if (brakes.instanceColor) brakes.instanceColor.needsUpdate = true; }
   }
@@ -347,7 +366,7 @@ const Amb = (() => {
   function onStart(G) {
     const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRace(Track.def, G.curDisc);
     // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
-    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
+    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) && !Salles.on() ? { path, dur } : null; green = 0;
     if (heat) heat.fill(0);
     fxK = Look.level >= 4 ? 2 : 1;
     if (evo) skyBlend(G, 0);
@@ -355,12 +374,11 @@ const Amb = (() => {
   function update(G, dt) {
     frame++; const R = G.race, L = Look.level;
     if (evo && R.state === 'green') {          // avance selon le temps ou selon la distance du meneur (les voitures rapides finissaient avant la nuit) : la nuit tombe vers 85 % de la course
-      green += dt; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist;
-      skyBlend(G, Math.max(green / evo.dur, lead / Math.max(1, R.laps * Track.total) / (evo.k || 0.85)));          // k : part de la course où le ciel arrive au bout de son chemin (endurance, lot 11 : 1)
+      green += dt; skyBlend(G, progress(G));
     }
     if (G.clouds) G.clouds.rotation.y += dt * (0.004 + (Weather.windSpd || 0) * 0.0012);          // les nuages dérivent
     Foule.update(G, dt);          // public : js/06d-public.js
-    if (typeof Tribunes !== 'undefined') Tribunes.tick(G, dt);          // audit 8 (lot F3) : grande roue, carrousel, pylône des positions, écran géant
+    Salles.update(G, dt); if (typeof Tribunes !== 'undefined') Tribunes.tick(G, dt);          // audit 8 (lot F3) : grande roue, carrousel, pylône des positions, écran géant
     const w = Weather.wet || 0; WET.uWet.value = w; WET.uWetR.value = L >= 4 ? w * 0.55 : 0;
     if (L >= 4 && R.state !== 'menu' && !Duo.on) { cubeUpdate(G); envSet(G, true); } else envSet(G, false);
     brakesUpdate(G, dt);
@@ -368,13 +386,14 @@ const Amb = (() => {
     Drops.update(G, dt);
   }
   /* lot 11 (plan 2027) : chemin du ciel imposé (endurance : le jour, la nuit puis l'aube, en temps accéléré), parcouru sur toute la course */
-  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: Math.max(150, G.race.laps * lapRace(Track.def, G.curDisc)), k: k || 1 }; green = 0; skyBlend(G, 0); }
-  const progress = (G) => { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); };
+  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: 1e9, k: k || 1 }; green = 0; skyBlend(G, 0); }          // dur : la distance seule compte, sinon une course lente sous la pluie arrivait au bout des 24 heures deux tours trop tôt
+  /* k : part de la course où le ciel arrive au bout de son chemin (endurance, lot 11 : 1) */
+  function progress(G) { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); }
   /* refonte R15 : après une perte du contexte WebGL, remettre tout de suite les reflets sur la peinture, le vitrage et les flaques
      (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */
   function envSync(G) { const on = Look.level >= 4 && G.race.state !== 'menu' && !Duo.on; if (on && cube) cubeUpdate(G, true); envSet(G, on); }
   function envRefresh(G) { const R = G.race; envSet(G, Look.level >= 4 && !!R && R.state !== 'menu' && !Duo.on); }          // refonte R16 : le reflet du ciel vient d'être refait (15zm-rendu2.js), sans refaire le cube
-  return { onStart, update, brakesUpdate, brakesDraw, heatSnap, heatLoad, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
+  return { onStart, sky: (G, u) => { if (evo) skyBlend(G, u); }, get path() { return evo ? { path: evo.path, k: evo.k || 0 } : null; }, update, brakesUpdate, brakesDraw, heatSnap, heatLoad, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
 })();
 
 /* ---------- branchements ---------- */

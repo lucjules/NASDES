@@ -202,7 +202,7 @@ Object.assign(Game, {
   /* touche « boost » (X, bouton X de la manette, repère DRS touché) : mode attaque (Formule électrique), push-to-pass (monoplaces d'ovale) ou DRS */
   boost() {
     const D = this.curDisc, R = this.race, p = this.player; if (!p || R.state !== 'green' || this.paused) return;
-    if (D && D.energy) { this.attack(); return; }
+    if (D && D.energy && D.atk !== false) { this.attack(); return; }
     if (this.battKey(p)) {
       if (p.ersMode === 2) { p.ersMode = 1; p._ersBtn = false; return; }
       if (R.flag === 'yellow' || p.pit) { this.toast(T('Pas de boost aux stands ni sous drapeau jaune'), 1400); return; }
@@ -369,7 +369,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   /* gommes utilisées (deux gommes), arrêts : l'IA de Grand Prix change de gomme, relais en endurance */
   const rp = G.repair; G.repair = function (c) {
     rp.call(this, c);
-    if (Tyres.two(this) && c.ai && c.compsUsed && c.compsUsed.size === 1 && c.compsUsed.has(c.comp) && c.comp !== 3) c.comp = c.comp === 1 ? (this.rand() < 0.5 ? 0 : 2) : 1;
+    if (Tyres.two(this) && c.ai && c.compsUsed && c.compsUsed.size === 1 && c.compsUsed.has(c.comp) && !Tyres.rain(c.comp)) c.comp = c.comp === 1 ? (this.rand() < 0.5 ? 0 : 2) : 1;
     if (c.compsUsed) c.compsUsed.add(c.comp);
   };
   const ap = G.aiWantsPit; G.aiWantsPit = function (c) {

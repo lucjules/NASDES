@@ -78,7 +78,7 @@ function eventVenue(v, cat, discId) {
     if (!I18N.en[name]) I18N.en[name] = F[1].replace('{p}', P[1]);
   }
   const dry = dryOnly(discId, v.track) && v.weather && v.weather.rainP > 0;
-  return name === v.name && !dry ? v : Object.assign({}, v, { name }, dry ? { weather: Object.assign({}, v.weather, { rainP: 0 }) } : null);
+  return name === v.name && !dry ? v : Object.assign({}, v, { name }, dry ? { weather: Object.assign({}, v.weather, { rainP: 0, holdP: v.weather.rainP }) } : null);
 }
 
 /* week-ends à part (docs/CARRIERE.md) : à peu près une manche sur deux ne se court pas comme les autres, pour que deux passages sur le même

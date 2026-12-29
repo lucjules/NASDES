@@ -69,13 +69,13 @@ const Parts = (() => {
       if (p.age > 120 || (yellow && p.age > 18 && !(p.zone && p.zone !== -1))) { p.on = false; mesh.setMatrixAt(i, ZERO); continue; }       // hors piste, sous neutralisation : enlevée ; sur la piste, elle attend les commissaires (audit 7 : elle disparaissait sous leurs yeux)
       if (!p.rest) {
         p.vy -= 20 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.w * dt;
-        Track.project(p.x, p.z, fp); const gy = Track.heightAt(fp.bank, fp.lat) + Track.elevAt(fp.s) + p.sy / 2;
+        Track.project(p.x, p.z, fp, null, p.y); const gy = Track.heightAt(fp.bank, fp.lat) + Track.elevAt(fp.s) + p.sy / 2;
         const wl = Barriers.outer(fp.s); if (fp.lat < wl) { const d = wl - fp.lat; p.x += fp.lx * d; p.z += fp.lz * d; p.vx *= -0.3; p.vz *= -0.3; }
         if (p.y < gy) { p.y = gy; if (p.vy < -2) p.vy *= -0.3; else { p.vy = 0; const f = Math.exp(-4 * dt); p.vx *= f; p.vz *= f; p.w *= f; if (p.vx * p.vx + p.vz * p.vz < 0.3) p.rest = true; } }
       }
       for (const c of cars) {
         if (c.gone || c.flip) continue;
-        const dx = c.x - p.x, dz = c.z - p.z; if (dx * dx + dz * dz > 2.2 * 2.2) continue;
+        const dx = c.x - p.x, dz = c.z - p.z; if (dx * dx + dz * dz > 2.2 * 2.2 || (Track.etages && Math.abs(Track.elevAt(c.pj.s) - p.y) > 2)) continue;          // deux étages : pas les karts qui roulent au-dessus
         const v = Math.hypot(c.vx, c.vz); if (v < 8 || p.hits > 3) continue;
         p.hits++; p.rest = false; p.vx = c.vx * 1.1 + (Game.srand() - 0.5) * 8; p.vz = c.vz * 1.1 + (Game.srand() - 0.5) * 8; p.vy = 3 + Game.srand() * 4; p.w = (Game.srand() - 0.5) * 20;
         Mech.runOver(c, p);
@@ -114,7 +114,7 @@ const Mech = (() => {
     if (car._dlog) car._dlog.push({ hide: id });          // flashback (15zzl-flashback.js) : arrachée entre deux chocs, elle ne bouge plus avec les suivants
     car.lost |= 1 << id; geo.attributes.position.needsUpdate = true; if (car.logoMesh) overlayFollow(car); return true;
   }
-  function detach(car, id) { if (hidePart(car, id)) { Parts.spawn(car, id); return true; } return false; }
+  function detach(car, id) { if (!Salles.on() && hidePart(car, id)) { Parts.spawn(car, id); return true; } return false; }
   function reset(car) { car.flat = 0; car.heat = 88; car.grille = 0; car.lost = 0; car.flip = null; car.roof = false; car.blown = false; car.failMsg = ''; car.exposure = 0; }
   /* effets sur les performances (appelé par carPerf) */
   function perf(car, out, vr) {

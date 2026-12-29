@@ -187,7 +187,7 @@ const CE = (() => {
     const src = dec.src ? TRACKS[dec.src] : null; if (src) for (const k of KEYS) if (src[k] !== undefined) d[k] = src[k]; if (dec.own) Object.assign(d, dec.own);
     if (c.surf === 1) { d.surface = sf.surface; d.gripK = sf.gripK; delete d.asph; } else if (c.surf === 2) { d.surface = sf.surface; d.gripK = sf.gripK; d.asph = sf.asph; }
     if (dec.id === 'mont') d.hp = hairpins(d.segs);
-    const rl = reliefOf(c, S.total); if (rl.hills) { d.hills = rl.hills; d.bumps = rl.bumps; }
+    const rl = reliefOf(c, S.total); if (rl.hills) { d.hills = rl.hills; if (c.surf === 1) d.bumps = rl.bumps; }          // des bosses sur la terre seulement, comme les circuits du jeu (docs/RELIEF.md)
     const est = lapModel(d.segs, d.gripK || 1); d.lapEst = Math.round(est.lap * 2) / 2; d.speedGoal = Math.round(est.vmax * 0.97);
     d.len = S.total; d.dz = elevRange(d, S.total);
     return d;
@@ -268,7 +268,7 @@ function circSan(m, o) {
 }
 circSan.ids = [];
 /* chaque discipline garde sa liste d'origine pour les tirages au sort (défi du jour, coupes, semaine, épreuves annexes) : tes circuits n'y entrent pas */
-for (const D of DISCIPLINES) D.base = D.tracks.filter((id) => !(TRACKS[id] && TRACKS[id].user));
+for (const D of DISCIPLINES) D.base = D.tracks.filter((id) => !(TRACKS[id] && (TRACKS[id].user || TRACKS[id].salle)));          // ni circuit créé, ni kart en salle : coupes, défis et semaines gardent leurs tirages
 {
   /* après un chargement, un effacement ou un import : seuls les circuits de la sauvegarde restent inscrits (circSan note ceux qu'elle vient de lire) */
   for (const k of ['load', 'wipe', 'importText']) {

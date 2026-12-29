@@ -64,7 +64,7 @@ const Loader = (() => {
     show(G, true);
     requestAnimationFrame(() => requestAnimationFrame(() => { try { fn(); } catch (e) { hide(G); throw e; } after(G); }));
   }
-  function frame(G) { if (armed && hold > 0 && --hold === 0) hide(G); }
+  function frame(G) { if (armed && hold > 0 && !(hold === 1 && Comptoir.attend(G)) && --hold === 0) hide(G); }          // soirée en salle : les gens de l'accueil d'abord
   return { run, show, after, hide, frame, get input() { return input; }, get busy() { return busy; } };
 })();
 
@@ -105,14 +105,16 @@ const Loader = (() => {
   };
   BCam.build = function () {
     const n = Math.max(6, Math.round(Track.total / 300)) * 3, f = {}, gnd = typeof groundAt === 'function' ? groundAt : null; this.nodes = [];          // un poste tous les ~100 m : un sur trois est un poste principal, les autres servent quand il ne voit rien
-    const onRoad = (x, z) => { Track.project(x, z, PJ); return Math.abs(PJ.lat) < Track.HW + 3; };          // jamais une caméra posée sur une autre partie du circuit
+    const onRoad = (x, z, el) => { Track.project(x, z, PJ, null, el); return Math.abs(PJ.lat) < Track.HW + 3; };          // jamais une caméra posée sur une autre partie du circuit
     for (let i = 0; i < n; i++) {
       const s = i * Track.total / n - Track.halfL; Track.frame(s, f); const el = Track.elevAt(s), alt = [];
-      const put = (lat, h) => { const x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (onRoad(x, z)) return; let y = h + el; if (gnd) { const g = gnd(x, z); if (isFinite(g)) y = Math.max(y, g + h * 0.7); } const p = { x, z, y }; Plafonds.dedans(p, 1); alt.push(p); };          // salle : la caméra est accrochée au mur, sous le toit
+      const put = (lat, h) => { const x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (onRoad(x, z, el)) return; let y = Track.etages ? el + Math.min(h, Plafonds.libre(s) - 0.7) : h + el; if (gnd && !Track.etages) { const g = gnd(x, z);          // deux étages : sous la dalle ou au-dessus, jamais au toit du bâtiment
+        if (isFinite(g)) y = Math.max(y, g + h * 0.7); } const p = { x, z, y }; Plafonds.dedans(p, 1); alt.push(p); };          // salle : la caméra est accrochée au mur, sous le toit
       const e = typeof Tribunes !== 'undefined' ? Tribunes.edge(s) : null, bas = Math.min(9, Track.standGap - 1.5);          // devant les tribunes, le poste bas tient entre le mur et le premier rang ; le haut passe au-dessus de leur toit
       put(Track.wallLat - 13, e ? Math.max(25, e.y + 6) : 25); put(Track.wallLat - (e ? bas : 9), 9);          // d'abord la nacelle haute (vue dégagée au-dessus des tribunes, des stands et des mâts), puis le poste bas
       if (Track.innerAt) put(Track.innerAt(s) + 7, 12);
-      if (!alt.length) alt.push({ x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: 9 + el });
+      if (Track.etages) { put(Track.wallLat - 0.5, 2.8); put(Track.HW + 5.5, 2.8); }          // sous une dalle basse, voitures garées et piliers cachent vite : un poste tout au bord de la piste, à hauteur d'homme
+      if (!alt.length) alt.push({ x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: el + (Track.etages ? Math.min(9, Plafonds.libre(s) - 0.7) : 9) });
       this.nodes.push({ s, x: alt[0].x, z: alt[0].z, y: alt[0].y, alt, tier: i % 3 ? 1 : 0 });
     }
     this.tvNode = 0; this.trackId = Track.id; this.pick = null; seen.clear();
@@ -122,7 +124,8 @@ const Loader = (() => {
      Trois rayons : le centre, puis 1 m de chaque côté si le centre est coupé ; un fil ou un poteau fin au loin ne coupe qu'un rayon
      (il reste à l'image comme dans une vraie retransmission) ; on change de poste seulement si l'obstacle cache vraiment la voiture */
   const sees = (ni, ai, car) => {
-    const T = Track.total, b = Math.floor((((car.pj.s % T) + T) % T) / BK), k = (ni * 4 + ai) * 4096 + b;
+    const T = Track.total, b = Math.floor((((car.pj.s % T) + T) % T) / (Track.etages ? 8 : BK)), k = (ni * 5 + ai) * 4096 + b;          // sous une dalle, la vue change tous les 8 m
+   
     if (seen.has(k)) return seen.get(k);
     if (budget <= 0) return null; budget--;
     const A = BCam.nodes[ni].alt[ai], list = staticList(), dx = car.x - A.x, dz = car.z - A.z, l = Math.hypot(dx, dz) || 1, px = -dz / l, pz = dx / l;

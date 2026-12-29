@@ -27,14 +27,14 @@ const DEV_DEPTS = {
 /* profils : départements, pièces en parallèle (une de plus que slots), manches de fabrication, risque au montage, niveau d'usine maximal, règlements,
    poids de chaque département (k), adhérence apportée par le châssis, rythme de développement des rivaux (rv) */
 const DEV_PROF = {
-  kart: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0, fac: 2, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.5, desc: 'Un petit atelier : deux pièces à la fois, vite prêtes.' },
+  kart: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0, fac: 2, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.5, desc: 'Un petit atelier : deux améliorations à la fois, vite prêtes.' },
   dirt: { lab: 'Atelier', depts: ['engine', 'chassis', 'rel'], slots: 1, fab: 1, risk: 0.08, fac: 3, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.6, desc: 'Moteur et châssis d\'abord : sur la terre, la voiture doit glisser sans casser.' },
-  drift: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0.05, fac: 2, regs: null, k: {}, chGrip: 0.06, rv: 0.5, desc: 'Puissance et angle : deux pièces à la fois.' },
+  drift: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0.05, fac: 2, regs: null, k: {}, chGrip: 0.06, rv: 0.5, desc: 'Puissance et angle : deux améliorations à la fois.' },
   heavy: { lab: 'Atelier', depts: ['engine', 'chassis', 'rel'], slots: 1, fab: 1, risk: 0.1, fac: 3, regs: null, k: { engine: 1.1 }, chGrip: 0.05, rv: 0.7, desc: 'Cinq tonnes à relancer et à arrêter : du couple, des freins bien refroidis, et un moteur qui tient.' },
   oval: { lab: 'Atelier course', depts: ['chassis', 'engine', 'aero', 'rel'], slots: 2, fab: 1, risk: 0.12, fac: 4, regs: 'oval', k: { chassis: 1.25, aero: 0.8 }, chGrip: 0.05, rv: 0.8, desc: 'Sur les ovales : le châssis fait la différence, le moteur suit, l\'aéro est encadrée par les « packages » de la fédération.' },
-  formula: { lab: 'Bureau d\'études', depts: ['aero', 'engine', 'chassis'], slots: 2, fab: 1, risk: 0.16, fac: 4, regs: 'formula', k: { aero: 1.1 }, chGrip: 0.02, rv: 1, desc: 'Trois pièces à la fois : l\'aéro compte beaucoup.' },
-  f1: { lab: 'Usine', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 3, fab: 1, risk: 0.2, fac: 5, regs: 'f1', k: { aero: 1.25 }, chGrip: 0.02, rv: 1.3, desc: 'L\'usine complète : quatre pièces à la fois, plus longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.' },
-  road: { lab: 'Bureau d\'études', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 2, fab: 1, risk: 0.15, fac: 4, regs: 'road', k: {}, chGrip: 0.03, rv: 1, desc: 'Trois pièces à la fois ; la balance de performance rattrape les voitures trop en avance.' }
+  formula: { lab: 'Bureau d\'études', depts: ['aero', 'engine', 'chassis'], slots: 2, fab: 1, risk: 0.16, fac: 4, regs: 'formula', k: { aero: 1.1 }, chGrip: 0.02, rv: 1, desc: 'Trois améliorations à la fois : l\'aéro compte beaucoup.' },
+  f1: { lab: 'Usine', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 3, fab: 1, risk: 0.2, fac: 5, regs: 'f1', k: { aero: 1.25 }, chGrip: 0.02, rv: 1.3, desc: 'L\'usine complète : quatre améliorations à la fois, plus longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.' },
+  road: { lab: 'Bureau d\'études', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 2, fab: 1, risk: 0.15, fac: 4, regs: 'road', k: {}, chGrip: 0.03, rv: 1, desc: 'Trois améliorations à la fois ; la balance de performance rattrape les voitures trop en avance.' }
 };
 /* pièces : un nom par niveau (1 à 8) et par département, selon la famille */
 const DEV_PARTS = {
@@ -69,14 +69,14 @@ const DEV_PARTS = {
 const DEV_REGS = {
   f1: [
     { id: 'aero', name: 'Nouveau règlement aérodynamique', desc: 'Les évolutions aéro de l\'an dernier ne servent plus qu\'à moitié : tout le plateau repart presque de zéro en aéro.', fx: { aero: 0.5 }, tr: 0.5 },
-    { id: 'freeze', name: 'Moteurs gelés', desc: 'Aucune pièce de moteur cette saison : il faut trouver du temps ailleurs.', block: 'engine' },
-    { id: 'cap', name: 'Plafond budgétaire abaissé', desc: 'Les pièces coûtent 25 % de plus cette saison, pour tout le monde.', pts: 0.8 },
+    { id: 'freeze', name: 'Moteurs gelés', desc: 'Aucune amélioration du moteur cette saison : il faut trouver du temps ailleurs.', block: 'engine' },
+    { id: 'cap', name: 'Plafond budgétaire abaissé', desc: 'Les améliorations coûtent 25 % de plus cette saison, pour tout le monde.', pts: 0.8 },
     { id: 'stable', name: 'Règlement stable', desc: 'Rien ne change : les écuries les mieux organisées prennent le large.' }
   ],
   oval: [
     { id: 'package', name: 'Nouveau package aéro', desc: 'Moins d\'appui pour tout le monde : les évolutions aéro perdent la moitié de leur effet.', fx: { aero: 0.5 }, tr: 0.6 },
     { id: 'nextgen', name: 'Voiture nouvelle génération', desc: 'Un châssis commun à tout le plateau : la moitié des évolutions châssis est perdue et les écarts se resserrent.', fx: { chassis: 0.5 }, tr: 0.4 },
-    { id: 'spacer', name: 'Moteurs bridés', desc: 'Une bride d\'admission pour tous : pas de pièce de moteur cette saison.', block: 'engine' },
+    { id: 'spacer', name: 'Moteurs bridés', desc: 'Une bride d\'admission pour tous : pas d\'amélioration du moteur cette saison.', block: 'engine' },
     { id: 'stable', name: 'Règlement stable', desc: 'Même voiture que l\'an dernier : le travail de l\'atelier paie.' }
   ],
   formula: [
@@ -119,7 +119,7 @@ const Dev = (() => {
   const partName = (c, d, lv) => { const P = prof(c), L = (DEV_PARTS[P ? P.id : 'oval'] || DEV_PARTS.oval)[d] || DEV_PARTS.f1[d] || []; return L[clamp(lv - 1, 0, L.length - 1)] || DEV_DEPTS[d].name; };
   /* l'usine : achetée par le joueur s'il est propriétaire de son écurie (ou dans l'histoire), sinon celle de son écurie (selon sa force) */
   const ownFac = (c) => !Pilote.on(c) || !!c.owner || Patron.on(c);          // audit 8 (lot G) : le pilote-patron a son usine
-  const facLv = (c) => { const P = prof(c); if (!P) return 0; if (ownFac(c)) return clamp(c.rd.fac | 0, 0, P.fac); const tr = c.tr && c.tr[c.team] != null ? c.tr[c.team] : 0.5; return clamp(Math.round(tr * P.fac), 0, P.fac); };
+  const facLv = (c) => { const P = prof(c); if (!P) return 0; if (ownFac(c)) return clamp((c.rd.fac | 0) - (c.rd.fw ? 1 : 0), 0, P.fac); const tr = c.tr && c.tr[c.team] != null ? c.tr[c.team] : 0.5; return clamp(Math.round(tr * P.fac), 0, P.fac); };
   const facPrice = (c) => Patron.on(c) ? Patron.facPrice(c) : Math.round(DEV_FAC_PRICE * ((c.rd.fac | 0) + 1) * pay(c) * ecoOf(c) / 50) * 50;
   /* ce que l'usine, le directeur technique et le règlement font gagner sur le prix des pièces de département */
   const ptsMul = (c) => (1 + 0.15 * facLv(c)) * (1 + 0.25 * (c.staff ? c.staff.tech | 0 : 0)) * (1 - (typeof Inter !== 'undefined' ? Inter.prep(c) : 0)) * (c.rd.reg && c.rd.reg.s === c.season && regOf(c) && regOf(c).pts ? regOf(c).pts : 1);
@@ -137,7 +137,8 @@ const Dev = (() => {
   const chance = (c) => { const P = prof(c); if (!P) return 1; return clamp(1 - P.risk + 0.04 * facLv(c) + 0.03 * (c.rd.rel | 0) + (Argent.hasMech(c) ? 0.06 : 0), 0.5, P.risk > 0 ? 0.97 : 1); };
   const fabOf = (c, d) => { const P = prof(c); return P ? P.fab + (P.id === 'f1' && d === 'aero' ? 1 : 0) : 0; };          // Grand Prix : les pièces aéro passent aussi par la soufflerie
   /* prix d'une pièce : en points (pilote sous contrat) ou en euros. w : pour une seule voiture (patron) */
-  function price(c, key, w) {
+  function price(c, key, w) { const p = price0(c, key, w), k = pts(c) ? 1 : Passe.partK(c); return k === 1 ? p : R50(p * k); }          // enfant de mécano : pièces moins chères
+  function price0(c, key, w) {
     const u = upOf(key), t = techOf(key);
     if (u) return pts(c) ? Argent.upCost(c.up[u]) : R50(upgradePrice(u, Math.min(c.up[u] | 0, CFG.eco.maxLevel - 1)) * ecoOf(c));
     if (t) { const n = Career4.node(c, t).t; return pts(c) ? 12 * n : Patron.on(c) ? R50(Patron.W(c) * PATRON_K.tech * n) : R50(2000 * n * pay(c) * ecoOf(c)); }
@@ -260,15 +261,15 @@ const Dev = (() => {
       if (--p.l > 0) continue; const u = upOf(p.d), t = techOf(p.d), name = nameOf(c, p.d), part = rawName(c, p.d), fx = fxOf(c, p.d), two = Patron.on(c), x = rng();
       if (DEV_DEPTS[p.d] && !p.cp && x >= chance(c) + 0.15 * p.tries) {          // décevante : on garde l'essentiel du travail
         p.tries++; p.l = Math.max(2, Math.ceil(p.n * 0.35)); delete p.r; out.push({ k: 'fail', d: p.d, name });
-        mail(c, 'Pièce décevante : {part}', 'En piste, elle ne donne pas ce que prévoyaient les calculs : elle repart à l\'atelier pour {n} jours. Tu peux payer une réparation express.', { part, n: p.l }, true); continue;
+        mail(c, 'Amélioration décevante : {part}', 'En piste, elle ne donne pas ce que prévoyaient les calculs : elle repart à l\'atelier pour {n} jours. Tu peux payer une réparation express.', { part, n: p.l }, true); continue;
       }
       if (u) { c.up[u] = Math.min(CFG.eco.maxLevel, (c.up[u] | 0) + 1); if (c.up[u] >= 3 && !c.br[u]) c.br[u] = p.br || 1; }
       else if (t) { const L = c.tech[c.cat] = c.tech[c.cat] || []; if (!L.includes(t)) L.push(t); }
       else { const lv = Math.min(RD_MAX, p.cp ? top(c, p.d) : next(c, p.d)); if (p.w !== 2) c.rd[p.d] = lv; if (two && p.w !== 1) c.boss.rd2[p.d] = lv; if (two && !p.cp) Patron.dis(c, 'part'); }
       c.rd.proj = jobs(c).filter((q) => q !== p); if (!c.rd.made || c.rd.made.s !== c.season) c.rd.made = { s: c.season, n: 0 }; if (++c.rd.made.n >= 8) c.techCapHit = true;
       out.push({ k: 'ok', d: p.d, name, fx });
-      if (p.w) mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture de {m} : {fx}.', { part, m: Patron.drv(c, p.w - 1).name, fx: p.d }, true);
-      else mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture : {fx}.', { part, fx: p.d }, true);
+      if (p.w) mail(c, 'Nouvelle amélioration : {part}', 'Montée sur la voiture de {m} : {fx}.', { part, m: Patron.drv(c, p.w - 1).name, fx: p.d }, true);
+      else mail(c, 'Nouvelle amélioration : {part}', 'Montée sur la voiture : {fx}.', { part, fx: p.d }, true);
     }
     return out;
   }
@@ -293,7 +294,7 @@ const Dev = (() => {
      annoncée une saison à l'avance (avant : tirés au sort chaque année, « aéro limitée » quatre fois en cinq saisons) ; les autres
      années, seulement de petites règles (gel, plafond, balance) */
   function season(c, gs) {
-    const P = prof(c); if (!P) return null;
+    const P = prof(c); Local.season(c); if (!P) return null;          // l'hiver suffit à finir un chantier
     if (!P.regs || (gs && gs.kind === 'gen')) { c.rd.reg = null; if (gs && gs.kind === 'gen') for (const p of jobs(c).slice()) if (DEV_DEPTS[p.d]) stop(c, p.d); return null; }
     const rng = mulberry32(((c.seed ^ (c.season * 104729 + 3)) >>> 0) || 1), L0 = DEV_REGS[P.regs], L = gs ? L0.filter((x) => !x.fx) : L0, r = L[Math.floor(rng() * L.length)];
     c.rd.reg = { s: c.season, id: r.id };
@@ -307,15 +308,15 @@ const Dev = (() => {
     return r;
   }
   function buyFac(c) {
-    const P = prof(c); if (!P || !ownFac(c) || (c.rd.fac | 0) >= P.fac) return false;
+    const P = prof(c); if (!P || !ownFac(c) || c.rd.fw || (c.rd.fac | 0) >= P.fac) return false;          // un chantier à la fois
     const k = facPrice(c); if (c.money < k) return false;
     if (!Patron.fits(c, k)) return false;          // plafond de dépenses de la saison
-    c.money -= k; if (Patron.on(c)) Inter.book(c, 'fac', k); c.rd.fac = (c.rd.fac | 0) + 1; return true;
+    c.money -= k; if (Patron.on(c)) Inter.book(c, 'fac', k); c.rd.fac = (c.rd.fac | 0) + 1; if (Patron.on(c)) Local.start(c); return true;          // la place sert quand les travaux sont finis (13s-local.js)
   }
   /* sauvegarde : pièces en cours (au plus 5), usine, règlement */
   function san(r, o) {
     o.rel = Math.round(clamp(typeof r.rel === 'number' && isFinite(r.rel) ? r.rel : 0, 0, RD_MAX));
-    o.fac = Math.round(clamp(typeof r.fac === 'number' && isFinite(r.fac) ? r.fac : 0, 0, 5));
+    o.fac = Math.round(clamp(typeof r.fac === 'number' && isFinite(r.fac) ? r.fac : 0, 0, 5)); Local.san(r, o);
     /* pièces en cours ; celles d'avant les dates (étude en %, fabrication en manches) reçoivent les jours qui leur restaient */
     const I = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.round(clamp(v, a, b)) : d), OK = (d) => typeof d === 'string' && (!!DEV_DEPTS[d] || (d.slice(0, 2) === 'u:' && !!DEV_UP[d.slice(2)]) || (d.slice(0, 2) === 't:' && TECH.some((n) => n.id === d.slice(2)))), seen = {};
     o.proj = Array.isArray(r.proj) ? r.proj.filter((p) => p && typeof p === 'object' && OK(p.d) && !seen[p.d] && (seen[p.d] = 1)).slice(0, 5).map((p) => {

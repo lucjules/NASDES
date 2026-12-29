@@ -221,7 +221,7 @@ Object.assign(M2S, {
         '<div class="m2trk">' + trackSvg(trk, 'trk big') + '</div><div class="m2kv">' +
         '<div><span>' + T('Circuit') + '</span><b>' + escH(T(TRACKS[trk].name)) + '</b></div><div><span>' + T('Catégorie') + '</span><b>' + escH(netCatName(c.cat, c.fun, c.era)) + '</b></div>' +
         '<div><span>' + T('Durée') + '</span><b>' + escH(netDur(c)) + '</b></div><div><span>' + T('Ordinateur') + '</span><b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + (nAi ? ' · ' + escH(skillName(c.skill)) : '') + '</b></div>' +
-        '<div><span>' + T('Météo') + '</span><b>' + (c.weather === 1 && dryOnly(k.disc, trk) ? T('Sec') : T(W.opts[c.weather])) + ' · ' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</b></div><div><span>' + T('Conduite') + '</span><b>' + T(PHYS_MODES[c.phys].name) + '</b></div>' + (c.fun ? '' : '<div><span>' + T('Dégâts') + '</span><b>' + T(DM.opts[c.dmg]) + '</b></div>') + '</div>' +
+        '<div><span>' + T('Météo') + '</span><b>' + (TRACKS[trk].salle && dryOnly(k.disc, trk) ? T('En salle') : c.weather === 1 && dryOnly(k.disc, trk) ? T('Sec') : T(W.opts[c.weather])) + ' · ' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</b></div><div><span>' + T('Conduite') + '</span><b>' + T(PHYS_MODES[c.phys].name) + '</b></div>' + (c.fun ? '' : '<div><span>' + T('Dégâts') + '</span><b>' + T(DM.opts[c.dmg]) + '</b></div>') + '</div>' +
         (host ? (R0.st === 'race' ? '' : m2Btn('redit', T('Modifier la course'))) : '') + '</div>';
       if (C && C.table && C.table.length) Rr += '<div class="m2card"><div class="m2mh"><b>' + T('CHAMPIONNAT') + '</b><span>' + T('après {a} manche(s) sur {b}', { a: C.r, b: C.tracks.length }) + '</span></div><div class="chtab">' + C.table.slice(0, 8).map((x, i) => '<div class="' + (x.me ? 'me' : '') + '"><em>' + (i + 1) + '</em><span>' + escH(x.n) + '</span><small></small><b>' + x.p + '</b></div>').join('') + '</div></div>';
       Rr += '<div class="m2liv">' + carArt(G) + '<span>' + T('Ta livrée · #{n}', { n: mine.num }) + '</span>' + m2Btn('rpaint', T('Modifier')) + '</div>';
@@ -274,7 +274,7 @@ Object.assign(M2S, {
         (c.fun ? '' : row(T('Dégâts'), ch('dmg', DM.opts.map((o, i) => [i, T(o)]), c.dmg)) +
         row(T('Mode de conduite'), ch('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), c.phys)));
       const Rr = G.qSection(T('Mode'), G.qChips('fun', [[0, T('Course')], [1, T('Kart fun')]], c.fun ? 1 : 0).replace(/data-q="/g, 'data-m="e') + (c.fun ? '<div class="qnote">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '</div>' : '')) + (c.fun ? '' : G.qSection(T('Catégorie'), '<div class="qcats">' + G.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-m="ecat:') + '</div>')) +
-        (c.fun || !Epoques.has(c.cat) ? '' : G.qSection(T('Époque'), Epoques.cards(c.cat, c.era, 'eera').replace(/data-q="/g, 'data-m="') + Epoques.card(c.cat, c.era))) +
+        (c.fun || !Epoques.has(c.cat) ? '' : G.qSection(T(Epoques.kinds(c.cat) ? 'Kart' : 'Époque'), Epoques.cards(c.cat, c.era, 'eera').replace(/data-q="/g, 'data-m="') + Epoques.card(c.cat, c.era))) +
         G.qSection(T('Circuit') + (c.rounds > 1 ? ' <small>' + T('puis les suivants') + '</small>' : ''), '<div class="qtracks">' + netTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-m="etrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join('') + '</div>');
       return m2Head(T('MODIFIER LA COURSE'), '<div class="m2hr">' + m2Btn('back', T('Annuler')) + '<div class="btn m2ok2" data-m="eok" role="button">' + T('VALIDER') + '</div></div>') + '<div class="m2body m2two m2edit"><div class="m2col">' + Rr + '</div><div class="m2col">' + L +
         '<p class="m2small">' + T('Les pilotes du salon voient les changements en validant. Ceux qui étaient prêts devront confirmer à nouveau.') + '</p></div></div>';
@@ -324,7 +324,7 @@ Object.assign(M2S, {
   const rq = G.renderQuick;
   G.renderQuick = function () {
     const keep = QUICK_TABS.slice(), tab = this.qTab, box = $('quick'), f = Nav.cur && box.contains(Nav.cur) && Nav.cur.dataset.q, seen = box.dataset.view;
-    const L = tab === 'duo' ? keep.filter((t) => t[0] === 'duo') : keep.filter((t) => t[0] !== 'duo' && t[0] !== 'online' && t[0] !== (tab === 'week' ? 'daily' : 'week') && t[0] !== (tab === 'duel' ? 'elim' : 'duel'));          // un seul onglet « Défis », un seul « Survie et duels »
+    const L = tab === 'duo' ? keep.filter((t) => t[0] === 'duo') : keep.filter((t) => t[0] !== 'duo' && t[0] !== 'online' && t[0] !== (tab === 'week' ? 'daily' : 'week') && t[0] !== (tab === 'duel' ? 'elim' : 'duel') && t[0] !== (tab === 'hall' ? 'fun' : 'hall'));          // un seul onglet « Défis », un seul « Survie et duels », un seul « Kart fun » (avec la soirée en salle)
     QUICK_TABS.length = 0; QUICK_TABS.push(...L);
     try { rq.apply(this, arguments); } finally { QUICK_TABS.length = 0; QUICK_TABS.push(...keep); }
     box.classList.toggle('qone', tab === 'duo'); box.classList.toggle('stage', this.qStage()); box.dataset.view = this.qView;

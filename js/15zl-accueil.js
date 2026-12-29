@@ -8,7 +8,7 @@
    R6 : l'ancienne navigation du hub Histoire est retirée ; R7 : plus aucune surcouche dans ce fichier.
    ===================================================================== */
 const Showroom = (() => {
-  let sc = null, cam = null, car = null, sig = '', spin = 0, last = 0;
+  let sc = null, cam = null, car = null, sig = '', tag0 = '', spin = 0, last = 0;
   /* finitions 6 : le garage de l'écurie (sa voiture de carrière, ses couleurs, son nom, un écran de chrono) */
   let prev = null, signCv = null, signTex = null, tvCv = null, tvTex = null, dressSig = '', tier = '', tierSig = '';
   /* finitions, lot 2 (24 déc. 2026) : un vrai garage. Le décor (06f-garage.js) et les mécaniciens (06e-mecanos.js) sont détaillés, la lumière vient
@@ -16,6 +16,9 @@ const Showroom = (() => {
      stock-cars, sur chandelles avec une roue démontée que les mécaniciens posent et déposent.
      q : 0 matières mates (Bas), 1 reflets (Moyen), 2 ombres et vernis (Haut et plus) */
   let q = -1, D = null, crew = null, wheelM = null, rackI = null, carM = null, decoM = null, off = -1, spot = null; const ENV = {};
+  /* le local de l'écurie (13s-local.js, 06l-locaux.js) : niv, son niveau de 1 à 5 (0 : pas de carrière à l'image, le lieu suit la catégorie) ; loc : ce qui a une texture
+     ou une voiture à lui (panneaux, vitres, voitures exposées) ; foc : la pièce éclairée, où se trouve la caméra */
+  let niv = 0, loc = null, park = [], foc = [0, 0], cupsL = [];
   let clock = null;          // heure imposée (s), pour les bancs de test et les captures
   /* en Auto, le garage se juge lui-même : plus de 36 ms par image (médiane de 8), il descend d'un cran (2 → 1 → 0) ; moins de 20 ms, il en essaie un
      de plus, une seule fois. Il part de 0 (la plus longue à construire est la qualité haute) et le résultat est gardé sur l'appareil. Sans cela, un appareil jamais mesuré (Auto part à « Haut »)
@@ -45,7 +48,7 @@ const Showroom = (() => {
   }
   function free(o) { o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); for (const k of [].concat(m.material)) if (k.map && k.map !== signTex && k.map !== tvTex && k.map !== Marques.tex()) k.map.dispose(); } }); }
   /* le contexte graphique a été perdu, ou le niveau de graphismes a changé : tout est refait à la prochaine image */
-  function reset() { if (sc) { drop(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
+  function reset() { gens(null); if (crew) for (const m of crew) Mecanos.habille(m, null); if (sc) { drop(); empty(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
   function build(G) {
     q = hq(G); sc = new THREE.Scene(); sc.background = new THREE.Color(0x0a0e1a); sc.fog = new THREE.Fog(0x0a0e1a, 26, 64);
     cam = cam || new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 120); D = { deco: null };
@@ -93,20 +96,59 @@ const Showroom = (() => {
   }
   /* l'ambiance du garage selon la catégorie : paddock (kart, catégories pour rire), atelier (ovales, terre, rallycross), usine (circuits haut de gamme) */
   function tierOf(cat) { return !cat ? 'shop' : cat.fun || cat.id === 'kart' ? 'paddock' : cat.eco >= 1.3 ? 'factory' : 'shop'; }
-  function setTier(R, t, ti) {
-    const k = t + '|' + ti.body + '|' + (off >= 0) + '|' + (rackI ? 1 : 0) + '|' + !!(car && car.userData.size.y > 2.6); if (k === tierSig) return; tierSig = k; tier = t;
+  function setTier(R, t, ti, wk) {
+    const S = car && car.userData.size, big = !!(S && S.y > 2.6), k = t + '|' + niv + (wk ? 'w' : '') + '|' + cupsL.join('') + '|' + (niv === 1 && S ? S.x.toFixed(1) + 'x' + S.z.toFixed(1) : '') + '|' + ti.acc + '|' + ti.body + '|' + (off >= 0) + '|' + (rackI ? 1 : 0) + '|' + big; if (k === tierSig) return; tierSig = k; tier = t;
     const pd = t === 'paddock', fx = t === 'factory';
-    if (D.deco) { sc.remove(D.deco); D.deco.geometry.dispose(); }
-    const lv = CarLOD.lv; CarLOD.lv = q === 2 ? Math.max(3, lv) : q ? 2 : 1; try { D.deco = new THREE.Mesh(BoxDecor.build(t, ti, { off: off >= 0, own: !!rackI, tall: !!(car && car.userData.size.y > 2.6), size: car && car.userData.size }), decoM); } finally { CarLOD.lv = lv; }
-    D.deco.castShadow = D.deco.receiveShadow = q === 2; sc.add(D.deco);
+    if (D.deco) { sc.remove(D.deco); D.deco.geometry.dispose(); } if (D.glow) { sc.remove(D.glow); D.glow.geometry.dispose(); D.glow = null; } empty();
+    const lv = CarLOD.lv; CarLOD.lv = q === 2 ? Math.max(3, lv) : q ? 2 : 1; try { D.deco = new THREE.Mesh(BoxDecor.build(t, ti, { off: off >= 0, own: !!rackI, tall: big, size: S, lv: niv, works: wk, cups: cupsL }), decoM); } finally { CarLOD.lv = lv; }
+    D.deco.castShadow = D.deco.receiveShadow = q === 2; sc.add(D.deco); if (D.deco.geometry.userData.glow) { D.glow = new THREE.Mesh(D.deco.geometry.userData.glow, glowM); sc.add(D.glow); }
     if (rackI) { const m = new THREE.Matrix4(), L = D.deco.geometry.userData.rack; rackI.count = L.length; L.forEach(([x, y], i) => rackI.setMatrixAt(i, m.makeRotationY(-Math.PI / 2).setPosition(x, y, BoxDecor.RACK.z))); rackI.instanceMatrix.needsUpdate = true; rackI.visible = !pd; }
     if (D.floor.material.map) D.floor.material.map.dispose(); D.floor.material.map = BoxDecor.floorTex(pd); D.floor.material.color.setHex(pd ? 0x6b6e76 : fx ? 0xaab1bd : 0x858c98); if (q) D.floor.material.roughness = pd ? 0.92 : fx ? 0.2 : 0.3; D.floor.material.needsUpdate = true;
-    D.neons.visible = !pd; D.tele.visible = fx; D.pole.visible = pd; D.arm.visible = !pd;
-    D.sign.position.set(pd ? 0 : 0.4, fx ? 2.35 : pd ? 2.02 : 2.42, pd ? -7.02 : -6.93); D.mon.position.set(pd ? -4.4 : -7.9, pd ? 1.9 : 2.7, pd ? -4.6 : -3.4); D.mon.rotation.y = pd ? 0.6 : 0.95;
+    { const l = niv >= 3; D.floor.scale.set(l ? 20.2 / 44 : 1, l ? 12.2 / 44 : 1, 1); D.floor.position.set(l ? 1 : 0, 0, l ? -1 : 0); if (l) D.floor.material.map.repeat.set(4.5 * 20.2 / 44, 4.5 * 12.2 / 44); }          // un bâtiment a ses murs : le sol s'arrête là
+    const van = niv === 1 ? Locaux.van(S) : null; D.neons.visible = !pd; D.neons.position.y = niv === 2 ? -2.72 : 0; D.tele.visible = fx; D.pole.visible = pd; D.arm.visible = !pd;
+    D.sign.position.set(pd ? 0 : 0.4, fx ? 2.35 : pd ? 2.02 : 2.42, pd ? -7.02 : -6.93); D.mon.position.set(pd ? -4.4 : -7.9, pd ? 1.9 : 2.7, pd ? -4.6 : -3.4); D.mon.rotation.y = pd ? 0.6 : 0.95; D.sign.rotation.y = 0; D.sign.scale.setScalar(1);
+    if (van) { D.sign.scale.setScalar(0.82); van.put(D.sign, 0.95, 1.62, 0.98); D.mon.position.set(-3.3, 1.9, -1.9); D.mon.rotation.y = 0.8; } else if (niv === 2) D.mon.position.set(-5.1, 2.7, -2.9);
     D.hemi.intensity = LUX * (q ? (pd ? 0.22 : 0.3) : pd ? 0.6 : 0.75); const f = q ? 1 : 0.6; const g = fx ? 0.72 : 1; spot.intensity = LUX * (pd ? 30 : 34 * g) * f; D.l2.intensity = LUX * (pd ? 9 : 22 * g) * f; D.l3.intensity = LUX * (pd ? 7 : 13 * g) * f;
     if (pd) { spot.position.set(5.2, 4.6, 7.5); D.l2.position.set(-0.6, 2.98, 0.2); D.l2.angle = 1.15; D.l3.position.set(0.5, 2.9, -3.2); D.l3.angle = 1.2; } else { spot.position.set(3.6, 6.6, 4.2); D.l2.position.set(-4.4, 6.4, 1.6); D.l2.angle = 0.72; D.l3.position.set(1.0, 6.6, -3.4); D.l3.angle = 0.95; }
     sc.environment = q ? envOf(R, pd) : null; sc.environmentIntensity = pd ? 0.6 : 0.85;
-    sc.background.setHex(pd ? 0x060a14 : 0x0d1119); sc.fog.color.copy(sc.background);
+    if (van) { D.hemi.intensity = LUX * (q ? 0.62 : 0.8); spot.position.set(5.2, 4.3, 7.5); D.l2.position.set(-0.4, 2.5, 0.3); D.l2.intensity = LUX * 16 * f; D.l3.position.set(1.4, 5.2, 2.2); D.l3.target.position.set(-1.6, 1.2, -4.2); D.l3.angle = 0.62; D.l3.intensity = LUX * 26 * f; } else D.l3.target.position.set(0.8, 0.3, -5.2);          // la tombée du jour : le ciel éclaire encore, une lampe donne sur la camionnette
+    D.L0 = [spot, D.l2, D.l3].map((l) => [l, l.position.x, l.position.z, l.target.position.x, l.target.position.z]); foc = [0, 0]; shift(0, 0, 1);
+    D.hemi0 = D.hemi.intensity; D.env0 = sc.environmentIntensity;
+    sc.background.setHex(van ? 0x263250 : pd ? 0x060a14 : 0x0d1119); sc.fog.color.copy(sc.background); sc.fog.near = van ? 14 : 26; sc.fog.far = van ? 58 : 64; if (niv) furnish(ti, S);
+  }
+  /* la lumière suit la pièce où l'on se trouve : trois projecteurs pour tout le local */
+  function shift(x, z, k) { foc[0] += (x - foc[0]) * k; foc[1] += (z - foc[1]) * k; for (const [l, a, b, c, d] of D.L0 || []) { l.position.x = a + foc[0]; l.position.z = b + foc[1]; l.target.position.x = c + foc[0]; l.target.position.z = d + foc[1]; } }
+  /* ce que le maillage du décor ne sait pas porter : le nom sur le camion et dans le hall, l'écran du simulateur, la maquette de la soufflerie, les vitres */
+  const glowM = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); let glassM = null;
+  function furnish(ti, S) {
+    loc = new THREE.Group(); sc.add(loc); if (niv < 3) return; const P = Locaux.plan(niv), add = (m, x, y, z, r) => { m.position.set(x, y, z); if (r) m.rotation.y = r; loc.add(m); return m; }, name = (w, x, y, z, r) => add(new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.156), new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false })), x, y, z, r);
+    glassM = glassM || new THREE.MeshStandardMaterial({ color: 0xbcd6ee, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }); const glass = (w, h, x, y, z, r) => { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassM), x, y, z, r); m.renderOrder = 3; return m; };
+    for (const k in P) if (P[k].w && !['camion', 'terrasse', 'hall', 'vitrine', 'musee'].includes(k)) glass(1.9, 2.2, P[k].x0 - P[k].w, 2.1, -4.03, Math.PI / 2);
+    if (P.camion) { const c = P.camion.cx - 0.3, s = Math.sin(0.05), k = Math.cos(0.05); name(5.6, c + 1.7 * k + 1.245 * s, 2.72, -4.3 - 1.7 * s + 1.245 * k, 0.05); }
+    if (P.hall) name(3.9, P.hall.cx + 0.8, 2.75, -6.87); if (P.vitrine) glass(P.vitrine.w, 3.0, P.vitrine.cx, 1.65, 1.1); if (P.terrasse) { glass(P.terrasse.w, 0.8, P.terrasse.cx, 0.62, -5.4); }
+    if (P.soufflerie) D.mq = add(new THREE.Mesh(new THREE.BufferGeometry(), mat(0xd4d8de, 0.55)), P.soufflerie.cx, 0.55, -4.35, Math.PI / 2);
+    if (P.simulateur) { const g = new THREE.CylinderGeometry(2.1, 2.1, 1.95, 36, 1, true, Math.PI - 1.1, 2.2), t = simTex(); add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, toneMapped: false })), P.simulateur.cx, 1.58, -4.0); }
+    model();
+  }
+  /* la maquette de la soufflerie : la voiture de la carrière, en gris, à l'échelle qui tient dans la veine */
+  function model() { const m = D && D.mq; if (!m || !m.parent || !prev) return; m.geometry = prev.bodyMesh.geometry; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, k = Math.min(3.1 / (b.max.z - b.min.z), 1.35 / (b.max.y - b.min.y), 1.6 / (b.max.x - b.min.x)); m.scale.setScalar(k); m.position.y = 0.55 - b.min.y * k; }
+  function simTex() {          // la route vue du simulateur : ciel, collines, piste, vibreurs, chrono
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 420; const x = c.getContext('2d'), W = 1024, H = 420, h = 190, g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3f86d6'); g.addColorStop(1, '#cfe4f5'); x.fillStyle = g; x.fillRect(0, 0, W, h); x.fillStyle = '#5d7f5c'; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 32; i++) x.lineTo(i * 32, h - 14 - 16 * Math.sin(i * 0.7) - 9 * Math.sin(i * 1.9)); x.lineTo(W, h); x.fill(); x.fillStyle = '#3f7a35'; x.fillRect(0, h, W, H - h);
+    const X = (u, v) => 512 + 150 * (1 - v) * (1 - v) + u * (18 + 760 * v), Y = (v) => h + (H - h) * v, strip = (a, b, col) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(X(a, i / 20), Y(i / 20)); for (let i = 20; i >= 0; i--) x.lineTo(X(b, i / 20), Y(i / 20)); x.fill(); };
+    strip(-0.62, 0.62, '#4a4d55'); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const a = Math.pow(i / 14, 2), b = Math.pow((i + 1) / 14, 2); x.fillStyle = i % 2 ? '#d23b3b' : '#f2f2f2'; x.beginPath(); x.moveTo(X(s * 0.62, a), Y(a)); x.lineTo(X(s * 0.7, a), Y(a)); x.lineTo(X(s * 0.7, b), Y(b)); x.lineTo(X(s * 0.62, b), Y(b)); x.fill(); } strip(-0.3, -0.24, 'rgba(60,220,120,.65)');
+    x.fillStyle = 'rgba(6,10,18,.8)'; x.fillRect(30, 26, 230, 74); x.fillStyle = '#ffd23f'; x.font = 'bold 40px sans-serif'; x.fillText('1:18.402', 46, 78); x.fillStyle = 'rgba(6,10,18,.8)'; x.fillRect(790, 26, 200, 74); x.fillStyle = '#39d98a'; x.fillText('-0.214', 822, 78);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; return t;
+  }
+  /* les voitures exposées (vitrine de l'usine, musée du siège) : une par sport couru, la plus récente d'abord ; construites une par image, quand on visite */
+  function expo(G, c, ti) {
+    if (niv < 4 || !loc || !c) return; const P = Locaux.plan(niv), r = P.vitrine || P.musee, L = Local.sports(c).slice(0, 3), i = park.length; if (!r || i >= L.length) return;
+    const kind = (DISC[CAT[L[i]].disc] || DISC.stock).body || 'stock', old = CarLOD.lv; CarLOD.lv = q === 2 ? 2 : 1; CarLOD.park = { off: -1 }; let o = null;
+    try { o = new Car({ num: c.driver && c.driver.num != null ? c.driver.num : 24, color: ti.body, accent: ti.acc }); if (prev && prev.spo) o.spoFix = prev.spo; rebuildCar(o, kind, Object.assign(G.playerLivery(kind), { mdl: Patron.on(c) ? Modeles.own(G, kind) : Modeles.ofTeam(kind, c.team) })); } catch (e) { console.warn('expo', e); park.push(null); return; } finally { CarLOD.lv = old; CarLOD.park = null; }
+    o.brakeMesh.visible = false; o.bodyMesh.material = carM; const g = o.group, x = r.x0 - (i + 0.5) * r.w / 3; g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g), m = b.getCenter(new THREE.Vector3()); g.position.set(-m.x, -b.min.y, -m.z); const h = new THREE.Group(); h.add(g); h.position.set(x, 0.17, -3.7); h.rotation.y = 0.42; loc.add(h); o.bodyMesh.castShadow = q === 2; o.hold = h; park.push(o);
+  }
+  function empty() {
+    for (const o of park) if (o) { Pilotes.drop(o); if (o.hold) o.hold.removeFromParent(); o.bodyMesh.geometry.dispose(); o.decals.geometry.dispose(); if (o.glassMesh) o.glassMesh.geometry.dispose(); } park = []; if (D) D.mq = null;
+    if (!loc) return; if (sc) sc.remove(loc); loc.traverse((m) => { if (m.isMesh && m.geometry && !(prev && m.geometry === prev.bodyMesh.geometry)) { m.geometry.dispose(); if (m.material !== glassM) { if (m.material.map && m.material.map !== signTex) m.material.map.dispose(); m.material.dispose(); } } }); loc = null;
   }
   /* ---------- l'écurie ---------- */
   const hx = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
@@ -118,14 +160,15 @@ const Showroom = (() => {
     let body = P ? (P.bc >= 0 ? P.bc : PAINTS[P.c].c) : 0xffc400, acc = P ? (P.ac >= 0 ? P.ac : ACCENTS[P.a]) : 0x111827;
     if (team) { body = team.body; acc = team.acc; if (Math.abs(lumN(body) - lumN(acc)) < 0.3) acc = lumN(body) > 0.45 ? 0x161b2e : 0xf2f4f7; }
     const who = c && c.driver && c.driver.name ? c.driver.name : T('Toi');
-    return { team, body, acc, name: team ? team.name : c ? T('Écurie {n}', { n: who }) : 'OVALIA', cat: c ? CAT[c.cat] || CAT.stock : null };
+    return { team, body, acc, crest: Blason.of(c), name: team ? team.name : c ? T('Écurie {n}', { n: who }) : 'OVALIA', cat: c ? CAT[c.cat] || CAT.stock : null };
   }
   function fit(x, s, w) { s = String(s); while (s.length > 1 && x.measureText(s).width > w) s = s.slice(0, -2) + '…'; return s; }
   function drawSign(ti) {
     const x = signCv.getContext('2d'), W = 1024, H = 160, col = hx(ti.body);
     x.fillStyle = '#10141f'; x.fillRect(0, 0, W, H);
     x.fillStyle = col; x.fillRect(0, 0, 26, H); x.fillRect(W - 26, 0, 26, H); x.fillRect(0, H - 10, W, 10);
-    x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.font = 'italic 900 78px sans-serif'; x.fillText(fit(x, ti.name.toUpperCase(), W - 120), W / 2, 98);
+    x.fillStyle = '#ffffff'; x.textAlign = 'center'; { const w = W - (ti.crest ? 350 : 120), nm = ti.name.toUpperCase(); let f = 78; do { x.font = 'italic 900 ' + f + 'px sans-serif'; f -= 4; } while (f > 42 && x.measureText(nm).width > w); x.fillText(fit(x, nm, w), W / 2 + (ti.crest ? 50 : 0), 98); }
+    if (ti.crest) Blason.draw(x, ti.crest.b, ti.crest.c1, ti.crest.c2, 44, 22, 112);
     if (ti.cat) { x.fillStyle = '#aab3c5'; x.font = 'bold 26px sans-serif'; x.fillText(T(ti.cat.name).toUpperCase(), W / 2, 138); }
     signTex.needsUpdate = true;
   }
@@ -166,7 +209,7 @@ const Showroom = (() => {
     tvTex.needsUpdate = true;
   }
   function dress(G, c, ti) {
-    const s = I18N.lang + '|' + ti.name + '|' + ti.body + '|' + (c ? c.id + ':' + c.season + ':' + c.round + ':' + (c.summary ? 1 : 0) + ':' + JSON.stringify(c.table || {}).length : 'q:' + JSON.stringify(Save.quick && Save.quick.last ? [Save.quick.last.track, Save.quick.last.cat] : []));
+    const s = I18N.lang + '|' + (ti.crest ? JSON.stringify(ti.crest) : '') + ti.name + '|' + ti.body + '|' + (c ? c.id + ':' + c.season + ':' + c.round + ':' + (c.summary ? 1 : 0) + ':' + JSON.stringify(c.table || {}).length : 'q:' + JSON.stringify(Save.quick && Save.quick.last ? [Save.quick.last.track, Save.quick.last.cat] : []));
     if (s === dressSig) return; dressSig = s;
     drawSign(ti); drawTv(G, c, ti);
   }
@@ -178,6 +221,90 @@ const Showroom = (() => {
     return ti;
   }
   function quickCar(G, ti) { build1(G, 'q|', (DISC[ti.cat.disc] || DISC.stock).body || 'stock', G.root.meta.paint.num, ti, ti.team ? ti.ti : -1); }
+  /* création de l'écurie (15zzzo-creation.js) : le kart et le local tels que le joueur les choisit, étape par étape */
+  function ncInfo(G, n) { const body = n.col, acc = Math.abs(lumN(n.col) - lumN(n.c2)) < 0.12 ? (lumN(body) > 0.45 ? 0x161b2e : 0xf2f4f7) : n.c2; return { team: null, body, acc, name: G.ncTeam(n), cat: CAT[n.cat], crest: { b: n.crest, c1: n.col, c2: n.c2, sig: G.ncSig(n) } }; }
+  function ncCar(G, n, ti) {
+    const lv = Object.assign(G.playerLivery('kart'), { pat: LIVERY.PATTERNS[n.pat].id, hc1: n.hc1, hc2: n.hc2, hpat: n.hpat, suit: n.suit, stk: [], logo: -1, mdl: Modeles.own(G, 'kart') });
+    show(G, 'n', 'kart', n.drv.num, ti.body, ti.acc, lv, n.spon >= 0 && n._d ? Marques.signed(n._d, -1, n._d.team, 'kart') : null);
+  }
+  /* ---------- les personnages de l'atelier (06g-perso.js) : liste de { id, f : fiche, x, z, yaw, g : geste, vis : visage, voit : point regardé }.
+     Le corps se charge à la première demande ; en attendant, ou sans lui, les mécaniciens d'avant et le pilote au volant restent à l'image ---------- */
+  let gensOk = false, gensAsk = 0; const GENS = new Map(); let gensT = 0;
+  const corps = () => { if (!gensAsk) { gensAsk = performance.now(); Perso.load().then((v) => { gensOk = !!v; if (!v) gensAsk = -1; }); } Perso.fin(q > 0); return gensOk; };
+  function gens(L, dt, keep) {
+    if (!L) { if (GENS.size) { for (const g of GENS.values()) g.p.dispose(); GENS.clear(); } return; }
+    if (!corps()) return; if (!keep) { for (const m of crew) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = D.pad.visible = false; if (wheelM) wheelM.visible = false; }
+    const seen = new Set(), t = performance.now(); let made = 0;
+    for (const o of L) {
+      seen.add(o.id); let g = GENS.get(o.id); const s = JSON.stringify(o.f) + q;
+      if (!g || (g.s !== s && t - gensT > 140)) {          // un curseur qu'on fait glisser refait le corps sept fois par seconde au plus
+        if (!g && made++) continue; gensT = t; const p = Perso.make(o.f, g ? { t: g.p.t } : null); if (g) g.p.dispose(); p.ombre(q === 2); sc.add(p.root); g = { p, s, g: '' }; GENS.set(o.id, g);
+      }
+      g.p.root.position.set(o.x, 0, o.z); g.p.root.rotation.y = o.yaw; if (g.g !== o.g) { g.g = o.g; g.p.geste(o.g, o.o); } g.p.visage(o.vis || {}); g.p.regarde(o.voit || null); g.p.update(dt);
+    }
+    for (const [id, g] of GENS) if (!seen.has(id)) { g.p.dispose(); GENS.delete(id); }
+  }
+  const face = (x, z, tx, tz) => Math.atan2((tx || 0) - x, (tz || 0) - z), EYE = new THREE.Vector3();
+  /* qui est là, selon l'étape : toi seul, puis toi et Sam le mécano, et toute la famille devant la bâche */
+  function ncGens(n, ti) {
+    const S = car && car.userData.size, hw = S ? S.x / 2 : 0.7, hz = S ? S.z / 2 : 0.9, k = n.step, L = [], c = cam ? cam.position : EYE, kit = k === 0 && n.tab === 'kit' || k === 3;
+    const me = Toi.fiche(n.look, n.age, { tenue: Toi.suit(n.suit, n.c2, n.spon >= 0 ? n._d : null), coiffe: kit ? { type: 'integral', c1: n.hc1, c2: n.hc2, motif: n.hpat, leve: 0 } : null });
+    if (k === 7) {
+      const u = n.shown ? 2 : n.pull ? 1 : 0, x = -hw - 0.95, ey = EYE.set(0, 0.7, 0);
+      L.push({ id: 'moi', f: me, x: hw + 0.95, z: 0.55, yaw: face(hw + 0.95, 0.55), g: u === 2 ? 'mains_tete' : 'ecoute', vis: { sourire: u ? 0.9 : 0.3, haut: u ? 0.6 : 0.2 }, voit: ey }, { id: 'mere', f: Toi.mere(n.look), x, z: 0.75, yaw: face(x, 0.75), g: u === 2 ? 'applaudit' : 'main_coeur', vis: { sourire: u ? 1 : 0.4 }, voit: ey },
+        { id: 'pere', f: Toi.pere(n.look), x: x - 0.3, z: 0.05, yaw: face(x - 0.3, 0.05), g: u === 2 ? 'acclame' : 'bras_croises', vis: { sourire: u ? 0.8 : 0.2 }, voit: ey }, { id: 'sam', f: Toi.sam(ti.body, ti.acc), x: 0.1, z: -hz - 1.0 - (n.pullX || 0), yaw: 0, g: u === 1 ? 'tient_devant' : u ? 'hanches' : 'mains_dos', vis: { sourire: 0.6 }, voit: ey });
+      return L;
+    }
+    const X = k ? -hw - 0.55 : hw + 0.75, Z = k ? 0.6 : 0.45; L.push({ id: 'moi', f: me, x: X, z: Z, yaw: k ? face(X, Z, 0.4, 2.6) : face(X, Z, c.x, c.z), g: kit ? 'hanches' : k === 0 ? (n.tab === 'body' ? 'repos' : 'ecoute') : k === 5 ? 'bras_croises' : 'hanches', vis: { sourire: 0.35 }, voit: k ? null : c });
+    if (k) L.push({ id: 'sam', f: Toi.sam(ti.body, ti.acc), x: -hw - 0.75, z: -0.55, yaw: face(-hw - 0.75, -0.55, 0.6, 1.2), g: k === 4 ? 'montre' : 'mains_dos', vis: { sourire: 0.3 } });
+    return L;
+  }
+  /* la caméra de la création : le kart dans la place que laisse le panneau, plus près selon l'étape ; la bâche se regarde de face.
+     NCN : recul en plus sur un écran étroit, pour garder tout le monde à l'image */
+  const NCV = [[0.45, 1.02, 0.95], [0.62, 1.3, 0.9], [0.1, 1.9, 1.3], [0.72, 1.15, 0.85], [2.62, 1.0, 0.8], [0.8, 1.05, 0.7], [0.5, 1.02, 0.75], [0.3, 1.75, 1.0]], NCN = [1, 1.45, 1.2, 1.25, 1.1, 1.3, 1.45, 1.6]; let ncv = null, ncp = null;
+  function ncCam(n, L, size, wide, a, dt, reduce) {
+    const v = NCV[n.step] || NCV[0], k = ncv && !reduce ? 1 - Math.exp(-dt * 3.2) : 1; ncv = ncv || v.slice(); for (let i = 0; i < 3; i++) ncv[i] += (v[i] - ncv[i]) * k;
+    const an = ncv[0] + (reduce ? 0 : 0.14 * Math.sin(spin * 1.6)), r = (L * 0.8 + 1.5) * ncv[1] * (wide ? 1 : NCN[n.step] || 1); cam.position.set(Math.sin(an) * r, 0.9 + ncv[1] * 0.45, Math.cos(an) * r); cam.lookAt(0, ncv[2], 0); cam.fov = wide ? 36 : 46;
+    const g = gensOk && n.step === 0 && GENS.get('moi');          // étape « Toi » : le visage de près, puis le corps en pied
+    if (g) { const H = g.p.H, near = n.tab === 'face', x = g.p.root.position.x, z = g.p.root.position.z, d = (near ? 1.25 : n.tab === 'kit' ? 2.3 : 3.9) * (wide ? 1 : near ? 1.05 : 1.5), w = [x + Math.sin(0.35) * d, near ? H * 0.95 : H * 0.72, z + Math.cos(0.35) * d, x, near ? H * 0.9 : n.tab === 'kit' ? H * 0.66 : H * (wide ? 0.5 : 0.58), z]; ncp = ncp || w; for (let i = 0; i < 6; i++) ncp[i] += (w[i] - ncp[i]) * k; cam.position.set(ncp[0], ncp[1], ncp[2]); cam.lookAt(ncp[3], ncp[4], ncp[5]); } else ncp = null;
+    const p = document.querySelector('#newc .ncpan'), b = p && p.getBoundingClientRect(), W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), full = !b || n.pull && !n.shown;
+    if (full) cam.setViewOffset(size.x, size.y, 0, 0, size.x, size.y); else if (wide) cam.setViewOffset(size.x, size.y, size.x * b.width / W / 2, 0, size.x, size.y); else cam.setViewOffset(size.x, size.y, 0, size.y * (H - b.top) / H / 2, size.x, size.y);
+  }
+  /* la bâche de la présentation : une toile posée sur le kart (elle suit ses formes), que le mécano tire vers l'arrière et qui tombe au sol */
+  const CLN = 44; let cloth = null;
+  function clothOf() {
+    const S = car.userData.size, n = 56, X0 = -S.x / 2 - 0.5, Z0 = -S.z / 2 - 0.5, W = S.x + 1, Z = S.z + 1, cv = new THREE.Vector3(), H = new Float32Array(n * n), P = prev.bodyMesh.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) { cv.fromBufferAttribute(P, i).applyMatrix4(prev.bodyMesh.matrixWorld); const a = Math.round((cv.x - X0) / W * (n - 1)), b = Math.round((cv.z - Z0) / Z * (n - 1)); if (a >= 0 && b >= 0 && a < n && b < n) H[b * n + a] = Math.max(H[b * n + a], cv.y + 0.07); }
+    /* chaque point couvre aussi ses voisins : la maille de la toile est plus lâche que celle-ci, un bout de tube passerait entre deux points */
+    { const H0 = H.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { let m = 0; for (const o of [-n - 1, -n, -n + 1, -1, 0, 1, n - 1, n, n + 1]) m = Math.max(m, H0[j * n + i + o]); H[j * n + i] = m; } }
+    /* la toile est tendue entre les points hauts : elle ne descend pas plus vite que sa pente */
+    const sx = W / (n - 1), sz = Z / (n - 1), G2 = 2.6; for (let q = 0; q < 3; q++) for (const d of [1, -1]) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = d > 0 ? i : n - 1 - i, b = d > 0 ? j : n - 1 - j, o = b * n + a; if (a - d >= 0 && a - d < n) H[o] = Math.max(H[o], H[o - d] - sx * G2); if (b - d >= 0 && b - d < n) H[o] = Math.max(H[o], H[o - d * n] - sz * G2); }
+    const at = (x, z) => { const u = (x - X0) / W * (n - 1), v = (z - Z0) / Z * (n - 1); if (u < 0 || v < 0 || u >= n - 1 || v >= n - 1) return 0.02; const a = u | 0, b = v | 0, f = u - a, g = v - b, o = b * n + a; return Math.max(0.02, (H[o] * (1 - f) + H[o + 1] * f) * (1 - g) + (H[o + n] * (1 - f) + H[o + n + 1] * f) * g); };
+    const g = new THREE.PlaneGeometry(S.x + 0.9, S.z + 0.9, CLN, CLN); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, q ? new THREE.MeshStandardMaterial({ color: 0xb9bec8, roughness: 0.85, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ color: 0xb9bec8, side: THREE.DoubleSide }));
+    m.castShadow = m.receiveShadow = q === 2; m.frustumCulled = false; sc.add(m); return { m, at, p0: g.attributes.position.array.slice(), sig, Z: S.z + 0.9, t: -1 };
+  }
+  function uncover() { if (cloth) { sc.remove(cloth.m); cloth.m.geometry.dispose(); cloth.m.material.dispose(); cloth = null; } }
+  function cover(G, n, dt, ti, t, reduce) {
+    if (!n || n.step !== 7) { uncover(); return; }
+    if (n.shown && !cloth) { crowd(G, ti, t, 1, reduce, cloth ? 0 : 2.5); return; }
+    if (cloth && cloth.sig !== sig) uncover(); if (!cloth) cloth = clothOf();
+    const T0 = 2.6; if (n.pull) cloth.t = cloth.t < 0 ? 0 : cloth.t + (reduce ? T0 : dt); const u = clamp(cloth.t / T0, 0, 1), e = u * u * (3 - 2 * u), off2 = e * (cloth.Z + 0.9), A = cloth.m.geometry.attributes.position, p = cloth.p0;
+    if (cloth.u !== u || !cloth.done) {
+      for (let i = 0; i < A.count; i++) {
+        const x = p[i * 3], z = p[i * 3 + 2], s = z / cloth.Z + 0.5, z1 = z - off2 * (1 - 0.32 * s), h = cloth.at(x, z1), fold = Math.sin(x * 13 + z * 3) * 0.012 + Math.sin(z * 17 + x * 5) * 0.008, w = u > 0 && u < 1 ? Math.sin(z * 7 - cloth.t * 9) * 0.05 * (1 - Math.abs(2 * u - 1)) : 0;
+        A.setXYZ(i, x * (1 - 0.35 * e), Math.max(0.015, h + fold * (h > 0.1 ? 1 : 0.6) + Math.max(0, w) + e * (0.05 + 0.05 * Math.sin(x * 5 + z * 2) * Math.sin(z * 4 - x * 3))), z1);
+      }
+      A.needsUpdate = true; cloth.m.geometry.computeVertexNormals(); cloth.u = u; cloth.done = true;
+    }
+    crowd(G, ti, t, u, reduce, off2); if (u >= 1 && n.pull) G.ncShown();
+  }
+  /* devant la bâche : le mécano la tire, la famille regarde, puis applaudit (le vrai corps des personnages vient de 06e-mecanos.js) */
+  function crowd(G, ti, t, u, reduce, off2) {
+    G.nc.pullX = Math.min(1.1, (off2 || 0) * 0.45); if (gensOk) return; const hz = car.userData.size.z / 2, hw = car.userData.size.x / 2, clap = u >= 0.75 && !reduce ? Math.abs(Math.sin(t * 9)) * 0.09 : 0.02; D.gun.visible = D.rag.visible = D.line.visible = false; D.pad.visible = false;
+    Mecanos.stand(crew[0], { x: -0.2, z: -hz - 0.75 - Math.min(1.1, (off2 || 0) * 0.45), yaw: 0.1, lean: u > 0 && u < 1 ? -0.16 : 0, look: [0.05, 0], hands: u < 1 ? [[0.2, 0.98, 0.42], [-0.2, 0.98, 0.42]] : null, amp: u > 0 && u < 1 ? 0.5 : 0, dist: off2 || 0 }, t, reduce);
+    const seen = [[crew[1], -hw - 1.15, 0.55, 0x3d5a80, 0x2b2d42], [crew[2], -hw - 1.35, -0.35, 0xb56576, 0x6d597a]]; for (const [m, x, z, a, b] of seen) { Mecanos.dress(m, a, b, -1); m.root.visible = true; Mecanos.stand(m, { x, z, yaw: Math.atan2(-x, -z), look: [0.05, 0], hands: u >= 0.75 ? [[0.05 + clap, 1.2, 0.32], [-0.05 - clap, 1.2, 0.32]] : null }, t + m.i, reduce); }
+    crew[0].root.visible = true;
+  }
   /* la voiture de la carrière en cours (sa catégorie, son numéro, les couleurs de l'écurie sous contrat) ; elle remplace la copie de la voiture de course */
   function careerCar(G, c, ti) {
     const kind = (DISC[(CAT[c.cat] || CAT.stock).disc] || DISC.stock).body || 'stock', num = c.driver && c.driver.num != null ? c.driver.num : 24;
@@ -189,14 +316,14 @@ const Showroom = (() => {
   function syncCar(G) { const p = G.player; if (p && p.group) show(G, 'p' + (p._paintSig || ''), p.kind || 'stock', p.num, p.color, p.accent, Object.assign({}, p.livery, { mdl: p.mdl }), p.spo); }
   /* construit la voiture montrée : personne au volant (sauf pour choisir le casque), détail d'au moins « Très haut » (elle est seule à l'image) */
   function show(G, tag, kind, num, col, acc, lv, spo) {
-    const pn = Garage.on(G), drv = pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' ? 2 : -1, s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
+    const pn = Garage.on(G), drv = tag === 'n' && !gensOk && !(G.nc && G.nc.step === 7) || pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' && niv !== 1 ? 2 : -1,          /* sous la tente, pas de chandelles ni de râtelier */ s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
     if (car && s === sig) return;
-    drop(); sig = s; off = of; const old = CarLOD.lv; CarLOD.lv = q ? Math.max(G.lookLevel() >= 4 ? 4 : 3, old) : 2; CarLOD.park = drv ? null : { off: of };
+    drop(); sig = s; tag0 = tag; off = of; const old = CarLOD.lv; CarLOD.lv = q ? Math.max(G.lookLevel() >= 4 ? 4 : 3, old) : 2; CarLOD.park = drv ? null : { off: of };
     try {
       prev = new Car({ num, color: col, accent: acc }); if (spo) prev.spoFix = spo; rebuildCar(prev, kind, lv);
       if (of >= 0) spare(kind, lv, acc);
     } finally { CarLOD.lv = old; CarLOD.park = null; }
-    prev.brakeMesh.visible = false; prev.bodyMesh.material = carM; car = prev.group; place();
+    prev.brakeMesh.visible = false; prev.bodyMesh.material = carM; car = prev.group; place(); model();
     car.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = q === 2 && (o === prev.bodyMesh || o === prev.glassMesh); }); if (prev.glassMesh) prev.glassMesh.castShadow = false;
   }
   /* la roue démontée, et ses sœurs au râtelier */
@@ -207,19 +334,21 @@ const Showroom = (() => {
   }
   /* sponsors de la voiture montrée sur le mur du fond, des deux côtés de l'enseigne */
   function wallAds() {
-    const L = prev && prev.spo || [], s = tier + '|' + L.slice(0, 5); if (s === D.adSig) return; D.adSig = s;
+    const L = prev && prev.spo || [], s = tier + niv + '|' + L.slice(0, 5) + (niv === 1 ? tierSig : ''); if (s === D.adSig) return; D.adSig = s;
     if (D.ads) { sc.remove(D.ads); D.ads.geometry.dispose(); D.ads = null; } if (!L.length) return;
     const S = Marques.sheet(false), pd = tier === 'paddock', fx = tier === 'factory', z = pd ? -7.0 : -6.94;
     const put = (b, cx, cy, w) => S.q(b, [cx - w / 2, cy - w / 6, z], [cx + w / 2, cy - w / 6, z], [cx + w / 2, cy + w / 6, z], [cx - w / 2, cy + w / 6, z]);
     /* un bloc de largeur w : la principale, puis deux rangs de deux partenaires */
     const block = (cx, y, w) => { put(L[0], cx, y, w); L.slice(1, 5).forEach((b, i) => put(b, cx + ((i & 1) - 0.5) * w * 0.51, y - w * (i < 2 ? 0.265 : 0.44), w * 0.49)); };
-    if (pd) block(-2.75, 2.72, 1.5); else if (fx) block(-3.2, 2.98, 2.5); else block(-2.54, 2.78, 1.85);          // à gauche de l'enseigne : vu de l'accueil
-    if (!pd) block(5.4, 3.3, 3.2);          // à droite : vu en tournant autour de la voiture
+    if (niv === 1) { L.slice(0, 4).forEach((b, i) => S.q(b, [-0.55 + i * 0.8, 0.98, 0], [0.19 + i * 0.8, 0.98, 0], [0.19 + i * 0.8, 1.227, 0], [-0.55 + i * 0.8, 1.227, 0])); D.ads = S.mesh('mur'); Locaux.van(car && car.userData.size).put(D.ads, 0, 0.02, 0.985); sc.add(D.ads); return; }          // sur le flanc de la camionnette
+    if (niv === 2) block(-2.15, 2.72, 1.15); else if (pd) block(-2.75, 2.72, 1.5); else if (fx) block(-3.2, 2.98, 2.5); else block(-2.54, 2.78, 1.85);          // à gauche de l'enseigne : vu de l'accueil
+    if (!pd && niv !== 2) block(5.4, 3.3, 3.2);          // à droite : vu en tournant autour de la voiture
     D.ads = S.mesh('mur'); D.ads.receiveShadow = q === 2; sc.add(D.ads);
   }
   function drop() {
+    uncover(); if (D && D.mq) D.mq.geometry = new THREE.BufferGeometry();
     if (car) sc.remove(car); if (D) D.stand.visible = false;
-    if (prev) { prev.bodyMesh.geometry.dispose(); prev.decals.geometry.dispose(); if (prev.glassMesh) prev.glassMesh.geometry.dispose(); prev = null; }
+    if (prev) { Pilotes.drop(prev); prev.bodyMesh.geometry.dispose(); prev.decals.geometry.dispose(); if (prev.glassMesh) prev.glassMesh.geometry.dispose(); prev = null; }
     if (wheelM) { sc.remove(wheelM); sc.remove(rackI); wheelM.geometry.dispose(); rackI.dispose(); wheelM = rackI = null; }
     car = null; sig = '';
   }
@@ -238,7 +367,7 @@ const Showroom = (() => {
       const x0 = own ? hub.x : p.x; hub.nut = nut > -9 ? nut + x0 : hub.x + 0.1; hub.face = face > -9 ? face + x0 : hub.nut;
     }
     /* un point de la carrosserie à essuyer, du côté opposé, vers l'avant */
-    let hit = null; const ray = new THREE.Raycaster(), O = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0); for (const zz of [0.2, 0.02, -0.12]) for (let y = Math.min(1.02, sz.y * 0.75 + up); y > (kart ? up + 0.08 : 0.25) && !hit; y -= 0.09) { ray.set(O.set(-4, y, sz.z * zz), X); hit = ray.intersectObject(prev.bodyMesh)[0] || null; if (hit && hit.point.x > -sz.x * 0.2) hit = null; }
+    let hit = null; const ray = new THREE.Raycaster(), O = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0); for (const bas of [0.5, 0.25]) for (const zz of [0.2, 0.02, -0.12]) for (let y = Math.min(1.02, sz.y * 0.75 + up); y > (kart ? up + 0.08 : bas) && !hit; y -= 0.09) { ray.set(O.set(-4, y, sz.z * zz), X); hit = ray.intersectObject(prev.bodyMesh)[0] || null; if (hit && hit.point.x > -sz.x * 0.2) hit = null; }
     car.userData.rub = hit ? { x: hit.point.x, y: hit.point.y, z: hit.point.z } : null;
   }
   /* le chariot : au garage, un kart se pose à hauteur de main (deux longerons, quatre pieds croisés, quatre roulettes) */
@@ -257,34 +386,43 @@ const Showroom = (() => {
   /* les trois mécaniciens, aux couleurs de l'écurie. Stock-car : l'un change la roue arrière gauche avec l'autre, qui va la chercher au râtelier ;
      ailleurs : l'un resserre les écrous, l'autre essuie la carrosserie. L'ingénieur lit sa tablette. Au garage (peinture), il est seul, à l'écart */
   function poseCrew(G, t, ti, reduce) {
-    const U = car && car.userData, S = U && U.size, pn = Garage.on(G), hw = S ? S.x / 2 : 1, hl = S ? S.z / 2 : 2.3; for (const m of crew) { Mecanos.dress(m, ti.body, ti.acc, prev && prev.spo && prev.spo.length ? prev.spo[0] : -1); m.root.visible = false; } D.gun.visible = D.rag.visible = D.line.visible = false; const air = BoxDecor.OUT[tier], line = D.line;
-    if (!pn && U && U.hub) {
+    const U = car && car.userData, S = U && U.size, pn = Garage.on(G), hw = S ? S.x / 2 : 1, hl = S ? S.z / 2 : 2.3; const spo = prev && prev.spo || [], vrai = q > 0 && !G.newcOpen && (corps() || gensAsk > 0 && performance.now() - gensAsk < 4000); let fait = !gensOk;          // vrai : le vrai corps, une personne par image ; personne en attendant qu'il arrive, plutôt que des figures qui changent
+    for (const m of crew) { if (!G.newcOpen && !(vrai && fait)) fait = Mecanos.habille(m, vrai ? Mecanos.fiche(ti.cat ? ti.cat.id : 'stock', m.i, ti.body, ti.acc, spo.slice(0, 2)) : null, q === 2); Mecanos.dress(m, ti.body, ti.acc, spo.length ? spo[0] : -1); m.root.visible = false; }
+    const vide = vrai && crew.some((m) => !m.p); if (vide) reduce = true; D.gun.visible = D.rag.visible = D.line.visible = false; const air = BoxDecor.OUT[tier], line = D.line;
+    if (!pn && U && U.hub && tag0 !== 'n') {
       if (wheelM) Mecanos.wheelJob(crew[0], crew[1], D.gun, wheelM, { hub: U.hub, side: 1, rack: BoxDecor.RACK, air, line }, t, reduce);
-      else { Mecanos.tighten(crew[0], D.gun, { hub: U.hub, side: 1, air, line }, t, reduce); if (U.rub) Mecanos.polish(crew[1], D.rag, { p: U.rub, side: -1 }, t, reduce); }
+      else { Mecanos.tighten(crew[0], D.gun, { hub: U.hub, side: 1, air, line }, t, reduce); if (U.rub) Mecanos.polish(crew[1], D.rag, { p: U.rub, side: -1, w: hw }, t, reduce); }
     }
     const z = pn ? -hl - 0.8 : wheelM ? hl * 0.35 : -hl * 0.45, x = pn ? -hw - 2 : -hw - 0.75;
     Mecanos.engineer(crew[2], D.pad, { x, z, yaw: Math.atan2(-x, -z) + (wheelM ? 0.25 : 0) }, t, reduce);
+    D.pad.visible = !vide; if (vide) { for (const m of crew) if (!m.p) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = false; }
   }
   const qside = (w) => { const e = document.querySelector('#quick.stage .qside'); return e ? e.offsetWidth / Math.max(1, innerWidth) * w : 0; };
   /* page « Course » de la carrière : largeur prise à droite par les cartes ; le garage se centre dans la place qui reste */
   const hcards = (w) => { const e = document.querySelector('#hub .hinfo'); return e && e.offsetParent ? Math.max(0, innerWidth - e.getBoundingClientRect().left) / Math.max(1, innerWidth) * w : w * 0.26; };
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   function render(G) {
-    const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G); if (!(G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
+    const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G), nc = G.newcOpen && G.nc ? G.nc : null, vs = !Garage.on(G) && Visite.on(G); if (!(nc || vs || G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
     if (sc) pace(G); if (sc && q !== hq(G)) reset(); if (!sc) build(G);
     const R = G.renderer, now = clock == null ? performance.now() : clock * 1000, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     const reduce = G.profile && G.profile.opt && G.profile.opt.motion;
     /* à l'accueil : la voiture de la dernière carrière ; au garage (Personnaliser) : la voiture qu'on modifie */
-    const cr = Garage.on(G) || qk || ml ? null : hb ? G.career : latest(), ti = qk ? quickInfo(G) : teamInfo(G, cr);
-    if (qk) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else syncCar(G);
+    const cr = nc || Garage.on(G) || qk || ml ? null : hb || vs ? G.career : latest(), ti = nc ? ncInfo(G, nc) : qk ? quickInfo(G) : teamInfo(G, cr);
+    niv = nc ? 1 : cr ? Local.lv(cr) : 0; cupsL = cr ? Local.cups(cr) : []; const wk = !!cr && !!Local.works(cr); if (wheelM) wheelM.visible = true;
+    if (nc) ncCar(G, nc, ti); else if (qk) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else syncCar(G);
     const ql = Save.quick && Save.quick.last;
-    setTier(R, Garage.on(G) ? 'shop' : tierOf(cr ? ti.cat : ql && CAT[ql.cat]), ti);
+    setTier(R, Garage.on(G) ? 'shop' : niv ? (niv === 1 ? 'paddock' : niv < 4 ? 'shop' : 'factory') : tierOf(ql && CAT[ql.cat]), ti, wk); if (vs) expo(G, cr, ti);
     dress(G, cr, ti); wallAds(); poseCrew(G, now / 1000, ti, reduce);
-    D.mon.visible = !hb;          // page « Course » : l'écran passerait derrière le nom de l'écurie, et la page dit déjà tout
+    gens(nc ? ncGens(nc, ti) : vs ? Visite.gens(G, cr, ti, car, niv) : hb && wk ? Visite.ouvriers(niv, car) : null, dt, hb); cover(G, nc, dt, ti, now / 1000, reduce);
+    if (D.hemi0 != null) { const u = nc && nc.step === 0 ? 1 : 0; D.hemi.intensity = D.hemi0 * (1 + 1.7 * u); sc.environmentIntensity = D.env0 * (1 + 0.7 * u); }          // étape « Toi » : le visage est éclairé de face, comme devant un miroir
+    D.mon.visible = !hb && !nc && !vs && !(wk && niv === 2);          // page « Course » : l'écran passerait derrière le nom de l'écurie, et la page dit déjà tout
     spin += dt * (reduce ? 0 : 0.18);
     const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * (hb ? 1.3 : 1.45) + 2.6;          // va-et-vient lent, toujours de trois quarts avant
     const size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), wide = asp >= 1.2;
-    if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
+    if (vs) { const f = Visite.camera(G, cam, size, dt, reduce, niv, car); shift(f[0], f[1], reduce ? 1 : 1 - Math.exp(-dt * 4)); D.hemi.intensity = D.hemi0 * f[2]; }
+    if (niv) { sc.background.setHex(niv === 1 ? 0x263250 : vs && niv > 2 ? 0x2b3957 : 0x0d1119); sc.fog.color.copy(sc.background); sc.fog.far = niv === 1 ? 58 : vs ? 90 : 64; }          // la visite sort du bâtiment : on voit le soir
+    if (!vs && (foc[0] || foc[1])) shift(0, 0, 1);
+    if (vs); else if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
     cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : qk ? 60 : 46;
     const px = !wide ? 0 : qk ? qside(size.x) / 2 : hb ? hcards(size.x) * 0.47 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
@@ -294,11 +432,12 @@ const Showroom = (() => {
       const tb = document.querySelector('#quick .qtabs'), y1 = er.getBoundingClientRect().top / innerHeight, y0 = Math.min(y1 - 0.12, (tb && tb.offsetParent ? tb.getBoundingClientRect().bottom : 0) / innerHeight);
       cam.fov = 2 * Math.atan(Math.tan(16 * Math.PI / 180) * Math.max(1, 0.36 / (y1 - y0))) * 180 / Math.PI; cam.setViewOffset(size.x, size.y, px, size.y * (0.5 - (y0 + y1) / 2), size.x, size.y);
     }
+    if (nc) ncCam(nc, L, size, wide, a, dt, reduce);
     cam.updateProjectionMatrix(); }
     { const t = performance.now(); if (slow && !q && clock == null && sig === drawnSig && t - drawn < 30 && !Garage.on(G)) return true; drawn = t; drawnSig = sig; }          // l'image d'avant reste à l'écran
     const sh = R.shadowMap.enabled, tm = R.toneMapping, ex = R.toneMappingExposure; R.shadowMap.enabled = q === 2; R.toneMapping = q ? THREE.NeutralToneMapping : THREE.NoToneMapping; R.toneMappingExposure = 1;
-    R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex;
+    if (vs) Visite.voile(sc, dt, reduce, mat); R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex;
     return true;
   }
-  return { render, reset, set clock(t) { clock = t; }, set turn(a) { spin = a; }, get tools() { return D && { gun: D.gun, line: D.line, rag: D.rag, pad: D.pad, wheel: wheelM }; }, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
+  return { render, reset, set clock(t) { clock = t; }, set turn(a) { spin = a; }, get tools() { return D && { gun: D.gun, line: D.line, rag: D.rag, pad: D.pad, wheel: wheelM }; }, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get niveau() { return niv; }, get people() { return GENS; }, get expose() { return park.filter(Boolean).length; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
 })();

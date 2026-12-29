@@ -30,7 +30,7 @@ const PauseMenu = (() => {
       btn('btnStay', T('RESTER EN COURSE'), '', '', ' data-nav="back"') +
       (cm || run ? btn('btnQuit', T('ABANDONNER'), T(cm ? 'Tu es classé parmi les abandons, et la course compte au championnat' : 'La course s\'arrête là et tu vois les résultats'), 'alt red') : '') +
       (cm ? '' : btn('btnPauseHome', T('MENU PRINCIPAL'), T('Sans abandon ni résultat'), 'alt'));
-    else h = btn('btnResume', T('REPRENDRE')) + (edTest() ? btn('btnPauseEd', T('RETOUR À L\'ÉDITEUR'), '', 'alt') : '') + (cm || net ? '' : btn('btnRestart', T('RECOMMENCER'), '', 'alt')) +
+    else h = btn('btnResume', T('REPRENDRE')) + (edTest() ? btn('btnPauseEd', T('RETOUR À L\'ÉDITEUR'), '', 'alt') : '') + (cm || net || (G.qm && G.qm.id === 'inv' && !G.qm.tr) ? '' : btn('btnRestart', T('RECOMMENCER'), '', 'alt')) +
       btn('btnPauseSet', T('RÉGLAGES'), '', 'alt') + btn('btnLeave', T('QUITTER LA COURSE'), '', 'alt');
     box.innerHTML = h; $('pzInfo').innerHTML = info(); $('pzNet').hidden = !net;
     /* contrats de la course (carrière) : à droite, à lire seulement */
@@ -104,7 +104,7 @@ Object.assign(I18N.en, {
   'Conduire': 'Driving', 'Pneus et stands': 'Tyres and pits', 'Drapeaux': 'Flags',
   '<b>Freine avant le virage</b>, tourne, puis remets les gaz en sortie. « Conseils de pilotage » affiche LÂCHE et FREINE au bon moment.': '<b>Brake before the corner</b>, turn, then get back on the throttle at the exit. “Driving tips” shows LIFT and BRAKE at the right moment.',
   '<b>Sillage</b> : juste derrière une voiture, tu vas plus vite en ligne droite, mais tu perds de l\'appui en virage.': '<b>Slipstream</b>: right behind a car you go faster on the straights, but you lose downforce in corners.',
-  '<b>Trop difficile ?</b> Réglages, Pilotage : l\'aide à la conduite et l\'aide de stabilité.': '<b>Too hard?</b> Settings, Driving: driving assist and stability assist.',
+  '<b>Trop difficile ?</b> Réglages, Pilotage : aides à la direction, au freinage, trajectoire au sol.': '<b>Too hard?</b> Settings, Driving: steering and braking assists, racing line.',
   '<b>Pneus</b> : ils s\'usent surtout en virage et perdent de l\'adhérence.': '<b>Tyres</b>: they wear mostly in corners and lose grip.',
   '<b>Arrêt</b> : pneus neufs et réparations. Il se prépare et se demande en course, dans le menu rapide.': '<b>Pit stop</b>: new tyres and repairs. You prepare and request it during the race, in the quick menu.',
   '<b>Pluie</b> : passe aux pneus pluie quand la piste est mouillée ; sur le sec, ils sont bien moins bons.': '<b>Rain</b>: switch to wet tyres when the track is wet; on a dry track they are much worse.',

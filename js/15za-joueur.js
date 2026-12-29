@@ -11,6 +11,7 @@
 
   /* retour à l'accueil, sans compter d'abandon : la course est simplement laissée */
   G.goHome = function () {
+    if (this.essaiBack()) return;          // essai d'un châssis : retour à la création de l'écurie
     Podium.end();          // R9 : la célébration se referme (ancienne surcouche de 15zf-extras.js)
     $('results').classList.remove('on'); $('qres').classList.remove('on'); $('qualy').classList.remove('on'); this.qresOpen = false; this.qualy = null;
     if (this.paused) this.setPause(false);

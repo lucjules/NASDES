@@ -57,7 +57,7 @@ const FX = (() => {
     if (p.hold) { p.holdT += dt; if (p.holdT > HOLD_MAX || !FXS.keep) { p.hold = false; p.life = Math.min(p.life, 6 + rnd() * 4); } }          // personne n'est venu (ou fin de course) : il finit par disparaître
     if (p.push) {          // poussé par le balai vers le bord de la piste
       const k = Math.min(1, dt * 1.6); p.x += p.pvx * k; p.z += p.pvz * k; p.pvx -= p.pvx * k; p.pvz -= p.pvz * k; p.ry += dt * 2;
-      Track.project(p.x, p.z, _fp); p.lat = _fp.lat; p.s = _fp.s; p.y = Track.heightAt(_fp.bank, _fp.lat) + Track.elevAt(_fp.s) + p.sy * 0.5;
+      Track.project(p.x, p.z, _fp, null, p.y); p.lat = _fp.lat; p.s = _fp.s; p.y = Track.heightAt(_fp.bank, _fp.lat) + Track.elevAt(_fp.s) + p.sy * 0.5;
       if (p.pvx * p.pvx + p.pvz * p.pvz < 0.01) p.push = 0;
     }
     if (!p.hold) p.life -= dt;
@@ -69,7 +69,7 @@ const FX = (() => {
       p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
       if (i >= ND + NS) { if (p.y < p.gy) { p.y = p.gy; p.vy *= -0.3; p.vx *= 0.6; p.vz *= 0.6; p.wx *= 0.5; p.wy *= 0.5; p.wz *= 0.5; if (Math.abs(p.vy) < 0.4) { p.rest = true; p.rx = p.rz = 0; } } }          // éclat : un sol plat suffit
       else if (!p.spark) {
-        Track.project(p.x, p.z, _fp);
+        Track.project(p.x, p.z, _fp, null, p.y);
         const gy = Track.heightAt(_fp.bank, _fp.lat) + Track.elevAt(_fp.s) + p.sy * 0.5;
         const wl = Barriers.outer(_fp.s); if (_fp.lat < wl) { const d = wl - _fp.lat; p.x += _fp.lx * d; p.z += _fp.lz * d; const vn = p.vx * _fp.lx + p.vz * _fp.lz; if (vn < 0) { p.vx -= 1.4 * vn * _fp.lx; p.vz -= 1.4 * vn * _fp.lz; } }
         if (p.y < gy) {
@@ -302,8 +302,9 @@ const CarFx = (() => {
     else {
       const dry = 1 - 0.85 * wet;
       if (spd > 9 && slip > 4) tyre(c, dt * dry, clamp((slip - 4) / 9, 0, 1), dc);                          // glissade
-      else if (spd < 24 && c.thr > 0.7 && !c.out && G.race.state === 'green' && G.time - G.race.greenTime < 4 && !ELEC.has(c.kind)) tyre(c, dt * dry * 0.8, 0.75 * (1 - spd / 24), dc);          // patinage au départ
-      if (c.lockT > 0 && spd > 9) tyre(c, dt * dry, 0.55, dc, true);                                         // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
+      else if (spd < 24 && c.thr > 0.7 && !c.out && G.race.state === 'green' && G.time - G.race.greenTime < 4 && !ELEC.has(c.kind) && !Salles.on()) tyre(c, dt * dry * 0.8, 0.75 * (1 - spd / 24), dc);          // patinage au départ
+      if (c.spinK > 0.12 && spd > 2) tyre(c, dt * dry, clamp(c.spinK * 1.6, 0, 0.8), dc);          // sans antipatinage
+      if ((c.lockT > 0 || c.lockK > 0.3) && spd > 9) tyre(c, dt * dry, 0.55, dc, true);                                         // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
     }
     if (wet > 0.12 && spd > 10) spray(c, dt, wet, spd, dc);
     if (c.kind === 'heavy') diesel(c, dt, spd, dc);

@@ -22,15 +22,15 @@ const Look = (() => {
     mat.needsUpdate = true;
   }
   /* herbe : touffes plus claires ou plus sombres, brins allongés près de la caméra, un peu de jaune par endroits (avant : un vert uni, sans relief ni brins).
-     Ne touche que les surfaces nettement vertes ; s'efface au loin pour ne pas scintiller. En Hyper Max, les brins sont plus marqués */
-  const GRASS = 'if (uGrain > 0.0) { float gm = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 7.0 - 0.25, 0.0, 1.0); if (gm > 0.0) {\n' +
+     Ne touche que les surfaces nettement vertes, et ni la chaussée (vTk : une peinture verte n'est pas de l'herbe) ni les parois (gUp : un siège, un bandeau ou un camion vert non plus) ; s'efface au loin pour ne pas scintiller. En Hyper Max, les brins sont plus marqués */
+  const GRASS = 'float gUp = vTk.x > 0.5 ? 0.0 : smoothstep(0.3, 0.55, abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y));\nif (uGrain > 0.0) { float gm = gUp * clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 7.0 - 0.25, 0.0, 1.0); if (gm > 0.0) {\n' +
     '  float dc = length(vWP - cameraPosition), fd = 1.0 - smoothstep(18.0, 95.0, dc), cl = vn(vWP.xz * 0.23 + 3.1), cl2 = vn(vWP.xz * 1.1 + 9.7);\n' +
     '  vec2 bp = vec2(vWP.x * 11.0 + vn(vWP.xz * 1.7) * 5.0, vWP.z * 11.0 + vn(vWP.zx * 1.9) * 5.0); float bl = h21(floor(bp)) * 0.6 + vn(bp * 0.5) * 0.4;\n' +
     '  float t = (cl - 0.5) * 0.26 + (cl2 - 0.5) * 0.12 + (bl - 0.5) * 0.34 * fd * min(uGrain, 1.3);\n' +
     '  diffuseColor.rgb *= 1.0 + t * gm; diffuseColor.r += max(0.0, cl - 0.62) * 0.07 * gm; } }';
-  /* Hyper Max : relief généré (granulat, fissures, gomme) en perturbant la normale d'après un bruit en coordonnées monde (pas de texture) */
+  /* Hyper Max : relief généré (granulat ; les fissures et les reprises d'enrobé suivent la piste : 15zn-matieres.js) en perturbant la normale d'après un bruit en coordonnées monde (pas de texture) */
   /* relief fin (Hyper et Hyper Max) : bruits lisses seulement, effacés quand un pixel couvre leur maille. Un bruit en marches (h21(floor(…))) y semait des points noirs sur toute la piste et l'herbe */
-  const RELIEF = '#include <normal_fragment_maps>\nif (uRelief > 0.0) { float fp = max(length(dFdx(vWP.xz)), length(dFdy(vWP.xz))); float hg = vn(vWP.xz * 9.0) * 0.55 * (1.0 - smoothstep(0.25, 0.7, fp * 9.0)) + vn(vWP.xz * 30.0) * 0.12 * (1.0 - smoothstep(0.25, 0.7, fp * 30.0)) + vn(vWP.xz * 2.2) * 0.15; float cr = 1.0 - abs(vn(vWP.xz * 0.45 + 7.0) * 2.0 - 1.0); hg -= smoothstep(0.965, 1.0, cr) * 0.5;\n  vec3 sp = -vViewPosition, dpx = dFdx(sp), dpy = dFdy(sp); float dhx = dFdx(hg), dhy = dFdy(hg); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);\n  vec3 gr = sign(det) * (dhx * r1 + dhy * r2), nb = abs(det) * normal - uRelief * (1.0 - 0.75 * wL) * 0.06 * gr; float nd = dot(nb, nb); if (nd > 1e-24) normal = nb * inversesqrt(nd); }';          // l'eau lisse le relief ; finitions 5 : det nul (normale du sommet perpendiculaire à la face) -> normalize(0) = NaN, que le cube de reflets (demi-flottants) étalait sur toute la carrosserie : voitures noires
+  const RELIEF = '#include <normal_fragment_maps>\nif (uRelief > 0.0) { float fp = max(length(dFdx(vWP.xz)), length(dFdy(vWP.xz))); float hg = vn(vWP.xz * 9.0) * 0.55 * (1.0 - smoothstep(0.25, 0.7, fp * 9.0)) + vn(vWP.xz * 30.0) * 0.12 * (1.0 - smoothstep(0.25, 0.7, fp * 30.0)) + vn(vWP.xz * 2.2) * 0.15;\n  vec3 sp = -vViewPosition, dpx = dFdx(sp), dpy = dFdy(sp); float dhx = dFdx(hg), dhy = dFdy(hg); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);\n  vec3 gr = sign(det) * (dhx * r1 + dhy * r2), nb = abs(det) * normal - uRelief * (1.0 - 0.75 * wL) * 0.06 * gr; float nd = dot(nb, nb); if (nd > 1e-24) normal = nb * inversesqrt(nd); }';          // l'eau lisse le relief ; finitions 5 : det nul (normale du sommet perpendiculaire à la face) -> normalize(0) = NaN, que le cube de reflets (demi-flottants) étalait sur toute la carrosserie : voitures noires
   /* wL : humidité ici ; wV : ce que l'œil en voit (un film d'eau suffit à mouiller l'asphalte, mais chaque passage de voiture le ternit : la bande se voit tôt).
      La chaussée mouillée renvoie un peu de ciel en vue rasante, la partie sèche reste mate.
      Flaques (pu) : aux bords de la piste, de forme irrégulière ; elles rétrécissent en séchant (avant : 34 ovales posés par-dessus les lignes). Sur la chaussée (vTk, posé par 04-world.js), la carte de la piste (canal bleu, 15zn-matieres.js) dit ce qui a déjà séché.
@@ -40,13 +40,13 @@ const Look = (() => {
      gris sombre : asphalte ; gris clair : béton, murs, rochers, neige ; les peintures vives ne sont pas touchées).
      Texture de détail lue en coordonnées du monde : vue de dessus pour le sol, de côté pour les murs ; deux lectures tournées l'une par
      rapport à l'autre, mêlées selon un motif de 20 m, pour qu'aucune répétition ne se voie ; taches de 40 m (réparations, usure).
-     Herbe : un peu moins saturée, plaques plus sèches, bandes de tonte sur le plat (effacées au-delà de 110 à 280 m : vues de loin, elles faisaient des rayures sur tout le pays). (les pentes rocheuses du terrain sont posées à sa construction, 05h-tracks3.js). mH : relief de la matière (lu plus bas, en Haut et plus) */
+     Herbe : ramenée vers un vert naturel (avant : un vert vif qui tirait sur le bleu), plaques plus sèches, bandes de tonte sur le plat (effacées au-delà de 110 à 280 m : vues de loin, elles faisaient des rayures sur tout le pays). (les pentes rocheuses du terrain sont posées à sa construction, 05h-tracks3.js). mH : relief de la matière (lu plus bas, en Haut et plus) */
   const MATFX = '\nmH = 0.0;\nif (uMat > 0.0) {\n' +
     '  vec3 mc = diffuseColor.rgb; float mx = max(mc.r, max(mc.g, mc.b)), mn = min(mc.r, min(mc.g, mc.b)), msat = (mx - mn) / max(mx, 1e-3), mlum = dot(mc, vec3(0.2126, 0.7152, 0.0722));\n' +
     '  vec3 mwn = inverseTransformDirection(normalize(vNormal), viewMatrix); float mup = abs(mwn.y), mtop = smoothstep(0.55, 0.8, mup), mdc = length(vWP - cameraPosition), mnear = 1.0 - smoothstep(90.0, 260.0, mdc);\n' +
-    '  float wG = clamp((mc.g - max(mc.r, mc.b)) / max(mx, 1e-3) * 4.0 - 0.3, 0.0, 1.0);\n' +
+    '  float wG = gUp * clamp((mc.g - max(mc.r, mc.b)) / max(mx, 1e-3) * 4.0 - 0.3, 0.0, 1.0);\n' +
     '  float wD = clamp((mc.r - mc.b) / max(mx, 1e-3) * 2.2 - 0.6, 0.0, 1.0) * (1.0 - wG) * smoothstep(0.2, 0.35, mc.g / max(mc.r, 1e-3)) * (1.0 - smoothstep(0.35, 0.55, mlum) * smoothstep(0.8, 0.9, msat));\n' +
-    '  float wGr = (1.0 - wG) * (1.0 - wD) * (1.0 - smoothstep(0.45, 0.7, msat)), wA = wGr * (1.0 - smoothstep(0.09, 0.16, mlum)), wC = wGr - wA;\n' +
+    '  float wGr = (1.0 - wG) * (1.0 - wD) * (1.0 - smoothstep(0.45, 0.7, msat)), wA = wGr * (1.0 - smoothstep(0.13, 0.2, mlum)), wC = wGr - wA;\n' +
     '  vec2 mP = vWP.xz, mS = mix(vWP.xy, vWP.zy, step(abs(mwn.z), abs(mwn.x)));\n' +
     '  float mwb = smoothstep(0.3, 0.7, vn(mP * 0.05 + 17.0));\n' +
     '  vec4 ta = texture2D(tMat, mP * 0.5), tb = texture2D(tMat, vec2(0.8253 * mP.x - 0.5646 * mP.y, 0.5646 * mP.x + 0.8253 * mP.y) * 0.4262 + 0.37);\n' +
@@ -55,7 +55,7 @@ const Look = (() => {
     '  float bl = 1.0 - smoothstep(12.0, 60.0, mdc);\n' +
     '  float mk = 1.0 + wA * (0.75 * mt.r + 0.3 * mt.b + 0.45 * mbig) + wC * (0.45 * mt.b + 0.06 * mt.r + 0.25 * mbig) + wD * (0.85 * mt.g + 0.5 * mt.r + 0.3 * mbig) + wG * (0.6 * mt.a * bl * mtop + 0.7 * mt.g);\n' +
     '  float mmow = smoothstep(-0.25, 0.25, sin(dot(vWP.xz, vec2(0.6, 0.8)) * 0.42)) - 0.5;\n' +
-    '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mlum) * vec3(1.08, 1.0, 0.72), wG * (0.16 + 0.3 * smoothstep(0.04, 0.2, mbig)));\n' +
+    '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mlum) * mix(vec3(0.72, 1.17, 0.3), vec3(1.2, 1.0, 0.5), smoothstep(0.02, 0.2, mbig)), wG * 0.62);\n' +
     '  diffuseColor.rgb *= mix(1.0, max(mk, 0.25), mnear) * (1.0 + wG * (0.9 * mbig + 0.3 * mmow * smoothstep(0.96, 0.995, mup) * (1.0 - smoothstep(110.0, 280.0, mdc))));\n' +
     '  mH = (wA * 0.006 * mt.r + wC * 0.008 * mt.b + wD * 0.02 * mt.g + wG * 0.012 * mt.a * mtop) * (1.0 - smoothstep(25.0, 70.0, mdc));\n' +
     '}';
@@ -108,8 +108,8 @@ const Look = (() => {
   /* reflets : une autre carte d'environnement (Rendu 2027 : le ciel de la manche) ; null : le ciel fixe d'origine */
   function setEnv(t) { env = t || envBase; if (typeof CarFinish !== 'undefined') CarFinish.env(env); }
   function update(G) {
-    if (!shadowsOn) return; const p = Podium.on ? Podium.focus : Replay.on.v && Replay.P.fcar || G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
-    const k = Podium.on ? 1 : 0.6, fx = cam.position.x + (p.x - cam.position.x) * k, fz = cam.position.z + (p.z - cam.position.z) * k;
+    if (!shadowsOn) return; const p = Podium.scene ? Podium.focus : Replay.on.v && Replay.P.fcar || G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
+    const k = Podium.scene ? 1 : 0.6, fx = cam.position.x + (p.x - cam.position.x) * k, fz = cam.position.z + (p.z - cam.position.z) * k;
     const tx = (c.right - c.left) / sun.shadow.mapSize.x; SC.set(fx, 0, fz);
     const u = SC.dot(SX), v = SC.dot(SY); SC.addScaledVector(SX, Math.round(u / tx) * tx - u).addScaledVector(SY, Math.round(v / tx) * tx - v);
     sun.position.set(SC.x + SOFF.x, SC.y + SOFF.y, SC.z + SOFF.z); sun.target.position.copy(SC); sun.target.updateMatrixWorld();

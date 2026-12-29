@@ -3,8 +3,7 @@
    5p. PAYSAGE (finitions 5 : « plus de vide ») — autour de chaque circuit, un vrai pays.
    Avant : au-delà d'une rangée d'arbres, un sol vert uni jusqu'aux montagnes ; l'intérieur des circuits était un grand pré vide.
    Maintenant, selon la famille du lieu (campagne, forêt, montagne, neige, désert, rocaille, zone industrielle, bord de mer) :
-   - des forêts en massifs : des arbres peints (8 espèces, atlas dessiné au lancement) sur des cartes tournées vers la caméra,
-     2 triangles par arbre, instanciés par tuiles de 500 m ; des bosquets et des arbres isolés ;
+   - des forêts en massifs, des bosquets et des arbres isolés (dessinés en volume par 05pa-arbres.js) ;
    - des champs en mosaïque (prés, blé, orge, labours, colza, maïs, vignes) avec leurs sillons, bordés de haies ;
    - des villages (église, rues, maisons tournées vers la rue, jardins), des fermes (maison, grange, silo, bottes de foin),
      des chalets en montagne, des maisons basses au désert, des entrepôts autour des arènes ;
@@ -21,9 +20,8 @@ const Paysage = (() => {
   const FAMILY = { city: 'ville', urban: 'halles', port: 'port', riviera: 'midi',
     forest: 'forest', ring: 'forest', pins: 'forest', ombre: 'forest', alpine: 'mountain', mount: 'mountain', gorge: 'mountain', ice: 'snow', desert: 'desert', quarry: 'rock',
     bowl: 'industrial', scrap: 'industrial', stadium: 'industrial', driftzone: 'industrial', sea: 'sea', sables: 'desert', volcan: 'lava' };
-  /* espèces (cartes de l'atlas) : 0 feuillu, 1 chêne, 2 sapin, 3 peuplier, 4 bouleau, 5 buisson, 6 sapin enneigé, 7 broussaille sèche
-     h : hauteur de l'arbre (m, min et écart) ; f : part de la carte occupée par l'arbre en hauteur */
-  const SP = [{ h: [11, 6], f: 0.97 }, { h: [9, 6], f: 0.95 }, { h: [14, 10], f: 0.98 }, { h: [18, 8], f: 0.98 }, { h: [10, 5], f: 0.97 }, { h: [2.4, 2], f: 0.62 }, { h: [12, 8], f: 0.98 }, { h: [1.2, 1.2], f: 0.55 }];
+  /* espèces : 0 feuillu, 1 chêne, 2 sapin, 3 peuplier, 4 bouleau, 5 buisson, 6 sapin enneigé, 7 broussaille sèche ; h : hauteur (m, min et écart). Dessinées par 05pa-arbres.js */
+  const SP = [{ h: [11, 6] }, { h: [9, 6] }, { h: [14, 10] }, { h: [18, 8] }, { h: [10, 5] }, { h: [2.4, 2] }, { h: [12, 8] }, { h: [1.2, 1.2] }];
   /* forest : seuil du bruit au-dessus duquel c'est la forêt (plus bas = plus de forêt) ; mix : espèces et poids */
   const FP = {
     country: { forest: 0.6, mix: [[0, 5], [1, 3], [2, 2], [3, 1], [4, 1]], fields: 1, crops: 1, villages: 1, farms: 1, turbines: 1, hedges: 1 },
@@ -52,117 +50,6 @@ const Paysage = (() => {
     const a = hv(i, j), b = hv(i + 1, j), c = hv(i, j + 1), d = hv(i + 1, j + 1); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; }
   const fbm = (x, z) => (vnoise(x, z) * 0.55 + vnoise(x * 2.03 + 17, z * 2.03 - 9) * 0.28 + vnoise(x * 4.1 - 31, z * 4.1 + 5) * 0.17);
   let rn = 1; const R = () => { rn = (rn + 0x6D2B79F5) | 0; let t = Math.imul(rn ^ (rn >>> 15), 1 | rn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-
-  /* =================== arbres peints : atlas de 8 cartes (1024 × 512) =================== */
-  let ATLAS = null;
-  function atlas() {
-    if (ATLAS) return ATLAS;
-    const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
-    for (let k = 0; k < 8; k++) { x.save(); x.translate((k % 4) * 256, (1 - Math.floor(k / 4)) * 256); x.beginPath(); x.rect(0, 0, 256, 256); x.clip(); rn = 911 + k * 7919; paint(x, k); x.restore(); }
-    /* copie dans une texture de données : les bords transparents prennent la couleur de leurs voisins (pas de liseré noir au
-       filtrage ni dans les mipmaps), lignes retournées (v = 0 en bas de la toile) */
-    const src = x.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4), known = new Uint8Array(W * H);
-    for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const a = (y * W + i) * 4, b = ((H - 1 - y) * W + i) * 4; out[b] = src[a]; out[b + 1] = src[a + 1]; out[b + 2] = src[a + 2]; out[b + 3] = src[a + 3]; if (src[a + 3] >= 10) known[(H - 1 - y) * W + i] = 1; }
-    for (let pass = 0; pass < 8; pass++) {
-      const add = [];
-      for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const p = y * W + i; if (known[p]) continue; let r = 0, g = 0, b = 0, n = 0;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = i + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (!known[q]) continue; r += out[q * 4]; g += out[q * 4 + 1]; b += out[q * 4 + 2]; n++; }
-        if (n) add.push(p, r / n, g / n, b / n); }
-      for (let k = 0; k < add.length; k += 4) { const p = add[k]; out[p * 4] = add[k + 1]; out[p * 4 + 1] = add[k + 2]; out[p * 4 + 2] = add[k + 3]; known[p] = 1; }
-    }
-    for (let p = 0; p < W * H; p++) if (!known[p]) { out[p * 4] = 52; out[p * 4 + 1] = 70; out[p * 4 + 2] = 40; }
-    const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
-    t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
-    return (ATLAS = t);
-  }
-  const hsl = (h, s, l) => 'hsl(' + h.toFixed(1) + ',' + s.toFixed(1) + '%,' + l.toFixed(1) + '%)';
-  function trunk(x, cx, y0, y1, w0, w1, c1, c2) {
-    x.fillStyle = c1; x.beginPath(); x.moveTo(cx - w0 / 2, y0); x.lineTo(cx - w1 / 2, y1); x.lineTo(cx + w1 / 2, y1); x.lineTo(cx + w0 / 2, y0); x.fill();
-    x.fillStyle = c2; x.beginPath(); x.moveTo(cx + w0 * 0.08, y0); x.lineTo(cx + w1 * 0.08, y1); x.lineTo(cx + w1 / 2, y1); x.lineTo(cx + w0 / 2, y0); x.fill();
-  }
-  /* houppier : une silhouette en lobes, remplie de touffes de feuilles éclairées d'en haut à gauche (les plus claires devant) */
-  function crown(x, cx, cy, rx, ry, n, hue, sat, lo, hi, holes, rmin, rmax) {
-    const lobes = [[cx, cy, rx * 0.72, ry * 0.72]];
-    for (let i = 0; i < 9; i++) { const a = R() * 6.283, d = 0.32 + R() * 0.38; lobes.push([cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d * 0.9, rx * (0.42 + R() * 0.26), ry * (0.42 + R() * 0.26)]); }
-    const inside = (px, py) => lobes.some(([lx, ly, a, b]) => ((px - lx) / a) ** 2 + ((py - ly) / b) ** 2 < 1);
-    const L = [];
-    for (let i = 0; i < n; i++) {
-      let px = 0, py = 0, t = 0; do { px = cx + (R() * 2 - 1) * rx; py = cy + (R() * 2 - 1) * ry; } while (!inside(px, py) && ++t < 40); if (t >= 40) continue;
-      const ux = (px - cx) / rx, uy = (py - cy) / ry, li = clamp(0.5 - 0.42 * (ux * 0.5 + uy * 0.86) + (R() - 0.5) * 0.25, 0, 1);
-      L.push([px, py, rmin + R() * (rmax - rmin), li]);
-    }
-    L.sort((a, b) => a[3] - b[3]);
-    for (const [px, py, rr, li] of L) {
-      x.fillStyle = hsl(hue + (R() - 0.5) * 16, sat + (R() - 0.5) * 12, lo + (hi - lo) * li); x.beginPath(); x.arc(px, py, rr, 0, 6.283); x.fill();
-      if (li > 0.55 && R() < 0.5) { x.fillStyle = hsl(hue - 4, sat + 6, Math.min(70, lo + (hi - lo) * li + 9)); x.beginPath(); x.arc(px - rr * 0.3, py - rr * 0.3, rr * 0.45, 0, 6.283); x.fill(); }
-    }
-    if (holes) { x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < holes; i++) { const a = R() * 6.283, d = 0.55 + R() * 0.4; x.beginPath(); x.arc(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 2 + R() * 6, 0, 6.283); x.fill(); } x.globalCompositeOperation = 'source-over'; }
-  }
-  function conifer(x, snow) {
-    const cx = 128, base = 236, top = 10, tiers = 12;
-    trunk(x, cx, 255, 196, 14, 9, '#4a3626', '#2f2218');
-    for (let t = 0; t < tiers; t++) {
-      const f = t / (tiers - 1), y1 = base - f * (base - top - 26), y0 = y1 - (40 - f * 12), w = (1 - f) * 88 + 9;
-      x.beginPath(); x.moveTo(cx + (R() - 0.5) * 4, y0 - 4);
-      const n = 11;
-      for (let j = 0; j <= n; j++) { const u = j / n, px = cx - w + 2 * w * u, py = y1 + Math.sin(u * Math.PI) * 5 - (j % 2 ? 4 + R() * 7 : 0); x.lineTo(px, py); }
-      x.closePath();
-      const g = x.createLinearGradient(cx - w, y0, cx + w, y1);
-      g.addColorStop(0, snow ? '#4c6f63' : '#3d6b45'); g.addColorStop(0.45, snow ? '#2f5246' : '#28512f'); g.addColorStop(1, snow ? '#1d362e' : '#173520');
-      x.fillStyle = g; x.fill();
-      x.strokeStyle = snow ? 'rgba(20,40,34,.5)' : 'rgba(10,30,16,.45)'; x.lineWidth = 1.2; x.stroke();
-      if (snow) {          // neige posée sur le dessus des branches
-        x.fillStyle = '#eef3f6'; x.beginPath(); x.moveTo(cx, y0 - 2);
-        for (let j = 0; j <= 8; j++) { const u = j / 8, px = cx - w * 0.92 + 2 * w * 0.92 * u, py = y1 - 6 - Math.sin(u * Math.PI) * 4 - (j % 2) * 3; x.lineTo(px, py); }
-        x.lineTo(cx + w * 0.5, y1 - 10); x.lineTo(cx, y0 + 8); x.lineTo(cx - w * 0.5, y1 - 10); x.closePath(); x.globalAlpha = 0.85; x.fill(); x.globalAlpha = 1;
-      }
-    }
-  }
-  function paint(x, k) {
-    if (k === 0) { trunk(x, 128, 255, 140, 17, 9, '#5c4532', '#3a2b1f'); x.strokeStyle = '#4a3828'; x.lineWidth = 4; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(128, 170); x.quadraticCurveTo(128 + s * 20, 140, 128 + s * 46, 112); x.stroke(); }
-      crown(x, 128, 100, 106, 90, 520, 98, 36, 16, 44, 70, 5, 15); }
-    else if (k === 1) { trunk(x, 128, 255, 165, 20, 12, '#54402f', '#352719'); crown(x, 128, 112, 112, 96, 560, 104, 28, 13, 38, 50, 6, 16); }
-    else if (k === 2) conifer(x, false);
-    else if (k === 3) { trunk(x, 128, 255, 214, 12, 8, '#5a4836', '#3a2d20'); crown(x, 128, 116, 40, 114, 360, 92, 34, 17, 43, 30, 4, 10); }
-    else if (k === 4) { trunk(x, 128, 255, 70, 11, 6, '#ece8de', '#bfb9ab'); x.fillStyle = '#2a2622'; for (let i = 0; i < 16; i++) { const y = 90 + R() * 160; x.fillRect(122 + R() * 6, y, 4 + R() * 5, 2 + R() * 2); }
-      crown(x, 128, 92, 82, 82, 380, 84, 38, 24, 54, 140, 4, 11); }
-    else if (k === 5) crown(x, 128, 198, 114, 54, 420, 100, 32, 15, 40, 40, 5, 13);
-    else if (k === 6) conifer(x, true);
-    else {          // broussaille sèche
-      x.strokeStyle = '#6b5a44'; x.lineWidth = 2; for (let i = 0; i < 40; i++) { const a = -Math.PI / 2 + (R() - 0.5) * 2.2, l = 30 + R() * 60; x.beginPath(); x.moveTo(128 + (R() - 0.5) * 20, 254); x.lineTo(128 + Math.cos(a) * l * 1.4, 254 + Math.sin(a) * l); x.stroke(); }
-      crown(x, 128, 210, 104, 42, 260, 62, 22, 22, 46, 90, 3, 9);
-    }
-    /* grain : petites taches claires et sombres, seulement sur l'arbre */
-    x.globalCompositeOperation = 'source-atop';
-    for (let i = 0; i < 900; i++) { x.fillStyle = R() < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,230,.07)'; x.fillRect(R() * 256, R() * 256, 1 + R() * 2, 1 + R() * 2); }
-    const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(255,255,220,.06)'); g.addColorStop(0.7, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)');          // plus sombre au pied
-    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-    x.globalCompositeOperation = 'source-over';
-  }
-  /* matériau des cartes : tournées vers la caméra autour de la verticale (dans le shader), éclairées comme le sol (normale vers le haut) */
-  const BB_GLSL = `vec4 mvPosition = vec4( transformed, 1.0 );
-#ifdef USE_INSTANCING
-  vec3 bbB = ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
-  float bbW = length( instanceMatrix[ 0 ].xyz ), bbH = length( instanceMatrix[ 1 ].xyz );
-  vec3 bbR = normalize( vec3( viewMatrix[ 0 ][ 0 ], 0.0, viewMatrix[ 2 ][ 0 ] ) + vec3( 1e-5, 0.0, 0.0 ) );
-  mvPosition = viewMatrix * vec4( bbB + bbR * transformed.x * bbW + vec3( 0.0, transformed.y * bbH, 0.0 ), 1.0 );
-#else
-  mvPosition = modelViewMatrix * mvPosition;
-#endif
-gl_Position = projectionMatrix * mvPosition;`;
-  function bbMaterial() {
-    const m = new THREE.MeshLambertMaterial({ map: atlas(), alphaTest: 0.42 });
-    m.onBeforeCompile = (sh) => {
-      sh.vertexShader = 'attribute float aSprite;\n' + sh.vertexShader
-        .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = vec2( ( vMapUv.x + mod( aSprite, 4.0 ) ) * 0.25, ( vMapUv.y + floor( aSprite * 0.25 + 0.01 ) ) * 0.5 );\n#endif')
-        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );\n#ifdef USE_TANGENT\n  vec3 objectTangent = vec3( tangent.xyz );\n#endif')
-        .replace('#include <project_vertex>', BB_GLSL);
-    };
-    m.customProgramCacheKey = () => 'paysage-arbres';
-    return m;
-  }
-  let BB_GEO = null;
-  function bbGeo() { if (!BB_GEO) { BB_GEO = new THREE.PlaneGeometry(1, 1); BB_GEO.translate(0, 0.5, 0); } return BB_GEO; }
 
   /* =================== la grille : distance à la piste, côté, place libre =================== */
   let G = null;
@@ -239,6 +126,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     };
     for (let q = 0; q < B.p.length; q += 9) { if (Math.max(B.p[q + 1], B.p[q + 4], B.p[q + 7]) < 0) continue;          // (la pelouse, sous 0, reste libre)
       tri(B.p[q], B.p[q + 2], B.p[q + 3], B.p[q + 5], B.p[q + 6], B.p[q + 8]); }
+    for (const t of Arbres.pending()) occ(t[0], t[1], 2);          // arbres du bord de piste
     /* les objets que le décor du lieu a ajoutés à part (lac gelé, téléphérique, bâtiments, flaques…) ; pas le sol ni la mer (plus de 2,5 km) */
     if (parent) { parent.updateMatrixWorld(true); const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();
       parent.traverse((o) => {
@@ -276,7 +164,7 @@ gl_Position = projectionMatrix * mvPosition;`;
   function unit() {
     if (U) return U;
     const box = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); box.translate(0, 0.5, 0);
-    const roof = new THREE.BufferGeometry(), rp = [-0.5, 0, -0.5, 0, 1, -0.5, 0, 1, 0.5, -0.5, 0, -0.5, 0, 1, 0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0, 1, 0.5, 0, 1, -0.5, 0.5, 0, 0.5, 0, 1, -0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0, 1, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, 0, 1, -0.5, -0.5, 0, -0.5];
+    const roof = new THREE.BufferGeometry(), rp = [-0.5, 0, -0.5, 0, 1, 0.5, 0, 1, -0.5, -0.5, 0, -0.5, -0.5, 0, 0.5, 0, 1, 0.5, 0.5, 0, 0.5, 0, 1, -0.5, 0, 1, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, 0, 1, -0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0, 1, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5, 0, 1, -0.5, -0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5];          // faces tournées vers le dehors, et le dessous fermé (avant : tournées vers le dedans, on voyait à travers le toit depuis le haut)
     roof.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
     const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1).toNonIndexed(); cyl.translate(0, 0.5, 0);
     const cone = new THREE.ConeGeometry(0.5, 1, 10, 1).toNonIndexed(); cone.translate(0, 0.5, 0);
@@ -345,10 +233,8 @@ gl_Position = projectionMatrix * mvPosition;`;
       for (let j = Math.max(0, ja); j <= Math.min(nz - 1, jb); j++) for (let i = Math.max(0, ia); i <= Math.min(nx - 1, ib); i++) if (!use[j * nx + i]) use[j * nx + i] = u; };
     const areaFree = (x, z, r, m) => { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) if (!free(x + a * r, z + b * r, m)) return false; return true; };
     const B = new GeoBuilder(), F = new GeoBuilder(), Bt = [], k3 = [0.35, 0.6, 0.85, 1][LV];
-    const trees = new Map();          // tuiles de 500 m → { p, s, c, k }
     const tree = (x, z, sp, h, tint) => {
-      if ((G.noTrees && sp !== 7) || !Tribunes.treeOk(x, z, h * 0.3)) return; const y = groundY(x, z) - 0.25, key = Math.floor(x / 500) + ',' + Math.floor(z / 500); let t = trees.get(key); if (!t) trees.set(key, t = { p: [], s: [], c: [], k: [] });
-      const S = h / SP[sp].f; t.p.push(x, y, z); t.s.push(S); t.k.push(sp); t.c.push(tint[0], tint[1], tint[2]);
+      if ((G.noTrees && sp !== 7) || !Tribunes.treeOk(x, z, h * 0.3)) return; Arbres.add(x, z, sp, h, tint, groundY(x, z) - 0.15);
     };
     const tint = (k) => { const a = 0.82 + R() * 0.3, y = (R() - 0.4) * 0.12; return k === 6 ? [a + 0.06, a + 0.06, a + 0.08] : [a + y, a + y * 0.5, a - y * 0.4]; };
     const pickSp = (x, z) => { const mix = P.mix; if (!mix.length) return -1; const v = vnoise(x / 240 + 50, z / 240 - 20) * 0.75 + R() * 0.25; let tot = 0; for (const m of mix) tot += m[1]; let a = v * tot; for (const m of mix) { a -= m[1]; if (a <= 0) return m[0]; } return mix[mix.length - 1][0]; };
@@ -530,17 +416,6 @@ gl_Position = projectionMatrix * mvPosition;`;
     /* ---------- maillages ---------- */
     if (B.p.length) { const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); for (const g of B.buildChunks(320)) { const m = new THREE.Mesh(g, mat); m.userData.noLift = true; out.add(m); } }
     if (F.p.length) { const mat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); for (const g of F.buildChunks(400)) { const m = new THREE.Mesh(g, mat); m.userData.noLift = true; m.userData.flat = true; out.add(m); } }
-    if (trees.size) {
-      const mat = bbMaterial(), base = bbGeo(), M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), V0 = new THREE.Vector3(), S0 = new THREE.Vector3();
-      for (const t of trees.values()) {
-        const nI = t.k.length, g = new THREE.BufferGeometry(); g.setIndex(base.index); for (const a of ['position', 'normal', 'uv']) g.setAttribute(a, base.attributes[a]);
-        g.setAttribute('aSprite', new THREE.InstancedBufferAttribute(new Float32Array(t.k), 1));
-        const m = new THREE.InstancedMesh(g, mat, nI); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.c), 3);
-        for (let q = 0; q < nI; q++) { const sc = t.s[q]; M4.compose(V0.set(t.p[q * 3], t.p[q * 3 + 1], t.p[q * 3 + 2]), Q0, S0.set(sc, sc, 1)); m.setMatrixAt(q, M4); }
-        m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); if (m.boundingSphere) m.boundingSphere.radius += 30;
-        m.userData.noLift = true; m.castShadow = false; m.receiveShadow = false; out.add(m);
-      }
-    }
     if (rot0.length) {          // pales des éoliennes : elles tournent (heure absolue : même vitesse dans le rétroviseur et les reflets)
       const bl = new THREE.BufferGeometry(), bp = []; for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3, c = Math.cos(a), s = Math.sin(a), L = 40, w0 = 1.6, w1 = 0.4;
         const P4 = [[-w0 / 2, 1.5], [w0 / 2, 1.5], [w1 / 2, L], [-w1 / 2, L]].map(([px, py]) => [px * c - py * s, px * s + py * c]); for (const [i0, i1, i2] of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) for (const i of [i0, i1, i2]) bp.push(P4[i][0], P4[i][1], 0); }
@@ -550,8 +425,7 @@ gl_Position = projectionMatrix * mvPosition;`;
       set(); m.computeBoundingSphere(); if (m.boundingSphere) m.boundingSphere.radius += 45; m.onBeforeRender = set; m.userData.noLift = true; out.add(m);
     }
     parent.add(out);
-    let nInst = 0; for (const t of trees.values()) nInst += t.k.length;
-    const info = { fam, lv: LV, trees: nInst, towns: towns.length, roads: roads.length, fields: G.nFields || 0, lots: kit.info.lots || 0, tris: (B.p.length + F.p.length) / 9, ms: Math.round(performance.now() - t0) };
+    const info = { fam, lv: LV, trees: Arbres.pending().length, towns: towns.length, roads: roads.length, fields: G.nFields || 0, lots: kit.info.lots || 0, tris: (B.p.length + F.p.length) / 9, ms: Math.round(performance.now() - t0) };
     Paysage.last = info; G = null;
     return info;
   }
@@ -566,5 +440,5 @@ gl_Position = projectionMatrix * mvPosition;`;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.geometry.dispose(); m.geometry = g; m.material.vertexColors = true; m.material.color.setRGB(1, 1, 1); m.material.needsUpdate = true;
   }
-  return { prepare, build, mountains, tintGround, family, groundY, atlas, kit: { unit, put, loc, shade, house, footY, R }, last: null };
+  return { prepare, build, mountains, tintGround, family, groundY, kit: { unit, put, loc, shade, house, footY, R }, last: null };
 })();

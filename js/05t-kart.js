@@ -11,6 +11,8 @@
    Tout reste dans la seule géométrie du kart (GeoBuilder) : aucun appel de dessin en plus. Mêmes roues et même taille qu'avant.
    CarLOD.park : kart au garage, sans pilote, le casque posé dans le baquet.
    ===================================================================== */
+/* les karts qui n'ont pas la mécanique du 125 (05y-epoques.js, EPOQUES.kart) : leur rang ici, plus un, est le numéro de modèle de la voiture */
+const KARTS = [{ id: 'kloc', name: 'Location électrique', desc: 'Batteries dans les pontons, pare-chocs tout autour.', el: 1 }];
 const Kart = (() => {
   const BLACK = [0.03, 0.033, 0.04], CARB = [0.07, 0.08, 0.1], TIRE = [0.05, 0.05, 0.06], FLANK = [0.1, 0.1, 0.12], CHROME = [0.82, 0.84, 0.88], STEEL = [0.72, 0.74, 0.78], GUN = [0.34, 0.34, 0.36], VISOR = [0.06, 0.07, 0.09];
   const PLAS = [0.13, 0.135, 0.15], TANK = [0.86, 0.87, 0.84], BLUE = [0.1, 0.26, 0.62], RED = [0.72, 0.09, 0.12], BRASS = [0.8, 0.62, 0.22], SCREEN = [0.55, 0.78, 0.62], WHITE = [0.94, 0.95, 0.96], GOLD = [0.98, 0.78, 0.16];
@@ -21,6 +23,7 @@ const Kart = (() => {
   function build(bodyHex, accentHex, lv) {
     lv = lv || {};
     const L = Math.min(4, CarLOD.lv), B = new GeoBuilder(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex), cust = CUR_LV, [FK, FS] = String(lv.fk || '0,0').split(',').map(Number);          // mode Kart fun : le genre du kart et la tenue (15zzzi-kartfun.js)
+    const type = KARTS[(lv.mdl | 0) - 1] || null, el = !!type && !!type.el;          // el : kart de location électrique, ni moteur, ni pot, ni radiateur, ni réservoir
     const frame = lv.chassis != null ? rgb(lv.chassis) : STEEL, hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : STEEL;
     const paint0 = bodyColorFn(lv.pat || 'stripe', body, acc, CARB, -1, 0.155), paint = (x, y, z, nx, ny, nz) => paint0(x * 1.9, y, z * 2.2, nx, ny, nz);          // motifs pensés pour une voiture : ramenés à la taille du kart
     /* ---------- petites formes ---------- */
@@ -154,6 +157,17 @@ const Kart = (() => {
       if (L >= 1) for (const s of [1, -1]) { pipe([[0.07 + s * 0.2, 0.3, -0.36], [0.07 + s * 0.23, 0.2, -0.46], [s * 0.29 + 0.02, 0.1, -0.57]], 0.009, CHROME); pipe([[0.07 + s * 0.195, 0.12, -0.2], [s * 0.3, 0.085, -0.14]], 0.009, CHROME, 0, 1); }
     }
 
+    /* ---------- kart électrique : une batterie de chaque côté du baquet, le moteur sur l'essieu, un pare-chocs qui fait tout le tour ---------- */
+    if (el) {
+      for (const s of [1, -1]) {
+        const x = 0.4 * s; rb(0.2, 0.17, 0.52, 0.025, x, 0.175, -0.1, PLAS); rb(0.206, 0.03, 0.526, 0.012, x, 0.262, -0.1, acc);
+        if (L >= 1) { box(0.004, 0.045, 0.3, x + s * 0.103, 0.18, -0.1, [0.3, 0.95, 0.6]); pipe([[x, 0.28, 0.1], [x, 0.31, 0.02], [x, 0.31, -0.2], [x, 0.28, -0.28]], 0.009, CHROME); }          // témoin de charge et poignée
+        if (L >= 2) { for (const z of [-0.26, -0.1, 0.06]) box(0.21, 0.175, 0.012, x, 0.175, z, GUN); pipe([[x, 0.23, -0.35], [x * 0.9, 0.2, -0.42], [-0.3 + 0.12 * (s + 1), 0.2, -0.44]], 0.011, s > 0 ? RED : BLUE, 6); }
+      }
+      cylX(0.075, 0.2, -0.28, 0.2, -0.4, STEEL); if (L >= 1) { cylX(0.079, 0.02, -0.19, 0.2, -0.4, GUN); cylX(0.079, 0.02, -0.37, 0.2, -0.4, GUN); }
+      const BUMP = []; for (let k = 0; k <= 20; k++) { const a = k / 20 * TAU, c = Math.cos(a), n = Math.sin(a), e = 0.42; BUMP.push([0.69 * Math.sign(c) * Math.pow(Math.abs(c), e), 0.13, 0.94 * Math.sign(n) * Math.pow(Math.abs(n), e)]); }
+      pipe(L ? BUMP : BUMP.filter((q, i) => !(i % 2)), 0.036, PLAS, [4, 5, 7, 8, 10][L]); if (L >= 1) pipe(BUMP.map(([x, y, z]) => [x * 1.035, y + 0.012, z * 1.028]), 0.02, acc, [3, 4, 5, 6, 7][L]);
+    } else {
     /* ---------- moteur (à droite), admission, échappement, refroidissement (à gauche) ---------- */
     rb(0.15, 0.13, 0.22, 0.03, -0.37, 0.165, -0.27, STEEL); if (L) box(0.2, 0.02, 0.12, -0.34, 0.095, -0.27, GUN);
     rb(0.125, 0.13, 0.13, 0.022, -0.37, 0.285, -0.27, PLAS, -0.12); rb(0.13, 0.045, 0.135, 0.016, -0.37, 0.362, -0.262, acc, -0.12);
@@ -168,6 +182,7 @@ const Kart = (() => {
     { const rx = 0.455, rz = -0.13, t = -0.18; box(0.032, 0.2, 0.25, rx, 0.29, rz, GUN, 0, 0, t); box(0.05, 0.026, 0.27, rx + 0.02, 0.398, rz, STEEL, 0, 0, t); box(0.05, 0.026, 0.27, rx - 0.02, 0.182, rz, STEEL, 0, 0, t);          // radiateur incliné
       if (L >= 2) { const nf = L >= 3 ? 11 : 6; for (let k = 0; k < nf; k++) { const f = (k + 0.5) / nf - 0.5; box(0.042, 0.004, 0.246, rx + f * 0.17 * 0.18, 0.29 + f * 0.17, rz, BLACK, 0, 0, t); } cylY(0.016, 0.02, rx + 0.022, 0.42, rz + 0.09, CHROME, 10); }
       if (L >= 1) { pipe([[rx + 0.01, 0.395, rz - 0.13], [rx - 0.03, 0.42, -0.36], [0.28, 0.4, -0.56], [0.05, 0.43, -0.59], [-0.2, 0.42, -0.54], [-0.34, 0.375, -0.32]], 0.0125, BLUE); pipe([[rx - 0.02, 0.185, rz - 0.12], [0.42, 0.13, -0.3], [0.32, 0.1, -0.45], [0, 0.1, -0.62], [-0.24, 0.12, -0.45], [-0.31, 0.2, -0.33]], 0.0125, BLUE); } }
+    }
 
     if (L >= 2) {          // petites pièces : supports de pontons, colliers, durites, sangles, poignée de démarreur, boulons du plancher et du siège
       for (const s of [1, -1]) {
@@ -177,15 +192,15 @@ const Kart = (() => {
         for (const y of [0.095, 0.185]) cylY(0.013, 0.008, s * 0.424, y + 0.011, WF.z, GOLD, 6);
         cylX(0.0315, 0.018, s * 0.34, WB.r, WB.z, GUN, 10);
       }
-      for (const q of [[0.45, 0.414, -0.265], [-0.29, 0.392, -0.38]]) ball(0.0185, q[0], q[1], q[2], STEEL);          // colliers des durites d'eau
-      box(0.205, 0.006, 0.018, 0.05, 0.196, 0.27, BLACK); box(0.205, 0.006, 0.018, 0.05, 0.196, 0.4, BLACK);          // sangles du réservoir
+      if (!el) for (const q of [[0.45, 0.414, -0.265], [-0.29, 0.392, -0.38]]) ball(0.0185, q[0], q[1], q[2], STEEL);          // colliers des durites d'eau
+      if (!el) box(0.205, 0.006, 0.018, 0.05, 0.196, 0.27, BLACK), box(0.205, 0.006, 0.018, 0.05, 0.196, 0.4, BLACK);          // sangles du réservoir
       rb(0.07, 0.05, 0.04, 0.01, 0.12, 0.09, 0.47, BLACK); pipe([[0.12, 0.1, 0.49], [0.15, 0.09, 0.55], [0.17, 0.11, 0.62]], 0.005, RED, 5);          // boîtier et faisceau
       for (const x of [-0.04, 0, 0.04]) cylZ(0.0045, 0.004, 0.05 + x, 0.045 + 0.062, 0.832, CHROME, 6);
       for (let k = 0; k < (L >= 3 ? 9 : 5); k++) { const n = L >= 3 ? 9 : 5, z = -0.29 - 0.22 * k / (n - 1); box(0.017, 0.006, 0.012, -0.455, 0.2145 - 0.0305 * (k / (n - 1) - 0.5) * 1.0, z, STEEL, -0.14); }          // maillons
     }
 
     /* ---------- réservoir, pédales, colonne, volant ---------- */
-    rb(0.2, 0.13, 0.2, 0.03, 0.05, 0.128, 0.32, TANK); if (L >= 1) cylY(0.028, 0.022, 0.09, 0.203, 0.35, RED, 12); if (L >= 3) pipe([[0.0, 0.2, 0.3], [-0.12, 0.17, 0.2], [-0.3, 0.12, 0.05], [-0.36, 0.19, -0.08]], 0.005, BRASS, 6);
+    if (!el) rb(0.2, 0.13, 0.2, 0.03, 0.05, 0.128, 0.32, TANK); if (L >= 1 && !el) cylY(0.028, 0.022, 0.09, 0.203, 0.35, RED, 12); if (L >= 3 && !el) pipe([[0.0, 0.2, 0.3], [-0.12, 0.17, 0.2], [-0.3, 0.12, 0.05], [-0.36, 0.19, -0.08]], 0.005, BRASS, 6);
     if (L >= 1) for (const s of [1, -1]) { pipe([[0.05 + s * 0.11, 0.075, 0.7], [0.05 + s * 0.12, 0.16, 0.7], [0.05 + s * 0.12, 0.235, 0.675]], 0.0075, CHROME, 0, 2); box(0.06, 0.05, 0.01, 0.05 + s * 0.12, 0.215, 0.672, s > 0 ? RED : acc, -0.35); }
     pipe([[0.05, 0.105, 0.52], [0.05, 0.463, 0.2]], 0.0095, CHROME, 0, 1);
     { const V = new THREE.Matrix4().makeRotationX(0.84).premultiply(M.makeTranslation(0.05, 0.472, 0.192).clone()), ad = (g, col) => B.addGeo(g, V, () => col, 0), rr = 0.148, ns = [6, 8, 14, 22, 32][L], pts = [];
@@ -241,6 +256,7 @@ const Kart = (() => {
     function pilot() {
       const X = 0.07, suit = cust ? suitCol(body) : body, dark = suit.map((v) => v * 0.72), trim = Math.abs(lumOf(acc) - lumOf(suit)) > 0.12 ? acc : WHITE, boot = PLAS, gs = cust ? cust.gst | 0 : 0, glove = gs === 2 ? GOLD : cust && cust.glv >= 0 ? rgb(cust.glv) : BLACK, cuff = gs === 1 ? (cust.hc2 >= 0 ? rgb(cust.hc2) : WHITE) : trim;
       B.arms = true;
+      if (Pilotes.prend(L, { hip: [X, 0.198, -0.197], wheel: [0.05, 0.472, 0.18, 0.148, 0.84], feet: [0.2, 0.13, 0.6], head: HEAD, suit, trim, glove })) { helm(HEAD, 1); return; }          // le vrai corps (06k-pilotes.js)
       /* buste : anneaux ovales le long du dos, du bassin au cou */
       const T = [[0.115, -0.2, 0.11, 0.085], [0.17, -0.27, 0.152, 0.112], [0.27, -0.315, 0.142, 0.1], [0.37, -0.345, 0.15, 0.106], [0.47, -0.372, 0.168, 0.112], [0.545, -0.39, 0.172, 0.1], [0.595, -0.4, 0.135, 0.082], [0.635, -0.403, 0.072, 0.066], [0.705, -0.396, 0.062, 0.062]].filter((r, i) => L >= 2 || i % 2 === 0), ns = [6, 6, 12, 16, 20][L], R = [];
       T.forEach(([y, z, a, b], i) => { const p = T[Math.max(0, i - 1)], q = T[Math.min(T.length - 1, i + 1)], dy = q[0] - p[0], dz = q[1] - p[1], n = Math.hypot(dy, dz), o = []; for (let j = 0; j < ns; j++) { const t = (j + 0.5) / ns * TAU, c = Math.cos(t) * a, d = Math.sin(t) * b * (Math.sin(t) > 0 ? 1 : 0.85); o.push([X + c, y - dz / n * d, z + dy / n * d]); } R.push(o); });
