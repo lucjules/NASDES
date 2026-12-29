@@ -223,11 +223,11 @@ const Post = (() => {
       mat.uniforms.tColor.value = rt.texture; mat.uniforms.tDepth.value = rt.depthTexture; mat.uniforms.uRes.value.set(w, h);
     }
     const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode !== 3 && !Photo.on && !Replay.on.v && !Podium.scene;
-    const calm = Podium.scene || !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
+    const ph = Photo.ui, calm = Podium.scene || !!o.motion || !o.sfx || G.paused || !racing || ph || G.overlayOpen();          // ph : réglages de la photo ouverts, elle fait elle-même ses flous et ses bords sombres (09d-photo.js)
     U.uNear.value = camera.near; U.uFar.value = camera.far;
     U.uSpeed.value = calm || !o.fxBlur ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
-    U.uFocus.value = Math.max(6, camera.position.distanceTo(PV.set(p.x, p.y + 0.8, p.z)) * 2.2); U.uDof.value = !o.fxDof ? 0 : chase && racing && !o.motion ? 1 : Photo.on ? 0.6 : 0;          // chaque effet a son réglage
-    U.uVig.value = !o.fxVig ? 0 : Look.level >= 4 ? 0.36 : 0.3; U.uWarm.value = !o.fxGrade ? 0 : G.look && G.look.night ? -0.01 : 0.015; U.uSat.value = o.fxGrade ? 1.08 : 1; U.uCon.value = o.fxGrade ? 0.16 : 0;
+    U.uFocus.value = Math.max(6, camera.position.distanceTo(PV.set(p.x, p.y + 0.8, p.z)) * 2.2); U.uDof.value = !o.fxDof || ph ? 0 : chase && racing && !o.motion ? 1 : Photo.on ? 0.6 : 0;          // chaque effet a son réglage
+    U.uVig.value = !o.fxVig || ph ? 0 : Look.level >= 4 ? 0.36 : 0.3; U.uWarm.value = !o.fxGrade ? 0 : G.look && G.look.night ? -0.01 : 0.015; U.uSat.value = o.fxGrade ? 1.08 : 1; U.uCon.value = o.fxGrade ? 0.16 : 0;
     const r2 = typeof R2 !== 'undefined' && R2.on(G), nt = G.look && G.look.nt != null ? G.look.nt : G.look && G.look.night ? 1 : 0;          // Rendu 2027 : courbe de tons et halo des lumières
     U.uTone.value = r2 ? 1 : 0; U.uExpo.value = r2 ? R.toneMappingExposure : 1; U.uBloom.value = r2 && o.fxBloom !== 0 ? 0.12 + 0.1 * nt : 0;
     U.uAO.value = r2 ? (Look.level >= 4 ? 0.62 : 0.5) : 0; U.uFoc.value = 0.5 * h / Math.tan(camera.fov * Math.PI / 360);          // ombrage d'ambiance : recoins, dessous des voitures, pied des murs

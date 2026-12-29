@@ -663,7 +663,6 @@ Object.assign(I18N.en, {
 "HÉLICO": "HELI",
 "EMBARQUÉE": "ONBOARD",
 "TV": "TV",
-"MODE PHOTO · glisse pour tourner · molette ou pincement pour zoomer": "PHOTO MODE · drag to orbit · wheel or pinch to zoom",
 "Cockpit": "Cockpit",
 "Hélico": "Helicopter",
 "Rétroviseur : {n}": "Mirror: {n}",

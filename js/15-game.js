@@ -139,7 +139,7 @@ const Game = {
     tap('rpPlay', () => this.replayPlay()); tap('rpSpeed', () => this.replaySpeed()); tap('rpCam', () => this.replayCam()); tap('rpPrev', () => this.replayFocus(-1)); tap('rpNext', () => this.replayFocus(1)); tap('rpMkPrev', () => this.replayMark(-1)); tap('rpMkNext', () => this.replayMark(1));
     tap('rpPhoto', () => this.openPhoto(Replay.P.fcar || this.player)); tap('rpClose', () => this.closeReplay());
     $('resGains').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-hl]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); if (x.dataset.hl === 'sum') this.openSummary(); else if (x.dataset.hl === 'keep') Rejeux.keep(); else this.openMoment(x.dataset.hl); });          // R10 : résumé et temps forts
-    tap('phPrev', () => this.photoTarget(-1)); tap('phNext', () => this.photoTarget(1)); tap('phShot', () => { Photo.shot = true; }); tap('phClose', () => this.closePhoto());
+    tap('phPrev', () => this.photoTarget(-1)); tap('phNext', () => this.photoTarget(1)); tap('phClose', () => this.closePhoto());
     $('rpMarks').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-i]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); this.replayGoMark(+x.dataset.i); });
     /* replay complet au clavier : « [ » « ] » repère précédent / suivant, « , » « . » plus lent / plus vite (e.key : la touche telle qu'imprimée, AZERTY compris) */
     document.addEventListener('keydown', (e) => {
@@ -149,8 +149,8 @@ const Game = {
     });
     { const sk = $('rpSeek'); sk.addEventListener('pointerdown', () => { this._seeking = true; }); sk.addEventListener('pointerup', () => { this._seeking = false; }); sk.addEventListener('change', () => { this._seeking = false; });
       sk.addEventListener('input', () => Replay.seek(sk.value / 1000 * Replay.length, this));
-      $('phFov').addEventListener('input', (e) => { Photo.fov = +e.target.value; }); }
-    this.bindPhotoDrag();
+    }
+    Photo.init();          // 09d-photo.js
     $('setRows').addEventListener('change', (e) => { const r = e.target; if (r.classList && r.classList.contains('srange')) this.setOpt(r.dataset.k, +r.value); });
     $('setRows').addEventListener('input', (e) => {          // curseur : la valeur et le son suivent le doigt, la sauvegarde se fait au lâcher
       const r = e.target; if (!r.classList || !r.classList.contains('srange')) return; const k = r.dataset.k, v = clamp(Math.round(+r.value), 0, 100), row = r.closest('.srow'), lab = row && row.querySelector('.srv');
@@ -428,6 +428,7 @@ const Game = {
     this.ambStep(dt); this.catsStep(dt); this.pitlifeStep(dt); this.decorStep(dt); this.stratStep(dt); this.trackStateStep(dt);
   },
   simStep(dt) {
+    if (Replay.on.v && Photo.ui) return;          // photo dans un replay : tout s'arrête, la fumée aussi
     if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
       Input.update(dt); Replay.update(dt, this); this.replaySound(dt); if (!Replay.P.keep) FX.update(dt, this.camera, this.renderer.domElement.height); else Amb.brakesUpdate(this, dt); this.followView(dt); this.updateReplayUi(dt); Moments.capTick(this);
       if (Replay.P.clips && Replay.P.done) { this._rpEnd = (this._rpEnd || 0) + dt; if (this._rpEnd > 1.2) this.closeReplay(); } else this._rpEnd = 0;          // R10 : fin du résumé ou du ralenti
@@ -1711,15 +1712,16 @@ const Game = {
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
     Decors.feux(this);          // panneaux lumineux des commissaires (05pb-decors.js)
-    if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
+    if (Duo.on && !Photo.ui) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
     CarFar.apply(this, cam);          // refonte R15 : budgets des niveaux bas (15zzk-robustesse.js)
     Arbres.step(cam);          // arbres en volume autour de la caméra (05pa-arbres.js)
-    if (!Showroom.render(this)) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
+    if (Photo.ui) Photo.render(this);          // la photo se développe image après image, puis ne redessine plus rien (09d-photo.js)
+    else if (!Showroom.render(this)) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
     Cockpit.overlay(this, cam);          // vue cockpit : volant, mains et planche de bord par-dessus l'image
     const mw = this.mirrorWanted(); Mirror.set(mw);
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }
     if (mw) { const r = el.getBoundingClientRect(); if (r.width > 12 && r.height > 12) Mirror.render(this.renderer, this.scene, p, { left: r.left + 3, top: r.top + 3, width: r.width - 6, height: r.height - 6 }); }          // cadre masqué (pause, photo, podium) : rien à dessiner (avant : taille −6 px, avertissements WebGL et rendu inutile à chaque image)
-    if (Photo.shot) Photo.save(this.renderer.domElement);
+    if (Photo.shot && !Photo.ui) Photo.save(this.renderer.domElement);
     const rs = $('results').classList.contains('on');
     { const o = this.profile.opt, menu = this.race.state === 'menu' || this.overlayOpen() || rs, race = !menu && (this.race.state === 'green' || this.race.state === 'grid' || this.race.state === 'countdown');
       Music.update(!Replay.on.v && !Photo.on && !this.paused && ((menu && !!o.music) || (race && !!o.racemusic)), menu ? 0.55 : 0.3); }
@@ -1841,34 +1843,19 @@ const Game = {
   },
 
   openPhoto(car) {
-    if (Photo.on) return; Photo.begin(car || this.player); this._phPlay = Replay.on.v ? Replay.P.playing : false; if (Replay.on.v) Replay.P.playing = false;
-    this._phList = this.cars.filter((c) => !c.gone); $('phFov').value = Photo.fov;
+    if (Photo.on) return; this._phPlay = Replay.on.v ? Replay.P.playing : false; if (Replay.on.v) Replay.P.playing = false; Sound.hold(true); Photo.open(this, car || this.player);          // 09d-photo.js ; rien ne tourne plus : le moteur du replay se tait aussi
   },
   closePhoto(silent) {
-    if (!Photo.on) return; Photo.end(); if (Replay.on.v && this._phPlay) Replay.P.playing = true;
+    if (!Photo.on) return; Photo.end(); Sound.hold(this.paused); if (Replay.on.v && this._phPlay) Replay.P.playing = true;
     if (!silent && !Replay.on.v) { ChaseCam.snap(); ChaseCam.update(this.player, 0.016, this.camera); }
   },
   photoTarget(d) {
-    const l = this.cars.filter((c) => Replay.on.v || !c.gone); let i = l.indexOf(Photo.target); i = (i + d + l.length) % l.length; Photo.target = l[i];
-  },
-  bindPhotoDrag() {                // glisser = tourner autour de la voiture ; molette / pincement = zoom
-    const ptr = new Map(); let pinch = 0;
-    const st = $('stage');
-    const down = (e) => { if (!Photo.on) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = 0; try { st.setPointerCapture(e.pointerId); } catch (er) {} };
-    const move = (e) => {
-      if (!Photo.on || !ptr.has(e.pointerId)) return; const o = ptr.get(e.pointerId), nx = e.clientX, ny = e.clientY;
-      if (ptr.size === 1) Photo.orbit(nx - o.x, ny - o.y);
-      o.x = nx; o.y = ny;
-      if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) Photo.zoom(pinch / d); pinch = d; }
-    };
-    const up = (e) => { ptr.delete(e.pointerId); pinch = 0; };
-    st.addEventListener('pointerdown', down); st.addEventListener('pointermove', move); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-    st.addEventListener('wheel', (e) => { if (!Photo.on) return; e.preventDefault(); Photo.zoom(e.deltaY > 0 ? 1.08 : 0.92); }, { passive: false });
+    const l = this.cars.filter((c) => !c.gone && !c.absent); let i = l.indexOf(Photo.target); if (!l.length) return; i = (i + d + l.length) % l.length; Photo.target = l[i]; Photo.nette = 0; Photo.peint();          // avant : dans un replay, on passait aussi par les voitures absentes, dans le vide
   },
 
   /* adapte la résolution de rendu pour tenir ~60 fps sur téléphone */
   adapt(rawDt) {
-    const P = this.perf; if (typeof Loader !== 'undefined' && Loader.busy) { P.acc = P.n = 0; return; }          // l'écran de chargement n'est pas du jeu lent (avant : la résolution baissait à chaque départ)
+    const P = this.perf; if (Photo.on || (typeof Loader !== 'undefined' && Loader.busy)) { P.acc = P.n = 0; return; }          // l'écran de chargement n'est pas du jeu lent (avant : la résolution baissait à chaque départ)
     P.acc += rawDt; P.n++;
     if (P.acc < 1.5) return;
     this.fps = P.n / P.acc; P.clock = (P.clock || 0) + P.acc; P.acc = 0; P.n = 0;
