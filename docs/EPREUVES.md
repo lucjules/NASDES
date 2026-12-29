@@ -28,6 +28,8 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 | La Nuit de la Terre | sprint car | manche courte, repêchage, finale | Les trois soirs (même week-end) |
 | Les 500 du Grand Ovale | monoplace d'ovale | 30 voitures en dix rangs de trois, départ lancé ; lâcher de ballons | non |
 | Les 6 Heures des Tondeuses | tondeuse | trois relais à deux pilotes, de 14 h au coucher du soleil ; fanfare au bord de la piste | non |
+| La Montée du Belvédère | au choix : sept catégories | seul contre la montre, deux montées, la meilleure compte ; arrivée au sommet, trois temps de passage | non |
+| Le Duel des As | huit Legends identiques | poursuite à deux, chacun d'un côté du stade ; quart, demi, finale contre sept as inventés | non |
 
 ## Ajouter une épreuve
 
@@ -35,7 +37,7 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 2. Les textes en anglais, dans le bloc `I18N.en` au bas de `js/15zzzn-epreuves.js` (le banc signale ceux qui manquent).
 3. Un dessin de plus dans `EV_ICO` si aucun ne convient.
 4. Un casque (`gift: { k: 'helm' }`) : un nom dans `CUSTOM.HPAT`, `kit_ep_<id>` au même rang dans `CUSTOM.NEED.hpat`, la borne de `CUSTOM.FIELDS.hpat` (`js/15q-custom.js`) et le dessin dans `helmTone` (`js/05d-livery.js`). Une livrée (`k: 'liv'`) : une ligne dans `LIVERY.PATTERNS` avec `need: 'kit_ep_<id>'` et son dessin dans `bodyColorFn`.
-5. Une vraie règle à part : un nouveau `kind`. `'heats'` (manches) sert d'exemple : `Epreuves.heat` décide de la suite, `Game.invSettle` range le résultat, `Game.invLaps` donne la longueur.
+5. Une vraie règle à part : un nouveau `kind`. `'heats'` (manches), `'climb'` (course de côte) et `'duels'` (poursuite) servent d'exemples : `EV_RUNS` ou `EV_DUELS` décrit les parties, `Game.invStart` prépare, `Game.invTick` suit, `Game.invStep` range le résultat, `Game.invLaps` donne la longueur.
 6. `node tools/harness/epreuves.js --ids=<id>`.
 
 `kart: 1` envoie l'invitation d'abord à un pilote de kart. Un circuit qui n'existe que pour une épreuve n'entre ni dans `TRACK_ORDER` ni dans les listes des catégories (sinon il lui faudrait un classement mondial) : voir l'Étang des Sapins, `js/05h-tracks3.js`.
@@ -46,8 +48,6 @@ But final : les dix épreuves du plan, chacune avec sa règle et son ambiance ; 
 
 | Épreuve | Réglages prévus | Ce qui manque au code |
 |---|---|---|
-| La Montée du Belvédère | circuit `mont`, voiture au choix, seul contre la montre, `dur: false` | arrivée au sommet (vers 1 923 m du départ), avant la ligne ; deux montées, la meilleure compte ; temps des rivaux avec `Qualy.simLap` limité à ce morceau |
-| Le Duel des As | huit as inventés, un par sport, `legends` identiques dans `stadium`, deux par deux | trois duels à la suite (quart, demi, finale), comme `heats` |
 | La Ronde des Anciennes | époques `gp70`, `sk70`, `en70` ; trois rallyes | image d'époque (filtre sur l'écran, comme `body.flashback`), pas de radio, tenues d'époque |
 | Le Tour des Géants | `heavy`, 16 camions, nuit, `clairvent`, `pont`, `plateau` | fumée de couleur dans les virages (`FX.smoke`), public dans les virages |
 | Le Derby d'Hiver | `derby` sur `derbyarena`, pluie et boue, `dur: false`, sans mini-championnat | places d'un derby dans `Game.invSettle`, épaves décorées |

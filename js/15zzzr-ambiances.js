@@ -15,6 +15,23 @@ const Ambiances = (() => {
   const mesh = (B, mat) => { const m = new THREE.Mesh(B.build(), mat || own(new THREE.MeshLambertMaterial({ vertexColors: true }))); m.castShadow = false; grp.add(m); return m; };
   const put = (B, g, x, y, z, col, rx, ry, rz) => B.addGeo(g, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new THREE.Vector3(1, 1, 1)), () => col, 0);
 
+  /* le vrai sol en (x, z), terrain en relief compris */
+  const sol = (x, z) => groundAt(x, z) + (TERRAIN && TERRAIN.def === Track.def ? 0.3 : 0);
+  /* du public debout ou assis dans l'herbe ; list : { s, lat } : retirés, ceux qui tomberaient sur la piste, dans une tribune ou sur une autre route. Le niveau d'image décide du nombre */
+  const _pj = {};
+  function monde(G, list, seed) {
+    const LV = G.sceneryLevel(), part = [0.15, 0.3, 0.55, 0.85, 1][Math.min(4, LV)], R = rnd(seed), a = [];
+    for (const q of list) {
+      if (R() > part) continue; const p = at(q.s, q.lat); Track.project(p.x, p.z, _pj); if (Math.abs(_pj.lat) < Track.HW + 3 || Tribunes.dedans(p.x, p.z)) continue;
+      a.push(p.x, Math.max(sol(p.x, p.z), q.y || -99) + 0.3, p.z, p.yaw + (R() - 0.5) * 0.7, R());
+    }
+    if (!a.length) return 0; const keep = CROWD_GRP, g = Foule.build3D(a); CROWD_GRP = keep; g.userData.mat.userData.amb = 1; grp.add(g); return a.length / 5;
+  }
+  /* derrière la barrière, du côté sd (1 : intérieur, -1 : extérieur), à d mètres d'elle */
+  const derriere = (s, sd, d) => (sd > 0 ? Math.max(Track.HW + 2, Barriers.inner(Track.wrap(s))) + d : Math.min(-Track.HW - 2, Barriers.outer(Track.wrap(s))) - d);
+  /* une toile peinte (banderole, panneau) ; draw(g, w, h) */
+  function toile(w, h, pw, ph, draw, two) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), own(new THREE.MeshLambertMaterial({ map: srgbTex(new THREE.CanvasTexture(c)), side: two ? THREE.DoubleSide : THREE.FrontSide }))); grp.add(m); return m; }
+
   /* ---------- les morceaux ---------- */
   const PIECES = {
     /* toutes les places prises */
@@ -30,6 +47,38 @@ const Ambiances = (() => {
         const R = G.race; if (R.state === 'green' && t < 0) t = 0; if (t < 0 || t > 70) { if (im.visible && t > 70) im.visible = false; return; }
         t += dt; for (let i = 0; i < n; i++) { const b = P[i], u = Math.max(0, t - b.t), h = b.v * u; V.set(b.x + Weather.windX * u * 0.5 + Math.sin(u * 0.7 + b.a) * 1.6, b.y + h, b.z + Weather.windZ * u * 0.5 + Math.cos(u * 0.6 + b.a) * 1.6); im.setMatrixAt(i, M.compose(V, Q.identity(), S.setScalar(b.r))); }
         S.setScalar(1); im.instanceMatrix.needsUpdate = true;
+      } };
+    },
+
+    /* course de côte : l'arche du sommet, les panneaux des temps de passage, la ligne peinte sur la route */
+    sommet(G, e) {
+      const forme = (k) => { const S = new THREE.Shape(); S.moveTo(0, 0); S.lineTo(0.55 * k, 0.35); S.quadraticCurveTo(0.95 * k, 2.2, 0.5 * k, 3.3); S.quadraticCurveTo(0.3 * k, 3.65, 0, 3.6); S.lineTo(0, 0); return new THREE.ShapeGeometry(S, 6); }, plume = forme(1), plumeB = forme(-1);          // oriflamme en plume, vue des deux côtés
+      const HW = Track.HW, B = new GeoBuilder(), white = [0.95, 0.96, 0.97], red = [0.78, 0.1, 0.13], blue = [0.1, 0.22, 0.45], top = e.top, a = at(top, HW + 1.3), b = at(top, -(HW + 1.3)), c = at(top, 0), alt = 1200 + Math.round(Track.elevAt(Track.wrap(top)));
+      for (const q of [a, b]) { put(B, new THREE.BoxGeometry(0.9, 6.2, 0.9), q.x, q.y + 3.1, q.z, blue, 0, c.th); put(B, new THREE.BoxGeometry(1.3, 0.5, 1.3), q.x, q.y + 0.25, q.z, white, 0, c.th); }
+      const W = Math.hypot(a.x - b.x, a.z - b.z), txt = (t, sub) => (g, w, h) => { g.fillStyle = '#14284d'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; for (let i = 0; i < w / 32; i++) { g.fillStyle = i % 2 ? '#c81e2b' : '#ffffff'; g.fillRect(i * 32, h - 16, 32, 16); g.fillRect(i * 32 + 32, 0, 32, 12); } g.fillStyle = '#fff'; g.font = '900 ' + Math.round(h * 0.52) + 'px "Arial Black",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h * 0.46); if (sub) { g.font = 'bold ' + Math.round(h * 0.16) + 'px Arial,sans-serif'; g.fillStyle = '#ffd23f'; g.fillText(sub, w / 2, h * 0.79); } };
+      { const m = toile(1024, 160, W + 0.9, (W + 0.9) * 160 / 1024, txt(T('SOMMET'), T('altitude {n} m', { n: alt }))); m.position.set((a.x + b.x) / 2, c.y + 5.6, (a.z + b.z) / 2); m.rotation.y = c.th + Math.PI; const k = m.clone(); k.rotation.y = c.th; k.position.set(m.position.x + Math.sin(c.th) * 0.1, m.position.y, m.position.z + Math.cos(c.th) * 0.1); grp.add(k); }
+      const n = 13; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const l = -HW + (i + 0.5) * 2 * HW / n, q = at(top + j * 0.9, l); put(B, new THREE.PlaneGeometry(2 * HW / n, 0.9).rotateX(-Math.PI / 2), q.x, q.y + 0.03, q.z, (i + j) % 2 ? white : [0.05, 0.05, 0.06], 0, c.th); }          // damier peint
+      [0.3, 0.6, 0.85].forEach((k, i) => { const s = Math.round(k * top), q = at(s, -(HW + 1.6)); put(B, new THREE.CylinderGeometry(0.06, 0.06, 2.6, 8), q.x, q.y + 1.3, q.z, white); const t = toile(256, 256, 1.5, 1.5, (g, w) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, w); g.fillStyle = '#14284d'; g.fillRect(14, 14, w - 28, w - 28); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 120px "Arial Black",Impact,sans-serif'; g.fillText(String(i + 1), w / 2, w * 0.42); g.font = 'bold 40px Arial,sans-serif'; g.fillStyle = '#ffd23f'; g.fillText(T('CHRONO'), w / 2, w * 0.8); }); const o = at(s, -(HW + 1.6)); t.position.set(o.x, o.y + 2.6, o.z); t.rotation.y = o.th + Math.PI; });
+      for (const sd of [1, -1]) for (let i = 0; i < 9; i++) { const q = at(top - 40 + i * 10, sd * (HW + 2.1)); put(B, new THREE.CylinderGeometry(0.045, 0.045, 5, 6), q.x, q.y + 2.5, q.z, white); for (const ry of [q.th - Math.PI / 2, q.th + Math.PI / 2]) put(B, ry < q.th ? plume : plumeB, q.x, q.y + 1.4, q.z, i % 3 === 0 ? red : i % 3 === 1 ? white : blue, 0, ry); }          // oriflammes
+      mesh(B); const L = []; for (const sd of [1, -1]) for (let i = 0; i < 90; i++) L.push({ s: top - 34 + (i % 30) * 2.6 + (i * 7 % 5) * 0.2, lat: derriere(top - 34 + (i % 30) * 2.6, sd, 0.9 + Math.floor(i / 30) * 1.2) }); monde(G, L, 17); return {};
+    },
+
+    /* du monde sur les talus, dans les virages : on se presse là où ça tourne */
+    talus(G, e) {
+      const L = [], R = rnd(23), end = e.top || Track.total; let run = 0;
+      for (let s = 30; s < end; s += 2) { const r = Track.cornerRadius(s, 0), k = Track.curvAt(s); if (r > 90) { run = 0; continue; } if (run++ > 40) continue; const sd = k > 0 ? -1 : 1; for (let j = 0; j < 4; j++) L.push({ s: s + R() * 2, lat: derriere(s, sd, 0.9 + j * 1.15 + R() * 0.6) }); }
+      return { n: monde(G, L, 29) };
+    },
+
+    /* six torchères autour du stade : une gerbe de feu quand une voiture passe devant */
+    flammes(G) {
+      const B = new GeoBuilder(), P = []; for (let i = 0; i < 6; i++) { const q = at(8 + i * Track.total / 6, Track.HW + 1.9); q.s = Track.wrap(8 + i * Track.total / 6); q.t = 0; q.c = 0; P.push(q); put(B, new THREE.CylinderGeometry(0.16, 0.3, 1.1, 10), q.x, q.y + 0.55, q.z, [0.16, 0.17, 0.2]); put(B, new THREE.CylinderGeometry(0.24, 0.17, 0.2, 10), q.x, q.y + 1.15, q.z, [0.95, 0.6, 0.12]); }
+      mesh(B); const r = Math.random;
+      return { tick(dt, G) {
+        const run = G.race.state === 'green' || G.race.state === 'finished'; for (const q of P) {
+          q.c -= dt; if (run && q.c <= 0) for (const c of G.cars) if (!c.absent && !c.gone && Math.hypot(c.vx, c.vz) > 6 && Math.abs(Track.wrapDelta(q.s, c.pj.s) - 12) < 14) { q.t = 0.55; q.c = 2; break; }
+          if (q.t > 0) { q.t -= dt; for (let k = 0; k < 3; k++) FX.smoke(q.x + (r() - 0.5) * 0.2, q.y + 1.3, q.z + (r() - 0.5) * 0.2, (r() - 0.5) * 0.9, 8 + r() * 5, (r() - 0.5) * 0.9, 0.55 + r() * 0.5, 0.45 + r() * 0.35, 1, 0.45 + r() * 0.35, 0.08, 0.85, FX.KIND.FIRE); }
+        }
       } };
     },
 
@@ -101,7 +150,7 @@ const Ambiances = (() => {
   /* ---------- montage et démontage ---------- */
   function clear() {
     for (const p of L) if (p.stop) p.stop(); L = []; ev = null; if (!grp) return;
-    grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m && m.userData && m.userData.amb) { if (m.map) m.map.dispose(); m.dispose(); } }); if (grp.parent) grp.parent.remove(grp); grp = null;
+    grp.traverse((o) => { if (o.parent && o.parent.userData.mat) o.dispose(); /* foule : ses sommets sont partagés avec celle des tribunes */ else if (o.geometry) o.geometry.dispose(); const m = o.material; if (m && m.userData && m.userData.amb) { if (m.map) m.map.dispose(); m.dispose(); } }); if (grp.parent) grp.parent.remove(grp); grp = null;
   }
   function start(G, e) {
     clear(); ev = e; if (!e || !e.deco || G.sceneryLevel === undefined) return; grp = new THREE.Group(); grp.name = 'ambiance'; G.scene.add(grp);

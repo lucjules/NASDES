@@ -1222,6 +1222,7 @@ body.inmenu #hradio{display:none}
 #enduClock b{font:800 13px var(--fd);letter-spacing:.06em;color:#ffd23f;margin-right:2px}
 #enduBar{display:none;position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:rgba(10,14,26,.82);border:1px solid rgba(255,255,255,.18);font-size:12.5px;backdrop-filter:blur(6px)}
 #enduBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#7fd8ff}#enduBar .qchips{margin:0}
+body.evclimb :is(#tower,#relative,#lapSec,.sub:has(#lapLast),.sub:has(#lapBest)){display:none!important}
 body.endurace #enduClock{display:block}body.endumate #enduBar{display:flex}body.endumate #touch{display:none}
 body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit #enduBar,body.photo #enduClock,body.photo #enduBar,body.replay #enduClock,body.replay #enduBar,#results.on~#enduClock,#results.on~#enduBar,body.paused #enduBar{display:none}
 /* menu rapide en course (15zzc-mfd.js, docs/ECRAN.md) */

@@ -307,11 +307,13 @@ Object.assign(THEMES3, {
   },
   /* Stade des Titans : tribunes tout autour, toit, pylônes d'éclairage, écran géant, carcasses écrasées près des sauts */
   stadium(c) {
-    const { N, LV, MAX, rnd, put, inner, outer, clear, free, standTiers, BOX, CYL, yaw, ds, S } = c, CROWD = [0xd62839, 0x2f6fd6, 0xf2b134, 0x2a9d8f, 0xeeeeee, 0x8338ec, 0x1a1c20].map(rgb), tiers = [3, 4, 6, 7][LV];
+    const { N, LV, MAX, rnd, put, inner, outer, clear, free, standTiers, BOX, CYL, yaw, ds, S } = c, CROWD = [0xd62839, 0x2f6fd6, 0xf2b134, 0x2a9d8f, 0xeeeeee, 0x8338ec, 0x1a1c20].map(rgb), tiers = [3, 4, 6, 7][LV], gens = [];
     for (let i = 0; i < N; i += Math.max(1, Math.round(6 / ds))) { if (standTiers(i * ds)) continue; const r = yaw(i);          // tribunes continues
       for (let t = 0; t < tiers; t++) { const p = outer(i, 3 + t * 2.4); put(BOX, p[0], 0.6 + t * 1.1, p[2], 6.3, 1.2 + t * 2.2, 2.45, r, t & 1 ? rgb(0x8a929c) : rgb(0x9aa3ad));
-        if (LV >= 2) for (let k = 0; k < 3; k++) if (rnd(i * 9 + t, k) < 0.75) put(BOX, p[0] + Math.cos(r) * (k - 1) * 2, 1.65 + t * 2.2, p[2] - Math.sin(r) * (k - 1) * 2, 0.55, 0.9, 0.45, r, CROWD[((rnd(i + t * 31, k + 5) * CROWD.length) | 0)]); }
+        if (LV >= 3) { for (let k = 0; k < 5; k++) { const u = (k - 2) * 1.22 + (rnd(i * 5 + t, k + 40) - 0.5) * 0.5; if (rnd(i * 9 + t, k) < 0.82) gens.push(p[0] + Math.cos(r) * u, 1.54 + t * 2.2, p[2] - Math.sin(r) * u, r, rnd(i * 7 + t * 13, k + 60)); } }          // de vrais spectateurs (06d-public.js) ; avant, des boîtes de couleur
+        else if (LV >= 2) for (let k = 0; k < 3; k++) if (rnd(i * 9 + t, k) < 0.75) put(BOX, p[0] + Math.cos(r) * (k - 1) * 2, 1.65 + t * 2.2, p[2] - Math.sin(r) * (k - 1) * 2, 0.55, 0.9, 0.45, r, CROWD[((rnd(i + t * 31, k + 5) * CROWD.length) | 0)]); }
       if (LV >= 1) { const p = outer(i, 3 + tiers * 2.4); put(BOX, p[0], 3 + tiers * 2.2, p[2], 6.3, 0.5, tiers * 2.4 + 2, r, rgb(0x3a4048)); } }
+    if (gens.length) { const g0 = CROWD_GRP; c.parent.add(Foule.build3D(gens)); CROWD_GRP = g0 || CROWD_GRP; }
     const o = {}; for (const u of [0.125, 0.375, 0.625, 0.875]) { Track.frame(Track.total * u, o); const lat = Track.wallLat - 4 - tiers * 2.4 - 6, x = o.x + o.lx * lat, z = o.z + o.lz * lat;          // pylônes d'éclairage
       put(CYL6, x, 20, z, 0.8, 40, 0.8, 0, rgb(0x8c939e)); put(BOX, x, 40.5, z, 6, 3, 1.2, Math.atan2(o.lx, o.lz) + Math.PI / 2, rgb(0xf6f3dc)); }
     { Track.frame(Track.total * 0.5, o); const lat = Track.wallLat - 4 - tiers * 2.4 - 2, x = o.x + o.lx * lat, z = o.z + o.lz * lat, r = Math.atan2(o.lx, o.lz);          // écran géant au bout du stade

@@ -43,15 +43,19 @@ async function regles(br) {
     const e = window.poser('peupliers', { cat: 1 }), C = NASDES.Game.root.career; C.cat = 'stock'; const m0 = C.money; Epreuves.answer(C, e, 'mini'); const rs = e.rs.slice(), out = [];
     for (let i = 0; i < 3; i++) out.push(Epreuves.score(C, e, i === 1 ? 3 : 1, i === 1 ? [4, 9, 0] : [0, 4, 9]));
     const h = poser('terre', {}); h.st = 'yes'; const a = Epreuves.heat(h, 7), b = Epreuves.heat(h, 2), g = h.g, h2 = poser('terre', {}); h2.st = 'yes'; const a2 = Epreuves.heat(h2, 1);
-    const names = EPREUVES.map((ev) => [ev.name, ev.txt, ev.rule, ev.when, ev.cup].concat(ev.mini ? ev.mini.name : [], ev.gift ? ev.gift.name : [])).flat().filter((x) => !I18N.en[x]);
+    /* deux montées, puis le tableau des as : gagner trois fois, perdre au deuxième tour */
+    const cl = poser('belvedere', {}), t1 = Epreuves.climb(cl, 60, 1, [66]), t2 = Epreuves.climb(cl, 60, 2, [66, 59]), as = poser('as', {}), w = [0, 1, 2].map((r) => Epreuves.bracket(as, r, true)), lo = Epreuves.bracket(as, 1, false);
+    const kinds = { a: t1.length === 12 && t1.findIndex((x) => !x.id) > 3 && t1.every((x, i) => !i || x.t >= t1[i - 1].t), b: t2[0].id === 0 && t2[0].t === 59, c: w[2].map((x) => x.length).join() === '8,4,2,1' && w.every((x) => x.every((l) => l.includes(0) && new Set(l).size === l.length)), d: lo.length === 4 && !lo[2].includes(0) && lo[1].includes(0) };
+    const names = EPREUVES.map((ev) => [ev.name, ev.txt, ev.rule, ev.when, ev.cup].concat(ev.mini ? ev.mini.name : [], ev.gift ? ev.gift.name : [], ev.tryTxt || [])).flat().filter((x) => !I18N.en[x]);
     const trk = EPREUVES.map((ev) => ev.tracks.concat(ev.cats.map(Epreuves.catId))).flat().filter((x) => !TRACKS[x] && !CAT[x]);
-    return { pb: pb.slice(0, 8), n, zero, rs, last: out[2], pts: Epreuves.table(e)[0], pay: C.money > m0, ct: Epreuves.contacts(C, 2), heat: [a, b, g, a2, h2.g], names, trk, tot: EPREUVES.length };
+    return { kinds, pb: pb.slice(0, 8), n, zero, rs, last: out[2], pts: Epreuves.table(e)[0], pay: C.money > m0, ct: Epreuves.contacts(C, 2), heat: [a, b, g, a2, h2.g], names, trk, tot: EPREUVES.length };
   });
   console.log('1 et 2. Calendrier et gains'); console.log('    lettres par saison : ' + JSON.stringify(r.n));
   check(!r.pb.length, 'dimanches libres, jamais avant la finale, sauvegarde fidèle, lettres ignorées sans effet', r.pb);
   check(r.zero === 0, 'réglage « Aucune » : aucune lettre'); check(r.rs.join() === '2,3,4', 'mini-championnat : trois dimanches de suite', r.rs);
   check(r.last.done && r.last.champ === 1 && r.last.cup === 1 && r.last.gift && r.pts.id === 0 && r.pts.p === 65 && r.pay, 'champion : coupe, livrée, argent', r.last); check(r.ct.length === 1, 'un patron t\'a remarqué', r.ct);
   check(r.heat[0] === 'rep' && r.heat[1] === 'final' && r.heat[2] > 8 && r.heat[3] === 'final' && r.heat[4] === 1, 'manche, repêchage, finale', r.heat);
+  check(Object.values(r.kinds).every(Boolean), 'course de côte (meilleur des deux temps) et tableau des as', r.kinds);
   check(!r.names.length && !r.trk.length, 'textes traduits, circuits et catégories connus', [r.names, r.trk]);
   /* les circuits des mini-championnats : la course part bien là où l'épreuve l'annonce */
   const tr = await p.evaluate(() => { const G = NASDES.Game, bad = []; for (const ev of EPREUVES) if (ev.mini) for (const k of [1, 2]) { const e = poser(ev.id, { min: 3 }); Epreuves.answer(G.root.career, e, 'mini'); e.k = k; if (e.rs[k]) { G.root.career.round = e.rs[k]; G.root.career.t = null; } jour(e); if (Epreuves.today(G.root.career) !== e) bad.push(ev.id + ' ' + k + ' : pas de course ce jour-là'); G.qm = null; G.invGo(e, false); if (Track.def.id !== ev.tracks[k]) bad.push(ev.id + ' ' + k + ' : ' + Track.def.id); G.invBack(); } return bad; });
@@ -74,7 +78,7 @@ async function regles(br) {
         for (const k of keys.filter((x) => !/:(one|mini|no)$/.test(x)).concat(end)) { G.hubAct(k); n++; if (!Epreuves.DUR.includes(e.min) || !ev.cats[e.cat]) bad.push([k, e.min, e.cat]); }
         if (e.st !== (how === 'no' ? 'no' : 'yes') || !!e.mini !== (how === 'mini')) bad.push([end, e.st, e.mini]);
       }
-      ev.cats.forEach((x, i) => { const c = Epreuves.catId(x); for (const m of Epreuves.DUR) for (const t of ev.tracks) { const v = lapsForMin(m, t, c), s = raceSecs(v, t, c) / 60; if (!(v >= 3) || !(s > 0) || (v > 3 && Math.abs(s - m) > 2)) bad.push([ev.id, c, t, m, v, s]); (laps[ev.id + ' ' + c + ' ' + t] = laps[ev.id + ' ' + c + ' ' + t] || []).push(m + ' min = ' + v + ' tours'); } });
+      if (ev.dur !== false) ev.cats.forEach((x, i) => { const c = Epreuves.catId(x); for (const m of Epreuves.DUR) for (const t of ev.tracks) { const v = lapsForMin(m, t, c), s = raceSecs(v, t, c) / 60; if (!(v >= 3) || !(s > 0) || (v > 3 && Math.abs(s - m) > 2)) bad.push([ev.id, c, t, m, v, s]); (laps[ev.id + ' ' + c + ' ' + t] = laps[ev.id + ' ' + c + ' ' + t] || []).push(m + ' min = ' + v + ' tours'); } });
     }
     return { n, bad, laps };
   });
@@ -99,6 +103,12 @@ async function course(br, id, cat, log) {
     if (g.st) night = Math.max(night, await p.evaluate(() => { const G = NASDES.Game, E = Endu.on, h = E ? E.cfg.start + E.cfg.hours : 0; return (h > 22 ? G.look && G.look.night : Amb.progress(G) > 0.9) ? 1 : 0; }));          // six heures de tondeuses finissent au crépuscule, vingt-quatre passent par la nuit
   }
   if (q.err) { say(false, 'la course plante', q.err); await ctx.close(); return; }
+  /* deux montées : la seconde se court aussi, et le meilleur temps donne la place */
+  if (await p.evaluate(() => { const G = NASDES.Game, R = G.report && G.report.inv; if (!R || R.nx !== 'run') return false; window.T1 = E1.t[0]; G.invAgain(); return true; })) {
+    await p.waitForFunction(() => !Loader.busy && NASDES.Game.race.state !== 'menu', null, { timeout: 90000 });
+    for (i = 0; i < 30; i++) { q = await L.sim(p, 20, { dt: 1 / 30, drawEvery: 0 }); if (q.err || await p.evaluate(() => $('results').classList.contains('on'))) break; }
+    const m = await p.evaluate(() => { const R = NASDES.Game.report.inv; return { t: R.runs, n: R.tab.length, me: R.tab.find((x) => !x.id).t }; }); say(m.t.length === 2 && m.t[0] === await p.evaluate(() => T1) && m.n === 12 && m.me === Math.min(...m.t), 'deux montées courues, la meilleure compte', m);
+  }
   const e1 = await p.evaluate(() => { const G = NASDES.Game, R = G.report && G.report.inv; return { rank: G.report && G.report.rank, inv: R && { nx: R.nx, r: R.r && { done: R.r.done, money: R.r.money } }, st: E1.st, txt: $('results').innerText.slice(0, 60), pit: Endu.on && [Endu.on.n, Endu.on.mate], sky: Amb.progress(G) }; });
   const e2 = await p.evaluate(() => { const G = NASDES.Game; if (G.report && G.report.inv && G.report.inv.nx) { G.report.inv.nx = ''; G.invBack(); } else G.invBack(); return { mode: G.mode, hub: G.hubOpen, amb: Ambiances.list.length, same: fige() === avant, q: JSON.stringify(Save.quick.last) === quick0, qm: !!G.qm }; });
   say(r0.j && r0.mode === 'quick' && g.trk, 'elle part : ' + g.n + ' voitures, ' + g.laps + ' tours' + (g.st ? ', ' + g.st + ' relais, ' + g.cls + ' classes, ' + JSON.stringify(e1.pit) : ''), [r0, g]);
