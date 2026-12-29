@@ -2,7 +2,8 @@
 'use strict';
 /* Banc de l'image (docs/IMAGE.md) : 1 · les pièces de frein ajoutées en Hyper Max restent derrière la jante, sur tous les modèles ;
    2 · autocollants et numéros éclairés comme la peinture (jamais MeshBasicMaterial) ; 3 · toits des maisons fermés vus d'en haut ;
-   4 · éditeur : une route qui descend n'est jamais sous l'herbe, dans tous les décors.
+   4 · éditeur : une route qui descend n'est jamais sous l'herbe, dans tous les décors ;
+   5 · arbres (docs/NATURE.md) : dans chaque genre de décor, aucun sur la piste, aucun ne tourne quand la caméra passe, aucun affiché deux fois.
    Usage : node tools/harness/image.js */
 const L = require('./lib.js');
 const fails = [], ok = (c, m) => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + m); if (!c) fails.push(m); };
@@ -53,6 +54,19 @@ const fails = [], ok = (c, m) => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + 
       return { bad, n };
     }, dec);
     ok(r.n > 0 && !r.bad, 'éditeur, décor ' + dec + ' : route visible ' + JSON.stringify(r));
+  }
+  /* arbres : un circuit par genre de décor, en Hyper Max */
+  for (const t of ['road', 'foret', 'col', 'glace', 'desert', 'riviera', 'cypres', 'sarthe', 'kart2']) {
+    const r = await page.evaluate((t) => {
+      const G = NASDES.Game; G.profile.opt.quality = 7; G.setTrack(t); if (G.worldLevel !== 3) G.rebuildWorld && G.rebuildWorld(); const A = Arbres.poses(); if (!A) return { n: 0 };
+      const P = {}, HW = Track.HW, out = { n: A.n, piste: 0, tourne: 0, deux: 0, pres: 0 };
+      for (let i = 0; i < A.n; i++) { Track.project(A.X[i], A.Z[i], P); if (Math.abs(P.lat) < HW + 1) out.piste++; }
+      const lire = () => { const m = new Map(), M = new THREE.Matrix4(); for (const q of A.near) if (q) for (let k = 0; k < q.count; k++) { q.getMatrixAt(k, M); const e = M.elements, id = q.userData.k + ':' + e[12].toFixed(1) + ':' + e[14].toFixed(1); if (m.has(id)) out.deux++; m.set(id, [e[0], e[2], e[8]].map((v) => v.toFixed(3)).join()); } return m; };
+      const C = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 2000), f = {};
+      for (let k = 0; k < 12; k++) { const s = k / 12 * Track.total, pose = (d) => { Track.frame(Track.wrap(s + d), f); C.position.set(f.x, 2, f.z); C.lookAt(f.x + Math.sin(f.th) * 50, 2, f.z + Math.cos(f.th) * 50); C.updateMatrixWorld(); Arbres.step(C); return lire(); }; const a = pose(0), b = pose(9); out.pres = Math.max(out.pres, a.size); for (const [id, v] of b) if (a.has(id) && a.get(id) !== v) out.tourne++; }
+      return out;
+    }, t);
+    ok(r.n > 0 && !r.piste && !r.tourne && !r.deux, 'arbres, ' + t + ' : fixes, hors de la piste, une seule fois ' + JSON.stringify(r));
   }
   const E = errs.filter((e) => !/tbl:REAL_LAPS/.test(e));          // le banc ajoute ses circuits de l'extérieur : l'anti-triche le voit, c'est voulu
   ok(!E.length, 'aucune erreur de page ' + (E[0] || ''));

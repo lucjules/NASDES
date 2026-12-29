@@ -26,7 +26,7 @@ const NO_SECTORS = new Set(['late', 'legends', 'smod', 'dirt', 'sprint', 'midget
 /* séries sans arrêt prévu : les stands ne servent qu'à réparer */
 const NO_STOPS = new Set(['kart', 'rx', 'drift', 'derby', 'mower', 'monster', 'late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'freg', 'fe', 'tour', 'heavy']);
 /* les séries américaines ne courent pas sous la pluie sur ovale ni sur terre : la course attend que la piste sèche */
-const dryOnly = (discId, trackId) => { const d = TRACKS[trackId]; return US_SERIES.has(discId) && !!d && !!d.segs && (d.surface === 'dirt' || !d.segs.some((s) => s[0] === 'A' && s[1] < 0)); };
+const dryOnly = (discId, trackId) => { const d = TRACKS[trackId]; if (d && d.salle) return !d.salle.ouvert; return US_SERIES.has(discId) && !!d && !!d.segs && (d.surface === 'dirt' || !d.segs.some((s) => s[0] === 'A' && s[1] < 0)); };
 
 /* appui aérodynamique par discipline (audit 6) : 0 = aucun ; les monoplaces et prototypes en ont beaucoup (voir aeroF, 05-car.js) */
 const AERO_OF = { gp: 0.45, fesp: 0.38, hyper: 0.4, proto: 0.32, indy: 0.3, sprint: 0.2, fe: 0.18, gt: 0.15, smod: 0.12, dirt: 0.08, stock: 0.06, truck: 0.04, late: 0.04, midget: 0.04, rx: 0.04, drift: 0.03, tour: 0.08 };

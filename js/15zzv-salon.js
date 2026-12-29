@@ -673,7 +673,7 @@ Object.assign(Game, {
     const k = CAT[c.cat], D = DISC[k.disc], W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), mx = R0.maxAi(c), nCars = Math.min(catMaxField(c.cat), pl.length + Math.min(c.ai, mx));
     if (host) {
       L += this.qSection(T('Catégorie'), '<div class="qcats">' + this.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-q="olcat:') + '</div>');
-      if (Epoques.has(c.cat)) L += this.qSection(T('Époque'), Epoques.cards(c.cat, c.era, 'olera') + Epoques.card(c.cat, c.era));          // l'hôte choisit, tout le monde roule avec la même
+      if (Epoques.has(c.cat)) L += this.qSection(T(Epoques.kinds(c.cat) ? 'Kart' : 'Époque'), Epoques.cards(c.cat, c.era, 'olera') + Epoques.card(c.cat, c.era));          // l'hôte choisit, tout le monde roule avec la même
       L += this.qSection(T('Circuit'), '<div class="qtracks">' + netTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-q="oltrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join('') + '</div>');
       L += '<div class="qrow3">' + (netLaps(c) ? this.qSection(T('Durée'), this.qChips('ollaps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps)) : '') +
         this.qSection(T('Adversaires (IA)'), this.qChips('olai', NET_AI.filter((n) => n <= mx).concat(mx > 0 && !NET_AI.includes(mx) ? [mx] : []).map((n) => [n, String(n)]), Math.min(c.ai, mx))) +

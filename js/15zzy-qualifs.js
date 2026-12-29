@@ -30,17 +30,19 @@
   const setT = (el, v) => { if (el && el._v !== v) { el._v = v; el.textContent = v; } };
   const setC = (el, v) => { if (el && el._c !== v) { el._c = v; el.className = v; } };
 
+  const nom = () => (Soiree.now() ? 'ESSAIS' : 'QUALIFICATIONS');
   /* format de la séance : celui de la séance du week-end (carrière), sinon le réglage de la course rapide
      (0 un tour · 1 deux manches · 2 élimination · 3 format de la série) */
   function code(G) {
     const cr = G.mode === 'career' && !G.special ? G.career : null;
     if (cr && Weekend.on(cr)) { const s = G.wkQ != null ? Weekend.prog(cr)[G.wkQ] : null; return Weekend.qCode(s ? s.f : Weekend.qualyCode(cr.cat)); }
+    if (Soiree.now()) return 'time';          // soirée en salle : une séance d'essais
     const o = Save.opt.qualyFmt | 0;          // (Weekend.qualyCode : en Grand Prix, le format de l'époque)
     return o === 3 ? Weekend.qCode(Weekend.qualyCode(G.curDisc ? G.curDisc.id : 'stock')) : ['one', 'two', 'ko'][o] || 'one';
   }
   /* les parties : nom et nombre de qualifiés (0 : la dernière) ; un plateau trop petit en a moins */
   function plan(cd, n) {
-    const names = Weekend.QPLAN[cd] || Weekend.QPLAN.one, keeps = Weekend.qKeeps(cd, n), segs = []; let size = n;
+    const names = Soiree.now() ? ['ESSAIS'] : Weekend.QPLAN[cd] || Weekend.QPLAN.one, keeps = Weekend.qKeeps(cd, n), segs = []; let size = n;
     for (let k = 0; k < names.length; k++) {
       const kp = k < names.length - 1 ? keeps[k] : 0; segs.push({ name: T(names[k]), keep: 0 });
       if (!(kp >= 1 && kp < size)) break;
@@ -285,7 +287,7 @@
     Q.me = { n: 0, base: 0, lap0: 0, cur: 0, sec: [], cls: [], bad: false, offT: 0, delta: null, info: '' };
     Object.assign(p, Q.keep); p.resetDamage(); placeMe(G, !Q.gar); ChaseCam.snap();
     if (Q.gar) toGarage(G);
-    G.flagBanner = { txt: Q.segs.length > 1 ? Q.segs[k].name : 'QUALIFICATIONS', cls: 'fin', until: G.time + 2 };
+    G.flagBanner = { txt: Q.segs.length > 1 ? Q.segs[k].name : nom(), cls: 'fin', until: G.time + 2 };
     showBreak(G, null);
   }
   /* temps de référence pour l'écart : le premier de la partie (toi, si c'est toi : ton meilleur tour) ; personne encore : le meilleur de la séance */
@@ -485,12 +487,14 @@
     if (!skipped && Qualy.parcFerme) Qualy.parcFerme(G);
   }
   function showResults(G, skipped, again) {
+    if (!again) G.qPieces = 0;
     if (!again && G.wkQ != null && G.mode === 'career') Weekend.afterQualy(G);          // R4 : grille du week-end (séances simulées ensuite, grille inversée, pénalités)
     const rows = G.qualyRes, me = rows.find((r) => r.id === 0), info = G.qualyInfo || { segs: [], last: 0 };
     const grid = G.qualyGrid, gpos = grid ? new Map(grid.map((id, k) => [id, k + 1])) : null, differs = !!grid && grid.some((id, k) => !rows[k] || rows[k].id !== id);
     const pole = rows[0], segOf = (r) => (r.seg != null ? r.seg : info.last);
     let h = '<div class="qrow head"><b>' + T('CLASSEMENT') + '</b><span>' + (skipped || !me || !isFinite(me.t) ? T('qualifications passées') : T('ta place : P{n} · {t}', { n: me.pos, t: t3(me.t) })) + '</span></div>';
     if (differs) h += '<div class="qnote">' + esc(G.qualyNote || T('La grille de la course n\'est pas l\'ordre des qualifications.')) + ' <b>' + T('Tu pars P{n}.', { n: gpos.get(0) }) + '</b></div>';
+    if (G.qPieces) h += '<div class="qrow qpc">' + Compteurs.ic('pieces', 20) + '<span>' + T('Pièces à dépenser') + '</span><em>+' + G.qPieces + '</em></div>';
     if (G.tyreSets) h += '<div class="qst"><span>' + T('Pneus du départ') + '</span>' + [...new Set(G.tyreSets.map((s) => s.k))].map((k) => { const s = Trains.of(G, k).find((x) => x.on) || Trains.of(G, k)[0]; return '<div class="ts' + (k === G.player.comp ? ' on' : '') + '" data-st="' + k + '" role="button" aria-label="' + T(Tyres.info(k).name) + '" style="--c:' + Tyres.info(k).col + '"><b>' + Tyres.info(k).letter + '</b><small>' + (s.w < 0.005 ? T('neuf') : Math.max(1, Math.round(s.w * 100)) + ' %') + '</small></div>'; }).join('') + '</div>';
     const said = new Set();
     rows.forEach((r) => {
@@ -530,7 +534,7 @@
   /* bandeau du haut : partie, chrono, tour, secteurs, écart, place */
   function render(G) {
     const Q = G.qualy; if (!Q) return; const me = Q.me || {};
-    setT($('qySeg'), Q.segs.length > 1 ? Q.segs[Q.seg].name : T('QUALIFICATIONS'));
+    setT($('qySeg'), Q.segs.length > 1 ? Q.segs[Q.seg].name : T(nom()));
     const left = Q.D - Q.clock, ck = $('qyClock');
     setT(ck, Q.phase === 'break' ? '' : left > 0 ? clk(left) : '🏁'); setC(ck, left > 0 ? '' : 'end');
     setT($('qyTxt'), Q.phase === 'out' ? T('Tour de sortie') : Q.phase === 'lap' ? fmtTime(me.cur) + (left <= 0 ? ' · ' + T('dernier tour') : '') : Q.phase === 'break' || Q.phase === 'garage' ? T('Au stand') : '');
@@ -562,14 +566,14 @@
       for (const c of o.cars) rows.push({ c, pos: rows.length + 1, txt: t3(o.times.get(c)), el: true });
     }
     const left = Q.D - Q.clock;
-    return { name: Q.segs.length > 1 ? S.name : T('QUALIFS'), clock: Q.phase === 'break' ? T('FIN') : left > 0 ? clk(left) : '🏁', keep: S.keep, rows };
+    return { name: Q.segs.length > 1 ? S.name : T(Soiree.now() ? 'ESSAIS' : 'QUALIFS'), clock: Q.phase === 'break' ? T('FIN') : left > 0 ? clk(left) : '🏁', keep: S.keep, rows };
   }
   /* indications du tableau de bord (Game.formHud, js/15za-joueur.js) */
   function hud(G) {
     const Q = G.qualy, me = Q.me || {}, pos = myPos(Q, G.player);
     return {
-      mode: T('QUALIFICATIONS') + (Q.segs.length > 1 ? ' · ' + Q.segs[Q.seg].name : ''),
-      lap: T(Q.phase === 'out' ? 'TOUR DE SORTIE' : Q.phase === 'lap' ? (me.bad ? 'TOUR ANNULÉ' : 'TOUR CHRONOMÉTRÉ') : Q.phase === 'break' || Q.phase === 'garage' ? 'AU STAND' : 'QUALIFICATIONS'),
+      mode: T(nom()) + (Q.segs.length > 1 ? ' · ' + Q.segs[Q.seg].name : ''),
+      lap: T(Q.phase === 'out' ? 'TOUR DE SORTIE' : Q.phase === 'lap' ? (me.bad ? 'TOUR ANNULÉ' : 'TOUR CHRONOMÉTRÉ') : Q.phase === 'break' || Q.phase === 'garage' ? 'AU STAND' : nom()),
       cur: Q.phase === 'lap' ? fmtTime(me.cur) : '0:00.0', pos: pos ? 'P' + pos : Q.segs.length > 1 ? Q.segs[Q.seg].name : 'Q', of: pos ? '/' + (Q.phase === 'break' ? Q.res[Q.res.length - 1].order.length : Q.pool.length) : ''
     };
   }

@@ -19,7 +19,7 @@ function lapRef(t, k) {
   const d = typeof t === 'string' ? TRACKS[t] : t; if (!d) return 40;
   const id = k && typeof k === 'object' ? k.id : k, di = id && typeof CAT !== 'undefined' && CAT[id] ? CAT[id].disc : id;
   if (d.user && d.segs && di && di !== 'stock') { const v = userLap(d, di); if (v) return v; }
-  return (d.lapEst || 40) * (LAP_K[di] || 1) * Epoques.lapK(di) / (LAP_K[d.lapCat] || 1);
+  return (d.lapEst || 40) * (LAP_K[di] || 1) * Epoques.lapK(di, d) / (LAP_K[d.lapCat] || 1);
 }
 /* vrai temps au tour d'un pilote moyen (05zt-tours.js), pour tout ce que le joueur lit : nombre de tours d'une course « 5 min », minutes affichées,
    médailles du chrono. lapRef, plus lent de 5 à 35 % selon la catégorie, reste l'échelle interne (usure, sponsors). ph : mode de conduite.
@@ -27,9 +27,9 @@ function lapRef(t, k) {
 const _tourK = {};
 function lapReal(t, k, ph = Phys.mode | 0) {
   const id = k && typeof k === 'object' ? k.id : k, di = id && CAT[id] ? CAT[id].disc : id || 'stock', T0 = TOURS[di] || TOURS.stock || {}, tid = typeof t === 'string' ? t : Object.keys(T0).find((x) => TRACKS[x] === t);
-  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di) : 0;
+  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di, tid) : 0;
   if (!v) {
-    if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
+    if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di, x) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
     v = lapRef(t, k) * _tourK[di];
   }
   return v * (ph === 2 ? TOUR_REAL[di] || 1.2 : ph === 1 ? 1.01 : 1);
@@ -125,6 +125,7 @@ const Rules = {
      finale de rallycross à 6), les places se gagnent en qualifications (Weekend.qualify) ; au-delà de 22 voitures, des invités */
   entries(G, n) {
     if (G.qm && G.qm.id === 'duel') return new Set([G.player, G.cars[G.qm.foe]]);          // duel : toi et ton adversaire
+    if (G.qm && G.qm.id === 'inv') { const k = new Set([G.player]); for (const i of G.qm.ids) if (k.size < n && G.cars[i]) k.add(G.cars[i]); return k; }          // épreuve sur invitation : ses engagés
     const keep = new Set([G.player]), cr = G.mode === 'career' && !G.special && G.career && G.career.started ? G.career : null;
     if (!cr || (typeof Hist !== 'undefined' && Hist.season(cr))) { const qt = !cr && G.quickTeam ? G.quickTeam() : -1; if (qt >= 0) { const m = G.cars.find((c) => c.id === 2 * qt + 1); if (m && n > 1) keep.add(m); } /* lot G : l'écurie choisie en course rapide : ton coéquipier est toujours au départ */ for (const c of G.cars) if (keep.size < n && c.idx > 0) keep.add(c); return keep; }          // histoire : ses saisons comptent les pilotes dans l'ordre
     const NC = CFG.race.cars, run = Weekend.runSes(cr), car = (id) => { const c = G.cars.find((x) => x.id === id); if (c && keep.size < n) keep.add(c); };
@@ -136,7 +137,7 @@ const Rules = {
   },
   /* même calcul que setupField (et la limite de la catégorie, 15p), mais avant de charger le circuit : sert à dessiner le bon nombre de boîtes */
   fieldSize(G, tid) {
-    const sp = G.special, len = G.cars.length;
+    const sp = G.special, len = G.cars.length; if (sp && sp.id === 'rejeu') return clamp(sp.n | 0, 1, len);          // replay gardé : les stands de la course filmée
     let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && Save.quick.last.field) || FIELD[tid] || 22);
     const D = G.curDisc; if (D && D.field && (!sp || sp.id !== 'duo')) n = Math.min(n, D.field);
     if (sp && sp.id === 'ta') n = 1;

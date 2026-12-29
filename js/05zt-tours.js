@@ -2,7 +2,7 @@
 /* Vrais temps au tour, en secondes : un pilote moyen seul en piste, en conduite Arcade, par discipline et par circuit. Fichier écrit par
    tools/audit/tours-vrais.js --ecrire (ne pas le corriger à la main). TOUR_REAL : ce que la conduite Réaliste ajoute (la Simulation : 1 %) */
 const TOURS = {
-  kart: { kart1: 26.8, kart2: 40.5, kart3: 33.9, kart4: 32.6, kart5: 42.2, kart6: 39.2, kart7: 38.6 },
+  kart: { kart1: 26.8, kart2: 40.5, kart3: 33.9, kart4: 32.6, kart5: 42.2, kart6: 39.2, kart7: 38.6, halle: 30.1, cinema: 29 },
   late: { short: 20.9, fnight: 19.1, paper: 22.9, oldcon: 27.4, inter: 35.3, bowl: 16.1, gare: 18.1 },
   stock: { short: 20.5, inter: 31.6, super: 51.7, tri: 46.1, roval: 31.7, road: 47.6, eight: 43.3, fnight: 18.8, paper: 22.5, oldcon: 26.4, giant: 62.1, interc: 32.2, rovalin: 42.2, roads: 34, roadl: 58.6, vallon: 44.7, bowl: 16.1, desert: 50.7, brique: 53.7, mont: 79.6, pont: 62.8, parc: 67.9, plateau: 52.5, moulins: 52.1 },
   dirt: { dirt: 21.5, dirtlong: 24.5, dirt3: 15.8, dirt4: 27.9, vieuxchene: 23 },

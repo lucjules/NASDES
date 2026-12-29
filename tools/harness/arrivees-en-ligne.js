@@ -69,7 +69,7 @@ const until = async (X, fn, ms) => { const t0 = Date.now(); for (;;) { const v =
     if (want('E')) {
       console.log('— E. classements du monde');
       const r = await A.page.evaluate(async () => {
-        const all = CATEGORIES.filter((k) => catFree(k)).flatMap((k) => DISC[k.disc].tracks.filter((t) => !TRACKS[t].user).map((t) => k.id + ':' + t)), shut = [];
+        const all = CATEGORIES.filter((k) => catFree(k)).flatMap((k) => DISC[k.disc].tracks.filter((t) => !TRACKS[t].user && !TRACKS[t].salle).map((t) => k.id + ':' + t)), shut = [];
         for (const b of all) if (!(await Online.rpc('ovalia_board', { p_board: 'tt:' + b, p_limit: 1, p_secret: null })).open) shut.push(b);
         const b0 = 'tt:stock:inconnu'; Boards.queueTime(b0, 50, null); await Boards.flush(Game);
         return { n: all.length, shut, kept: !!Boards.loadQ().k[b0] && !Boards.loadQ().b[b0] };

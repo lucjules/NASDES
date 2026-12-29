@@ -66,7 +66,7 @@ const Inter = (() => {
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const rngOf = (c, salt) => mulberry32(((c.seed ^ hash(salt)) >>> 0) || 1);
   /* ---------- générations ---------- */
-  const famOf = (cat) => { if (Epoques.has(cat)) return cat; if (cat === 'fe') return 'fe'; const p = typeof Dev !== 'undefined' ? Dev.profId(cat) : null; return p && GENS[p] ? p : null; };
+  const famOf = (cat) => { if (Epoques.ages(cat)) return cat; if (cat === 'fe') return 'fe'; const p = typeof Dev !== 'undefined' ? Dev.profId(cat) : null; return p && GENS[p] ? p : null; };
   function genOf(c, cat) {
     cat = cat || c.cat; if (!famOf(cat)) return null;
     const g = c.cgen || (c.cgen = {});
@@ -74,7 +74,7 @@ const Inter = (() => {
     return g[cat];
   }
   function specAt(cat, n, c) {
-    if (Epoques.has(cat)) {          // c.era : l'époque choisie au début de la carrière
+    if (Epoques.ages(cat)) {          // c.era : l'époque choisie au début de la carrière
       const E = Epoques.list(cat), j = E.findIndex((e) => e.id === Epoques.clean(cat, c && c.era)) + n, x = E[Math.min(j, E.length - 1)], r = j - E.length;
       return r < 0 ? { n, i: j, era: x.id, name: x.name, desc: x.desc, k: {}, s: [1, 1, 1] }
         : { n, i: E.length - 1, era: x.id, name: x.name + ', règlement retouché', desc: r % 2 ? 'Un peu plus d\'appui et des pneus plus sollicités : les écarts entre écuries sont rebattus.' : 'Un peu moins d\'appui, un peu plus de vitesse : les écarts entre écuries sont rebattus.', k: ERA_REV[r % 2], s: [1, 1, 1] };
@@ -85,7 +85,7 @@ const Inter = (() => {
   }
   const spec = (c, cat) => { const g = genOf(c, cat); return g ? specAt(cat || c.cat, g.n, c) : null; };
   const next = (c, cat) => { const g = genOf(c, cat); return g ? specAt(cat || c.cat, g.n + 1, c) : null; };
-  const eraOf = (c) => { const s = c && on(c) && Epoques.has(c.cat) ? spec(c) : null; return s ? s.era : ''; };          // époque en cours d'une carrière
+  const eraOf = (c) => { const s = c && on(c) && Epoques.ages(c.cat) ? spec(c) : null; return s ? s.era : ''; };          // époque en cours d'une carrière
   const left = (c) => { const g = genOf(c); return g ? g.from + g.len - c.season : 99; };          // saisons restantes de la génération (1 : la dernière)
   const label = (sp) => (sp && sp.era ? T(sp.name) : sp ? T('Génération {n} · {g}', { n: sp.n + 1, g: T(sp.name) }) : '');
   /* la génération de la course en cours : celle de la carrière, ou celle choisie en course rapide (les anciennes restent jouables) */
@@ -171,7 +171,7 @@ const Inter = (() => {
     return out;
   }
   /* ---------- comptes de la saison ---------- */
-  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'goal', 'prize', 'car2', 'part', 'ctr', 'sale'], FIN_OUT = ['garage', 'prep', 'agent', 'kit', 'seat', 'costs', 'wage', 'prim', 'share', 'staff', 'rd', 'fac', 'team', 'perso'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
+  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'goal', 'prize', 'car2', 'part', 'ctr', 'sale', 'inv'], FIN_OUT = ['garage', 'prep', 'agent', 'kit', 'seat', 'costs', 'wage', 'prim', 'share', 'staff', 'rd', 'fac', 'team', 'perso'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
   function fin(c) {
     if (!c.fin || c.fin.s !== c.season) { const f = { s: c.season, m0: Math.round(c.money || 0) }; for (const k of FIN_IN.concat(FIN_OUT)) f[k] = 0; c.fin = f; }
     return c.fin;

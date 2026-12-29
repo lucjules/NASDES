@@ -286,7 +286,7 @@ const Amb = (() => {
     Weather.sun = Math.max(-1, evo.sun0 + lerp(SKY_SUN(P[i]), SKY_SUN(P[i + 1]), f) - SKY_SUN(P[0]));
     Weather.tAir = evo.air0 + lerp(SKY_AIR(P[i]), SKY_AIR(P[i + 1]), f) - SKY_AIR(P[0]);
     const night = P[i] === 'night' ? P[i + 1] === 'night' || f < 0.4 : P[i + 1] === 'night' && f > 0.6;          // lot 11 : plusieurs heures de nuit de suite (avant : les projecteurs s'éteignaient au début de chaque tranche), et l'aube les éteint
-    if (night !== !!L.night) { L.night = night; Night.apply(night); G.detail(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
+    if (night !== !!L.night) { L.night = night; Night.apply(night); if (!Replay.on.v) G.detail(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
   }
   /* ---- reflets en temps réel (Hyper Max) : un cube de reflets autour de la voiture du joueur ---- */
   /* refonte R15 : une face du cube par image, à tour de rôle (le cube entier est refait toutes les 6 images) ; avant, les 6 faces et le
@@ -366,7 +366,7 @@ const Amb = (() => {
   function onStart(G) {
     const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRace(Track.def, G.curDisc);
     // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
-    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
+    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) && !Salles.on() ? { path, dur } : null; green = 0;
     if (heat) heat.fill(0);
     fxK = Look.level >= 4 ? 2 : 1;
     if (evo) skyBlend(G, 0);
@@ -374,12 +374,11 @@ const Amb = (() => {
   function update(G, dt) {
     frame++; const R = G.race, L = Look.level;
     if (evo && R.state === 'green') {          // avance selon le temps ou selon la distance du meneur (les voitures rapides finissaient avant la nuit) : la nuit tombe vers 85 % de la course
-      green += dt; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist;
-      skyBlend(G, Math.max(green / evo.dur, lead / Math.max(1, R.laps * Track.total) / (evo.k || 0.85)));          // k : part de la course où le ciel arrive au bout de son chemin (endurance, lot 11 : 1)
+      green += dt; skyBlend(G, progress(G));
     }
     if (G.clouds) G.clouds.rotation.y += dt * (0.004 + (Weather.windSpd || 0) * 0.0012);          // les nuages dérivent
     Foule.update(G, dt);          // public : js/06d-public.js
-    if (typeof Tribunes !== 'undefined') Tribunes.tick(G, dt);          // audit 8 (lot F3) : grande roue, carrousel, pylône des positions, écran géant
+    Salles.update(G, dt); if (typeof Tribunes !== 'undefined') Tribunes.tick(G, dt);          // audit 8 (lot F3) : grande roue, carrousel, pylône des positions, écran géant
     const w = Weather.wet || 0; WET.uWet.value = w; WET.uWetR.value = L >= 4 ? w * 0.55 : 0;
     if (L >= 4 && R.state !== 'menu' && !Duo.on) { cubeUpdate(G); envSet(G, true); } else envSet(G, false);
     brakesUpdate(G, dt);
@@ -387,13 +386,14 @@ const Amb = (() => {
     Drops.update(G, dt);
   }
   /* lot 11 (plan 2027) : chemin du ciel imposé (endurance : le jour, la nuit puis l'aube, en temps accéléré), parcouru sur toute la course */
-  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: Math.max(150, G.race.laps * lapRace(Track.def, G.curDisc)), k: k || 1 }; green = 0; skyBlend(G, 0); }
-  const progress = (G) => { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); };
+  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: 1e9, k: k || 1 }; green = 0; skyBlend(G, 0); }          // dur : la distance seule compte, sinon une course lente sous la pluie arrivait au bout des 24 heures deux tours trop tôt
+  /* k : part de la course où le ciel arrive au bout de son chemin (endurance, lot 11 : 1) */
+  function progress(G) { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); }
   /* refonte R15 : après une perte du contexte WebGL, remettre tout de suite les reflets sur la peinture, le vitrage et les flaques
      (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */
   function envSync(G) { const on = Look.level >= 4 && G.race.state !== 'menu' && !Duo.on; if (on && cube) cubeUpdate(G, true); envSet(G, on); }
   function envRefresh(G) { const R = G.race; envSet(G, Look.level >= 4 && !!R && R.state !== 'menu' && !Duo.on); }          // refonte R16 : le reflet du ciel vient d'être refait (15zm-rendu2.js), sans refaire le cube
-  return { onStart, update, brakesUpdate, brakesDraw, heatSnap, heatLoad, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
+  return { onStart, sky: (G, u) => { if (evo) skyBlend(G, u); }, get path() { return evo ? { path: evo.path, k: evo.k || 0 } : null; }, update, brakesUpdate, brakesDraw, heatSnap, heatLoad, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
 })();
 
 /* ---------- branchements ---------- */

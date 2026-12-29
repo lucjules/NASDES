@@ -17,7 +17,7 @@ const FUN = {
 };
 
 const KartFun = (() => {
-  const active = () => !!(Game.qm ? Game.qm.id === 'fun' : Game.netRun && Game.netFun);          // course rapide, ou salon en ligne réglé sur Kart fun
+  const active = () => !!(Game.special && Game.special.id === 'rejeu' ? Game.special.fun : Game.qm ? Game.qm.id === 'fun' : Game.netRun && Game.netFun);          // course rapide, ou salon en ligne réglé sur Kart fun
   const run = { drifts: 0, pads: 0 };          // turbos du joueur dans la course
   let on = false;          // le circuit construit est-il celui du mode ? (Game.setTrack)
 
@@ -30,6 +30,7 @@ const KartFun = (() => {
     const HW = Track.HW, PT = CFG.pit, f = {}, o = {}, cand = [];
     const pit = (s) => PT.K && !PT.none && Track.sSigned(s) > PT.entryS - 30 && Track.sSigned(s) < PT.exitS + 30;
     d.segs.forEach((g, i) => {
+      if (d.salle) return;          // en salle, pas de terre à couper : des tapis seulement
       if (g[0] !== 'A' || Math.abs(g[1]) < 48 || g[2] < 11) return;
       const side = g[1] > 0 ? 1 : -1, D = Math.min(4.6, g[2] - HW - 3, side < 0 ? -Track.wallLat - HW - EDGE - 0.9 : 9), s0 = segS(d, i, 0), len = segLen(g), mid = Track.wrap(s0 + len / 2), half = len / 2 + RAMP; if (D < 1.8) return;
       for (let u = -half; u <= half; u += 2) {          // ni stands, ni autre portion de piste derrière
@@ -182,7 +183,7 @@ Object.assign(Game, {
   funSide(q, lv) {
     const m = KartFun.meta(), nx = KartFun.next(m.st);
     return this.qSide(q, T('{n} karts · environ 3 min', { n: FUN.field }),
-      '<div class="qnote qmrule">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '<br><b class="funst">★ ' + m.st + '</b> ' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) : T('Tout est débloqué !')) + '</div>' + lv, T('DÉPART'), T('Plus d\'options'));
+      this.qFuns() + '<div class="qnote qmrule"><span class="qmlong">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '<br></span><b class="funst">★ ' + m.st + '</b> ' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) : T('Tout est débloqué !')) + '</div>' + lv, T('DÉPART'), T('Plus d\'options'));
   },
   funGo() {
     const q = this.qmCopy(); this.funSee = ''; q.cat = 'kart'; q.field = FUN.field; q.start = FUN.start; q.same = 1; q.dmg = 0; q.phys = 0; q.tm = 0;
