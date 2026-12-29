@@ -374,8 +374,7 @@ const Amb = (() => {
   function update(G, dt) {
     frame++; const R = G.race, L = Look.level;
     if (evo && R.state === 'green') {          // avance selon le temps ou selon la distance du meneur (les voitures rapides finissaient avant la nuit) : la nuit tombe vers 85 % de la course
-      green += dt; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist;
-      skyBlend(G, Math.max(green / evo.dur, lead / Math.max(1, R.laps * Track.total) / (evo.k || 0.85)));          // k : part de la course où le ciel arrive au bout de son chemin (endurance, lot 11 : 1)
+      green += dt; skyBlend(G, progress(G));
     }
     if (G.clouds) G.clouds.rotation.y += dt * (0.004 + (Weather.windSpd || 0) * 0.0012);          // les nuages dérivent
     Foule.update(G, dt);          // public : js/06d-public.js
@@ -387,8 +386,9 @@ const Amb = (() => {
     Drops.update(G, dt);
   }
   /* lot 11 (plan 2027) : chemin du ciel imposé (endurance : le jour, la nuit puis l'aube, en temps accéléré), parcouru sur toute la course */
-  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: Math.max(150, G.race.laps * lapRace(Track.def, G.curDisc)), k: k || 1 }; green = 0; skyBlend(G, 0); }
-  const progress = (G) => { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); };
+  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: 1e9, k: k || 1 }; green = 0; skyBlend(G, 0); }          // dur : la distance seule compte, sinon une course lente sous la pluie arrivait au bout des 24 heures deux tours trop tôt
+  /* k : part de la course où le ciel arrive au bout de son chemin (endurance, lot 11 : 1) */
+  function progress(G) { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); }
   /* refonte R15 : après une perte du contexte WebGL, remettre tout de suite les reflets sur la peinture, le vitrage et les flaques
      (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */
   function envSync(G) { const on = Look.level >= 4 && G.race.state !== 'menu' && !Duo.on; if (on && cube) cubeUpdate(G, true); envSet(G, on); }

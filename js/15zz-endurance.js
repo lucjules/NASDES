@@ -10,6 +10,7 @@
          « temps de conduite dépassé ». Pendant le relais du coéquipier, l'IA conduit la voiture (au niveau du
          coéquipier) ; on regarde en ×1, ×2, ×4, ou on passe directement au relais suivant. Le coéquipier rentre à la
          fin de son relais et rend le volant. Les adversaires s'arrêtent aux mêmes moments (à un tour près) ;
+       · trois pilotes ou plus : endu.who donne le nom du pilote de chaque relais (null pour toi) ;
        · le temps de conduite de chacun, affiché pendant la course et à l'arrivée ;
        · un plateau à plusieurs classes (endu.classes : [{ disc, share }], de la plus rapide à la plus lente) : les
          classes plus lentes partent en fond de grille, les drapeaux bleus viennent de 15n ; à l'arrivée, la place dans
@@ -35,6 +36,7 @@ const Endu = (() => {
   function cfgOf(Gm) {
     const f = forced; forced = null; if (f) return f;
     if ((typeof Tuto !== 'undefined' && Tuto.on) || (typeof Duo !== 'undefined' && Duo.on) || (Gm.mgrRace && Gm.mgrDrv && Gm.mgrDrv())) return null;
+    if (Gm.qm && Gm.qm.id === 'inv') return Gm.qm.endu || null;          // épreuve sur invitation (13p-epreuves.js)
     const sp = Gm.special; if (sp && sp.id === 'hist') return (sp.cfg && sp.cfg.endu) || null;          // course finale de la voie (HIST_PRO[k].endu, 15zza)
     return (Gm.mode === 'career' && !sp && Gm.venue && Gm.venue.endu) || null;
   }
@@ -42,8 +44,13 @@ const Endu = (() => {
   function classes(Gm, list) {
     const D = Gm.curDisc, grid = Gm.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank);
     let end = grid.length;
+    /* classes plus rapides que la tienne (front) : devant sur la grille, numérotées en négatif (le plus petit numéro est le plus rapide) */
+    const fr = list.filter((x) => x.front); let at = 0;
+    const oth = grid.filter((q) => q !== Gm.player), mel = oth.map((c, i) => [c, i * 5 % oth.length + i / 100]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);          // prises dans toute la grille : il reste des voitures de ta classe devant toi
+    fr.forEach((x, k) => { const D2 = DISC[x.disc], n = Math.round(grid.length * x.share); for (const c of mel.slice(at, at + n)) { c.cls = k - fr.length; rebuildCar(c, D2.body); reDiscipline(c, D, D2); } at += n; });
+    if (fr.length) { const L = grid.filter((c) => c.cls < 0).concat(grid.filter((c) => !(c.cls < 0))); L.forEach((c, k) => { Starts.put(Gm, c, k); c.rank = k + 1; }); }
     for (let k = list.length - 1; k >= 0; k--) {
-      const D2 = DISC[list[k].disc], n = Math.round(grid.length * list[k].share); if (!D2) continue;
+      const D2 = DISC[list[k].disc], n = Math.round(grid.length * list[k].share); if (!D2 || list[k].front) continue;
       for (const c of grid.slice(Math.max(1, end - n), end)) { if (c === Gm.player) continue; c.cls = k + 1; if ((c.kind || 'stock') !== D2.body || c.mdl !== Modeles.forCar(D2.body, c, Gm) || c.lod !== CarLOD.of(c)) rebuildCar(c, D2.body); reDiscipline(c, D, D2); }
       end = Math.max(1, end - n);
     }
@@ -52,10 +59,10 @@ const Endu = (() => {
     E = null; document.body.classList.remove('endurace', 'endumate');
     const cfg = cfgOf(Gm); if (!cfg) return;
     const R = Gm.race, st = (cfg.st || ['me', 'mate', 'me']).slice(), n = st.length, b = [];
-    for (let k = 1; k < n; k++) { const x = Math.max(2, Math.round(k * R.laps / n), (b[b.length - 1] || 0) + 1); if (x <= R.laps - 2) b.push(x); }          // fin de relais : jamais au 1er tour (le départ), au plus tard à l'avant-dernier (deux tours pour rentrer)
+    for (let k = 1; k < n; k++) { const x = Math.max(2, Math.min(Math.round(k * R.laps / n), cfg.who ? R.laps - 1 - n + k : 1e9), (b[b.length - 1] || 0) + 1); if (x <= R.laps - 2) b.push(x); }          // fin de relais : jamais au 1er tour (le départ), au plus tard à l'avant-dernier (deux tours pour rentrer)
     if (b.length < n - 1) st.length = b.length + 1;          // course trop courte : moins de relais
     for (const c of Gm.cars) c.eSt = 0;
-    E = { cfg, st, b, k: 0, drv: st[0], asked: false, pen: false, toMate: false, time: { me: 0, mate: 0 }, spd: 1, n: 0, mate: cfg.mate || 'Noa Lemaire', mk: cfg.mk || 0.86, cls: ENDU_CLS[Gm.curDisc && Gm.curDisc.id] || '' };
+    E = { cfg, st, b, k: 0, drv: st[0], asked: false, pen: false, toMate: false, time: { me: 0, mate: 0 }, spd: 1, n: 0, mate: (cfg.who && cfg.who.find((x) => x)) || cfg.mate || 'Noa Lemaire', mk: cfg.mk || 0.86, cls: ENDU_CLS[Gm.curDisc && Gm.curDisc.id] || '' };
     if (cfg.classes && !(Gm.curDisc && Gm.curDisc.multi)) classes(Gm, cfg.classes);
     if (Gm.curDisc && Gm.curDisc.multi) E.cls = ENDU_CLS[Gm.curDisc.body] || E.cls;
     if (!Gm.cars.some((c) => !c.absent && c.cls)) E.cls = '';          // une seule classe : la place dans la classe est la place tout court
@@ -151,13 +158,14 @@ const Endu = (() => {
     if (!E || c !== this.player || !c.pit) return lp.apply(this, arguments);
     const change = !!done && !c.pit.pass && !c.pit.sg && !E.skip && E.k < E.b.length && c.lapNo >= E.b[E.k] - 1;
     let nx = E.drv;
-    if (change) { E.k++; nx = E.st[E.k] || E.drv; }
+    const was = E.mate; if (change) { E.k++; nx = E.st[E.k] || E.drv; if (E.cfg.who && E.cfg.who[E.k]) E.mate = E.cfg.who[E.k]; }
     if (nx !== E.drv || E.drv === 'mate') c.pit.manual = true;          // le message du relais remplace « Sortie des stands : à toi ! » (et le coéquipier qui purge une pénalité garde le volant)
     const r = lp.apply(this, arguments);
     E.toMate = false;
     if (change) {
       E.asked = false; E.askLap = -1; E.pen = false; E.n++;
       if (nx !== E.drv) { E.drv = nx; if (nx === 'mate') { c.ai = null; E.spd = 1; this.toast(T('Relais : {n} prend le volant', { n: E.mate }), 2600); } else { E.spd = 1; this.toast(T('Relais : à toi ! Relais {a}/{b}', { a: E.k + 1, b: E.st.length }), 2600); } }
+      else if (nx === 'mate' && was !== E.mate) this.toast(T('Relais : {n} prend le volant', { n: E.mate }), 2600);          // d'un coéquipier à l'autre
       if (bar) bar._h = ''; paint(this);
     }
     return r;
@@ -189,7 +197,7 @@ const Endu = (() => {
     const p = this.player, g = (a, b) => '<div class="g"><span>' + a + '</span><em>' + b + '</em></div>';
     let h = '<h3 style="margin-top:12px">' + T('ENDURANCE') + '</h3>';
     if (E.cls && p.clsRank) h += g(T('Place dans la classe {c}', { c: T(E.cls) }), ord(p.clsRank));
-    h += g(T('Relais faits'), E.n + ' / ' + (E.st.length - 1)) + (E.skip ? g(T('Relais manqués'), E.skip + ' · ' + T('{s} s de pénalité', { s: E.skipS || 0 })) : '') + g(T('Temps de conduite · toi'), mmss(E.time.me)) + g(T('Temps de conduite · {n}', { n: escH(E.mate) }), mmss(E.time.mate));
+    h += g(T('Relais faits'), E.n + ' / ' + (E.st.length - 1)) + (E.skip ? g(T('Relais manqués'), E.skip + ' · ' + T('{s} s de pénalité', { s: E.skipS || 0 })) : '') + g(T('Temps de conduite · toi'), mmss(E.time.me)) + g(T('Temps de conduite · {n}', { n: escH(E.cfg.who ? E.cfg.who.filter((x) => x).join(', ') : E.mate) }), mmss(E.time.mate));
     let b = rg.querySelector('.enx'); if (!b) { rg.insertAdjacentHTML('beforeend', '<div class="enx"></div>'); b = rg.querySelector('.enx'); }
     if (b._h !== h) { b._h = h; b.innerHTML = h; }
   };

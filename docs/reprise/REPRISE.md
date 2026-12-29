@@ -37,7 +37,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 10. Arrivées, deuxième partie | Pas commencé | Même branche que le lot 9 |
 | 11. Avant le départ | Pas commencé | |
 | 12. Nature et piste | **Commencé**, bien avancé | PR 158, branche `claude/project-thread-agponm`, `docs/NATURE.md` |
-| 13. Épreuves, première partie | **Écrit**, tests à finir puis à mettre en ligne | PR 162, branche `claude/project-thread-1as51q`, `docs/EPREUVES.md` |
+| 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md`, même branche |
 | 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
@@ -61,7 +61,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 158 | `claude/project-thread-agponm` | Arbres, herbe, asphalte, repères (12) |
 | 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
 | 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
-| 162 | `claude/project-thread-1as51q` | Trois épreuves sur invitation (13, 14) |
 | 164 | `claude/project-thread-evzbdw` | Kart en salle, un étage (18, 19, 20) |
 | 165 | `claude/project-thread-5tfrl2` | Avant la course et pluie par sport (4) |
 
@@ -120,7 +119,11 @@ En ligne depuis la reprise : rien encore.
 
 Lots 13, 14. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-1as51q` (PR 162).
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise : le système d'invitations et les trois premières épreuves (PR 162). Corrigé au passage : en endurance, le jour et la nuit ne défilaient pas (l'ambiance remettait le ciel à zéro après les relais).
+
+Pour le fil 5 (kart en salle) : ajouter une épreuve = une ligne dans `EPREUVES` (`js/13p-epreuves.js`), voir « Ajouter une épreuve » dans `docs/EPREUVES.md`.
+
+Reste : les sept épreuves du lot 14.
 
 ### Fil 7. Podiums, un par sport
 
@@ -200,7 +203,7 @@ Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage 
 4. Mesurer la fluidité en Hyper Max, lancer les bancs (aucun lancé), mettre en ligne.
 
 ### Lots 13 et 14 : épreuves sur invitation
-1. PR 162 : remettre à jour sur main, finir les bancs `podium`, `trophees`, `journal` et `ui-en-1`, fusionner. Les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre se courent déjà du début à la fin.
+1. Fait : les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre (PR 162).
 2. Ajouter les sept autres : 500 du Grand Ovale, Montée du Belvédère, Duel des As, Ronde des Anciennes, 6 Heures des Tondeuses, Tour des Géants, Derby d'Hiver.
 
 ### Lot 15 : ton local

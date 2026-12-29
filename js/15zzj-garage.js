@@ -12,7 +12,7 @@
    ===================================================================== */
 const Garage = (() => {
   const FIELD = { c: 'Peinture', a: 'Accent', pat: 'Motif', bc: 'Couleurs libres', ac: 'Couleurs libres', font: 'Police', wing: 'Aileron', hpat: 'Décor du casque', rimSt: 'Modèle de jantes', gst: 'Gants' };
-  const achName = (id) => { if (id.startsWith('kit_')) return 'à acheter en carrière (Mon argent)'; const a = typeof ACH !== 'undefined' ? ACH.find((q) => q.id === id) : null; return a ? a.name : id; };
+  const achName = (id) => { if (id.startsWith('kit_ep_')) return needText(id); if (id.startsWith('kit_')) return 'à acheter en carrière (Mon argent)'; const a = typeof ACH !== 'undefined' ? ACH.find((q) => q.id === id) : null; return a ? a.name : id; };
   const fieldName = (k) => FIELD[k] || k;
   /* ---------- collection ---------- */
   function collection(meta) {

@@ -29,7 +29,7 @@ const Tele = (() => {
   const ovalTrack = () => { const d = Track.def; if (!d || !d.segs) return false; const A = d.segs.filter((s) => s[0] === 'A'); return A.length > 0 && A.every((s) => s[3] === A[0][3]) && d.segs.every((s) => s[0] === 'S' || s[0] === 'A'); };
   /* course rapide : l'avant-course présente un circuit qu'on découvre (version courte), une fois par circuit et par catégorie. Avant : 20 s à
      chaque course, même en rejouant dix fois la même. En carrière, chaque manche garde la sienne */
-  const vus = new Set(), cle = (G) => (G.curDisc || DISC.stock).id + ':' + (Track.def && Track.def.id), rapide = (G) => G.mode === 'quick' && !G.special;
+  const vus = new Set(), cle = (G) => (G.curDisc || DISC.stock).id + ':' + (Track.def && Track.def.id), rapide = (G) => G.mode === 'quick' && !G.special && !(G.qm && G.qm.id === 'inv');
   function eligible(G) {
     const o = opt(), R = G.race;
     if (!o.tvintro || Replay.on.v || G.qualy || G.netRun || R.state !== 'grid') return false;          // course en ligne : départ commun, pas d'avant-course
@@ -92,7 +92,7 @@ const Tele = (() => {
   function card(G, k) {
     const c = $id('tvCard'), g = $id('tvGrid'); if (!c) return;
     const R = G.race, v = G.mode === 'career' && G.venue ? G.venue : null, def = Track.def || {};
-    const title = v ? T(v.name) : G.special && G.special.daily ? T('DÉFI DU JOUR') : T('COURSE RAPIDE');
+    const title = v ? T(v.name) : G.special && G.special.daily ? T('DÉFI DU JOUR') : G.qm && G.qm.id === 'inv' ? T(EPREUVE[G.qm.ev].name) : T('COURSE RAPIDE');
     const head = '<small>' + esc(title) + '</small><b>' + esc(T(def.name || '')) + '</b>';
     let h = '';
     if (k === 'fly') h = head + '<span>' + T('{n} tours', { n: R.laps }) + ' · ' + dec(R.laps * Track.total / 1000, 1) + ' km · ' + T('{n} voitures', { n: I.grid.length }) + '</span>';

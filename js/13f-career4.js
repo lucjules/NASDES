@@ -242,14 +242,8 @@ const Career4 = (() => {
   function toManager(c) { if (!c.mgr) hire(c, candidates(c)[1]); c.mgr.cand = []; return c.mgr; }
   function retireToMgr(c) { const e = enterHall(c); toManager(c); c.mgr.cand = candidates(c); c.genStart = c.season; c.genBase = { races: c.totals.races, wins: c.totals.wins, podiums: c.totals.podiums, titles: c.totals.titles }; return e; }
 
-  /* ---------- série parallèle (2e catégorie) ---------- */
+  /* ---------- série parallèle (2e catégorie) : on finit celle d'une ancienne sauvegarde ; l'inscription est remplacée par les mini-championnats (13p-epreuves.js) ---------- */
   const PAR_N = 5;
-  function parChoices(c, meta) {
-    const lv = (CAT_LV[c.cat] || 1) + (c.div >= 2 ? 1 : 0);
-    return CATEGORIES.filter((k) => !k.fun && k.id !== c.cat && catPlayable(k) && (CAT_LV[k.id] || 0) <= lv);
-  }
-  const parOpen = (c) => !c.par && Career.races(c) - c.round >= PAR_N;
-  function parJoin(c, cat) { if (!parOpen(c) || !CAT[cat]) return false; c.par = { cat, s: { r: 0, pts: {}, best: 0 }, season: c.season, last: -1, done: false, res: 0 }; return true; }
   const parReady = (c) => !!(c.par && !c.par.done && c.par.season === c.season && c.par.last !== c.round);
   const parPrize = (c, rank) => Argent.round((PAR_PRIZE[rank] || 0) * (c.storyKey ? ecoOf({ cat: c.par.cat, storyKey: 1 }) : Argent.ecoCat(c.par.cat, false)) * pay(c));
   function parEnd(c, rank) {           // dernière manche de la série courue
@@ -323,7 +317,7 @@ const Career4 = (() => {
     age(c, rng);
     const me = sm.top.find((r) => r.id === 0), races = Career.races(c);
     if (me && races && me.w * 2 >= races) c.dominant = true;
-    if (sm.rank === 1 && news.par && news.par.res === 1) c._double = true;
+    if (sm.rank === 1 && ((news.par && news.par.res === 1) || (c.inv && c.inv.h.some((h) => h.s === sm.season && h.m === 1)))) c._double = true;
     if (sm.rank === 1 && c.mgr) c.mgr.drv.titles++;
     for (const m of news.moves.filter((x, i) => i % 2 === 0)) post(c, 'press', 'OFFICIEL : {d} quitte {a} pour {b}.', { d: m.d, a: TEAMS[m.from].name, b: TEAMS[m.to].name }, 0.5, rng);
     if (sm.rank === 1) post(c, 'press', '{n} champion ! Une saison de patron.', { n: c.mgr ? c.mgr.drv.name : Career2.nameOf(c) }, 3, rng);
@@ -357,7 +351,7 @@ const Career4 = (() => {
     o.winCats = Array.isArray(c.winCats) ? c.winCats.filter((k, i, a) => CAT[k] && a.indexOf(k) === i) : [];
     o.streak = int(c.streak, 0, 999, 0); o.bestStreak = int(c.bestStreak, 0, 999, 0); o.dominant = c.dominant === true; o.techCapHit = c.techCapHit === true;
   }
-  return { defaults, sanitize, canDeleg, manage, fam, brandFor, rivalFor, startRival, plan, rumors, mercato, node, owned, techOpen, techFx, techFull, fitMalus, trainCost, train, age, genStats, hallEntry, enterHall, relay, drvWage, candidates, hire, toManager, retireToMgr, PAR_N, parChoices, parOpen, parJoin, parReady, parPrize, parEnd, parSeasonEnd, post, afterRace, canPost, doPost, pressDue, pressQs, pressAnswer, pressDone, seasonEnd };
+  return { defaults, sanitize, canDeleg, manage, fam, brandFor, rivalFor, startRival, plan, rumors, mercato, node, owned, techOpen, techFx, techFull, fitMalus, trainCost, train, age, genStats, hallEntry, enterHall, relay, drvWage, candidates, hire, toManager, retireToMgr, PAR_N, parReady, parPrize, parEnd, parSeasonEnd, post, afterRace, canPost, doPost, pressDue, pressQs, pressAnswer, pressDone, seasonEnd };
 })();
 
 /* ---------- trophées en plus : courses, carrière, gestion, médias ---------- */
@@ -382,8 +376,8 @@ ACH.push(
   { id: 'teams3', name: 'Globe-trotter', desc: 'Courir pour 3 écuries différentes.', ok: (m, x) => !!x.cr && x.cr.teamsRun.length >= 3 },
   { id: 'cats3', name: 'Touche-à-tout', desc: 'Courir dans 3 catégories dans une carrière.', ok: (m, x) => !!x.cr && x.cr.catsRun && x.cr.catsRun.length >= 3 },
   { id: 'wincats3', name: 'Sans frontières', desc: 'Gagner dans 3 catégories différentes.', ok: (m, x) => !!x.cr && x.cr.winCats.length >= 3 },
-  { id: 'par_title', name: 'Double casquette', desc: 'Remporter une série parallèle.', ok: (m, x) => !!x.cr && x.cr.parTitles >= 1 },
-  { id: 'par_double', name: 'Doublé', desc: 'Être champion de ta catégorie et de la série parallèle la même saison.', ok: (m, x) => !!x.cr && !!x.cr._double },
+  { id: 'par_title', name: 'Double casquette', desc: 'Remporter le mini-championnat d\'une épreuve sur invitation.', ok: (m, x) => !!x.cr && x.cr.parTitles >= 1 },
+  { id: 'par_double', name: 'Doublé', desc: 'Être champion de ta catégorie et d\'un mini-championnat la même saison.', ok: (m, x) => !!x.cr && !!x.cr._double },
   { id: 'owner', name: 'Patron', desc: 'Avoir ta propre écurie.', ok: (m, x) => !!x.cr && (!!x.cr.owner || Patron.on(x.cr)) },
   { id: 'rich', name: 'Millionnaire', desc: 'Avoir 1 000 000 € d\'argent.', ok: (m, x) => !!x.cr && x.cr.money >= 1e6 },
   { id: 'tech_full', name: 'Laboratoire', desc: 'Terminer l\'arbre technologique d\'une catégorie.', ok: (m, x) => !!x.cr && Career4.techFull(x.cr) },
