@@ -81,7 +81,7 @@ const Avant = (() => {
     if (O.wm > 0) bits.push([T('Usure la plus forte'), Math.min(100, Math.round(x.w * 100)) + ' %']);
     if (O.refuel) bits.push([T('Essence'), x.n ? T('à chaque arrêt') : T('un plein suffit')]);
     if (slick) bits.push([T('Sur piste mouillée'), T(slick > 1 ? '{n} tours en slicks' : '{n} tour en slicks', { n: slick })]);
-    if (sec && O.wet) bits.push([T('Sur piste sèche'), T(sec > 1 ? '{n} tours en pneus pluie' : '{n} tour en pneus pluie', { n: sec })]);
+    if (sec && O.wet) bits.push([T('Sur piste sèche'), T(x.start === 4 ? (sec > 1 ? '{n} tours en intermédiaires' : '{n} tour en intermédiaires') : sec > 1 ? '{n} tours en pneus pluie' : '{n} tour en pneus pluie', { n: sec })]);
     return '<div class="aqc' + (i === pick ? ' on' : '') + '" data-av="p:' + i + '" role="button"' + (i === pick ? ' data-nav="first"' : '') + ' tabindex="0" aria-pressed="' + (i === pick) + '"><div class="aqh"><b>' + (nm || T(C.name)) + '</b>' + (d < 0.5 && !seule ? '<u>★ ' + T('Conseil de l\'ingénieur') + '</u>' : '') + '</div>' + barre(x) +
       '<div class="aqd"><strong>' + dur(x.t) + '</strong><span class="' + (d < 0.5 ? 'ok' : '') + '">' + (seule ? '' : d < 0.5 ? T('le plus rapide') : '+' + (d < 10 ? d.toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') : Math.round(d)) + ' s') + '</span></div>' +
       bits.map(([a, b]) => '<div class="aql"><span>' + a + '</span><b>' + b + '</b></div>').join('') + '</div>';

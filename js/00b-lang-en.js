@@ -2602,6 +2602,8 @@ Object.assign(I18N.en, {
   'Sur piste sèche': 'On a dry track',
   '{n} tours en pneus pluie': '{n} laps on rain tyres',
   '{n} tour en pneus pluie': '{n} lap on rain tyres',
+  '{n} tours en intermédiaires': '{n} laps on intermediates',
+  '{n} tour en intermédiaires': '{n} lap on intermediates',
   'Conseil de l\'ingénieur': 'Engineer\'s pick',
   'le plus rapide': 'fastest',
   'Air {a} °C, piste {p} °C': 'Air {a} °C, track {p} °C',
