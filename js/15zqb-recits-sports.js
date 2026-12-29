@@ -99,3 +99,47 @@ recitSport('fe', {
   win: { w: 'maud', d: { cam: 'deux', avec: ['lou'], g: 'acclame', v: { sourire: 0.9, haut: 0.4 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { sourire: 0.95 } } } }, t: HT('Première victoire, et la batterie presque vide. Presque. C\'est le plus beau mot de ce métier.', 'First win, and the battery nearly empty. Nearly. It\'s the most beautiful word in this job.') },
   pod: [{ w: 'maud', d: { cam: 'deux', g: 'applaudit', v: { sourire: 0.7 }, qui: { h: { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95 } } } }, t: HT('Premier podium, au milieu d\'un carrefour. Demain matin, il y aura un feu rouge à la place des marches.', 'First podium, in the middle of a crossroads. Tomorrow morning there\'ll be a traffic light where the steps are.') }]
 });
+
+/* ---------- Stock-car : le petit ovale de ta ville, ton nom peint à la main ---------- */
+Object.assign(HIST_AT, { ovalesoir: ['#2c4278', '#ffb070'] });
+Object.assign(HIST_PLACES, { ovalesoir: HT('L\'ovale, au crépuscule', 'The oval, at dusk') });
+persoSport('dolly', 'Dolly Carver', HT('Chef d\'équipe', 'Crew chief'), { sexe: 'f', age: 51, taille: 1.67, corpulence: 0.25, cheveux: 'long', chev: 'blond', visage: { joues: 0.2, pommettes: 0.3 }, tenue: { type: 'chemisette', motif: 1, c1: 0x7a4a2a, c2: 0xe8dcc0, pant: 0x33507a }, coiffe: [{ type: 'audio' }] }, { skin: '#e0b48c', hair: '#d8b45a', hs: 'long', top: '#7a4a2a', acc: 'headset' });
+recitSport('stock', {
+  lieu: 'ovale', chef: 'marcel',
+  depart: [
+    { at: 'garage', d: { cam: 'voiture', avec: ['marcel'] }, t: HT('Une stock-car, dans un hangar en tôle. Sur la portière, ton nom. Peint au pinceau. La dernière lettre est encore fraîche.', 'A stock car, in a tin shed. On the door, your name. Painted by hand. The last letter is still wet.') },
+    { w: 'marcel', at: 'garage', d: { cam: 'deux', g: 'essuie', v: { sourire: 0.5 } }, t: HT('Marcel Aubry. J\'ai peint ton nom en grand. Comme ça, si tu tapes le mur, tout le monde saura qui c\'était.', 'Marcel Aubry. I painted your name nice and big. That way, if you hit the wall, everyone will know who it was.') },
+    { at: 'ovale', d: { cam: 'tribunes', avec: ['marcel'] }, t: HT('Vendredi soir, l\'ovale de la ville. Le boulanger est là, le facteur aussi. {nk} voitures, et des tribunes qui crient des prénoms.', 'Friday night, the town oval. The baker is here, so is the postman. {nk} cars, and stands that shout first names.') },
+    { w: 'hero', at: 'ovale', ask: [
+      { t: HT('Et là-haut, c\'est qui ?', 'And up there, who\'s that?'), fx: { rep: 1 }, then: [{ w: 'marcel', at: 'ovale', d: { cam: 'gros', g: 'pointe', v: { sourire: 0.25, haut: 0.3 } }, t: HT('Des gens de Varenne Sport. La grande équipe. Ils viennent manger des frites. Et regarder.', 'People from Varenne Sport. The big team. They come for the chips. And to watch.') }] },
+      { t: HT('Un conseil pour le premier virage ?', 'Any tip for turn one?'), fx: { marcel: 1 }, then: [{ w: 'marcel', at: 'ovale', d: { cam: 'gros', g: 'parle', v: { sourire: 0.4 } }, t: HT('Tourne à gauche. Pour le reste, tu as toute la soirée.', 'Turn left. For the rest, you\'ve got all night.') }] }
+    ] }
+  ],
+  avance: [
+    { d: { cam: 'pylone', avec: ['marcel', 'helene'] }, t: HT('Ton numéro est resté en haut du pylône un bon moment. Tout en haut des tribunes, quelqu\'un a rangé ses jumelles et descend l\'escalier.', 'Your number stayed near the top of the pylon for a good while. At the very top of the stands, someone puts away their binoculars and comes down the stairs.') },
+    { w: 'helene', d: { cam: 'deux', g: 'mains_dos', v: { sourire: 0.25 } }, t: HT('Hélène Varenne. Je te suis depuis le début de la saison. D\'en haut, on voit mieux qui réfléchit.', 'Hélène Varenne. I\'ve followed you since the start of the season. From up there, you see better who\'s thinking.') },
+    { w: 'marcel', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.4, haut: 0.4 } }, t: HT('Elle n\'a pas pris de frites. C\'est sérieux.', 'She didn\'t get any chips. This is serious.') }
+  ],
+  win: { w: 'marcel', d: { cam: 'deux', avec: ['lou'], g: 'acclame', v: { sourire: 0.95, haut: 0.4 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { sourire: 0.95 } } } }, t: HT('Première victoire ! Ton nom, je le repeins demain. En doré. Le pinceau est déjà sorti.', 'First win! I\'m repainting your name tomorrow. In gold. The brush is already out.') },
+  pod: [{ w: 'marcel', d: { cam: 'deux', g: 'applaudit', v: { sourire: 0.7 }, qui: { h: { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95 } } } }, t: HT('Dans les trois premiers. Le boulanger dit que demain, le pain est pour lui.', 'In the top three. The baker says tomorrow\'s bread is on him.') }]
+});
+
+/* ---------- Camions : les pick-up au crépuscule, l'équipe en chemise ---------- */
+recitSport('truck', {
+  lieu: 'ovalesoir', chef: 'dolly',
+  depart: [
+    { d: { cam: 'tribunes', avec: ['dolly'] }, t: HT('Le soleil descend derrière les tribunes. On sort les pick-up des remorques. Quelqu\'un accorde une guitare, quelque part.', 'The sun is going down behind the stands. The pickups come off the trailers. Someone, somewhere, is tuning a guitar.') },
+    { w: 'dolly', d: { cam: 'deux', g: 'hanches', v: { sourire: 0.4 } }, t: HT('Dolly Carver, chef d\'équipe. J\'ai peint ton nom moi-même sur la benne. Tremble pas trop : la peinture tient mieux que les pilotes.', 'Dolly Carver, crew chief. I painted your name on the bed myself. Don\'t shake too much: the paint lasts longer than the drivers.') },
+    { d: { cam: 'voiture', avec: ['dolly'] }, t: HT('Une tonne et demie, une benne couverte, et autant d\'air dessous que dessus. Ça n\'a pas l\'air fait pour aller vite. Ça y va quand même.', 'A tonne and a half, a covered bed, and as much air under it as over it. It doesn\'t look built to go fast. It goes anyway.') },
+    { w: 'hero', ask: [
+      { t: HT('Combien de pilotes avant moi ?', 'How many drivers before me?'), fx: { rep: 1 }, then: [{ w: 'dolly', d: { cam: 'gros', g: 'parle', v: { sourire: 0.45 } }, t: HT('Neuf. Deux sont dans la grande équipe, là-haut. Les autres vendent des assurances.', 'Nine. Two are up there with the big team. The rest sell insurance.') }] },
+      { t: HT('Je peux conduire en bottes ?', 'Can I drive in boots?'), fx: { rep: 1 }, then: [{ w: 'dolly', d: { cam: 'gros', g: 'pouce', v: { sourire: 0.7 } }, t: HT('Ici ? C\'est presque obligatoire.', 'Here? It\'s practically the rule.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'dolly', d: { cam: 'deux', g: 'pointe', v: { sourire: 0.3, haut: 0.3 } }, t: HT('Ne te retourne pas. Troisième rang, veste noire. C\'est Ferrand Racing. Ils ont demandé ton âge.', 'Don\'t turn around. Third row, black jacket. That\'s Ferrand Racing. They asked how old you are.') },
+    { w: 'dolly', d: { cam: 'gros', g: 'bras_croises', v: { sourire: 0.5 } }, t: HT('Je leur ai dit : assez vieux pour gagner, assez jeune pour être payé moins cher. Ils ont noté les deux.', 'I told them: old enough to win, young enough to come cheap. They wrote down both.') }
+  ],
+  win: { w: 'dolly', d: { cam: 'deux', avec: ['lou'], g: 'cornes', v: { sourire: 0.95, haut: 0.3 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { sourire: 0.95 } } } }, t: HT('Première victoire ! Ce soir, toute l\'équipe rentre dans la benne. Moi, je conduis. Doucement.', 'First win! Tonight the whole crew rides home in the bed. I\'m driving. Slowly.') },
+  pod: [{ w: 'dolly', d: { cam: 'deux', g: 'applaudit', v: { sourire: 0.7 }, qui: { h: { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95 } } } }, t: HT('Un podium avec un camion que j\'ai fini de monter à midi. On va essayer de finir à onze heures, la prochaine fois.', 'A podium with a truck I finished building at noon. Next time, let\'s try for eleven.') }]
+});
