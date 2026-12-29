@@ -22,8 +22,8 @@ const Look = (() => {
     mat.needsUpdate = true;
   }
   /* herbe : touffes plus claires ou plus sombres, brins allongés près de la caméra, un peu de jaune par endroits (avant : un vert uni, sans relief ni brins).
-     Ne touche que les surfaces nettement vertes, et pas les parois (gUp : un siège, un bandeau ou un camion vert n'est pas de l'herbe) ; s'efface au loin pour ne pas scintiller. En Hyper Max, les brins sont plus marqués */
-  const GRASS = 'float gUp = smoothstep(0.3, 0.55, abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y));\nif (uGrain > 0.0) { float gm = gUp * clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 7.0 - 0.25, 0.0, 1.0); if (gm > 0.0) {\n' +
+     Ne touche que les surfaces nettement vertes, et ni la chaussée (vTk : une peinture verte n'est pas de l'herbe) ni les parois (gUp : un siège, un bandeau ou un camion vert non plus) ; s'efface au loin pour ne pas scintiller. En Hyper Max, les brins sont plus marqués */
+  const GRASS = 'float gUp = vTk.x > 0.5 ? 0.0 : smoothstep(0.3, 0.55, abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y));\nif (uGrain > 0.0) { float gm = gUp * clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 7.0 - 0.25, 0.0, 1.0); if (gm > 0.0) {\n' +
     '  float dc = length(vWP - cameraPosition), fd = 1.0 - smoothstep(18.0, 95.0, dc), cl = vn(vWP.xz * 0.23 + 3.1), cl2 = vn(vWP.xz * 1.1 + 9.7);\n' +
     '  vec2 bp = vec2(vWP.x * 11.0 + vn(vWP.xz * 1.7) * 5.0, vWP.z * 11.0 + vn(vWP.zx * 1.9) * 5.0); float bl = h21(floor(bp)) * 0.6 + vn(bp * 0.5) * 0.4;\n' +
     '  float t = (cl - 0.5) * 0.26 + (cl2 - 0.5) * 0.12 + (bl - 0.5) * 0.34 * fd * min(uGrain, 1.3);\n' +

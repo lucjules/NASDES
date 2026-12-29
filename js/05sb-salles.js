@@ -10,6 +10,7 @@
      echo     [force, retour, aigus gardés (Hz)] : béton et tôle renvoient tout, le velours étouffe ; le délai vient de la taille de la salle
      sol, mur, plafond, bloc : couleurs · blocs : les deux couleurs des protections · filet : couleur du ruban lumineux (facultatif)
    d.sol(x, z) : hauteur du sol (m) à x et z comptés depuis le coin x-, z- de la piste ; absent, le sol est plat.
+   deux étages : 05sc-etages.js.
    ===================================================================== */
 Object.assign(CFG.career.skies, {          // el, az, nt, cov : 15zm-rendu2.js (le soleil au zénith donne l'ombre des lampes, juste sous le kart)
   salle: { bg: 0x23272e, hemi: 1.05, sun: 0.55, sol: 0xa9adb2, sunCol: 0xfff4e2, tint: 0x8c97a4, el: 78, az: 20, nt: 0, cov: 1 },
@@ -46,7 +47,7 @@ const Salles = (() => {
   /* ---------- la salle : ses murs, et de la place pour le décor ---------- */
   function plan() {
     const d = Track.def, S = d.salle, f = {}, P = []; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-    for (let s = 0; s < Track.total; s += 1) { Track.frame(s, f); P.push([f.x, f.z, Track.elevAt(s)]); x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x); z0 = Math.min(z0, f.z); z1 = Math.max(z1, f.z); }
+    for (let s = 0; s < Track.total; s += 1) { Track.frame(s, f); P.push([f.x, f.z, Track.elevAt(s), f.lx, f.lz]); x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x); z0 = Math.min(z0, f.z); z1 = Math.max(z1, f.z); }
     const m = S.marge.map((v) => v + Track.HW);
     /* sol : hauteur au point (x, z) ; hors du tracé, celle du bord le plus proche. Sous la piste et ses protections, la hauteur de la piste elle-même :
        elle est plate en travers, alors qu'une salle en pente continue de monter (avant : la moquette couvrait la moitié de la piste, les karts s'y enfonçaient) */
@@ -54,7 +55,7 @@ const Salles = (() => {
     const sol = d.sol ? (x, z) => { let bd = 1e9, y = 0; for (const p of P) { const q = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (q < bd) { bd = q; y = p[2]; } } bd = Math.sqrt(bd); return bd > R0 + 4 ? brut(x, z) : lerp(y, brut(x, z), smooth01((bd - R0) / 4)); } : brut;
     /* aucune piste à moins de r mètres du bord, entre les hauteurs a et b (deux étages : chacun son décor) */
     const libre = (x, z, r, a, b) => { const q = (Track.HW + 1.8 + r) ** 2; for (const p of P) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < q && (a == null || (p[2] > a - 3 && p[2] < b + 0.5))) return false; return true; };
-    return { def: d, S, x0: x0 - m[0], x1: x1 + m[1], z0: z0 - m[2], z1: z1 + m[3], tx0: x0, tx1: x1, tz0: z0, tz1: z1, h: S.h, sol, libre, P };
+    const H = { def: d, S, x0: x0 - m[0], x1: x1 + m[1], z0: z0 - m[2], z1: z1 + m[3], tx0: x0, tx1: x1, tz0: z0, tz1: z1, h: S.h, sol, libre, P }; H.dalle = S.dalle ? Etages.plan(H, S.dalle) : null; return H;          // dalle : le plancher de l'étage du haut (05sc-etages.js)
   }
   /* ---------- construction ---------- */
   function world(parent) {
@@ -62,14 +63,15 @@ const Salles = (() => {
     const B = new GeoBuilder(), D = new GeoBuilder(), G = new GeoBuilder(), LA = new GeoBuilder(), FI = new GeoBuilder(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Z = new THREE.Vector3();          // B : sol et piste (matières, ombres) · D : le reste · G : ce qui brille · LA : les lampes du toit · FI : le ruban des protections
     /* lumière peinte : plus claire sous chaque lampe */
     const nx = Math.max(1, Math.round((H.x1 - H.x0) / S.pas)), nz = Math.max(1, Math.round((H.z1 - H.z0) / S.pas)), px = (H.x1 - H.x0) / nx, pz = (H.z1 - H.z0) / nz;
-    const lum = (x, z) => { const u = (x - H.x0) / px - 0.5, v = (z - H.z0) / pz - 0.5, a = 0.5 + 0.5 * Math.cos(TAU * u), b = 0.5 + 0.5 * Math.cos(TAU * v); return lerp(S.lum[0], S.lum[1], a * b * 0.75 + (a + b) * 0.125); };
-    const lit = (c, x, z, k) => { const l = lum(x, z) * (k || 1); return [Math.min(1, c[0] * l), Math.min(1, c[1] * l), Math.min(1, c[2] * l)]; };
+    const lum = (x, z, y) => { if (y != null && H.dalle && y < H.dalle.y - 1.2 && H.dalle.a(x, z)) return Etages.lum(H, x, z); const u = (x - H.x0) / px - 0.5, v = (z - H.z0) / pz - 0.5, a = 0.5 + 0.5 * Math.cos(TAU * u), b = 0.5 + 0.5 * Math.cos(TAU * v); return lerp(S.lum[0], S.lum[1], a * b * 0.75 + (a + b) * 0.125); };
+    const lit = (c, x, z, k, y) => { const l = lum(x, z, y) * (k || 1);          // y : hauteur du point ; sous une dalle, la lumière vient de ses néons
+      return [Math.min(1, c[0] * l), Math.min(1, c[1] * l), Math.min(1, c[2] * l)]; };
     const put = (g, x, y, z, sx, sy, sz, rot, col, on2) => { Q.setFromEuler(E.set(0, rot || 0, 0)); M.compose(V.set(x, y, z), Q, Z.set(sx, sy, sz)); (on2 || D).addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
     const put3 = (g, x, y, z, sx, sy, sz, rx, ry, rz, col, on2) => { Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')); M.compose(V.set(x, y, z), Q, Z.set(sx, sy, sz)); (on2 || D).addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
     const glow = (x, y, z, sx, sy, sz, rot, col) => put(BOX, x, y, z, sx, sy, sz, rot, col, G);
 
     Paille.reset(LV); buildPitArea(B, LV, parent); Barriers.build(PitLayout.want.disc); Cones.reset();
-    guichet = null; piste(); sol(); murs(); toit();
+    guichet = null; piste(); sol(); murs(); toit(); if (d.niveaux) Etages.batir({ parent, LV, H, S, B, D, G, LA, FI, put, put3, lit, BOX, CYL });
     const c = { parent, LV, H, S, B, D, G, put, put3, glow, lit, lum, BOX, CYL, SPH, rnd: hash2, personne };
     if (LV >= 0) { salon(c); (DECOR[d.id] || (() => {}))(c); }
     { const g = new THREE.Group(), DB = new GeoBuilder(); Depart.build(DB, g, LV); if (DB.p.length) g.add(new THREE.Mesh(DB.build(), new THREE.MeshLambertMaterial({ vertexColors: true }))); g.position.y = Track.elevAt(0); g.traverse((o) => { o.userData.plain = true; }); parent.add(g); }
@@ -82,13 +84,13 @@ const Salles = (() => {
 
     /* la chaussée, ses lignes, le damier, les protections */
     function piste() {
-      const N = Math.round(Track.total / 1.5), ds = Track.total / N, A1 = C(d.asph[0]), A2 = C(d.asph[1]), BL = S.blocs.map(C), bh = 0.55, FIL = C(S.filet || 0x37e0ff);
+      const N = Math.round(Track.total / 1.5), ds = Track.total / N, A1 = C(d.asph[0]), A2 = C(d.asph[1]), BL = S.blocs.map(C), bh = 0.55, FIL = C(S.filet || 0x37e0ff), TO = S.tole && S.tole.map(C);          // tole : une passerelle est en plaques de métal
       B.tk = new Map();
       const X = []; for (let i = 0; i <= N; i++) { Track.frame(i * ds, f); X.push([f.x, f.z, f.lx, f.lz, Track.elevAt(i * ds)]); }
       const pt = (i, lat, y) => { const q = X[i]; return [q[0] + q[2] * lat, q[4] + y, q[1] + q[3] * lat]; }, tk = (i, lat, y) => { const p = pt(i, lat, y); p.push(1 + clamp((lat + HW) / (2 * HW), 0, 1), i / N); return p; };
-      const ruban = (a, b, y, col) => { for (let i = 0; i < N; i++) { const k = col(i); if (!k) continue; const m = pt(i, (a + b) / 2, 0); B.quad(tk(i, a, y), tk(i, b, y), tk(i + 1, b, y), tk(i + 1, a, y), lit(k, m[0], m[2]), UP); } };
+      const ruban = (a, b, y, col) => { for (let i = 0; i < N; i++) { const k = col(i); if (!k) continue; const m = pt(i, (a + b) / 2, 0); B.quad(tk(i, a, y), tk(i, b, y), tk(i + 1, b, y), tk(i + 1, a, y), lit(k, m[0], m[2], 0, m[1]), UP); } };
       const wo = (i) => Barriers.outer((i + 0.5) * ds), wi = (i) => Barriers.inner((i + 0.5) * ds);
-      for (let q = 0; q < 4; q++) ruban(-HW + q * HW / 2, -HW + (q + 1) * HW / 2, 0, (i) => (((i / 8) | 0) & 1 ? A1 : A2));          // quatre bandes : la lumière des lampes varie aussi en travers
+      for (let q = 0; q < 4; q++) ruban(-HW + q * HW / 2, -HW + (q + 1) * HW / 2, 0, (i) => (TO && X[i][4] > 0.8 ? TO[(i >> 1) & 1] : ((i / 8) | 0) & 1 ? A1 : A2));          // quatre bandes : la lumière des lampes varie aussi en travers
       const AP = A1.map((v) => v * 0.86); ruban(-HW - 1.3, -HW, 0, () => AP); ruban(HW, HW + 1.3, 0, () => AP);
       ruban(-HW + 0.12, -HW + 0.24, 0.012, () => WH); ruban(HW - 0.24, HW - 0.12, 0.012, () => WH);
       /* cordes des virages : peintes au sol, sans relief (une salle n'a pas de vibreurs) */
@@ -98,7 +100,7 @@ const Salles = (() => {
       for (let i = 0; i < N; i++) {
         const s = (i + 0.5) * ds, turn = Track.curvAt(s) !== 0;
         for (const sd of [-1, 1]) {
-          const l = sd < 0 ? wo(i) : wi(i), e = l + sd * 0.5, k = turn ? BL[(i >> 1) & 1] : BL[1], m = pt(i, l, 0), K1 = lit(k, m[0], m[2]), K2 = lit(k, m[0], m[2], 1.15), K3 = lit(k, m[0], m[2], 0.7), q = X[i];
+          const l = sd < 0 ? wo(i) : wi(i), e = l + sd * 0.5, k = turn ? BL[(i >> 1) & 1] : BL[1], m = pt(i, l, 0), K1 = lit(k, m[0], m[2], 1, m[1]), K2 = lit(k, m[0], m[2], 1.15, m[1]), K3 = lit(k, m[0], m[2], 0.7, m[1]), q = X[i];
           D.quad(pt(i, l, -0.05), pt(i, l, bh), pt(i + 1, l, bh), pt(i + 1, l, -0.05), K1, [-sd * q[2], 0, -sd * q[3]]);
           D.quad(pt(i, l, bh), pt(i, e, bh), pt(i + 1, e, bh), pt(i + 1, l, bh), K2, UP);
           if (LV >= 0) D.quad(pt(i, e, -0.1), pt(i, e, bh), pt(i + 1, e, bh), pt(i + 1, e, -0.1), K3, [sd * q[2], 0, sd * q[3]]);
@@ -111,7 +113,7 @@ const Salles = (() => {
       const st = d.sol ? (LV < 2 ? 3 : 2) : LV < 0 ? 6 : LV < 2 ? 3 : 2, F = C(S.sol), F2 = F.map((v) => v * 0.965), bas = d.sol ? 0.08 : 0.02;
       for (let x = H.x0, i = 0; x < H.x1; x += st, i++) for (let z = H.z0, j = 0; z < H.z1; z += st, j++) {
         const X1 = Math.min(H.x1, x + st), Z1 = Math.min(H.z1, z + st), y = (a, b) => H.sol(a, b) - bas;
-        B.quad([x, y(x, z), z], [x, y(x, Z1), Z1], [X1, y(X1, Z1), Z1], [X1, y(X1, z), z], lit(((i >> 1) + (j >> 1)) & 1 ? F : F2, (x + X1) / 2, (z + Z1) / 2), UP);
+        B.quad([x, y(x, z), z], [x, y(x, Z1), Z1], [X1, y(X1, Z1), Z1], [X1, y(X1, z), z], lit(((i >> 1) + (j >> 1)) & 1 ? F : F2, (x + X1) / 2, (z + Z1) / 2, 1, 0), UP);
       }
     }
     /* murs : bas foncé, bande de couleur, haut clair ; tournés vers l'intérieur (vus de dehors, ils ne cachent rien : caméra hélico) */
@@ -202,7 +204,7 @@ const Salles = (() => {
 
   /* l'écho de la salle pour la voiture c (14-sound.js) : aller et retour jusqu'au toit ou au mur le plus proche ; null hors d'une salle */
   function echo(c) {
-    const S = on() && Track.def.salle, R = S && Plafonds.salles[0]; if (!S) return null; const E = S.echo || [0.35, 0.5, 2600], m = R ? Math.min(R.y - c.y, R.hl - Math.abs((c.x - R.x) * Math.sin(R.a) + (c.z - R.z) * Math.cos(R.a)), R.hw - Math.abs((c.x - R.x) * Math.cos(R.a) - (c.z - R.z) * Math.sin(R.a))) : S.h;
+    const S = on() && Track.def.salle, R = S && Plafonds.salles[0]; if (!S) return null; const E = S.echo || [0.35, 0.5, 2600], m = R ? Math.min(R.y - c.y, Plafonds.libre(c.pj.s), R.hl - Math.abs((c.x - R.x) * Math.sin(R.a) + (c.z - R.z) * Math.cos(R.a)), R.hw - Math.abs((c.x - R.x) * Math.cos(R.a) - (c.z - R.z) * Math.sin(R.a))) : S.h;
     return { g: E[0], fb: E[1], lp: E[2], d: clamp(2 * (Math.max(1, m) + 0.6 * S.h) / 343, 0.02, 0.2) };
   }
 

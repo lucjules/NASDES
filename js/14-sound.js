@@ -144,13 +144,14 @@ const Sound = (() => {
 
 /* mini-carte : le tracé, les voitures (le joueur cerclé de blanc), le tracé passe au jaune sous drapeau jaune */
 const MiniMap = (() => {
-  let cv = null, g = null, pts = null, S = 1, W = 0, H = 0, ox = 0, oz = 0, dpr = 1;
+  let cv = null, g = null, pts = null, haut = 0, S = 1, W = 0, H = 0, ox = 0, oz = 0, dpr = 1;
   function init() {
     cv = $('minimap'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); dpr = Math.min(window.devicePixelRatio || 1, 2);
     const big = !document.body.classList.contains('touch'), w = big ? 196 : 132, h = big ? 132 : 80; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr; W = cv.width; H = cv.height;
     const f = {}; pts = []; const n = 120;
-    for (let i = 0; i < n; i++) { Track.frame(i * Track.total / n, f); pts.push([f.x, f.z]); }
+    for (let i = 0; i < n; i++) { Track.frame(i * Track.total / n, f); pts.push([f.x, f.z, Track.etages ? Track.elevAt(i * Track.total / n) : 0]); }
+    haut = Track.etages ? Math.max(...pts.map((q) => q[2])) / 2 : 0;
     const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]), pad = 10 * dpr;
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     S = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (z1 - z0)); ox = (W - S * (x1 - x0)) / 2 - S * x0; oz = (H - S * (z1 - z0)) / 2 - S * z0;
@@ -159,7 +160,7 @@ const MiniMap = (() => {
   function draw(G) {
     if (!g || document.body.classList.contains('nomap')) return;
     g.clearRect(0, 0, W, H);
-    g.lineJoin = 'round'; g.beginPath();
+    g.lineJoin = 'round'; if (haut) { etages(G); return; } g.beginPath();
     for (let i = 0; i <= pts.length; i++) { const q = pts[i % pts.length]; if (i) g.lineTo(X(q[0]), Z(q[1])); else g.moveTo(X(q[0]), Z(q[1])); }
     g.lineWidth = 8 * dpr; g.strokeStyle = G.race.flag === 'yellow' && !G.race.rolling ? '#a8872a' : '#4b525e'; g.stroke();
     g.lineWidth = 5 * dpr; g.strokeStyle = G.race.flag === 'yellow' && !G.race.rolling ? '#ffd23f' : '#767e8c'; g.stroke();
@@ -167,6 +168,17 @@ const MiniMap = (() => {
     for (const c of G.cars) {
       if (c.gone || c === G.player) continue;
       g.fillStyle = hex6(c.color); g.beginPath(); g.arc(X(c.x), Z(c.z), 2.4 * dpr, 0, 6.2832); g.fill();
+    }
+    const p = G.player; g.fillStyle = '#ffc400'; g.strokeStyle = '#fff'; g.lineWidth = 1.6 * dpr; g.beginPath(); g.arc(X(p.x), Z(p.z), 4 * dpr, 0, 6.2832); g.fill(); g.stroke();
+  }
+  /* deux étages (05sc-etages.js) : l'étage du bas, puis celui du haut par-dessus ; celui où tu roules est clair, l'autre est sombre, et ses karts sont de petits points creux */
+  function etages(G) {
+    const n = pts.length, la = (p) => (Track.elevAt(p.pj.s) > haut ? 1 : 0), moi = la(G.player), J = G.race.flag === 'yellow' && !G.race.rolling, dot = (c, r, plein) => { g.beginPath(); g.arc(X(c.x), Z(c.z), r * dpr, 0, 6.2832); if (plein) { g.fillStyle = hex6(c.color); g.fill(); } else { g.strokeStyle = hex6(c.color); g.lineWidth = 1.3 * dpr; g.stroke(); } };
+    for (const et of [0, 1]) {
+      g.beginPath(); let on = false; for (let i = 0; i <= n; i++) { const q = pts[i % n], k = q[2] > haut ? 1 : 0, p = pts[(i + n - 1) % n]; if (k === et || (i && (p[2] > haut ? 1 : 0) === et)) { if (on) g.lineTo(X(q[0]), Z(q[1])); else g.moveTo(X(q[0]), Z(q[1])); on = k === et; } else on = false; }
+      const ici = et === moi; g.lineWidth = 8 * dpr; g.strokeStyle = et ? '#12161f' : '#2a303a'; g.stroke(); g.lineWidth = 5 * dpr; g.strokeStyle = ici ? (J ? '#ffd23f' : '#aab4c4') : J ? '#7a6422' : '#4a5260'; g.stroke();
+      if (!et) { const f = {}; Track.frame(0, f); g.fillStyle = '#fff'; g.fillRect(X(f.x) - 1 * dpr, Z(f.z) - 5 * dpr, 2 * dpr, 10 * dpr); }
+      for (const c of G.cars) if (!c.gone && c !== G.player && la(c) === et) dot(c, 2.4, ici);
     }
     const p = G.player; g.fillStyle = '#ffc400'; g.strokeStyle = '#fff'; g.lineWidth = 1.6 * dpr; g.beginPath(); g.arc(X(p.x), Z(p.z), 4 * dpr, 0, 6.2832); g.fill(); g.stroke();
   }

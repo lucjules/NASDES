@@ -1123,6 +1123,10 @@ Object.assign(I18N.en, {
   "Le menu rapide (flèches, croix ou bouton MENU) demande l'arrêt et règle ce que fera l'équipe ; dans la voie, E met le limiteur.": "The quick menu (arrow keys, D-pad or MENU button) requests the stop and sets what the crew will do; in the lane, E turns on the limiter.",
   /* kart en salle (docs/SALLES.md) */
   "Halle aux Palettes": "Pallet Hall",
+  "Parking Moins-Deux": "Car Park Minus Two",
+  "Usine Haute": "High Factory",
+  "La Taupe": "The Mole",
+  "Contremaître Kovac": "Foreman Kovac",
   "Le Vieux Cinéma": "The Old Cinema",
   "Le Projectionniste": "The Projectionist",
   "Record de la salle : {t}, {n}": "Hall record: {t}, {n}",

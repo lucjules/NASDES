@@ -5,9 +5,11 @@
        et entre les murs, aucun kart ne traverse les protections, aucun saut de position, tous roulent encore à la fin ;
    2 · la soirée entière dans la première salle : essais, deux manches, finale, ticket ; grilles à l'envers puis aux points ;
    3 · les tirages d'avant (défi du jour, semaine, coupes) ne contiennent aucune salle ;
+   3b · deux étages : vingt tours conduits au clavier, volant tout ou rien, dans les murs de temps en temps, au milieu des rivaux ; personne ne change d'étage
+       ailleurs que sur une rampe, la caméra reste entre la route et la dalle ;
    4 · en ligne (faux serveur) : deux joueurs et trois rivaux courent dans une salle ; même salle, même kart, même arrivée chez les deux, sans soirée ni
        commissaire (chacun a sa voiture : personne n'est ralenti par l'autre appareil).
-   Usage : node tools/harness/salles.js [--only=halle,cinema|soiree|enligne] */
+   Usage : node tools/harness/salles.js [--only=halle,cinema|soiree|enligne|etages] */
 const L = require('./lib.js');
 const only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean), want = (k) => !only.length || only.includes(k);
 const fails = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fails.push(m); };
@@ -54,6 +56,28 @@ async function soiree(br) {
   ok(await page.evaluate(() => Soiree.meta().n === 1), t + 'la soirée est comptée'); ok(!errs.length, t + 'aucune erreur' + (errs.length ? ' : ' + errs[0] : '')); await ctx.close();
 }
 
+async function etages(br, id) {
+  const { page, errs, ctx } = await open(br), t = '[' + id + ', 20 tours] ';
+  const r = await page.evaluate((id) => {
+    const G = NASDES.Game, P = G.player, D = { etage: 0, cam: 0, rep: 0, n: 0 }; Object.assign(Save.quick.last, { cat: 'kart', track: id, weather: 0, qualy: 0, stages: 0 });
+    G.hideTitle(); G.raceDiscId = 'kart'; G.trackOverride = id; P._autoOn = false; G.startRace(3); G.race.laps = 20; G.race.state = 'menu'; G.beginRace(); Tele.skip();
+    /* un joueur au clavier : il vise 5 à 10 m devant, réagit avec 0,18 s de retard, et s'endort 0,8 s de temps en temps ; arrêté, il appuie sur R */
+    let q = [], doze = 0, lent = 0, k0 = 0; const F = {}, cs = G.cars.filter((c) => !c.absent); let px = null; P.ai = null;
+    P.ctrl = G.playerCtrl = (c, dt) => {
+      const v = Math.hypot(c.vx, c.vz); Track.frame(c.pj.s + 4 + v * 0.42, F); const a = normAngle(Math.atan2(F.x - c.x, F.z - c.z) - c.th); let R = Infinity; for (let d = 2; d < 4 + v * v / 11; d += 2) R = Math.min(R, Math.abs(Track.radiusAt(c.pj.s + d)));
+      q.push([a > 0.06 ? 1 : a < -0.06 ? -1 : 0, v > Math.sqrt(R * 9) * 1.02]); const [st, br] = q.length > 11 ? q.shift() : [0, false]; if (doze <= 0 && hash2(k0++, 5) < dt / 12) doze = 0.8; doze -= dt;
+      lent = v < 1.5 && G.race.state === 'green' ? lent + dt : 0; if (lent > 1.5) { lent = 0; D.rep++; G.replacePlayer(); }
+      c.steer += clamp((doze > 0 ? 0 : st) - c.steer, -dt * 5, dt * 5); c.thr = br && doze <= 0 ? 0 : 1; c.brk = br && doze <= 0 ? 1 : 0;
+    };
+    for (let i = 0; i < 60 * 1500 && !cs.some((c) => c.lapNo > 20); i++) {
+      G.update(1 / 60); if (G.race.state !== 'green') { if (D.n) break; continue; } D.n++; const c = G.camera.position; Track.project(c.x, c.z, F, P.pj.s); if (Math.abs(F.lat) < Track.HW) { const h = Track.elevAt(F.s); if (c.y < h + 0.3 || c.y > h + Plafonds.libre(F.s)) D.cam++; }
+      if (i & 1) continue; const now = cs.map((k) => [k.x, k.z, Track.elevAt(k.pj.s), k.pj.s]); if (px) cs.forEach((k, j) => { const d = Math.hypot(now[j][0] - px[j][0], now[j][1] - px[j][1]); if (d < 2.5 && (Math.abs(now[j][2] - px[j][2]) > 0.6 || Math.abs(Track.wrapDelta(now[j][3], px[j][3])) > 8)) D.etage++; }); px = now;
+    }
+    D.tours = Math.max(...cs.map((c) => c.lapNo)) - 1; D.moi = P.lapNo - 1; return D;
+  }, id);
+  ok(r.tours >= 20 && r.moi >= 5, t + 'le premier a fini ses ' + r.tours + ' tours, le joueur en a fait ' + r.moi + ' (' + r.rep + ' remises en piste)'); ok(!r.etage, t + 'changements d\'étage par erreur : ' + r.etage); ok(!r.cam, t + 'caméra entre la route et la dalle (' + r.cam + ' sur ' + r.n + ')'); ok(!errs.length, t + 'aucune erreur' + (errs.length ? ' : ' + errs[0] : '')); await ctx.close();
+}
+
 async function enligne(br) {
   const t = '[en ligne] ', Q = 'online=local&fixedres=1', O = { storage: SAVE, viewport: { width: 640, height: 360 } }, A = await L.open(br, Q, O), B = await L.open(br, Q, O), duo = [A, B];
   const at = (X, fn, a, ms) => X.page.waitForFunction(fn, a, { timeout: ms || 30000 }).then(() => true, () => false);
@@ -73,7 +97,7 @@ async function enligne(br) {
 (async () => {
   const br = await L.browser(), { page, ctx } = await open(br);
   const ids = await page.evaluate(() => SALLES); ok(await page.evaluate(() => DISCIPLINES.every((d) => !(d.base || []).some((t) => TRACKS[t].salle))), 'aucune salle dans les tirages (jour, semaine, coupes)'); await ctx.close();
-  const jobs = ids.filter(want).map((id) => () => salle(br, id)); if (want('soiree')) jobs.unshift(() => soiree(br)); if (want('enligne')) jobs.push(() => enligne(br));
+  const jobs = ids.filter(want).map((id) => () => salle(br, id)); if (want('soiree')) jobs.unshift(() => soiree(br)); if (want('enligne')) jobs.push(() => enligne(br)); if (want('etages')) for (const id of ['parking', 'usine']) jobs.push(() => etages(br, id));
   const run = async () => { while (jobs.length) await jobs.shift()(); }; await Promise.all([run(), run(), run()]);
   await br.close(); L.close(); console.log(fails.length ? '\n' + fails.length + ' ÉCHEC(S)' : '\nTout est bon'); process.exit(fails.length ? 1 : 0);
 })();

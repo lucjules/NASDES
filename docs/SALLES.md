@@ -1,7 +1,7 @@
 # Le kart en salle
 
 Demande du 27 décembre 2026 : « il n'y a pas du tout de kart intérieur. Il faudrait du kart intérieur sur un étage, peut-être 2 étages. »
-Code : `js/05sb-salles.js` (lieux), `js/15zzzk-soiree.js` (soirée), `js/15zzzl-comptoir.js` (accueil et comptoir), `js/05t-kart.js` et `js/05y-epoques.js` (kart électrique).
+Code : `js/05sb-salles.js` (lieux), `js/05sc-etages.js` (deux étages), `js/15zzzk-soiree.js` (soirée), `js/15zzzl-comptoir.js` (accueil et comptoir), `js/05t-kart.js` et `js/05y-epoques.js` (kart électrique).
 
 ## Les salles
 
@@ -9,6 +9,8 @@ Code : `js/05sb-salles.js` (lieux), `js/15zzzk-soiree.js` (soirée), `js/15zzzl-
 |---|---|---|
 | Halle aux Palettes | 430 m | Entrepôt, béton lissé qui glisse un peu (`gripK`), rayonnages au bord, retour en lacets entre les palettes |
 | Le Vieux Cinéma | 429 m | En pente : départ sur la scène, premier virage à angle droit, plongée dans l'orchestre, longue allée du fond en haut, retour en lacets entre les fauteuils |
+| Parking Moins-Deux | 571 m | Deux étages : dalle basse, piliers et voitures garées, une hélice d'un tour et demi pour monter, une longue rampe pour redescendre au départ |
+| Usine Haute | 416 m | Deux étages : on roule entre les machines, une rampe raide (11 %) mène à une passerelle en tôle qui repasse au-dessus du premier virage |
 
 - On les trouve dans Course rapide (Karting), Kart fun, écran partagé, contre-la-montre, en ligne et dans la soirée.
 - Elles ne sont pas tirées au sort par le défi du jour, la semaine ni les coupes (`D.base`, `js/15x-editor.js`) : les tirages d'avant ne changent pas.
@@ -41,6 +43,19 @@ Comme le kart est électrique, ce sont surtout les pneus qu'on entend revenir (`
 Une salle se choisit dans « Modifier la course » du salon. Le banc fait courir deux joueurs et trois rivaux au Vieux Cinéma : même kart, même arrivée chez
 les deux. En ligne, ni soirée, ni commissaire, ni record de salle.
 
+## Deux étages
+
+- **La hauteur** : `d.etages = true` et `d.niveaux = [[segment, part, hauteur], …]` : des droites entre ces points, arrondies sur 14 m (`buildElev`, `03-track.js`).
+- **Rester à son étage** : une voiture n'est cherchée qu'à 25 m devant et derrière elle (`farFromHint`, 150 m sur les circuits à pont). Ce qui n'a pas
+  d'abscisse connue (débris, morceaux, cônes) donne sa hauteur : `Track.project(x, z, o, null, y)`.
+- **La dalle** (`salle.dalle`) s'ouvre toute seule autour des rampes. Sans dalle, la piste du haut est une passerelle sur poteaux.
+- Sous la dalle, la lumière vient de ses néons (`lumBas`), et l'écho de son plafond.
+- Voitures garées : trois sortes (`SORTES`, `05sc-etages.js`), deux dessins par sorte pour tout le parking.
+- **Mini-carte** : l'étage où tu roules est clair, l'autre est sombre et ses karts sont des points creux.
+- **Caméra télé** : des postes sous la dalle, au bord de la piste. Elle perd le kart 6 % du temps au Parking, 1 % à l'Usine, derrière un pilier.
+- Contrôles : le banc `salles` fait vingt tours dans chaque salle avec une conduite de clavier (murs, remises en piste) ; `tools/audit/empreinte.js --avec=<copie de main>`
+  compare tous les circuits : le jour du lot 19, 82 circuits comparés, 0 différence.
+
 ## Ajouter une salle
 
 - Une entrée de `TRACKS` avec une fiche `salle` (commentée en tête de `05sb-salles.js`), son nom dans `SALLES`, son décor dans `DECOR`.
@@ -49,4 +64,4 @@ les deux. En ligne, ni soirée, ni commissaire, ni record de salle.
 - Le temps au tour se mesure et s'écrit dans `js/05zt-tours.js`.
 - Décor : demander à `libre(x, z, r)` si la place est libre avant de poser un objet.
 
-Banc : `node tools/harness/salles.js` (deux minutes ; `--only=halle`, `soiree`, `enligne`), et `plafonds.js --circuits=…` pour les caméras.
+Banc : `node tools/harness/salles.js` (trois minutes ; `--only=halle`, `soiree`, `enligne`, `etages`), et `plafonds.js --circuits=…` pour les caméras.
