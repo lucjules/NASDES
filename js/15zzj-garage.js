@@ -108,7 +108,7 @@ const Garage = (() => {
   }
   function act(G, a) {
     const i = a.indexOf(':'), op = a.slice(3, i), v = a.slice(i + 1);
-    if (op === 'turn') turn(+v * 0.5); else if (op === 'view') { view(v); G.renderPanel(); }
+    if (op === 'face') { G.visageGo(); return; } if (op === 'turn') turn(+v * 0.5); else if (op === 'view') { view(v); G.renderPanel(); }
     else if (op === 'car') { const [b, j] = v.split('='); if (!MODELES[b]) return; V.kind = b; Modeles.pick(G, b, +j); G.applyPaint(); G.persist(); G.renderPanel(); }
     else if (op === 'tab') { cur = v; view(v === 'pilot' ? 'helmet' : 'all'); G.renderPanel(); $('panel').querySelector('.cols').scrollTop = 0; }
   }
