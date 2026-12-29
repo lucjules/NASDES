@@ -28,7 +28,7 @@
   const wl = G.weatherLook;
   G.weatherLook = function (dt) {
     wl.apply(this, arguments);
-    const verre = Salles.on() && !!Track.def.salle.verre, hall = !this.camera ? null : verre ? 99 : Salles.prof(this.camera.position.x);
+    const verre = Salles.on() && !!Track.def.salle.verre, hall = !this.camera ? null : verre || (Salles.on() && Track.def.salle.porte && Comptoir.on) ? 99 : Salles.prof(this.camera.position.x);          // le comptoir est toujours sous le toit
     if ((!Feat.tun.length && hall == null) || !this.hemi) { this._tunK = 1; this._eye = 1; this._tunIn = Salles.on() ? 1 : 0; return; }          // sous un toit, la pluie ne tombe pas
     if (this._wl === 0) { this._hemiB = this.hemi.intensity; this._sunB = this.sun.intensity; }          // intensités de base, recalculées toutes les 0,1 s
     if (this._hemiB == null) return;
