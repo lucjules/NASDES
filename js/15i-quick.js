@@ -9,9 +9,9 @@
    ===================================================================== */
 const ZERO_UP = { engine: 0, tires: 0, body: 0, crew: 0 };
 const SETUP_BASE = setupDefaults();
-const QUICK_TABS = [['race', 'Course'], ['fun', 'Kart fun'], ['elim', 'Survie et duels'], ['duel', 'Survie et duels'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['champ', 'Championnat'], ['daily', 'Défis'], ['week', 'Défis']];
+const QUICK_TABS = [['race', 'Course'], ['fun', 'Kart fun'], ['hall', 'Kart fun'], ['elim', 'Survie et duels'], ['duel', 'Survie et duels'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['champ', 'Championnat'], ['daily', 'Défis'], ['week', 'Défis']];
 const QUICK_FIELDS = [0, 8, 12, 16, 22, 30];
-const QUICK_TITLES = { race: 'COURSE RAPIDE', fun: 'KART FUN', elim: 'ÉLIMINATION', duel: 'DUELS', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFIS', week: 'DÉFIS', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
+const QUICK_TITLES = { race: 'COURSE RAPIDE', fun: 'KART FUN', hall: 'SOIRÉE EN SALLE', elim: 'ÉLIMINATION', duel: 'DUELS', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFIS', week: 'DÉFIS', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
 const QARR = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>'];
 const fmtKm = (m) => (Math.round(m / 10) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + ' km';
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
@@ -19,7 +19,7 @@ const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jau
 const QUICK_WEAR = [[0, 'Réalistes', 'Les pneus et le plein durent selon la longueur de la course : 0 arrêt en course courte, 1 à 3 en course longue'], [1, 'Accélérés', 'Pneus et carburant s\'usent vite : beaucoup d\'arrêts, même en course courte'], [2, 'Désactivés', 'Ni usure des pneus ni consommation']];
 const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation (stock-cars)'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
 const QUICK_LEVELS = [[30, 'Faciles'], [50, 'Normaux'], [70, 'Forts']];          // choix courants ; le curseur de 0 à 100 est dans les options
-const QUICK_STAGE = ['race', 'fun', 'elim', 'duel', 'tt', 'duo'];          // onglets avec la voiture au centre
+const QUICK_STAGE = ['race', 'fun', 'hall', 'elim', 'duel', 'tt', 'duo'];          // onglets avec la voiture au centre
 const DUO_AI = [[0, 'Aucun'], [1, 'Quelques-uns'], [2, 'Plateau complet']];
 
 /* ---------- rattrapage : un léger gain de vitesse quand tu es loin derrière, qui disparaît dans le top 5 ---------- */
@@ -118,8 +118,8 @@ Object.assign(Game, {
   },
   /* catégorie jouable dans cet onglet, circuit de la catégorie */
   qFix(q) {
-    if (this.qTab === 'fun') { if (q.cat !== 'kart') { this._qCat = [q.cat, q.track]; q.cat = 'kart'; } } else if (this._qCat) { if (q.cat === 'kart') [q.cat, q.track] = this._qCat; this._qCat = null; }          // Kart fun ne change pas la catégorie choisie ailleurs
-    if (!this.qmCat(CAT[q.cat])) q.cat = 'stock'; const D = DISC[CAT[q.cat].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0];
+    if (this.qTab === 'fun' || this.qTab === 'hall') { if (q.cat !== 'kart') { this._qCat = [q.cat, q.track]; q.cat = 'kart'; } } else if (this._qCat) { if (q.cat === 'kart') [q.cat, q.track] = this._qCat; this._qCat = null; }          // Kart fun ne change pas la catégorie choisie ailleurs
+    if (!this.qmCat(CAT[q.cat])) q.cat = 'stock'; const D = DISC[CAT[q.cat].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; if (this.qTab === 'hall' && !TRACKS[q.track].salle) q.track = SALLES[0];
   },
   hideQuick() { if (!this.quickOpen) return; this.quickOpen = false; $('quick').classList.remove('on'); this.syncMenu(); },
   /* retour : la liste ouverte se ferme d'abord */
@@ -180,7 +180,7 @@ Object.assign(Game, {
       return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + catLogo(k.id, 'sm') + (ok ? '' : ICON.lock) + escH(T(k.name)) + (ok && !play ? '<small>' + T('à venir') + '</small>' : '') + '</div>';
     }).join('');
   },
-  qTracks(q) { const D = DISC[CAT[q.cat].disc], km = (id) => (TRACKS[id].len ? ' <small>' + fmtKm(TRACKS[id].len) + '</small>' : ''); return D.tracks.map((id) => '<div class="qtrk' + (q.track === id ? ' on' : '') + '" data-q="track:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + km(id) + '</span></div>').join(''); },
+  qTracks(q) { const D = DISC[CAT[q.cat].disc], km = (id) => (TRACKS[id].len ? ' <small>' + fmtKm(TRACKS[id].len) + '</small>' : ''); return D.tracks.filter((id) => this.qTab !== 'hall' || TRACKS[id].salle).map((id) => '<div class="qtrk' + (q.track === id ? ' on' : '') + '" data-q="track:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + km(id) + '</span></div>').join(''); },
   /* audit 8 (lot G) : courir pour une écurie, au volant n° 1 ou n° 2 */
   qTeam(q) {
     const dId = (CAT[q.cat] || {}).disc, cpt = !q.same && Concept.on(dId), tm = q.tm > 0 && q.tm <= Meta.NT ? q.tm : 0, t0 = tm ? Meta.team(tm - 1) : null, sw = (t) => '<i class="tsw" style="background:' + hex6(t.body) + ';border-color:' + t.c2 + '"></i>';
@@ -192,7 +192,7 @@ Object.assign(Game, {
   qAdvPages(q) {
     const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0], row = (lab, body) => '<div class="srow"><div class="sl"><b>' + lab + '</b></div>' + body + '</div>';
     const dSp = CAT[q.cat].disc, Sp = Sport.of(dSp);
-    const wx = (dryOnly(CAT[q.cat].disc, q.track) ? '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b><small>' + T('Cette série ne court pas sous la pluie : avec « Variable », une averse peut interrompre la course') + '</small></div>' + this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather) + '</div>'
+    const wx = (TRACKS[q.track].salle && !TRACKS[q.track].salle.ouvert ? '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b><small>' + T('En salle, ni pluie ni vent') + '</small></div></div>' : dryOnly(CAT[q.cat].disc, q.track) ? '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b><small>' + T('Cette série ne court pas sous la pluie : avec « Variable », une averse peut interrompre la course') + '</small></div>' + this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather) + '</div>'
           : row(T('Météo'), this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather))) +
       row(T('Heure'), this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)) +
       row(T('Dégâts'), this.qChips('dmg', DM.opts.map((o, i) => [i, T(o)]), q.dmg));
@@ -239,6 +239,7 @@ Object.assign(Game, {
   /* sous la voiture : changer de catégorie avec les flèches, ou ouvrir la liste ; et le bouton qui referme une liste */
   qPick(q) {
     if (this.qTab === 'fun') return this.funPickHtml();
+    if (this.qTab === 'hall') return '<div class="qpick"><div class="qpn"><b>' + escH(T(Epoques.now('kart').name)) + '</b><small>' + T('Le kart de la salle') + '</small></div></div><div class="chip on qclose" data-q="view:" role="button">' + T('Fermer') + '</div>';
     if (this.qView === 'era' && Epoques.has(q.cat)) return '<div class="qera">' + '<div class="qeh"><b>' + escH(T(Epoques.now(q.cat).name)) + '</b><div class="chip on" data-q="view:" role="button">' + T('Choisir') + '</div></div>' + Epoques.card(q.cat, q.era) + Epoques.cards(q.cat, q.era, 'era') + '</div>';
     return '<div class="qpick"><div class="qsb" data-q="catm:-1" role="button" aria-label="' + T('Catégorie précédente') + '">' + QARR[0] + '</div>' +
       '<div class="qpn" data-q="view:cat" role="button"><b>' + escH(T(CAT[q.cat].name)) + '</b><small>' + T('Toutes les catégories') + '</small></div>' +
@@ -247,10 +248,11 @@ Object.assign(Game, {
   },
   /* l'époque de la voiture (05y-epoques.js) : les flèches, ou la vue de choix en grand */
   qEra(q) {
-    if (!Epoques.has(q.cat)) return ''; const e = Epoques.get(q.cat, q.era);
-    return '<div class="qmdl qmera"><div class="qsb" data-q="eram:-1" role="button" aria-label="' + T('Époque précédente') + '">' + QARR[0] + '</div><span data-q="view:era" role="button">' + escH(T(e.name)) + '<small>' + T('Toutes les époques') + '</small></span><div class="qsb" data-q="eram:1" role="button" aria-label="' + T('Époque suivante') + '">' + QARR[1] + '</div></div>';
+    if (!Epoques.has(q.cat)) return ''; const e = Epoques.now(q.cat), K = Epoques.kinds(q.cat);
+    if (K && Epoques.hall(q.track) && !Epoques.list(q.cat).some((x) => x.indoor)) return '<div class="qmdl qmera"><span>' + escH(T(e.name)) + '<small>' + T('Le kart de la salle') + '</small></span></div>';          // en salle, on prend le kart qu'on te donne
+    return '<div class="qmdl qmera"><div class="qsb" data-q="eram:-1" role="button" aria-label="' + T(K ? 'Kart précédent' : 'Époque précédente') + '">' + QARR[0] + '</div><span data-q="view:era" role="button">' + escH(T(e.name)) + '<small>' + T(K ? 'Tous les karts' : 'Toutes les époques') + '</small></span><div class="qsb" data-q="eram:1" role="button" aria-label="' + T(K ? 'Kart suivant' : 'Époque suivante') + '">' + QARR[1] + '</div></div>';
   },
-  qKey: (q) => (Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era) : q.cat) + ':' + q.track,          // clé du record au contre-la-montre
+  qKey: (q) => (Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era, q.track) : q.cat) + ':' + q.track,          // clé du record au contre-la-montre
   /* le modèle de voiture, dans les catégories qui en ont plusieurs (05s-modeles.js) : à choisir, sauf si l'on court pour une écurie */
   qModel(q) {
     const kind = DISC[CAT[q.cat].disc].body || 'stock', i = this.qModelAt(q); if (Modeles.choices(kind) < 2) return '';
@@ -340,6 +342,7 @@ Object.assign(Game, {
     const D = DISC[k.disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0];
     this.persist(); this.hideQuick(); Save.clearOver();
     if (tab === 'fun') { this.funGo(); return; }
+    if (tab === 'hall') { this.soirGo(); return; }
     if (tab === 'elim') { this.elimGo(); return; }
     if (tab === 'duel') { this.duelGo(); return; }
     if (tab === 'duo') { Duo.start(this, q.track, k.disc, q.duoAi, q.duoN || 2); return; }
@@ -355,6 +358,7 @@ Object.assign(Game, {
   /* ---------- fin de course ---------- */
   settleQuick() {
     if (this.qm && this.qm.id === 'duel') { this.duelSettle(); return; }          // duels : ni victoires ni podiums comptés pour une course à deux
+    if (this.qm && this.qm.id === 'inv') { this.invSettle(); return; }          // épreuve sur invitation : réglée dans la carrière
     const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
     const nul = !!this.race.cut;          // en ligne, l'hôte a tout arrêté avant la mi-course : ni victoire, ni trophée, ni étoiles (avant : un départ de l'hôte au premier virage donnait une victoire)
     if (!nul) { st.races++; st.passes += this.passes; if (out) st.dnf++; else { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
@@ -362,7 +366,7 @@ Object.assign(Game, {
     pr.raceNo++; this.checkTrophies(null, rank, out, p); this.persist(); }
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
-    if (KartFun.active() && !nul) this.funSettle();
+    if (KartFun.active() && !nul) this.funSettle(); if (Soiree.now()) this.soirSettle();
   },
   /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */
   resultsBack() {

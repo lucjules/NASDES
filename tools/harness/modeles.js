@@ -60,7 +60,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() 
     const G = NASDES.Game, m = G.root.meta, o = {}, txt = () => document.querySelector('#quick .qmdl span').textContent;
     o.a = txt(); G.quickAct('mdl:1'); o.b = txt(); G.quickAct('mdl:1'); o.c = txt(); o.v = m.mdl.gt;
     Save.quick.last.tm = 2; G.renderQuick(); o.locked = !document.querySelector('#quick .qmdl .qsb') && txt() === MODELES.gt[Modeles.ofTeam('gt', 1)].name; Save.quick.last.tm = 0;
-    G.quickAct('cat:kart'); o.kart = !document.querySelector('#quick .qmdl'); G.quickAct('cat:gt');
+    G.quickAct('cat:kart'); o.kart = !!document.querySelector('#quick .qmdl.qmera') && !document.querySelector('#quick .qmdl:not(.qmera)');          /* karting : des sortes de kart (docs/SALLES.md), pas de modèles */ G.quickAct('cat:gt');
     G.hideQuick(); G.openPanel('paint', () => G.showQuick()); G.panelAct('g3.tab:car'); return o;
   });
   await page.waitForTimeout(600); await shot(page, 'garage');

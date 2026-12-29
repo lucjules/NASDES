@@ -90,7 +90,7 @@ Rules.WHY.limits = 'limites de piste';
     const p = this.player;
     if (p._orderT > 0) { p._orderT -= dt; const m = p._orderFor;
       if (m && (R.flag === 'yellow' || p.pit || m.pit || m.out || m.gone || Track.wrapDelta(m.pj.s, p.pj.s) < -60)) { p._orderT = 0; p._orderFor = null; }          // il s'arrête, abandonne ou décroche : la consigne tombe
-      else if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 1) { p._orderT = 0; p._orderFor = null; this.detail(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { cr.sat = Math.max(0, cr.sat - 6); this.toast(T('Consigne ignorée : ton écurie est mécontente'), 2400); p._orderFor = null; } }
+      else if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 1) { p._orderT = 0; p._orderFor = null; this.detail(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { Compteurs.trustAdd(cr, -4); this.toast(T('Consigne ignorée : l\'écurie te fait moins confiance'), 2400); p._orderFor = null; } }
     // départ arrêté avec embrayage (boîte manuelle) : trop de gaz = patinage, pas assez = calage
     if (prev === 'countdown' && R.state === 'green' && Starts.arrested(this.startMode) && Save.opt.clutch && this.profile.opt.gearbox === 1) {
       const th = Input.state.throttle || 0;

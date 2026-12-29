@@ -21,7 +21,7 @@ const fails = [], ok = (c, m) => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + 
       G.envGroup.traverseVisible((o) => { const m = o.material, g = o.geometry; if (!o.isMesh || o.isInstancedMesh || !g || !g.attributes.position || !m || Array.isArray(m) || m.depthWrite === false || (m.transparent && m.opacity < 0.6)) return;
         const A = g.attributes.position, X = g.index, nt = (X ? X.count : A.count) / 3; for (let t = 0; t < nt; t++) { for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(A, X ? X.getX(t * 3 + k) : t * 3 + k).applyMatrix4(o.matrixWorld); if (v.some((q) => nr(q.x, q.z)) || (v[0].distanceTo(v[1]) > 40 && v[0].distanceTo(v[1]) < 600)) for (const q of v) P0.push(q.x, q.y, q.z); } });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); const me = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); r.tri = P0.length / 9;
-      for (const mode of ChaseCam.modes.map((m, i) => i).filter((i) => ChaseCam.modes[i].dist)) for (const V of [25, 80]) for (const [a0, b0] of z) {
+      for (const mode of ChaseCam.modes.map((m, i) => i).filter((i) => ChaseCam.modes[i].dist)) for (const V of TRACKS[id].salle ? [12, 22] : [25, 80]) for (const [a0, b0] of z) {
         ChaseCam.mode = mode; ChaseCam.snap(); let py = null; p.hold = false;
         for (let s = a0 - 70; s < Math.min(b0, a0 + 260) + 50; s += V / 30) {
           Track.frame(s, f); p.x = f.x; p.z = f.z; p.th = f.th; p.vx = Math.sin(f.th) * V; p.vz = Math.cos(f.th) * V; p.vf = V; p.aLong = p.aLat = 0; Track.project(p.x, p.z, p.pj, s); syncCar(p, 1 / 30, null); ChaseCam.update(p, 1 / 30, cam);

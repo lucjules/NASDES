@@ -48,6 +48,10 @@ Pièges :
 - Le tournoi est gardé : l'onglet Duels montre le tableau et reprend où tu en étais.
 - Un duel ne compte ni comme victoire ni comme podium dans les statistiques.
 
+## Soirée en salle
+
+- Même onglet que Kart fun, deux boutons en haut du panneau. Essais, manche 1, manche 2, finale : environ dix minutes. Détail : `docs/SALLES.md`.
+
 ## Règles communes
 
 - Pas d'arrêt aux stands, ni usure, ni drapeau jaune, ni rattrapage. Niveau, météo, heure, dégâts et conduite : « Plus d'options ».

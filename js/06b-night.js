@@ -19,6 +19,11 @@ const Night = (() => {
     else { const r = g.createLinearGradient(0, h, 0, 0); r.addColorStop(0, 'rgba(255,248,220,.95)'); r.addColorStop(0.5, 'rgba(255,240,200,.35)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(w * 0.42, h); g.lineTo(w * 0.58, h); g.lineTo(w * 0.97, 0); g.lineTo(w * 0.03, 0); g.closePath(); g.fill(); }
     const t = srgbTex(new THREE.CanvasTexture(c)); return t;
   };
+  /* lumière posée sur le sol : elle multiplie la couleur qui est dessous (l'asphalte reste gris, le vibreur rouge, l'herbe verte).
+     Avant : un jaune ajouté par-dessus, qui changeait la piste en sable */
+  const eclaire = (map, k, o) => { const m = new THREE.MeshBasicMaterial(Object.assign({ map, transparent: true, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, toneMapped: false, depthWrite: false, fog: false, side: THREE.DoubleSide }, o)); m.userData.k = k; return m; };
+  /* image directe (niveaux bas, 8 bits) : multiplier ne suffit pas, on ajoute une lumière presque blanche */
+  function regle(r) { const m = this.material, t = r.getRenderTarget(), h = !!t && t.texture.type === THREE.HalfFloatType, k = m.userData.k, w = h ? 1 : 0.34 / k[0]; m.blending = h ? THREE.CustomBlending : THREE.AdditiveBlending; m.premultipliedAlpha = h; m.color.setRGB(k[0] * w, k[1] * w, k[2] * w, THREE.LinearSRGBColorSpace); }
   /* projecteurs : à chaque genre de lieu les siens (Track.lieu.mats, 02b-lieux.js). Avant : la même poutre noire de 18 m tous les 80 m,
      sans lampe le jour, sur presque tous les circuits.
        'stade' : pylône à deux jambes et rampe de lampes, tous les ~160 m · 'rue' : lampadaire à crosse, tous les ~40 m
@@ -52,17 +57,18 @@ const Night = (() => {
       poles.setMatrixAt(i, m4); heads.setMatrixAt(i, m4);
     }
     // taches : une bande qui suit la piste (21 × 11 points par tache, 13 × 7 en ville où elles sont deux fois plus serrées), à 6 cm au-dessus de la surface réelle
-    const R = RUE ? 12 : 20, C = RUE ? 6 : 10, HW = T.HW, la = -(HW + 1.5), lb = HW + 3, RAD = RUE ? 28 : 35, pos = [], uv = [], idx = [];
+    const R = RUE ? 12 : 20, C = RUE ? 8 : 14, HW = T.HW, BORD = HW + 20, RAD = RUE ? 28 : 35, pos = [], uv = [], cl = [], idx = [];
     for (let i = 0; i < n; i++) {
       const sc = i * ds, b = pos.length / 3;
       for (let r = 0; r <= R; r++) {
-        const s = sc + (r / R - 0.5) * RAD * 2; T.frame(s, f); const el = T.elevAt ? T.elevAt(s) : 0;
-        for (let c = 0; c <= C; c++) { const lat = la + (lb - la) * c / C; pos.push(f.x + f.lx * lat, T.heightAt(f.bank || 0, lat) + el + 0.06, f.z + f.lz * lat); uv.push(0.5 + (s - sc) / (RAD * 2), 0.5 + (lat - 2) / (RAD * 2)); }
+        const s = sc + (r / R - 0.5) * RAD * 2; T.frame(s, f); const el = T.elevAt ? T.elevAt(s) : 0, la = Math.max(-BORD, Barriers.outer(s) + 0.2), lb = Math.min(BORD, Barriers.inner(s) - 0.2);          // d'une barrière à l'autre, et un bord fondu si elles sont loin
+        for (let c = 0; c <= C; c++) { const lat = la + (lb - la) * c / C; pos.push(f.x + f.lx * lat, T.heightAt(f.bank || 0, lat) + el + 0.06, f.z + f.lz * lat); uv.push(0.5 + (s - sc) / (RAD * 2), 0.5 + (lat - 2) / (RAD * 2)); const k = clamp((BORD - Math.abs(lat)) / 9, 0, 1); cl.push(k, k, k); }
       }
       for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = b + r * (C + 1) + c, d = a + C + 1; idx.push(a, d, a + 1, a + 1, d, d + 1); }
     }
-    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); pg.setIndex(idx); pg.computeBoundingSphere();
-    const pools = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: glowTex(128, 128, 'disc'), transparent: true, opacity: RUE ? 0.5 : 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); pg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); pg.setIndex(idx); pg.computeBoundingSphere();
+    const pools = new THREE.Mesh(pg, eclaire(glowTex(128, 128, 'disc'), RUE ? [5.6, 4.7, 3.3] : [7.6, 7.1, 6], { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    pools.onBeforeRender = regle;
     poles.frustumCulled = heads.frustumCulled = false;
     poles.userData.noLift = heads.userData.noLift = pools.userData.noLift = true;          // déjà à la bonne hauteur (le décor soulevé ne les touche plus)
     lampPools = pools; pools.visible = !lite;
@@ -71,11 +77,11 @@ const Night = (() => {
   /* phares : un faisceau au sol par voiture (un seul objet instancié) + un vrai projecteur sur la voiture du joueur */
   function init(scene, count) {
     nCones = count;
-    cones = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex(64, 128, 'beam'), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }), count);
+    cones = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), eclaire(glowTex(64, 128, 'beam'), [2.6, 2.5, 2.2]), count);
     halos = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex(64, 64, 'disc'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), count * 2);
     halos.frustumCulled = false; halos.visible = false; halos.count = 0; scene.add(halos);
     for (let i = 0; i < 5; i++) { const s = new THREE.SpotLight(0xfff2d0, 1.5 * LUX * 0.6, 120, 0.45, 0.7, 0); s.visible = false; s.target = new THREE.Object3D(); scene.add(s, s.target); pool.push(s); }      // Hyper : phares des adversaires proches
-    cones.frustumCulled = false; cones.visible = false; cones.count = 0; scene.add(cones);
+    cones.onBeforeRender = regle; cones.frustumCulled = false; cones.visible = false; cones.count = 0; scene.add(cones);
     spot = new THREE.SpotLight(0xfff2d0, 1.5 * LUX * 0.75, 170, 0.5, 0.7, 0); spot.visible = false; spotTarget = new THREE.Object3D(); spot.target = spotTarget; scene.add(spot); scene.add(spotTarget);
   }
   function apply(night) {

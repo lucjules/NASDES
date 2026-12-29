@@ -57,7 +57,8 @@ function mountainGeo(v, sharp) {
 
 /* décor lié à la piste : tout est ajouté à `parent` (un THREE.Group) pour pouvoir être jeté et reconstruit quand on change de circuit */
 function buildWorld(parent) {
-  const HW = Track.HW, B = new GeoBuilder(), LEVEL = typeof Game !== 'undefined' && Game.sceneryLevel ? Game.sceneryLevel() : 2; Game.worldLevel = LEVEL;
+  if (Track.def.salle) return Salles.world(parent);          // kart en salle : un bâtiment, pas un paysage (05sb-salles.js)
+  const HW = Track.HW, B = new GeoBuilder(), LEVEL = typeof Game !== 'undefined' && Game.sceneryLevel ? Game.sceneryLevel() : 2; Game.worldLevel = LEVEL; Arbres.reset();
   const N = Math.round(Track.total / 2.5), ds = Track.total / N;
   const X = new Float32Array(N + 1), Z = new Float32Array(N + 1), LX = new Float32Array(N + 1), LZ = new Float32Array(N + 1), BK = new Float32Array(N + 1);
   const o = {};
@@ -107,14 +108,14 @@ function buildWorld(parent) {
   }
 
   const PAL = Track.def.pal || {}, BRG = typeof trackBridge === 'function' ? (i) => trackBridge(i * ds) : () => false;          // couleurs du lieu ; sections en pont (OVALIA 3)
-  const LIEU = Track.lieu, DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x744e30 : 0x383e48), D1 = rgb(0x7a5333), D2 = rgb(0x744e30), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
+  const LIEU = Track.lieu, DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x7a5333 : 0x5c5e62), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x744e30 : 0x595b5f), D1 = rgb(0x7a5333), D2 = rgb(0x744e30), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
   // rallycross : portions de terre ; à la sortie de la terre, l'asphalte est sali par la terre projetée (avant : piste grise avec une simple tache de terre)
   const MIX = !!Track.def.mixed, mixA = (i, a, b) => [lerp(a[0], b[0], i), lerp(a[1], b[1], i), lerp(a[2], b[2], i)];
   const dirtK = (i) => { if (!MIX) return 0; const s = i * ds; if (Track.dirtAt(s)) return 1; let k = 0; for (let d = 4; d <= 36; d += 4) if (Track.dirtAt(s - d)) { k = Math.max(k, 0.55 * (1 - d / 40)); break; } return k; };
   strip(-HW, HW, 0, (i) => { const a = ((i / 12) | 0) & 1 ? A1 : A2, d = ((i / 12) | 0) & 1 ? D1 : D2, k = dirtK(i); return k >= 1 ? d : k > 0 ? mixA(k, a, d) : a; });
-  const APR0 = rgb(PAL.apron || (Track.def.id === 'lawn' ? 0x4c8a3a : DIRT ? 0x6a4a2e : 0x59606c)), DAP = rgb(0x8a6440), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
+  const APR0 = rgb(PAL.apron || (Track.def.id === 'lawn' ? 0x4c8a3a : DIRT ? 0x6a4a2e : 0x6a6d71)), DAP = rgb(0x8a6440), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
   const APR = APR0, AO = Track.def.apronOuter, G1o = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2o = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   if (AO > 0) {                                                                  // bas-côté goudronné + herbe jusqu'au mur, côté extérieur
     strip(-HW - AO, -HW, 0, MIX ? APRf : () => APR); 
@@ -196,6 +197,7 @@ function buildWorld(parent) {
   // ---- protections solides : pneus, paille, murs absorbants (04g-barriers.js)
   Barriers.build(PitLayout.want.disc); buildBarriers(B, LEVEL); Cones.reset();
   Decors.panneaux(B, parent, LEVEL);          // 200, 150, 100, 50 m avant les gros freinages (05pb-decors.js)
+  Decors.jalons(B, parent, LEVEL);          // postes de commissaires, oriflammes, tours de télévision le long des lignes droites
   // damier de la ligne d'arrivée
   const cw = (2 * HW) / 16;
   if (Track.def.theme !== 'scrap') for (let c = 0; c < 16; c++) for (let r = 0; r < 2; r++) {          // une arène de derby n'a pas de ligne d'arrivée
@@ -289,6 +291,7 @@ function buildWorld(parent) {
   CROWD_GRP = null; if (crowd.length) parent.add(Foule.build3D(crowd));
   Foule.accessoires(parent, Tribunes.hold); Tribunes.hold = [];          // drapeaux, parapluies
   if (Track.hasRelief || hasTerrain()) liftWorld(parent);                            // relief (ou sol en relief autour d'une piste plate) : le décor suit la hauteur du sol
+  Arbres.flush(parent, LEVEL);          // tous les arbres, une fois la hauteur du sol connue
   return { world };
 }
 

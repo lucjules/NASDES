@@ -12,7 +12,8 @@ const Avant = (() => {
   const tyre = (k) => { const i = Tyres.info(k); return '<i class="aqt" style="--c:' + i.col + '" title="' + escH(T(i.name)) + '">' + i.letter + '</i>'; };
   const dur = (s) => { s = Math.round(s); return s >= 3600 ? Math.floor(s / 3600) + ' h ' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   /* courses où l'on choisit : pas en ligne, ni à plusieurs sur le même écran, ni dans les défis (règles imposées) */
-  const open4 = (G) => !G.special && !G.netRun && !G.qm && !(typeof Duo !== 'undefined' && Duo.on) && !(typeof Tuto !== 'undefined' && Tuto.on) && Sport.of(G).laps && !(G.mgrRace && G.mgrRace());
+  const inv = (G) => !!G.qm && G.qm.id === 'inv' && !G.qm.tr;          // épreuve sur invitation (13p-epreuves.js) : une vraie course, donc un vrai choix
+  const open4 = (G) => !G.special && !G.netRun && (!G.qm || inv(G)) && !(typeof Endu !== 'undefined' && Endu.on) && !(typeof Duo !== 'undefined' && Duo.on) && !(typeof Tuto !== 'undefined' && Tuto.on) && Sport.of(G).laps && !(G.mgrRace && G.mgrRace());
   /* les bancs qui ne regardent pas cet écran le sautent (résolution fixe, comme le test de performance de 16-main.js) ; ?avant=1 le garde */
   const on = () => Save.opt.prep !== 0 && (!/[?&]fixedres=1/.test(location.search) || /[?&]avant=1/.test(location.search));
   /* deux plans : le plus rapide, puis le meilleur des autres (autre départ ou autre nombre d'arrêts) */
@@ -21,7 +22,7 @@ const Avant = (() => {
     return b ? [a, b] : [a];
   }
   function want(G) {
-    if (!open4(G)) { if (!G.qm) Tele.want(G); return; }
+    if (!open4(G)) { if (!G.qm || inv(G)) Tele.want(G); return; }
     G.tyLock = false; O = Previ.race(G); O.all = Previ.solve(O); O.averse = RedFlag.at != null ? Math.min(O.n - 1, Math.floor(RedFlag.at / O.T) + 1) : 0;
     if (!O.all.length || (O.comps.length < 2 && O.all.length < 2 && !O.wet && !O.averse)) { Tele.want(G); return; }
     if (O.lock) Previ.lockAi(G, O, O.all);

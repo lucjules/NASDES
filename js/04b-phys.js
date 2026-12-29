@@ -139,7 +139,7 @@ const Weather = {
   dryRate() { return clamp(0.75 + 0.03 * this.sun + 0.04 * this.windSpd + 0.015 * (this.tAir - 18), 0.55, 1.7) / 260; },
   /* tire la météo d'une course : profile = { rainP, windMax, temp } ; opt = 0 sec · 1 variable · 2 pluie · 3 éclaircie (départ mouillé, la pluie cesse) ; sky : 'night' refroidit, 'hot' chauffe */
   make(profile, opt, rng, sky) {
-    const pr = Object.assign({ rainP: 0.3, windMax: 5, temp: 27 }, profile || {}), P = this.plan;
+    const pr = Object.assign({ rainP: 0.3, windMax: 5, temp: Track.def && Track.def.surface === 'ice' ? -5 : 27 }, profile || {}), P = this.plan;
     P.windMax = pr.windMax; P.tBase = pr.temp + (sky === 'night' ? -9 : sky === 'hot' ? 5 : sky === 'grey' ? -3 : sky === 'dusk' ? -3 : 0) + (opt >= 2 ? -4 : 0) + Math.round((rng() - 0.5) * 4);
     this.sun = sky === 'night' ? -1 : sky === 'hot' ? 12 : sky === 'grey' ? 2 : sky === 'dusk' ? 3 : opt >= 2 ? 1 : 8;          // le soleil chauffe la piste : pas la nuit, peu sous les nuages ou la pluie
     const ang = rng() * TAU, spd = rng() * pr.windMax;

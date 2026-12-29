@@ -55,10 +55,14 @@ sponsors, conférence de presse, journée libre (sponsor, atelier ou fans : le j
 - Le jour de la course, une seule page : le week-end, les réglages, la stratégie, et ce qui se joue. L'ancienne page « Préparer » a disparu
   (393 mots avant, 229 maintenant sur la même sauvegarde ; 7,3 écrans de haut au téléphone, 3,5 maintenant).
 
+## Les épreuves sur invitation
+
+Un dimanche sans course peut accueillir une grande épreuve, sans rien changer au championnat : voir `docs/EPREUVES.md`.
+
 ## La voiture
 
 Logique : `js/13i-dev.js` ; écran : `js/15zzyc-developpement.js`. Une seule page (Voiture → Améliorer) remplace le garage, la recherche et
-l'arbre technique ; une seule monnaie : points de développement sous contrat, euros pour un patron. Quatre rayons (moteur, tenue de route, châssis,
+l'arbre technique ; une seule monnaie : les pièces à dépenser sous contrat, euros pour un patron. Quatre rayons (moteur, tenue de route, châssis,
 fiabilité et stands). Chaque pièce dit ce qu'elle change sur la piste, son prix et sa durée ; elle se paie à la commande et arrive à sa date.
 
 - Pièces en même temps : deux en karting et sur terre, trois sur les ovales, en GT et en monoplace, quatre en Grand Prix.

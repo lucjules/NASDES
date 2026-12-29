@@ -114,7 +114,7 @@ const Mech = (() => {
     if (car._dlog) car._dlog.push({ hide: id });          // flashback (15zzl-flashback.js) : arrachée entre deux chocs, elle ne bouge plus avec les suivants
     car.lost |= 1 << id; geo.attributes.position.needsUpdate = true; if (car.logoMesh) overlayFollow(car); return true;
   }
-  function detach(car, id) { if (hidePart(car, id)) { Parts.spawn(car, id); return true; } return false; }
+  function detach(car, id) { if (!Salles.on() && hidePart(car, id)) { Parts.spawn(car, id); return true; } return false; }
   function reset(car) { car.flat = 0; car.heat = 88; car.grille = 0; car.lost = 0; car.flip = null; car.roof = false; car.blown = false; car.failMsg = ''; car.exposure = 0; }
   /* effets sur les performances (appelé par carPerf) */
   function perf(car, out, vr) {

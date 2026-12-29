@@ -10,7 +10,7 @@
 const HUB_TABS = [['home', 'Course'], ['car', 'Voiture'], ['season', 'Saison'], ['money', 'Contrat et argent']];
 const HUB_SUB = {
   car: [['car', 'Améliorer'], ['gear', 'Ma voiture']],
-  season: [['cal', 'Calendrier'], ['table', 'Classement'], ['journal', 'Journal'], ['inbox', 'Messages'], ['legacy', 'Palmarès'], ['trophies', 'Objectifs et trophées']],
+  season: [['cal', 'Calendrier'], ['inv', 'Invitations'], ['table', 'Classement'], ['journal', 'Journal'], ['inbox', 'Messages'], ['legacy', 'Palmarès'], ['trophies', 'Objectifs et trophées']],
   money: [['contract', 'Contrat'], ['purse', 'Mon argent'], ['team', 'Offres et écuries'], ['sponsor', 'Sponsor'], ['par', 'Autres catégories'], ['driver', 'Mon pilote']]
 };
 const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['simple', 'Simplifiées', 'Ni qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités de conduite, ni pannes.'], ['custom', 'Sur mesure', 'Chaque règle à la carte.']];
@@ -24,14 +24,14 @@ Object.assign(Game, {
     const cr = this.career, C = CFG.career, k = CAT[cr.cat] || CAT.stock, div = Career.divName(cr.cat, cr.div), own = Patron.on(cr);
     $('hubTitle').innerHTML = Blason.html(cr, 40) + escH(own ? cr.boss.name : T(TEAMS[Pilote.on(cr) ? Pilote.dcOf(cr).team : cr.team].name)) + ' <span class="hcat">' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</span>';
     $('hubSub').textContent = (div ? div + ' · ' : '') + T('Saison {s} · manche {a} sur {b}', { s: cr.season, a: Math.min(cr.round + 1, Career.races(cr)), b: Career.races(cr) }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
-    $('hubMoney').innerHTML = '<small>' + T('Mon compte') + '</small>' + fmtMoney(cr.money) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
+    $('hubMoney').innerHTML = Compteurs.strip(cr) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
     const n = Career2.unread(cr), home = !cr.storyKey && !cr.mgr;
     const days = Temps.left(cr); if (this.hubTab === 'home' || this.hubTab === 'next') this.hubTab = home && days > 0 ? 'home' : 'next';
     const tab = this.hubTab, race = tab === 'home' || tab === 'next';
     $('hub').classList.toggle('home', tab === 'home'); $('hub').classList.toggle('days', race && days > 0); $('hub').classList.toggle('page', !race);
     $('hubTabs').innerHTML = HUB_TABS.map(([id, t]) => { const on = id === tab || (id === 'home' && race); return '<div class="mb' + (on ? ' on' : '') + '" data-ht="' + id + '" role="tab" aria-selected="' + on + '"><b>' + T(id === 'money' && own ? 'Écurie et argent' : t) + (id === 'season' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</b></div>'; }).join('');
     if (race) $('hubQuit').dataset.nav = 'back'; else delete $('hubQuit').dataset.nav;          // Échap et B : d'une page à « Course », puis à l'accueil
-    $('hubGo').firstChild.textContent = T(days > 0 ? 'AVANCER' : Weekend.on(cr) ? Weekend.goLabel(cr) : 'COURSE') + ' ';          // la prochaine étape : qualifications, course sprint, course ou duels
+    $('hubGo').firstChild.textContent = T(days > 0 ? (Epreuves.today(cr) ? 'COURIR L\'ÉPREUVE' : 'AVANCER') : Weekend.on(cr) ? Weekend.goLabel(cr) : 'COURSE') + ' ';          // la prochaine étape : qualifications, course sprint, course ou duels
     this.panelHome();
     $('hubCard').innerHTML = tab === 'home' ? this.hubCardHtml() : ''; $('hubDays').innerHTML = race && days > 0 ? this.daysHtml(cr) : '';
     if (tab === 'home') $('hubBody').innerHTML = this.hubHomeHtml();
@@ -56,6 +56,7 @@ Object.assign(Game, {
     if (cur === 'motor') return Patron.on(cr) ? cols(this.bossCards(cr, ['motorNow', 'motorB']), this.bossCards(cr, ['motorA'])) : '';
     if (cur === 'purse') return this.purseHtml(this.root.meta);
     if (cur === 'cal') return this.hubCalHtml();
+    if (cur === 'inv') return this.invHtml();
     if (cur === 'trophies') return cols(this.goalsHtml(), this.vitrineHtml());
     if (Patron.on(cr) && (cur === 'contract' || cur === 'svt' || cur === 'svp' || cur === 'svc')) return this.bossHub(cr, cur);
     if (cur === 'contract') return cols(Pilote.on(cr) ? this.pilotCards() : '', this.bossMarket(cr) + this.hubContractSide());
@@ -74,7 +75,7 @@ Object.assign(Game, {
   overHub() { return this.panelOpen || this.storyOpen || this.setupOpen || this.settingsOpen || this.calibOpen; },          // un écran ouvert par-dessus la carrière
   hubGo(tab, sub) { this.daysStop(); this.hubTab = tab; if (sub) this.hubSubTab[tab] = sub; this.renderHub(); $('hubBody').scrollTop = 0; },
   /* le gros bouton : les jours défilent, ou, le jour venu, la séance suivante du week-end */
-  hubMain() { if (Temps.left(this.career) > 0) this.daysGo(); else this.beginRace(); },
+  hubMain() { const ev = Epreuves.today(this.career); if (ev) this.invGo(ev, false); else if (Temps.left(this.career) > 0) this.daysGo(); else this.beginRace(); },
   /* Entrée : l'étape suivante ; depuis une page qui ne montre pas le gros bouton, retour à « Course » d'abord */
   hubEnter() { if (this.hubTab === 'home' || this.hubTab === 'next') this.hubMain(); else this.hubBack(); },
   /* page « Course » : à droite de la voiture, ce que l'écurie attend et ce qu'elle prépare */
@@ -88,7 +89,7 @@ Object.assign(Game, {
   },
   /* la prochaine pièce prête */
   hubStudy(cr) {
-    const L = Dev.jobs(cr).slice().sort((a, b) => a.l - b.l), p = L[0]; if (!p) return T('Aucune pièce en préparation');
+    const L = Dev.jobs(cr).slice().sort((a, b) => a.l - b.l), p = L[0]; if (!p) return T('Aucune amélioration en préparation');
     return Dev.nameOf(cr, p.d) + ' · ' + Temps.endOf(cr, p) + (L.length > 1 ? ' · ' + T(L.length > 2 ? '+{n} autres' : '+{n} autre', { n: L.length - 1 }) : '');
   },
   /* week-end à part (RDV, 13e-catcareer.js) : son nom, et ce qu'il change */
@@ -96,6 +97,7 @@ Object.assign(Game, {
   /* écran principal : la prochaine course, à côté des boutons du bas */
   hubCardHtml() {
     const cr = this.career, v = this.venue || Career.venue(cr), wk = Weekend.on(cr), w = wk ? Weekend.state(cr) : null, P = wk ? Weekend.prog(cr) : [], nx = wk ? Weekend.nextIdx(cr) : -1;
+    const ev = Epreuves.today(cr); if (ev) return this.invHubCard(cr, ev);          // le jour d'une épreuve sur invitation : c'est elle qu'on va courir
     const rain = v.weather && v.weather.rainP >= 0.1;
     const n = Temps.left(cr), line = [Temps.label(Temps.raceDay(cr, cr.round)) + ' · ' + T(n > 1 ? 'dans {n} jours' : 'demain', { n }), CatCareer.dist(cr, v)].concat(rain ? T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }) : []);
     const steps = P.map((s) => '<span class="' + (w.done.includes(s.i) ? 'done' : s.i === nx ? 'cur' : '') + '">' + (w.done.includes(s.i) ? '✓ ' : '') + escH(Weekend.name(s)) + '</span>').join('');
@@ -144,8 +146,9 @@ Object.assign(Game, {
       const done = i < cr.round, next = i === cr.round && !cr.summary, r = rr[i], T0 = TRACKS[v.track];
       const at = Temps.raceDay(cr, i), when = Temps.label(at) + (next && Temps.left(cr) > 0 ? ' · ' + T('dans {n} j', { n: Temps.left(cr) }) : '');
       const res = done ? (r ? (r[0] ? ord(r[0]) : T('abandon')) + ' · +' + r[1] + ' ' + T('pts') : '✓') : next ? T('prochaine') : '';
-      const mid = next ? Dev.jobs(cr).slice().sort((a, b) => a.l - b.l).filter((p) => p.l <= Temps.left(cr)).map((p) => '<div class="calmid">' + escH(Temps.endOf(cr, p)) + ' · ' + T('pièce prête') + ' : ' + escH(Dev.nameOf(cr, p.d)) + '</div>').join('') + (Temps.left(cr) > 0 && Temps.get(cr).d < Temps.freeDay(cr) ? '<div class="calmid">' + escH(Temps.label(Temps.freeDay(cr))) + ' · ' + T('journée libre') + '</div>' : '') : '';
-      return mid + '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(T(v.name)) + '</span><small>' + this.rdvTag(v) + '<b>' + escH(when) + '</b> · ' + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' && v.rdv !== 'nuit' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
+      const mid = next ? Dev.jobs(cr).slice().sort((a, b) => a.l - b.l).filter((p) => p.l <= Temps.left(cr)).map((p) => '<div class="calmid">' + escH(Temps.endOf(cr, p)) + ' · ' + T('amélioration prête') + ' : ' + escH(Dev.nameOf(cr, p.d)) + '</div>').join('') + (Temps.left(cr) > 0 && Temps.get(cr).d < Temps.freeDay(cr) ? '<div class="calmid">' + escH(Temps.label(Temps.freeDay(cr))) + ' · ' + T('journée libre') + '</div>' : '') : '';
+      const inv = Epreuves.can(cr) ? Epreuves.list(cr).filter((e) => (e.st === 'yes' && e.rs.slice(Math.min(e.k, e.rs.length - 1)).includes(i)) || (e.st === 'ask' && e.rs[0] === i)).map((e) => '<div class="calmid evmid" style="--ev:' + EPREUVE[e.id].col + '">' + escH(Temps.label(at - 7)) + ' · ' + escH(T(EPREUVE[e.id].name)) + (e.st === 'ask' ? ' (' + T('à toi de répondre') + ')' : '') + '</div>').join('') : '';
+      return mid + inv + '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(T(v.name)) + '</span><small>' + this.rdvTag(v) + '<b>' + escH(when) + '</b> · ' + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' && v.rdv !== 'nuit' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
     }).join('');
     const me = cr.table[0], rk = cr.round > 0 ? ord(Career.rankOf(cr, 0)) : '—';
     return '<div class="hcols"><div class="hcol"><div class="hcard"><h3>' + T('CALENDRIER · SAISON {s}', { s: cr.season }) + '</h3><div class="callist">' + rows + '</div></div></div><div class="hcol"><div class="hcard"><h3>' + T('LA SAISON') + '</h3>' +
@@ -179,6 +182,8 @@ Object.assign(Game, {
     if (k === 'go') { const [t, u] = v.split(':'); this.hubGo(t, u); return; }
     if (k === 'dv') { this.devAct(v); return; }
     if (k === 'free') { this.daysChoose(v); return; }
+    if (k === 'inv') { this.invAct(v); return; }          // épreuves sur invitation (15zzzn-epreuves.js)
+    if (k === 'invq') { Epreuves.setQ(cr, +v); this.persist(); this.renderHub(); return; }
     if (k === 'paint') { this.openPanel('paint', () => this.renderHub()); return; }
     if (k === 'deleg') { cr.deleg = +v ? 1 : 0; Career4.manage(cr); }
     if (k === 'prio') cr.prio = clamp(+v | 0, 0, Argent.PRIO.length - 1);          // l'écurie la suivra au prochain achat
