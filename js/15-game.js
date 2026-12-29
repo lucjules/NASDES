@@ -1841,10 +1841,10 @@ const Game = {
   },
 
   openPhoto(car) {
-    if (Photo.on) return; this._phPlay = Replay.on.v ? Replay.P.playing : false; if (Replay.on.v) Replay.P.playing = false; Photo.open(this, car || this.player);          // 09d-photo.js
+    if (Photo.on) return; this._phPlay = Replay.on.v ? Replay.P.playing : false; if (Replay.on.v) Replay.P.playing = false; Sound.hold(true); Photo.open(this, car || this.player);          // 09d-photo.js ; rien ne tourne plus : le moteur du replay se tait aussi
   },
   closePhoto(silent) {
-    if (!Photo.on) return; Photo.end(); if (Replay.on.v && this._phPlay) Replay.P.playing = true;
+    if (!Photo.on) return; Photo.end(); Sound.hold(this.paused); if (Replay.on.v && this._phPlay) Replay.P.playing = true;
     if (!silent && !Replay.on.v) { ChaseCam.snap(); ChaseCam.update(this.player, 0.016, this.camera); }
   },
   photoTarget(d) {
