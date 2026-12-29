@@ -318,20 +318,20 @@ HIST_SCENES.push(
       { t: HT('Acheter des jours d\'essais, ça s\'appelle comment, déjà ?', 'Buying test days, what\'s that called again?'), fx: { riv: 1, teo: -1 }, then: [{ w: 'teo', t: HT('Ça s\'appelle avoir de la chance. Tu en auras peut-être un jour.', 'It\'s called being lucky. Maybe you\'ll get some one day.') }] }
     ] }
   ] },
-  { id: 'b2a_ines', k: 'b2a', on: 'post', r: 8, at: 'paddock', cards: [
+  { id: 'b2a_ines', k: 'b2a', on: 'post', r: 8, at: 'ville', cards: [
     { w: 'ines', t: HT('Rocher Racing prépare son entrée en Grand Prix. Si un jour tu veux y venir, dis-le-moi. Si tu restes en électrique, je viendrai te voir courir quand même.', 'Rocher Racing is preparing to enter Grand Prix. If you ever want to come, tell me. If you stay in electric racing, I\'ll come and watch you anyway.') },
     { w: 'hero', ask: [
       { t: HT('Garde-moi une place.', 'Keep me a seat.'), fx: { ines: 1, flag: 'ines_gp' }, then: [{ w: 'ines', t: HT('C\'est noté. Finis d\'abord ta saison comme il faut.', 'Noted. First, finish your season properly.') }] },
       { t: HT('Je me sens bien ici. On verra.', 'I feel good here. We\'ll see.'), fx: { rep: 1 }, then: [{ w: 'ines', t: HT('C\'est normal. C\'est ce que je t\'aurais conseillé.', 'That\'s fair. It\'s what I would have told you to do.') }] }
     ] }
   ] },
-  { id: 'b2a_last', k: 'b2a', on: 'grid', r: 10, at: 'ville', cards: [
-    { t: HT('Finale en ville, de nuit. Les murs brillent sous les projecteurs. Vingt voitures, et pas un bruit de moteur.', 'Final in town, at night. The walls gleam under the floodlights. Twenty cars, and not one engine note.') },
+  { id: 'b2a_last', k: 'b2a', on: 'grid', r: 10, at: '@next', cards: [
+    { t: HT('Finale. {next}. Les murs sont tout près. {nk} voitures, et pas un bruit de moteur.', 'Final. {next}. The walls are right there. {nk} cars, and not one engine note.') },
     { w: 'sam', t: HT('Garde cinq pour cent de batterie pour le dernier tour. Pas quatre. Cinq.', 'Keep five percent battery for the last lap. Not four. Five.') }
   ] },
 
   /* ===== B3 · Grand Prix ===== */
-  { id: 'b3r_new', k: 'b3r', on: 'pre', r: 1, at: 'paddock', cards: [
+  { id: 'b3r_new', k: 'b3r', on: 'pre', r: 1, at: 'boxgp', cards: [
     { t: HT('Grand Prix. Des camions-ateliers grands comme des maisons, des écrans partout, et des gens qui parlent en millièmes.', 'Grand Prix. Team trucks the size of houses, screens everywhere, and people talking in thousandths.') },
     { if: (st) => st.team === 'rocher', w: 'ines', t: HT('On y est. Même atelier blanc, plus grand. Et toujours le même silence.', 'Here we are. Same white workshop, bigger. And still the same silence.') },
     { if: (st) => st.team === 'kervran', w: 'solene', fx: { flag: 'met_sol' }, t: HT('Solène Kervran. Je dirige cette écurie depuis vingt ans. Je ne promets rien. Je mesure tout.', 'Solène Kervran. I\'ve run this team for twenty years. I promise nothing. I measure everything.') },
@@ -343,12 +343,12 @@ HIST_SCENES.push(
       { t: HT('Comme aux Tilleuls : on se serre la main après.', 'Like Les Tilleuls: we shake hands afterwards.'), fx: { teo: 1 }, then: [{ w: 'teo', t: HT('Après. Pas pendant.', 'Afterwards. Not during.') }] }
     ] }
   ] },
-  { id: 'b3r_drs', k: 'b3r', on: 'post', r: 2, at: 'paddock', cards: [
+  { id: 'b3r_drs', k: 'b3r', on: 'post', r: 2, at: 'boxgp', cards: [
     { if: (st) => st.hist.some((h) => h.k === 'b2s'), w: 'ines', t: HT('L\'aileron mobile, tu le connais depuis les Espoirs. Même règle : dès le troisième tour, à moins d\'une seconde de la voiture de devant. Mais ici, tout arrive plus vite.', 'You know the moving wing from Espoirs. Same rule: from the third lap, within a second of the car ahead. But here, everything comes at you faster.') },
     { if: (st) => !st.hist.some((h) => h.k === 'b2s'), w: 'ines', t: HT('L\'aileron mobile. À partir du troisième tour, si tu es à moins d\'une seconde de la voiture de devant, il s\'ouvre dans les lignes droites. Moins de traînée, plus de vitesse.', 'The moving wing. From the third lap, if you\'re within a second of the car ahead, it opens on the straights. Less drag, more speed.') },
     { w: 'ines', t: HT('Le dépassement se prépare un virage avant. Sors bien du virage lent, colle-toi, et la ligne droite fait le reste.', 'The pass is prepared one corner earlier. Exit the slow corner well, stay close, and the straight does the rest.') }
   ] },
-  { id: 'b3r_tyres', k: 'b3r', on: 'pre', r: 4, at: 'paddock', cards: [
+  { id: 'b3r_tyres', k: 'b3r', on: 'pre', r: 4, at: 'boxgp', cards: [
     { w: 'ines', t: HT('Deux gommes obligatoires. La tendre va vite et meurt jeune. La dure dure. Tu pars avec laquelle ?', 'Two compounds, both mandatory. The soft is fast and dies young. The hard lasts. Which one do you start on?') },
     { w: 'hero', ask: [
       { t: HT('Tendre au départ, pour gagner des places.', 'Soft at the start, to gain places.'), fx: { flag: 'tyre_soft' }, then: [{ w: 'ines', t: HT('D\'accord. Alors l\'arrêt au stand se fera tôt. Sam, prépare les dures.', 'Fine. Then the pit stop comes early. Sam, get the hards ready.') }] },
@@ -363,7 +363,7 @@ HIST_SCENES.push(
       { t: HT('Repose-moi la question dans trois ans.', 'Ask me again in three years.'), fx: { rep: 1 }, then: [{ w: 'lou', t: HT('Je note la date.', 'I\'ll note the date.') }] }
     ] }
   ] },
-  { id: 'b3n_new', k: 'b3n', on: 'pre', r: 1, at: 'paddock', cards: [
+  { id: 'b3n_new', k: 'b3n', on: 'pre', r: 1, at: 'boxgp', cards: [
     { t: HT('La Nationale. Les tribunes sont plus pleines, les camions plus grands, et les erreurs coûtent plus cher.', 'The National. Fuller stands, bigger trucks, and mistakes cost more.') },
     { if: (st) => st.team === 'kervran' && !st.flags.met_sol, w: 'solene', fx: { flag: 'met_sol' }, t: HT('Solène Kervran. Je dirige cette écurie depuis vingt ans. Je ne promets rien. Je mesure tout.', 'Solène Kervran. I\'ve run this team for twenty years. I promise nothing. I measure everything.') },
     { if: (st) => st.team === 'vauclair' && !st.flags.met_vau, w: 'claire', fx: { flag: 'met_vau' }, t: HT('Vauclair Course. L\'écurie la plus riche du plateau. Ils ont trois ingénieurs par voiture et un cuisinier.', 'Vauclair Racing. The richest team in the field. Three engineers per car, and a chef.') },
@@ -377,11 +377,11 @@ HIST_SCENES.push(
       { t: HT('Il faudra d\'abord passer devant moi.', 'You\'ll have to get past me first.'), fx: { riv: 1 }, then: [{ w: 'teo', t: HT('C\'est prévu. Dimanche.', 'That\'s the plan. Sunday.') }] }
     ] }
   ] },
-  { id: 'b3n_rain', k: 'b3n', on: 'pre', r: 9, at: 'ville', cards: [
-    { w: 'ines', t: HT('Ville de nuit. La pluie peut tomber pendant la course. Si elle tombe, on rentre au stand au premier tour où tu sens la voiture flotter. Pas au deuxième.', 'City at night. Rain may fall during the race. If it does, you pit on the first lap the car feels like it\'s floating. Not the second.') },
+  { id: 'b3n_rain', k: 'b3n', on: 'pre', r: 9, at: '@next', cards: [
+    { w: 'ines', t: HT('La pluie peut tomber pendant la course. Si elle tombe, on rentre au stand au premier tour où tu sens la voiture flotter. Pas au deuxième.', 'Rain may fall during the race. If it does, you pit on the first lap the car feels like it\'s floating. Not the second.') },
     { w: 'sam', t: HT('Et si elle ne tombe pas, on ne parle plus jamais de cette conversation.', 'And if it doesn\'t, we never mention this conversation again.') }
   ] },
-  { id: 'b3n_crash', k: 'b3n', on: 'post', r: 10, at: 'paddock', cards: [
+  { id: 'b3n_crash', k: 'b3n', on: 'post', r: 10, at: 'boxgp', cards: [
     { t: HT('Au stand, l\'équipe regarde un aileron avant en morceaux. Personne ne dit rien. Puis Inès pose sa tasse.', 'In the garage, the team stares at a front wing in pieces. Nobody speaks. Then Inès puts down her cup.') },
     { w: 'ines', t: HT('Un aileron, ça se remplace. Ce que je veux savoir, c\'est ce que tu as appris.', 'A wing can be replaced. What I want to know is what you learned.') },
     { w: 'hero', ask: [
@@ -389,7 +389,7 @@ HIST_SCENES.push(
       { t: HT('Que l\'autre aurait dû freiner.', 'That the other driver should have braked.'), fx: { ines: -1, riv: 1 }, then: [{ w: 'ines', t: HT('Peut-être. Mais c\'est notre aileron qui est en morceaux.', 'Maybe. But it\'s our wing in pieces.') }] }
     ] }
   ] },
-  { id: 'b3e_new', k: 'b3e', on: 'pre', r: 1, at: 'paddock', cards: [
+  { id: 'b3e_new', k: 'b3e', on: 'pre', r: 1, at: 'boxgp', cards: [
     { t: HT('L\'Élite. {nr} manches, le titre de la vitesse. Ton portrait est sur l\'affiche, en petit, dans un coin. Celui de Téo est juste à côté.', 'The Elite. {nr} rounds, the speed title. Your face is on the poster, small, in a corner. Téo\'s is right next to it.') },
     { if: (st) => st.team === 'kervran' && !st.flags.met_sol, w: 'solene', fx: { flag: 'met_sol' }, t: HT('Solène Kervran. Je dirige cette écurie depuis vingt ans. Je ne promets rien. Je mesure tout.', 'Solène Kervran. I\'ve run this team for twenty years. I promise nothing. I measure everything.') },
     { if: (st) => st.team === 'vauclair' && !st.flags.met_vau, w: 'claire', fx: { flag: 'met_vau' }, t: HT('Vauclair Course. L\'écurie la plus riche du plateau. Ils ont trois ingénieurs par voiture et un cuisinier.', 'Vauclair Racing. The richest team in the field. Three engineers per car, and a chef.') },
@@ -405,8 +405,8 @@ HIST_SCENES.push(
       { t: HT('C\'est toi qui m\'as appris à freiner.', 'You taught me to brake.'), fx: { odile: 1 }, then: [{ w: 'odile', t: HT('Je t\'ai appris à freiner. Le reste, tu l\'as trouvé.', 'I taught you to brake. You found the rest.') }] }
     ] }
   ] },
-  { id: 'b3e_last', k: 'b3e', on: 'grid', r: 16, at: 'paddock', cards: [
-    { t: HT('Dernière manche de l\'Élite. Mont-Belvédère, en fin de journée. Le plus long tour de la saison, et le titre au bout.', 'Last round of the Elite. Mont-Belvédère, late in the day. The longest lap of the season, and the title at the end of it.') },
+  { id: 'b3e_last', k: 'b3e', on: 'grid', r: 16, at: 'boxgp', cards: [
+    { t: HT('Dernière manche de l\'Élite. {next}. Une course, et le titre au bout.', 'Last round of the Elite. {next}. One race, and the title at the end of it.') },
     { if: (st) => { const c = Hist.careerOf(st); return !!c && Career.rankOf(c, 0) <= 2; }, w: 'ines', t: HT('Le titre peut être pour toi aujourd\'hui. Pour Téo aussi. Pas de calcul : on fait la course.', 'The title can be yours today. Téo\'s too. No maths: we race.') },
     { if: (st) => { const c = Hist.careerOf(st); return !c || Career.rankOf(c, 0) > 2; }, w: 'ines', t: HT('Le titre se joue devant nous. Nous, on joue la meilleure course de la saison. C\'est déjà beaucoup.', 'The title is being fought ahead of us. We\'re racing for the best result of the season. That\'s already a lot.') }
   ] },
