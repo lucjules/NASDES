@@ -26,25 +26,25 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | Lot | État | Où |
 | --- | --- | --- |
 | 1. Ce qui gâche l'image | **En ligne** | PR 147 et 152, `docs/IMAGE.md` |
-| 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
-| 3. Écran de course | Pas commencé |  |
+| 2. Caméras | **En ligne** ; les sept vues sont à regarder une dernière fois au contrôle final | PR 148, 150 et 187, `docs/CAMERAS.md` |
+| 3. Écran de course | **En ligne** ; à contrôler point par point (lot 21) | PR 187, branche `claude/ecran-course` |
 | 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
 | 5. Personnages | **PRÊTS pour les autres fils** ; **en ligne** en entier : mécaniciens, pilotes au volant des 25 sports, visage du joueur, fluidité mesurée | PR 151, 153, 157, 178, 185, 192, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **En ligne** | PR 161, `docs/SCENES.md` |
-| 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; endurance et hypercars en cours | PR 159, 188 et la suivante, `docs/ARRIVEES.md` |
-| 10. Arrivées, deuxième partie | Pas commencé ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
-| 11. Avant le départ | Grille **en ligne** ; garage de qualifications, puis arrêts aux stands en cours | `docs/GRILLE.md` |
-| 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
+| 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; **reste : endurance et hypercars** | PR 159, 188, 193, `docs/ARRIVEES.md` |
+| 10. Arrivées, deuxième partie | **Pas commencé** ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
+| 11. Avant le départ | Grille habitée dans les 25 sports : PR 194 ; **reste : garage de qualifications, arrêts aux stands** | `docs/GRILLE.md` |
+| 12. Nature et piste | **En ligne**, saules, fougères et bacs compris | PR 158 et 187, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
-| 14. Épreuves, deuxième partie | **En ligne** | PR 180, 182, 184 et celle du Derby, `docs/EPREUVES.md` |
+| 14. Épreuves, deuxième partie | **En ligne**, les dix épreuves | PR 180, 187 et 193, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
-| 16. Discussions, autres sports | **Commencé** | `docs/SCENES.md` |
+| 16. Discussions, autres sports | Formules, Grand Prix, électrique, Stock-car, Camions : PR 194 ; **reste : les autres sports** | `docs/SCENES.md` |
 | 17. Aides, volant, replay | **En ligne** ; retour de force à valider sur un vrai volant | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md`, `docs/VOLANT.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
-| 20. Variété du kart | **Commencé** | Branche `claude/kart-variete`, `docs/SALLES-RESTE.md` |
+| 20. Variété du kart | **En ligne** : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, Nuit des Deux Étages ; soirées d'hiver de la carrière à contrôler | PR 187, `docs/SALLES-RESTE.md` |
 | 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
 
@@ -58,6 +58,22 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | --- | --- | --- |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
+
+### État au 29 décembre 2026, 20 h
+
+Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du compte. Tout ce qu'ils avaient poussé est repris dans les PR 193 et 194. Rien d'autre n'est à récupérer.
+
+**Reste à coder, dans cet ordre :**
+1. Arrivées (fil 7) : endurance et hypercars, puis les autres sports de `docs/ARRIVEES.md`.
+2. Garage de qualifications, puis arrêts aux stands (fil 9).
+3. Discussions des autres sports, `storyChain` et la conférence de presse (fil 8, `docs/SCENES.md`).
+4. Contrôle final (fil 11).
+
+Lancer **un ou deux fils à la fois** : quatre ensemble ont usé la limite en une heure et demie.
+
+À rejouer au contrôle final, défauts vus par le joueur et corrigés : « tour NaN/NaN » (PR 179), pilote hors du siège après un choc (PR 181), commissaire en l'air dans un virage relevé et kart qui penche (PR 187).
+
+Banc `son` : la mise en route avant le vent est réparée. Deux contrôles échouent encore certaines fois, les pneus qui crissent selon la dérive et le pied levé : à rendre stables.
 
 ## Lots pris
 
@@ -125,7 +141,9 @@ Lots 4, 3, contrôle du 2. **Pris le 27 décembre 2026.** Branche de départ : `
 En ligne depuis la reprise :
 - Lot 4 (PR 165) : écran « Avant la course » (ciel, pluie tour par tour, plans comparés, pneus du départ), aussi pour les épreuves sur invitation sans relais ; kart et rallycross gardent leurs pneus toute la course ; intermédiaires en Grand Prix ; l'averse arrête la course sur ovale et sur terre. Vu en Hyper Max et au petit téléphone couché, pas sur un vrai téléphone.
 
-Reste : lot 3 (écran de course), puis la vérification des sept vues (lot 2).
+- Lot 3 (PR 187) : une information, une place ; vue Cockpit presque vide ; cadran des monoplaces ; qualifications ; plan avec secteurs et zones d'aileron.
+
+Reste : la vérification finale des sept vues (lot 2), au contrôle final.
 
 ### Fil 4. Arbres, nature et piste
 
@@ -133,7 +151,7 @@ Lot 12. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thre
 
 En ligne depuis la reprise (PR 158) : arbres en volume qui ne tournent plus, dans tous les décors ; herbe et asphalte refaits ; postes numérotés avec panneau lumineux, drapeaux et tours de télévision le long des lignes droites ; lumière de nuit qui laisse à la piste sa vraie couleur.
 
-Reste : saules, fougères et arbres en bacs en volume, puis les autres défauts du même genre (objet plat ou qui flotte, coupure de décor, sol trop lisse).
+Saules, fougères et arbres en bacs en volume : PR 187. Reste : chercher les autres défauts du même genre (objet plat ou qui flotte, coupure de décor, sol trop lisse), au contrôle final.
 
 ### Fil 5. Kart en salle
 
@@ -144,7 +162,9 @@ En ligne depuis la reprise :
 
 - Lot 19 (PR 176) : plusieurs étages par circuit, Parking Moins-Deux et Usine Haute. Les 82 circuits d'avant sont identiques, vingt tours sans changer d'étage par erreur.
 
-Reste : le lot 20, commencé sur `claude/kart-variete`. Pas essayé : un vrai téléphone.
+- Lot 20 (PR 187) : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, Nuit des Deux Étages.
+
+Reste : contrôler les soirées d'hiver de la carrière. Pas essayé : un vrai téléphone.
 
 ### Fil 6. Épreuves sur invitation
 
@@ -220,7 +240,7 @@ En ligne depuis la reprise : rien encore.
 Regarder les sept vues en Hyper Max, dans plusieurs sports, sur ordinateur et téléphone. Relancer le banc `superpositions` : le rétroviseur s'affiche maintenant dans les vues Nez et Embarquées.
 
 ### Lot 3 : écran de course
-Rien n'est codé.
+Codé et en ligne (PR 187). À contrôler, point par point :
 - Chaque information une seule fois, éléments à couper et à déplacer, centre libre dans toutes les vues, Cockpit presque vide.
 - Qualifications : menu rapide sur une page, « Dernier / Meilleur » remplis, écran du volant juste (place, T1/50), gomme et « P » au classement.
 - Message « il faut moins de Infinity s », plan avec secteurs et zones d'aileron, cadrans des monoplaces, classement et rétroviseur plus grands.
