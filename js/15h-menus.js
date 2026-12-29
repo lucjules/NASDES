@@ -121,6 +121,7 @@ const SET_REGROUP = {
   hudv: ['tyres', 'carmap', 'spot'],
   tv: ['prep', 'tvintro', 'tvgfx', 'irep'],
   ctrl: ['onehand'],
+  ffb: ['ffb', 'ffbv', 'ffbi'],          // dans la page des commandes, sous MANETTE / VOLANT (08b-volant.js)
   vib: ['vib', 'vibHit', 'vibKerb', 'vibLand', 'vibGear', 'vibAlert']
 };
 for (const g in SET_REGROUP) for (const k of SET_REGROUP[g]) { const S = SETTINGS.find((x) => x.key === k); if (S) S.g = g; }

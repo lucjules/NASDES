@@ -121,7 +121,7 @@ const Input = (() => {
   /* axes appris pour un volant : { steer: {i, inv}, gas: {i, rest, full}, brake: {i, rest, full} } (sauvegardés dans les touches) */
   const padMap = {};
   function pedal(g, m) { if (!m) return 0; const v = ax(g, m.i), span = m.full - m.rest; return span === 0 ? 0 : clamp((v - m.rest) / span, 0, 1); }
-  const padOut = { steer: 0, gas: 0, brake: 0, any: false };
+  const padOut = { steer: 0, fin: 0, gas: 0, brake: 0, any: false };
   /* croix : menu rapide · LB / RB : rapports · Y : caméra (dans la voie des stands : limiteur, mécanos) */
   const BTN = { gas: [0, 7], brake: [1, 6], padY: 3, pause: 9, mirror: 8, gearUp: 5, gearDown: 4, boost: 2, mUp: 12, mDown: 13, mLeft: 14, mRight: 15 }, PAD_ONCE = Object.assign({ padY: 'padY' }, ONCE), MENU_BTN = ['mUp', 'mDown', 'mLeft', 'mRight'];
   let menuRep = 0;          // audit 8 (lot D) : X = DRS / mode attaque / push-to-pass (avant : un 3e bouton de frein)
@@ -225,7 +225,7 @@ const Input = (() => {
     let s = clamp(kc + ana(-wheel / cfg.wheelMax), -1, 1);     // volant horaire = droite = steer négatif
     if (zone.steer != null) { const z = ana(zone.steer); if (Math.abs(z) > Math.abs(s)) s = z; }
     const P = pollPad(), tl = updateTilt(dt);
-    { const p = feel(P.steer, cfg.sens); if (Math.abs(p) > Math.abs(s)) s = p; }          // sa zone morte est déjà retirée (pollPad)
+    { const p = P.fin = feel(P.steer, cfg.sens); if (Math.abs(p) > Math.abs(s)) s = p; }          // sa zone morte est déjà retirée (pollPad) ; fin : la direction qu'elle demande, lue par le retour de force (08b-volant.js)
     { const t = ana(tl); if (Math.abs(t) > Math.abs(s)) s = t; }
     st.steer = s;
     st.throttle = keys.up || gasPtr !== -1 || zone.g ? 1 : P.gas;

@@ -40,11 +40,11 @@ const Pilotes = (() => {
   }
   /* la pose figée d'un sport : [détail 1, détail 2] */
   function fige(kind, P, L) {
-    const key = kind + '|' + [P.hip, P.wheel, P.feet, P.head].join(';') + '|' + L.sexe; let B = BAKE.get(key); if (B) return B;
+    const key = kind + '|' + [P.hip, P.wheel, P.feet, P.head].join(';') + '|' + L.sexe; let B = BAKE.get(key); if (B) { BAKE.delete(key); BAKE.set(key, B); return B; }
     const p = assied(Object.assign({}, L, { acc: [], age: L.age }), P); p.root.position.set(0, 0, 0); p.root.updateMatrixWorld(true); p.sk.update(); const g0 = p.cloth.geometry, n = g0.attributes.position.count, A = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(g0.attributes.position, i); p.cloth.applyBoneTransform(i, v); A[i * 3] = v.x + P.hip[0]; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z + P.hip[2]; }
     const N = new THREE.BufferGeometry(); N.setAttribute('position', new THREE.BufferAttribute(A, 3)); N.setIndex(p.cloth.userData.lods[0].index); Perso.lisse(N, A); const U = g0.attributes.uv.clone();
-    B = [1, 2].map((l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', N.attributes.position); g.setAttribute('normal', N.attributes.normal); g.setAttribute('uv', U); g.setIndex(P.ferme ? hautSeul(p.cloth, p.cloth.userData.lods[l].index) : p.cloth.userData.lods[l].index.clone()); return g; }); p.dispose(); BAKE.set(key, B); return B;
+    B = [1, 2].map((l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', N.attributes.position); g.setAttribute('normal', N.attributes.normal); g.setAttribute('uv', U); g.setIndex(P.ferme ? hautSeul(p.cloth, p.cloth.userData.lods[l].index) : p.cloth.userData.lods[l].index.clone()); return g; }); p.dispose(); BAKE.set(key, B); if (BAKE.size > 24) { const [k, o] = BAKE.entries().next().value; BAKE.delete(k); for (const g of o) g.dispose(); } return B;          // 24 poses au plus (0,35 Mo chacune) : la plus ancienne est rendue
   }
   const LIBRE = ['kart', 'mower'];          // ni harnais ni tôle autour des jambes
   function drop(car) { const q = car.pil; if (!q) return; car.pil = null; if (q.p) q.p.dispose(); q.h.clear(); if (q.h.parent) q.h.parent.remove(q.h); }

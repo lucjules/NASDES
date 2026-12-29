@@ -29,19 +29,19 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
 | 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
-| 5. Personnages | **PRÊTS pour les autres fils** ; mécaniciens et pilotes au volant **en ligne** dans les 25 sports ; reste : retoucher son visage après la création | PR 151, 153, 157, 178, 185, `docs/PERSONNAGES.md` |
+| 5. Personnages | **PRÊTS pour les autres fils** ; **en ligne** en entier : mécaniciens, pilotes au volant des 25 sports, visage du joueur, fluidité mesurée | PR 151, 153, 157, 178, 185, 192, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
-| 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
-| 9. Arrivées, première partie | Kart, formules et Grand Prix **en ligne** ; électrique à hypercars en cours | PR 159, `docs/ARRIVEES.md` |
+| 8. Discussions, kart | **En ligne** | PR 161, `docs/SCENES.md` |
+| 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; endurance et hypercars en cours | PR 159, 188 et la suivante, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
 | 11. Avant le départ | Pas commencé | |
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
-| 14. Épreuves, deuxième partie | **En ligne**, sauf le Derby d'Hiver | Fin de `docs/EPREUVES.md` |
+| 14. Épreuves, deuxième partie | **En ligne** | PR 180, 182, 184 et celle du Derby, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
-| 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
-| 17. Aides, volant, replay | Aides, replays gardés, photo et vent **en ligne** ; volant à faire | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
+| 16. Discussions, autres sports | **Commencé** | `docs/SCENES.md` |
+| 17. Aides, volant, replay | **En ligne** ; retour de force à valider sur un vrai volant | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md`, `docs/VOLANT.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
 | 20. Variété du kart | **Commencé** | Branche `claude/kart-variete`, `docs/SALLES-RESTE.md` |
@@ -56,7 +56,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 
 | Pull request | Branche | Contenu |
 | --- | --- | --- |
-| 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
 
@@ -93,7 +92,9 @@ En ligne depuis la reprise :
 
 - PR 185 : le vrai corps au volant des voitures fermées, des monoplaces et des voitures d'époque, avec son harnais. Banc `pilotes` : les 25 sports, tous les modèles, trois carrures, volant droit et braqué, rien ne traverse. Vu en Hyper Max en course, au cockpit, au garage, au replay et en écran partagé. Coût en course : environ 4 % de triangles et 20 dessins de plus avec 22 voitures.
 
-Reste : retoucher son visage après la création, puis mesurer la fluidité. Rien de cela ne bloque les autres fils.
+- PR 192 : retoucher le visage et le corps de son pilote plus tard (Garage › Pilote › Visage et corps). Banc `creation`. Fluidité mesurée (chiffres dans `docs/PERSONNAGES.md`, « Coût ») ; mémoire des poses limitée.
+
+Reste : rien dans ce lot. Pas essayé : une vraie carte graphique (les temps d'image sont mesurés sans), un vrai téléphone. Idée pour plus tard : des cheveux aux bords plus fins en gros plan.
 
 ### Fil 2. Création d'écurie, points et local
 
@@ -156,8 +157,9 @@ Pour le fil 5 (kart en salle) : ajouter une épreuve = une ligne dans `EPREUVES`
 - Lot 14 : les 500 du Grand Ovale (rangs de trois, ballons) et les 6 Heures des Tondeuses (relais, fanfare). Vu en Hyper Max. Le son de la fanfare est écrit mais n'a pas pu être écouté ici.
 - Lot 14 : la Montée du Belvédère (course de côte, deux montées) et le Duel des As (poursuite dans le stade). Au passage, le Stade des Titans a de vrais spectateurs à la place de boîtes de couleur (Très haut et Hyper Max).
 - Lot 14 : la Ronde des Anciennes (image et gens d'époque, panneau du stand) et le Tour des Géants (camions de nuit, fumée de couleur, prix du public). Lettre d'invitation lisible en entier sur un petit téléphone couché.
+- Lot 14 : le Derby d'Hiver (épaves décorées, arène sous la neige). Calendrier revu : le kart commence par les Tondeuses et les Glaces, « quatre par saison » en donne quatre (trois au pire).
 
-Reste du lot 14 : le Derby d'Hiver et le calendrier (branche `claude/epreuves-derby-calendrier`).
+Reste : rien dans ces deux lots. Les dix épreuves sont courues du début à la fin par le banc `epreuves`, et la preuve « même saison avec et sans l'épreuve » passe pour chacune. Pas essayé : un vrai téléphone, une vraie écoute du son (fanfare, foule).
 
 ### Fil 7. Podiums, un par sport
 
@@ -165,17 +167,23 @@ Lots 9, 10. **Pris le 29 décembre 2026.** Une pull request pour deux ou trois s
 
 En ligne depuis la reprise :
 - PR 159 : le moteur des arrivées (la fête se joue sur le vrai circuit, à la même heure, sous le même ciel), le kart, et la fin de course hors podium : ta voiture rentre, ton mécano t'attend, une phrase sur ta course. Les autres sports gardent leur ancienne fête (`PodiumAncien`) jusqu'à leur fiche.
-- Formule régionale, formule Espoirs et Grand Prix : chacun son lieu, sa scène, sa récompense et sa fin de course hors podium. Vus en Hyper Max : gagné, 2e, 3e, 9e, abandon, nuit, pluie, anglais, petit téléphone. Les sons (hymne) sont écrits mais n'ont pas pu être écoutés ici.
+- PR 188 : formule régionale, formule Espoirs et Grand Prix : chacun son lieu, sa scène, sa récompense et sa fin de course hors podium. Vus en Hyper Max : gagné, 2e, 3e, 9e, abandon, nuit, pluie, anglais, petit téléphone. Les sons (hymne) sont écrits mais n'ont pas pu être écoutés ici.
+- Formule électrique, monoplaces d'ovale et GT, vues dans les mêmes conditions.
 
-Reste : les 21 autres fiches, dans l'ordre du plan.
+Reste : les 18 autres fiches, dans l'ordre du plan.
 
 Ajouté dans un module du fil 1 : les dents gardent leur détail fin au niveau 1 (`js/06g-perso.js`), une bouche ouverte montrait des trous.
 
 ### Fil 8. Discussions en 3D
 
-Lots 8, 16. **En attente.** Branche de départ : `claude/project-thread-hs2r8c` (PR 161). Part quand le fil 1 a mis les personnages en ligne.
+Lots 8, 16. **Pris le 29 décembre 2026.** Branche de départ : `claude/project-thread-hs2r8c` (PR 161). Mode d'emploi : `docs/SCENES.md`.
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise :
+- Lot 8 (PR 161) : toute la saison de kart en 3D (prologue, trois saisons, glace, gala, moments de carrière, bilans), onze lieux, « Passer », sons. L'image noire venait d'un vrai défaut : un menu resté ouvert dessous coupait le dessin. Les textes suivent maintenant le vrai calendrier (nombre de manches et de karts, piste de la finale), et le champagne « pour les grands » n'est dit qu'à un enfant. Vu en Hyper Max, en qualité basse, en anglais et au téléphone simulé.
+
+Reste : lot 16, les 24 autres sports, un ou deux par pull request.
+
+Pour les autres fils : `S.voiture`, `S.foule`, `O.auto`, `O.maison`, `O.fourgon` (`js/06m-plateau.js`) servent à tout décor à part. Modifié chez un autre fil : `js/16-main.js` dessine la discussion avant `Game.render`.
 
 ### Fil 9. Grille et garage de qualifications
 
@@ -190,7 +198,10 @@ Lot 17. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thre
 - Replays gardés : en ligne (PR 156, `docs/REPLAYS.md`). Limite 20 replays et 60 Mo, effaçables. Pas essayé : un vrai téléphone, un replay d'une course en ligne.
 - Réglages photo : en ligne (`docs/PHOTO.md`). Vu en Hyper Max, au petit téléphone simulé et en anglais. Pas essayé : une vraie carte graphique, un vrai téléphone, une vraie manette.
 - Bruit du vent selon la vue, la voiture et la vitesse, avec son réglage : en ligne (`docs/SON.md`). Mesuré, pas écouté par une oreille humaine.
-- Retour de force du volant : à faire (`docs/SUITE-VOLANT-REPLAYS.md`).
+- Retour de force du volant : en ligne (`docs/VOLANT.md`). Force, secousses et sens réglables ; rien ne change sans volant compatible. **Essayé avec un faux volant seulement** : à valider sur un vrai, liste à la fin de `docs/VOLANT.md`.
+- Reste du lot 17 : cette validation, et l'essai sur un vrai téléphone et une vraie manette.
+
+Ajouté pour tous : `Input.padOut.fin`, la direction demandée par la manette ou le volant ; `tools/harness/faux-volant.js`, un volant simulé pour les bancs.
 
 ### Fil 11. Contrôle final en jeu
 
@@ -215,14 +226,11 @@ Rien n'est codé.
 1. Voitures ouvertes : **fait** (PR 157). Vu en Hyper Max : cockpit, Kart fun, garage vue casque, replay, écran partagé.
 2. Le banc `pilotes` mesure que rien ne traverse la tôle ; `tools/perso/studio.js` et `tools/perso/contextes.js` font les images.
 3. Mécaniciens, équipes aux stands (PR 178), pilotes des voitures fermées et des monoplaces (PR 185) : **fait**.
-4. Visage du joueur : **fait** avec le lot 6 (`driver.look`, réglé à la création, lu par `Profils.joueur` à travers `Toi`).
-5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
+4. Visage du joueur : **fait** (`driver.look`, réglé à la création, retouché au garage, lu par `Profils.joueur` à travers `Toi`).
+5. Fluidité : **mesurée** (`docs/PERSONNAGES.md`, « Coût »). Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 
 ### Lots 8 et 16 : discussions en 3D
-1. PR 161 : trouver pourquoi l'image reste noire quand la scène tourne toute seule. C'est peut-être un vrai défaut.
-2. Regarder et corriger chaque lieu du kart en Hyper Max. Un seul essai a été fait, aux Tilleuls, en qualité basse.
-3. Mettre en scène la saison de kart et corriger ses textes : « six manches » quand il y en a cinq, et le champagne « pour les grands ».
-4. Mettre le kart en ligne, puis faire les autres sports, chacun avec son lieu, ses gens et son histoire.
+Le kart est fait (PR 161). Lot 16 : chaque autre sport a son lieu, ses gens et son histoire, un ou deux sports par pull request, dans l'ordre et avec les outils de `docs/SCENES.md`.
 
 ### Lots 9 et 10 : arrivées
 Le kart et le moteur sont faits (PR 159). Écrire les autres fiches, sport par sport, en suivant « Ajouter un sport » de `docs/ARRIVEES.md` ; quand les 25 en ont une, retirer `PodiumAncien` (`js/15zf-extras.js`).
@@ -235,11 +243,10 @@ Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage 
 2. Chercher les autres défauts du même genre : objet plat ou qui flotte, coupure de décor visible, sol trop lisse.
 
 ### Lots 13 et 14 : épreuves sur invitation
-1. Fait : les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre (PR 162).
-2. Ajouter les sept autres : 500 du Grand Ovale, Montée du Belvédère, Duel des As, Ronde des Anciennes, 6 Heures des Tondeuses, Tour des Géants, Derby d'Hiver.
+Fini : les dix épreuves et les mini-championnats (PR 162, 180, 182, 184 et celle du Derby).
 
 ### Lot 17 : volant, vent, replays, photo
-Fait : replays gardés après avoir fermé le jeu, réglages photo, vent selon la vue. Reste : retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
+Fait : replays gardés après avoir fermé le jeu, réglages photo, vent selon la vue, retour de force (Chrome et Edge sur ordinateur). Reste : l'essayer sur un vrai volant, avec la liste à la fin de `docs/VOLANT.md`.
 
 ### Lots 18 à 20 : kart en salle
 Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md`.

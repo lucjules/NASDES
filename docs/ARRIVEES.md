@@ -28,7 +28,10 @@ Lots 9 et 10 du plan (tableau « L'arrivée et la récompense » de `docs/repris
 | Formule régionale | Podium pliant devant les camions, jus pétillant, l'équipe te lance en l'air, photo du club. En ligne |
 | Formule Espoirs | Podium officiel sous le balcon des grands, un patron de Grand Prix te donne sa carte. En ligne |
 | Grand Prix | Salle des trois casques, hymne et drapeaux aux couleurs des trois premiers, coupe propre à chaque circuit, champagne, foule sur la piste. En ligne |
-| Les 21 autres | Ancienne fête |
+| Formule électrique | Scène de concert en ville : écrans géants, projecteurs et marches à la couleur du vainqueur, trophée transparent éclairé. En ligne |
+| Monoplaces d'ovale | Allée des vainqueurs : voiture sur un damier, le vainqueur reste assis, laurier, cloche, grand vase. En ligne |
+| GT | Podium devant les stands : les deux pilotes de chaque équipage montent ensemble, une coupe par catégorie. En ligne |
+| Les 18 autres | Ancienne fête |
 
 ## Pièges
 
@@ -39,5 +42,7 @@ Lots 9 et 10 du plan (tableau « L'arrivée et la récompense » de `docs/repris
 - Un banc arrête la boucle du jeu avec `window.__fige` posé avant le chargement ; remplacer `requestAnimationFrame` en route déclenche l'anti-triche.
 - `y` dans une suite de gestes : la hauteur de la place si le pas donne aussi `x` ou `z`, sinon un réglage du geste. Pour les deux à la fois : `sol: 1`, et le personnage reste au sol.
 - La nuit, les phares visent le sol de la piste : une scène en hauteur donne `lampes: { o: [x, y, z] }`.
+- Une figure simple coûte 370 triangles, une figure « fine » (`fin: 1` dans `foule`) 11 000 : pas plus d'une quinzaine, tout près de la caméra.
+- Asseoir quelqu'un dans une voiture ouverte : `C.baquet(C.car(0), { y, z })`, puis le geste `cockpit`. Se poser sur un toit, une roue, un aileron : `C.haut(C.car(0), x, z)`.
 - Une main tient un objet par l'axe y (le pouce en haut) ; −x regarde devant celui qui tend la main (`carte`, 06n).
 - Une accolade se règle à 40 cm entre les deux personnes, pas à 70.

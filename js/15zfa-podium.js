@@ -81,12 +81,16 @@ const Podium = (() => {
   /* lancé en l'air par son équipe : couché sur le dos, bras ouverts (la hauteur vient de anime) */
   const LANCE = (t) => { const w = Math.sin(t * 5) * 0.08, b = { t: [0.72, 0.42 + w, 0.1], f: [0.9, 0.7, 0], n: [0, 0, 1], g: 'ouverte', p: [0.5, -0.8, 0] }; return { vol: true, hip: [0, 0, 0], hipR: [-1.42, 0, w * 0.4], sp: [-0.12, 0, w], hd: [0.25, 0, 0], aL: b, aR: b }; };
   /* un bras sur l'épaule du voisin, l'autre libre ; o.cote : 'L' ou 'R' ; o.deux : les deux bras */
-  const EPAULE = (t, p, o) => { const s = Perso.GESTES[o.autre || 'repos'](t, p, o), b = { t: [0.95, 0.06, -0.06], f: [0.9, -0.35, 0.25], n: [0, -0.9, 0.3], g: 'large', p: [0.2, -0.9, -0.3] }; if (o.deux || o.cote !== 'R') s.aL = b; if (o.deux || o.cote === 'R') s.aR = b; return s; };
+  const EPAULE = (t, p, o) => { const s = Perso.GESTES[o.autre || 'repos'](t, p, o), b = { t: [0.66, 0.12, -0.12], f: [0.75, -0.45, 0.45], n: [0.1, -0.9, 0.3], g: 'large', p: [0.35, -0.6, -0.7] }; if (o.deux || o.cote !== 'R') s.aL = b; if (o.deux || o.cote === 'R') s.aR = b; return s; };
   /* poignée de main : l'autre est à 90 cm */
   const POIGNEE = (t, p, o) => { const s = Perso.GESTES.ecoute(t, p, o), w = Math.sin(t * 9) * 0.035 * Math.exp(-t * 0.8); s.aR = { t: [-0.2, -0.45 + w, 0.76], f: [-0.12, 0.05, 1], n: [-1, 0.05, 0], g: 'tient', p: [0.5, -0.85, -0.1] }; s.sp = [0.08, 0, 0]; return s; };
   /* il tend quelque chose à quelqu'un, d'une main ; o.hy : hauteur */
   const TEND = (t, p, o) => { const s = Perso.GESTES.ecoute(t, p, o), y = o.hy == null ? -0.22 : o.hy; s.aR = { t: [-0.12, y + Math.sin(t * 1.7) * 0.012, 0.78], f: [-0.35, 0.35, 0.9], n: [-0.85, 0.2, -0.4], g: 'tient', p: [0.6, -0.8, -0.1] }; s.sp = [0.06, -0.08, 0]; return s; };
-  const PLUS = { lance: LANCE, epaule: EPAULE, poignee: POIGNEE, tend: TEND };
+  /* assis dans son baquet (C.baquet), les bras libres : o.v la position, o.bras le geste du haut */
+  const COCKPIT = (t, p, o) => { const s = Perso.GESTES.volant(t, p, o.v || {}), l = (PLUS[o.bras] || Perso.GESTES[o.bras || 'ecoute'])(t, p, o); if (o.bras) { s.aL = l.aL; s.aR = l.aR; } s.hd = l.hd || s.hd; return s; };
+  /* il tire une corde au-dessus de lui (la cloche) */
+  const TIRE = (t, p, o) => { const k = Math.max(0, Math.sin(t * (o.vit || 5.2))), s = Perso.GESTES.ecoute(t, p, o); s.aR = { t: [0.3, 0.72 - 0.42 * k, 0.28], f: [0, 1, 0.1], n: [-0.8, 0, 0.5], g: 'poing', p: [1, -0.4, 0] }; s.hd = [-0.2, -0.2, 0]; return s; };
+  const PLUS = { cockpit: COCKPIT, tire: TIRE, lance: LANCE, epaule: EPAULE, poignee: POIGNEE, tend: TEND };
   function actor(p, o) { const a = Object.assign({ p, x: 0, y: null, z: 0, yaw: 0, i: 0, suite: [[0, 'repos']], prix: null, bout: null, hold: '' }, o); a.k = -1; p.root.visible = true; a.w = null; p.t = R() * 20; put(a); return a; }
   const put = (a) => { a.p.root.position.set(a.x, a.y == null ? sol(a.x, a.z) : a.y, a.z); a.p.root.rotation.y = a.yaw; };
   function hold(a, w, side) {          // change ce que tient la main
@@ -124,6 +128,7 @@ const Podium = (() => {
       CarLOD.park = vif ? null : { off: -1 }; k = new Car({ id: vif ? c.id : 0, num: c.num, color: c.color, accent: c.accent }); k.idx = c.idx; k.tm = c.tm; k.comp = c.comp; k.spoFix = c.spo; rebuildCar(k, c.kind, Object.assign({}, c.livery, { mdl: c.mdl }));
       if (k.brakeMesh) k.brakeMesh.visible = false; k.bodyMesh.material = c.bodyMesh.material; if (vif && k.wheels) { WheelRig.setup(k); if (k.wRig) { k.wRig.mesh.visible = true; k.bodyMesh.visible = false; } }
       k.group.traverse((o) => { if (o.isLight) o.visible = false; if (o.isMesh && !(k.pil && k.pil.p)) o.castShadow = o === k.bodyMesh || (k.wRig && o === k.wRig.mesh); }); k.bodyMesh.receiveShadow = true;
+      if (HEAD_LOG && HEAD_LOG !== lg) k.group.userData.tete = Array.from(HEAD_LOG);          // où est la tête du pilote : C.baquet y assied quelqu'un
     } catch (e) { console.warn(e); k = null; } finally { CarLOD.park = null; CarLOD.lv = lv; HEAD_LOG = lg; }
     return k;
   }
@@ -136,6 +141,8 @@ const Podium = (() => {
     if (!k) return [x, 1, z]; stage.updateMatrixWorld(true); const a = k.m.localToWorld(new THREE.Vector3(x, y0 || 7, z)), d = new THREE.Vector3(0, -1, 0).transformDirection(k.m.matrixWorld); RAY.set(a, d); RAY.near = 0; RAY.far = 12; const L = []; k.m.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && vu(o)) L.push(o); });
     const h = RAY.intersectObjects(L, false)[0], p = stage.worldToLocal((h ? h.point : a.addScaledVector(d, y0 || 7)).clone()); return [p.x, p.y, p.z];
   }
+  /* le baquet d'une voiture ouverte : de quoi y asseoir un personnage (geste 'cockpit', o.v) ; d : décalage du bassin sous la tête */
+  function baquet(k, d) { const h = (k && k.m.userData.tete) || [0, 0.95, -0.2], dy = (d && d.y) || 0.6, dz = (d && d.z) || 0.2; if (!k) return { x: 0, y: 0, z: 0, yaw: 0, v: {} }; stage.updateMatrixWorld(true); const p = stage.worldToLocal(k.m.localToWorld(new THREE.Vector3(h[0], 0, h[2] + dz))); return { x: p.x, y: p.y, z: p.z, yaw: k.yaw, v: { siege: [h[1] - dy, 0], dos: Math.atan2(-dz, dy), pieds: [0.085, 0.12, (d && d.pieds) || 0.85], volant: [0, h[1] - 0.19, 0.42, 0.15, 0.42], cheville: -0.45, genoux: 0.18 } }; }
   function addCar(o) {
     const c = o.car; if (!c || !c.group) return null; const V = o.pilote && montees.get(c), m = V ? V.group : !o.pilote && parked.get(c) || carCopy(c), b = boxOf(c); m.visible = true; m.rotation.order = 'YXZ'; stage.add(m); const k = Object.assign({ m, y: null, rx: 0, rz: 0, yaw: 0, L: (b.max.z - b.min.z) / 2, W: (b.max.x - b.min.x) / 2, H: b.max.y, vif: V || null }, o); cars.push(k); putCar(k); return k;
   }
@@ -185,7 +192,7 @@ const Podium = (() => {
     let mi = list.indexOf(G.player); if (!me) mi = -1; for (let i = 0; i < 60 && !finishStep(G, list, mi); i++) { /* pas prêt (course très courte, banc) : tout de suite */ }
     Perso.images(); G0 = G; t = 0; on = true; ctx(G); C.top = list; C.mi = Math.max(0, mi); C.n = list.length; C.podium = mi >= 0; site(G); stage.visible = true; A = []; props = []; cars = []; says = []; sayI = -1; shot = -1; for (const k in POOL) { for (const p of POOL[k].L) p.life = 0; if (POOL[k].m) POOL[k].m.count = 0; }
     if (typeof Cockpit !== 'undefined') Cockpit.set(G, null); K.g.visible = C.podium; if (FL) FL.g.visible = C.podium; for (const g of gens.concat(drv, duo)) if (g.p) g.p.root.visible = false;
-    C.act = (id) => A.find((a) => a.id === id); C.car = (i) => cars.find((c) => c.i === i); C.addCar = addCar; C.haut = haut; C.son = Fete.son; C.K = K; C.foule = FL; C.putCar = putCar; C.roule = roule; C.cache = (k, v) => { k.m.visible = !v; }; C.dit = (at, qui, txt) => says.push([at, qui, txt]); C.prix = (rank, o) => { const q = Fete.prize(D.prix || 'coupe', rank, C.fin, Object.assign({ seed: [...String(G.trackId)].reduce((a, c) => a + c.charCodeAt(0), 0), col: list[rank] ? list[rank].color : null }, D.prixO, o)); stage.add(q); props.push(q); return q; };
+    C.act = (id) => A.find((a) => a.id === id); C.car = (i) => cars.find((c) => c.i === i); C.addCar = addCar; C.haut = haut; C.baquet = baquet; C.son = Fete.son; C.K = K; C.foule = FL; C.putCar = putCar; C.roule = roule; C.cache = (k, v) => { k.m.visible = !v; }; C.dit = (at, qui, txt) => says.push([at, qui, txt]); C.prix = (rank, o) => { const q = Fete.prize(D.prix || 'coupe', rank, C.fin, Object.assign({ seed: [...String(G.trackId)].reduce((a, c) => a + c.charCodeAt(0), 0), col: list[rank] ? list[rank].color : null }, D.prixO, o)); stage.add(q); props.push(q); return q; };
     const Z = C.podium ? D : Object.assign({}, RETOUR, D.retour); C.Z = Z; style = C.podium ? Z.style || D.id || discOf(G) : 'retour';
     if (C.podium) {
       (D.voitures ? D.voitures(C) : []).forEach((v) => addCar(Object.assign({ car: list[v.i] }, v))); if (K.teint) K.teint(vive(list[0].color), C);

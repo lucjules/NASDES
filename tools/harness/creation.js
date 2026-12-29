@@ -3,7 +3,8 @@
    A. les huit étapes au doigt, sans lire : le bouton CONTINUER suffit ; le kart, le blason et les offres suivent les choix ;
    B. l'essai d'un châssis part seul en piste, change vraiment la voiture et revient à la même étape, sans record ni médaille ;
    C. la bâche tombe, la saison commence en karting, à la tête de l'écurie, avec le partenaire choisi et le récit ;
-   D. les trois passés, la sauvegarde, les sports où emmener l'écurie, et la caisse pour y courir.
+   D. les trois passés, la sauvegarde, les sports où emmener l'écurie, et la caisse pour y courir ;
+   E. retoucher le visage de son pilote plus tard, au garage : annuler, enregistrer, en anglais.
    Usage : node tools/harness/creation.js [--out=dossier] (OVALIA_RAPIDE=2 suffit) */
 const L = require('./lib.js');
 const OUT = (process.argv.find((a) => a.startsWith('--out=')) || '').slice(6);
@@ -49,6 +50,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') +
     return { price: pr(m) < pr(n), fan: k.boss.fan > n.boss.fan, cash: s.money > n.money, miss: CATEGORIES.filter((q) => !q.fun && !seen.has(q.id)).map((q) => q.id), bad };
   });
   ok(d.price && d.fan && d.cash, 'chaque passé tient sa promesse : pièces, fans, caisse'); ok(!d.miss.length, 'partie du karting, l\'écurie peut atteindre tous les sports' + (d.miss.length ? ' : manque ' + d.miss : '')); ok(!d.bad.length, 'à la montée, elle a toujours de quoi payer et courir' + (d.bad.length ? ' : ' + d.bad.slice(0, 5) : ''));
+  /* E : retoucher son visage plus tard, au garage */
+  await ev(() => { const G = NASDES.Game; $('story').classList.remove('on'); G.storyOpen = false; G.openPanel('paint', () => { window.__suite = (window.__suite || 0) + 1; G.renderHub(); }); Garage.act(G, 'g3.tab:pilot'); });
+  const lit = () => ev(() => { const G = NASDES.Game; return { look: JSON.stringify(G.career.driver.look), nc: G.newcOpen, pn: G.panelOpen && G.panelKind === 'paint', hub: G.hubOpen && $('hub').classList.contains('on'), nom: G.career.driver.name, age: G.career.age, steps: document.querySelectorAll('#ncSteps .ncst').length, champs: !!$('ncName'), suite: window.__suite || 0 }; });
+  const e0 = await lit(); await tap('[data-pn="g3.face:1"]'); const e1 = await lit(); await tap('[data-nc="lkpeau:1"]'); await tap('[data-nc="tab:body"]'); await tap('[data-nc="lkcorps:0"]'); await ev(() => NASDES.Game.newcAct('go:4')); await tap('#ncBack'); const e2 = await lit();
+  ok(e1.nc && !e1.pn && !e1.hub && !e1.steps && !e1.champs && e2.look === e0.look && e2.pn && e2.hub && !e2.nc && !e2.suite, 'garage, Visage et corps : la même étape seule ; revenir ne change rien');
+  await tap('[data-pn="g3.face:1"]'); await tap('[data-nc="lkpeau:1"]'); await tap('[data-nc="lkcoupe:6"]'); await tap('#ncGo'); const e3 = await lit(), l3 = JSON.parse(e3.look), l0 = JSON.parse(e0.look), sv = await ev(() => JSON.parse(JSON.stringify(Save.sanitize({ career: JSON.parse(JSON.stringify(NASDES.Game.career)) }).career.driver.look)));
+  ok(l3.peau === 1 && l3.coupe === 6 && l3.corps === l0.corps && l3.t.joues === l0.t.joues && sv.coupe === 6 && e3.nom === e0.nom && e3.age === e0.age && e3.pn && e3.hub, 'ENREGISTRER : le visage change, le reste de la carrière non, la sauvegarde le garde');
+  const e4 = await ev(() => { const G = NASDES.Game; I18N.missing.clear(); setLang('en'); G.visageGo(); G.newcAct('tab:body'); const t = $('newc').textContent; G.visageFin(false); setLang('fr'); G.closePanel(); return { t, m: [...I18N.missing], suite: window.__suite }; });
+  ok(/SAVE/.test(e4.t) && /Your driver/.test(e4.t) && !/ENREGISTRER|Son visage/.test(e4.t) && e4.suite === 1, 'en anglais aussi ; RETOUR ramène là d\'où on venait' + (e4.m.length ? ' (sans traduction : ' + e4.m.slice(0, 4) + ')' : ''));
   ok(!errs.length, 'aucune erreur' + (errs[0] ? ' : ' + errs[0].slice(0, 300) : ''));
   await br.close(); console.log(fails ? fails + ' échec(s)' : 'Tout est bon'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('ÉCHEC  ' + e.message); process.exit(1); });
