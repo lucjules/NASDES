@@ -114,10 +114,19 @@ const Hist = (() => {
   const seenKey = (st, s) => (s.again ? s.id + ':' + st.stage + ':' + st.att : s.id);
   const scene = (id) => HIST_SCENES.find((s) => s.id === id) || null;
   const stageOk = (s, st) => s.k === st.stage || (s.k === '*' && /^s[123]$/.test(st.stage)) || (s.k.length === 2 && s.k[0] === '*' && !!HIST_SEASONS[st.stage] && HIST_SEASONS[st.stage].path === s.k[1].toUpperCase());          // '*' : saisons de karting ; '*o', '*v' : saisons de la voie Ovale, Vitesse
-  const due = (st, on, r) => HIST_SCENES.filter((s) => stageOk(s, st) && s.on === on && (s.r == null || s.r === r) && !st.seen[seenKey(st, s)] && (!s.if || s.if(st)));
+  /* tr : la scène attend une piste précise (et la nuit si nuit : 1) */
+  const pisteOk = (s) => { const v = manche(s.on === 'post' ? '@ici' : '@next'); return !!v && v.track === s.tr && (!s.nuit || v.sky === 'night'); };
+  const due = (st, on, r) => HIST_SCENES.filter((s) => stageOk(s, st) && s.on === on && (s.r == null || s.r === r || !!s.tr) && !st.seen[seenKey(st, s)] && (!s.tr || pisteOk(s)) && (!s.if || s.if(st)));
+  /* le vrai lieu d'une scène : '@next' (la manche qui vient), '@ici' (celle qui vient de finir), '@fin' (la finale de la saison). Le calendrier d'une
+     carrière est tiré au sort : une scène ne peut pas promettre Valmont si la course est ailleurs */
+  const LIEU_PISTE = { kart1: 'arena', kart2: 'tilleuls', kart3: 'vignes', kart4: 'plage', kart5: 'docks', kart6: 'valmont', kart7: 'lac' };
+  const manche = (at) => { const c = Game.career; if (!c) return null; const V = CatCareer.venues(c); if (!V || !V.length) return null; const k = at === '@fin' || (at === '@ici' && !c.round) ? V.length - 1 : at === '@ici' ? c.round - 1 : c.round; return V[clamp(k, 0, V.length - 1)]; };
+  const lieuSport = () => (typeof LIEU_SPORT !== 'undefined' && Game.career && LIEU_SPORT[Game.career.cat]) || 'tilleuls';
+  function lieu(at) { if (!at || at[0] !== '@') return at || 'tilleuls'; if (at === '@sport') return lieuSport(); const v = manche(at), k = v && LIEU_PISTE[v.track]; return k || (Game.career && Game.career.cat === 'kart' ? 'arena' : lieuSport()); }
+  const nomManche = (at) => { const v = manche(at), d = v && TRACKS[v.track]; return d ? T(d.name) : ''; };
   function params(st) {
     const g = goals(st), last = st.hist[st.hist.length - 1], S = HIST_SEASONS[st.stage], tm = typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team];
-    const cr = careerOf(st) || (Game.career && Game.career.rc === st ? Game.career : null); return { name: st.name, age: cr ? cr.age : 12, nr: cr ? Career.races(cr) : S && S.cal ? S.cal.length : 0, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
+    const cr = careerOf(st) || (Game.career && Game.career.rc === st ? Game.career : null); return { name: st.name, nk: Game.career && Game.mode === 'career' ? Rules.fieldSize(Game) : S ? S.field : 12, next: nomManche('@next'), fin: nomManche('@fin'), age: cr ? cr.age : 12, nr: cr ? Career.races(cr) : S && S.cal ? S.cal.length : 0, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
   }
   function award(id) {
     const m = Game.root && Game.root.meta; if (!m) return; m.sflags = m.sflags || {}; if (m.sflags[id]) return;
@@ -229,7 +238,7 @@ const Hist = (() => {
     if (S && cr) return T(S.t) + (st.att ? ' · ' + T('saison de rebond') : '') + ' · ' + T('manche {a}/{b}', { a: Math.min(cr.round + 1, S.cal.length), b: S.cal.length });
     return T(HIST_STAGES[st.stage] || '');
   }
-  return { list, get, ofCareer, season, careerOf, create, remove, goals, goalsText, check, live, scene, due, params, award, applyFx, commit, autoPlay, venue, makeCareer, bonus, afterRace, endOf, commitEnd, where, hashStr, rivalOf, rivalName, setCar,
+  return { lieu, manche, list, get, ofCareer, season, careerOf, create, remove, goals, goalsText, check, live, scene, due, params, award, applyFx, commit, autoPlay, venue, makeCareer, bonus, afterRace, endOf, commitEnd, where, hashStr, rivalOf, rivalName, setCar,
     get auto() { return auto; }, set auto(v) { auto = v; } };
 })();
 
@@ -352,12 +361,12 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     const me = SC, c = SC.cards[SC.i], box = $('hscene'); clearInterval(SC.ti); clearInterval(SC.tt);
     if (c.fx && !again) SC.fxs.push(c.fx);
     if (again) return write(c);
-    SC.wait = true; box.classList.toggle('attend', !Scene3D.on || Scene3D.lieu !== ((c.d && c.d.lieu) || c.at || SC.s.at || 'tilleuls'));
+    SC.wait = true; box.classList.toggle('attend', !Scene3D.on || Scene3D.lieu !== Scene3D.lieuDe(SC.s, c));
     const go = () => { if (SC !== me || me.cards[me.i] !== c) return; SC.wait = false; box.classList.remove('attend'); write(c); };
     if (SC.sans3d || !Scene3D.carte(SC, c, go)) go();
   }
   function write(c) {
-    const at = (c.d && c.d.lieu) || c.at || SC.s.at || 'tilleuls', A = HIST_AT[at] || HIST_AT.tilleuls, box = $('hscene'), d3 = Scene3D.on;
+    const at = Scene3D.lieuDe(SC.s, c), A = HIST_AT[at] || HIST_AT.tilleuls, box = $('hscene'), d3 = Scene3D.on;
     box.classList.toggle('d3', d3); box.style.background = d3 ? 'none' : 'linear-gradient(180deg,' + A[0] + ' 0%,' + A[1] + ' 140%)';
     if (!d3 && box._at !== at) { box._at = at; box.querySelector('.hsdec').innerHTML = decor(at); }
     box.querySelector('.hsat').textContent = T(place(at));

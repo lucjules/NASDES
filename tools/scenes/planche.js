@@ -32,6 +32,8 @@ const FIGE = '(() => { const R = window.requestAnimationFrame.bind(window); wind
     for (const n of plans) { await page.evaluate((n) => { const P = Scene3D.gens, k = Object.keys(P).find((x) => x !== 'hero'); Scene3D.filme(n === 'pilote' ? 'moyen' : n, n === 'pilote' ? P.hero : P[k]); }, n); await prise(at + '-' + n, n === plans[0] ? TT : 0.6); }
     console.log(at + ' : ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s'); await page.evaluate(() => NASDES.Game.histStop());
   }
+  /* bilans de fin de saison : --fin=s1,s2,s3 */
+  if (arg('fin', '')) await page.evaluate((L) => { for (const k of L) for (const o of ['ok', 'title', 'fail', 'forced']) if (HIST_END[k][o]) HIST_SCENES.push({ id: 'fin_' + k + '_' + o, k, on: 'go', at: '@fin', cards: HIST_END[k][o] }); }, arg('fin', '').split(','));
   const choix = arg('choix', '0').split(',').map(Number), seules = arg('cartes', '').split(',').filter(Boolean).map(Number);
   if (scenes) for (const id of scenes.split(',')) {
     const ok = await page.evaluate((id) => { const s = Hist.scene(id) || Recit.MS[id]; if (!s) return 0; if (s.k && HIST_SEASONS[s.k]) window.__st.stage = s.k; window.__fin = 0; NASDES.Game.histPlay(window.__st, s, () => { window.__fin = 1; }); return 1; }, id); if (!ok) { console.log('scène inconnue : ' + id); continue; }

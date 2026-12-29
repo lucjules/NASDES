@@ -447,6 +447,7 @@ Object.assign(I18N.en, {
   "Je n'ai pas encore réalisé.": "It hasn't sunk in yet.",
   "Réalise vite. Dimanche prochain, ils voudront te la reprendre.": "Let it sink in fast. Next Sunday, they'll want it back.",
   "Ton premier podium. Regarde bien la marche : la prochaine fois, vise celle du milieu.": "Your first podium. Take a good look at that step: next time, aim for the middle one.",
+  "Le champagne est resté au frais. Moi, je t'ai gardé une bouteille d'eau tiède. Bravo.": "The champagne is still on ice. I kept you a bottle of lukewarm water. Well done.",
   "Le champagne, c'est pour les grands. Toi, tu as droit à une bouteille d'eau tiède. Bravo.": "Champagne is for the grown-ups. You get a bottle of lukewarm water. Well done.",
   "Le titre se joue au dernier drapeau. Puis plus rien : un silence, et tout le garage qui crie en même temps.": "The title comes down to the last flag. Then nothing: a silence, and the whole garage shouting at once.",
   "Champion. Je vais devoir repeindre ton numéro.": "Champion. I'll have to repaint your number.",

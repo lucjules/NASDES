@@ -13,7 +13,7 @@
 /* le visage de chacun : la même personne partout ; la tenue suit le lieu (froid, soirée, maison). Le pilote, sa mère, son père et Sam viennent de la carrière (Profils, Toi) */
 const HIST_LOOK = {
   odile: { sexe: 'f', age: 61, taille: 1.63, corpulence: 0.12, cheveux: 'chignon', chev: 'gris', visage: { fin: 0.3, pommettes: 0.4, nezLong: 0.2 }, tenue: { type: 'meca', c1: 0x2f5d9b, c2: 0x162c50, c3: 0x24477c, pant: 0x2a5490, sale: 0.35 }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x2a2a2a }] },
-  teo: { sexe: 'h', age: 13, cheveux: 'epais', chev: 'blond', oeil: 1, visage: { fin: 0.3, menton: 0.2, nezPointe: 0.3 }, tenue: { type: 'pilote', c1: 0xc99a12, c2: 0x15171c, c3: 0xf0f2f5, motif: 2, num: 77 }, ville: { type: 'polo', c1: 0xf0f0ec, pant: 0x24324a } },
+  teo: { sexe: 'h', age: 13, cheveux: 'epais', chev: 'blond', oeil: 1, visage: { fin: 0.3, menton: 0.2, nezPointe: 0.3 }, tenue: { type: 'pilote', c1: 0xc99a12, c2: 0x15171c, c3: 0xf0f2f5, motif: 2, num: 77 }, casque: { type: 'integral', c1: 0xe0ac1c, c2: 0x15171c, c3: 0xf0f2f5, motif: 5 }, ville: { type: 'polo', c1: 0xf0f0ec, pant: 0x24324a } },
   soeur: { sexe: 'f', age: 7, cheveux: 'queue', chev: 'brun', tenue: { type: 'tshirt', c1: 0xe8b03a, motif: 1, pant: 0x4a6a9a } },
   brandt: { sexe: 'h', age: 50, taille: 1.84, corpulence: 0.45, cheveux: 'peigne', chev: 'blond', visage: { carre: 0.4, machoire: 0.4 }, tenue: { type: 'polo', c1: 0x15171c, pant: 0xc8bfa8 } },
   lou: { sexe: 'f', age: 34, taille: 1.68, cheveux: 'long', chev: 'roux', oeil: 2, visage: { fin: 0.2 }, tenue: { type: 'veste', c1: 0x2b6b55, c2: 0xe8e4d8, motif: 1, pant: 0x2a3040 }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x6a2a1a }] },
@@ -57,11 +57,12 @@ const Scene3D = (() => {
     tablette(K) { K.rbox(0.25, 0.18, 0.01, 0.01, 0, 0.03, 0, [0.07, 0.07, 0.09]); K.box(0.23, 0.16, 0.002, 0, 0.03, 0.0115, [0.2, 0.42, 0.6]); },
   };
   function objet(k, p) {
-    const g = new THREE.Group(); if (k === 'casque') {          // le casque sous le bras : aux couleurs de celui qui le tient, un peu trop grand pour un enfant
-      const c = p.look.tenue || {}, h = Coiffes.casque({ x: 0.078, z: 0.098, cz: 0, y: 0, top: 0.115 }, 1, { type: 'integral', c1: c.c1, c2: c.c2, c3: c.c3, motif: 1, leve: 0.3 }); h.rotation.set(-0.3, p === P.hero ? 0.4 : -0.2, 0); g.add(h); return g; }
+    const g = new THREE.Group(); if (k === 'vieux') { const h = Coiffes.casque({ x: 0.078, z: 0.098, cz: 0, y: 0, top: 0.115 }, 1, { type: 'integral', c1: 0xe6d9ba, c2: 0x9a2f22, c3: 0x3a4a3a, motif: 3, leve: 0.2 }); h.rotation.set(-0.3, 0.2, 0); g.add(h); return g; }          // le vieux casque d'Odile
+    if (k === 'casque') {          // le casque sous le bras : aux couleurs de celui qui le tient, un peu trop grand pour un enfant
+      const c = p.look.tenue || {}, h = Coiffes.casque({ x: 0.078, z: 0.098, cz: 0, y: 0, top: 0.115 }, 1, Object.assign({ type: 'integral', c1: c.c1, c2: c.c2, c3: c.c3, motif: 1, leve: 0.3 }, p.look.casque)); h.rotation.set(-0.3, p === P.hero ? 0.4 : -0.2, 0); g.add(h); return g; }
     if (!OBJ[k]) return null; const T = new Plateau.Tas(); OBJ[k](BoxDecor.kit(T)); const m = T.mesh(S.lac); m.castShadow = true; g.add(m); return g;
   }
-  const PRISE = { casque: ['L', [0.02, 0.11, 0.1], [0, 0, 0]], papier: ['R', [0, 0.04, 0.02], [-0.5, 0, 0]], licence: ['R', [0, 0.05, 0.015], [-0.4, 0, 0]], tel: ['R', [0, 0.0, 0.03], [0, Math.PI, 0]], carnet: ['L', [0, 0.03, 0.03], [-0.6, Math.PI, 0]], tablette: ['L', [0, 0.05, 0.02], [-0.6, Math.PI, 0]] };
+  const PRISE = { vieux: ['L', [0.02, 0.11, 0.1], [0, 0, 0]], casque: ['L', [0.02, 0.11, 0.1], [0, 0, 0]], papier: ['R', [0, 0.04, 0.02], [-0.5, 0, 0]], licence: ['R', [0, 0.05, 0.015], [-0.4, 0, 0]], tel: ['R', [0, 0.0, 0.03], [0, Math.PI, 0]], carnet: ['L', [0, 0.03, 0.03], [-0.6, Math.PI, 0]], tablette: ['L', [0, 0.05, 0.02], [-0.6, Math.PI, 0]] };
   function donne(p, k) { if (p.objK === (k || '')) return; if (p.objS) { const h = p.held[p.objS]; p.tient(null, p.objS); if (h) h.traverse((m) => { if (m.isMesh) m.geometry.dispose(); }); } p.objK = k || ''; p.objS = ''; if (!k) return; const o = objet(k, p); if (!o) return; const r = PRISE[k] || ['R', [0, 0, 0.0], [0, 0, 0]]; p.objS = r[0]; p.tient(o, r[0], r[1], PRISE[k] ? r[2] : null); }
 
   /* ---------- les gens ---------- */
@@ -88,7 +89,7 @@ const Scene3D = (() => {
   function cadre(n, sp) {
     const L = lieu(at), h = P.hero, a = tete(sp || h), o = sp === h || !sp ? P[Object.keys(P).find((k) => k !== 'hero')] : h, b = o && !o.cache ? tete(o) : a.clone().add(V(sp === h ? 1.2 : -1.2, 0, 0)), d = b.clone().sub(a).setY(0); const ec = d.length(); d.normalize(); const sd = V(0, 0, 1), c = S.cams[n];
     if (c) return { p: V(...c.p), l: V(...c.l), f: c.f, k: 0.035 };
-    if (n === 'large') { const m = V((L.h[0] + L.a[0]) / 2, 0, (L.h[1] + L.a[1]) / 2); return { p: V(m.x + 0.9, 1.62, m.z + 4.5), l: V(m.x - 0.1, 1.12, m.z - 1.2), f: 40, k: 0.05 }; }
+    if (n === 'large' || !/^(deux|epaule|gros|moyen)$/.test(n)) {          /* un plan que ce lieu n'a pas : le plan large */ const m = V((L.h[0] + L.a[0]) / 2, 0, (L.h[1] + L.a[1]) / 2); return { p: V(m.x + 0.9, 1.62, m.z + 4.5), l: V(m.x - 0.1, 1.12, m.z - 1.2), f: 40, k: 0.05 }; }
     if (n === 'deux') { const m = a.clone().add(b).multiplyScalar(0.5), t = Math.max(0.9, ec); return { p: V(m.x + 0.35, m.y + 0.05, Math.max(a.z, b.z) + 1.35 + t * 0.72), l: V(m.x, m.y - 0.13, m.z), f: 36, k: 0.04 }; }
     if (n === 'epaule' && o && !o.cache && ec < 2.6) { const p = b.clone().addScaledVector(d, 0.66).addScaledVector(sd, 0.4); p.y = b.y + 0.1 + clamp(a.y - b.y, -0.2, 0.4) * 0.35; return { p, l: a.clone().add(V(0, -0.07 - clamp(a.y - b.y, 0, 0.4) * 0.12, 0)), f: 34, k: 0.03 }; }
     /* gros plan : trois quarts face, jamais dans l'axe du regard */
@@ -117,13 +118,13 @@ const Scene3D = (() => {
 
   /* qui est là : tous ceux qui parlent tant que le lieu ne change pas */
   function troupe(cards, i, k0) { const L = [], see = (c) => { if (c.w && c.w !== 'hero' && !L.includes(c.w)) L.push(c.w); for (const w of (c.d && c.d.avec) || []) if (!L.includes(w)) L.push(w); for (const a of c.ask || []) for (const t of a.then || []) if (!t.at || t.at === k0) see(t); }; for (let j = i; j < cards.length; j++) { const c = cards[j]; if (j > i && ((c.at || cards.at0) !== k0)) break; see(c); } return L.slice(0, 3); }
-  const lieuDe = (s, c) => (c.d && c.d.lieu) || c.at || s.at || 'tilleuls';
+  const lieuDe = (s, c) => Hist.lieu((c.d && c.d.lieu) || c.at || s.at || 'tilleuls');
   /* montre une carte ; pret() : le lieu est là, le texte peut s'écrire. Renvoie faux si la 3D est impossible */
   function carte(SC, c, pret) {
     if (Perso.ok === false && SC.sans3d) return false; const n = ++seq, k = lieuDe(SC.s, c), cards = SC.cards.map((x) => (x === c ? c : x)); if (!lieu(k)) { ferme(); return false; }
     const L = SC.cards.slice(SC.i), seg = []; for (const x of L) { if (lieuDe(SC.s, x) !== k) break; for (const w of troupe([x], 0, k)) if (!seg.includes(w)) seg.push(w); } if (!seg.length && SC.s.avec) seg.push(...SC.s.avec); for (const w in P) if (at === k && w !== 'hero' && !seg.includes(w) && seg.length < 3) seg.push(w); seg.length = Math.min(seg.length, 3);
     const go = () => { if (n !== seq) return; try { if (at !== k || !S || q !== niveau()) bati(k, SC.st, seg); else if (seg.some((w) => !P[w])) place(SC.st, seg); joue(SC.st, SC.s, c); } catch (e) { console.warn('discussion 3D', e); SC.sans3d = true; ferme(); pret(false); return; } Perso.images().then(() => { if (n !== seq) return; on = true; document.body.classList.add('sc3'); last = 0; image(); requestAnimationFrame(() => noir(false)); pret(true); }); };
-    if (at === k && S && on && q === niveau()) { go(); return true; }
+    if (at === k && S && on && q === niveau()) { if (seg.some((w) => !P[w]) || (c.d && c.d.qui && Object.values(c.d.qui).some((w) => w.p))) { noir(true); setTimeout(go, 230); } else go(); return true; }          // quelqu'un arrive ou change de place : un fondu, personne n'apparaît d'un coup
     noir(true); Perso.load().then((ok) => { if (n !== seq) return; if (!ok) { SC.sans3d = true; ferme(); noir(false); pret(false); return; } setTimeout(go, on ? 260 : 30); }); return true;
   }
   function noir(v) { const e = $('hsnoir'); if (e) e.classList.toggle('on', !!v); }
@@ -135,7 +136,7 @@ const Scene3D = (() => {
     S.avance(dt); regards(); for (const k in P) if (!P[k].cache) P[k].update(dt); for (const p of X) p.update(dt);
     if (buee.length) { const L = Object.values(P).filter((p) => !p.cache); buee.forEach((h, i) => { const p = L[i % L.length], u = (S.t * 0.42 + i / buee.length) % 1; tete(p, tmp); tm2.set(Math.sin(p.root.rotation.y), 0, Math.cos(p.root.rotation.y)); h.position.copy(tmp).addScaledVector(tm2, 0.13 + u * 0.3); h.position.y += -0.06 + u * 0.12; h.scale.setScalar(0.06 + u * 0.3); h.material.opacity = 0.3 * Math.sin(Math.PI * u); }); }
     const sz = R.getSize(new THREE.Vector2()), asp = sz.x / Math.max(1, sz.y); if (plan) { plan.t += dt; const u = calme ? 0 : 1 - Math.exp(-plan.t * 0.22), tr = S.t; cam.position.copy(plan.p).lerp(plan.l, plan.k * u); if (!calme) { cam.position.x += Math.sin(tr * 0.61) * 0.006 + Math.sin(tr * 1.7) * 0.0018; cam.position.y += Math.sin(tr * 0.83 + 1) * 0.005 + Math.sin(tr * 2.1) * 0.0014; } cam.lookAt(plan.l); cam.aspect = asp;
-      const f = Math.tan(plan.f * Math.PI / 360) * (asp < 1.35 ? Math.min(2.1, 1.35 / asp) : 1); cam.fov = Math.atan(f) * 360 / Math.PI; const b = document.querySelector('#hscene .hsmain'), hb = b && !b.closest('.bilan') ? Math.min(0.5, b.getBoundingClientRect().height / Math.max(1, innerHeight)) : 0; cam.setViewOffset(sz.x, sz.y, 0, sz.y * hb * 0.42, sz.x, sz.y); cam.updateProjectionMatrix(); }
+      const f = Math.tan(plan.f * Math.PI / 360) * (asp < 1.35 ? Math.min(plan.n === 'deux' ? 2.9 : 2.1, 1.35 / asp) : 1); cam.fov = Math.atan(f) * 360 / Math.PI; const b = document.querySelector('#hscene .hsmain'), hb = b && !b.closest('.bilan') ? Math.min(0.5, b.getBoundingClientRect().height / Math.max(1, innerHeight)) : 0; cam.setViewOffset(sz.x, sz.y, 0, sz.y * hb * 0.42, sz.x, sz.y); cam.updateProjectionMatrix(); }
     const sh = R.shadowMap.enabled, tm = R.toneMapping, ex = R.toneMappingExposure; R.shadowMap.enabled = q === 2; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = S.o.expo || 0.92; R.setRenderTarget(null); R.render(S.sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex; Loader.frame(G()); Music.update(!!G().root.opt.music, 0.22); return true;
   }
 
@@ -160,5 +161,5 @@ const Scene3D = (() => {
       l.position.set(1.5, y + 1.2, 2.5); sc.add(l, new THREE.HemisphereLight(0xdfe8ff, 0x6a6058, LUX * 0.55), p.root); sc.background = new THREE.Color(0x2a3444); c.position.set(0.22, y + 0.02, 1.0); c.lookAt(0, y - 0.05, 0); R.toneMapping = THREE.NoToneMapping; rt.texture.colorSpace = THREE.SRGBColorSpace; R.setRenderTarget(rt); R.render(sc, c); R.readRenderTargetPixels(rt, 0, 0, N, N, px); R.setRenderTarget(ol); R.toneMapping = tm; R.setClearColor(cc, ca); rt.dispose(); p.dispose();
       const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N), g = (v) => { v /= 255; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); }; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = (j * N + i) * 4, b = ((N - 1 - j) * N + i) * 4; for (let n = 0; n < 3; n++) im.data[a + n] = g(px[b + n]); im.data[a + 3] = 255; } x.putImageData(im, 0, 0); return (PH[id] = cv.toDataURL('image/jpeg', 0.85)); });
   }
-  return { carte, parle, ferme, image, filme, portrait, vide, get on() { return on; }, get gens() { return P; }, get scene() { return S; }, get lieu() { return at; }, get cam() { return cam; }, set horloge(v) { horloge = v; }, get plan() { return plan; } };
+  return { carte, lieuDe, objets: ['casque', 'vieux'].concat(Object.keys(OBJ)), parle, ferme, image, filme, portrait, vide, get on() { return on; }, get gens() { return P; }, get scene() { return S; }, get lieu() { return at; }, get cam() { return cam; }, set horloge(v) { horloge = v; }, get plan() { return plan; } };
 })();

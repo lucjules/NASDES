@@ -28,7 +28,7 @@ const HIST_DECOR2 = {
   speedway: '<path d="M0 900V420l800-120 800 120v480z"/><path d="M0 520l800-120 800 120M0 620l800-110 800 110" stroke="rgba(255,255,255,.08)" stroke-width="10" fill="none"/><path d="M780 300V120" stroke="rgba(0,0,0,.5)" stroke-width="8"/><path d="M780 120h120v70H780z"/><path d="M300 380V200M1300 380V200" stroke="rgba(0,0,0,.45)" stroke-width="6"/><path d="M300 200h80v44h-80zM1300 200h80v44h-80z" opacity=".7"/>',
   bureau: '<path d="M300 140h1000v420H300z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="20"/><path d="M633 140v420M966 140v420" stroke="rgba(0,0,0,.3)" stroke-width="10"/><path d="M0 900V700h1600v200z"/><path d="M400 700h800v30H400z"/><path d="M1350 700v-90c0-40 70-40 70 0v90z"/>'
 };
-const HIST_PLACES = { garage: HT('Le garage', 'The garage'), ovale: HT('Ovale court, de nuit', 'Short oval, at night'), speedway: HT('Le grand ovale', 'The big oval'), bureau: HT('Le bureau de Claire', 'Claire\'s office') };
+Object.assign(HIST_PLACES, { garage: HT('Le garage', 'The garage'), ovale: HT('Ovale court, de nuit', 'Short oval, at night'), speedway: HT('Le grand ovale', 'The big oval'), bureau: HT('Le bureau de Claire', 'Claire\'s office') });
 
 /* ---------- manches : les ovales du jeu (05e-content.js, 05h, 05i) ---------- */
 Object.assign(HIST_VEN, {
