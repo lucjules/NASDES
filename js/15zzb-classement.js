@@ -139,20 +139,22 @@ const Classement = (() => {
       else if (B.keep && i === B.keep && !r.el) h += '<div class="cut"></div>';
       if (r.el && !elSaid) { elSaid = true; h += '<div class="elh">' + T('ÉLIMINÉS') + '</div>'; }
       h += '<div class="row q' + (c === p ? ' me' : '') + (r.ko ? ' ko' : '') + (r.el ? ' el' : '') + (r.fl ? ' ' + r.fl : '') + '"><b>' + r.pos + '</b><i style="background:' + hex6(c.color) + '"></i>' +
-        '<small class="n">' + c.num + '</small><span>' + esc(c.tag) + '</span><small class="rn">' + (r.run ? '●' : '') + '</small><em>' + r.txt + '</em></div>';
+        '<small class="n">' + c.num + '</small><span>' + esc(c.tag) + '</span><small class="rn' + (r.pit ? ' p' : '') + '">' + (r.run ? '●' : r.pit ? 'P' : '') + '</small><em>' + r.txt + '</em>' + (B.tyres ? '<small class="y" style="color:' + Tyres.info(c.comp).col + '">' + (r.pit && r.txt === '—' ? '' : letter(c)) + '</small>' : '') + '</div>';
       prev = i;
     }
     return h;
   }
   function tower(G) {
     const R = G.race, el = $('tower'), p0 = G.player; if (!el) return;
-    if (R.state === 'qualy' && G.qualy) { el.classList.add('nt'); put(el, qualyHtml(G, el)); return; }
+    if (R.state === 'qualy' && G.qualy) { el.classList.add('nt'); el.classList.toggle('qt', !!G.qualy.gar); put(el, qualyHtml(G, el)); return; }
     if (!R.gridSet && R.state !== 'menu') { for (const c of G.order) c.grid = c.rank; R.gridSet = true; G.startRank = p0.grid; }        // place de départ (après les qualifications, le cas échéant)
     const o = G.order, n = o.length, p = G.player, rv = G.mode === 'career' && G.career ? G.career.rival : -1, cm = colMode(G), M = marks(G, o);
-    let max = rowsFit(G, el); if (G.profile.opt.tower === 1) max = Math.min(max, 8);
+    /* ta ligne est la seule place où se lit ton rang : plus grande, et dessous l'écart avec la voiture de devant et celle de derrière (gapA, gapB : Game.updateHud) */
+    const ga = $('gapA')._v || '', gb = $('gapB')._v || '', duel = ga || gb ? '<div class="me2"><s>' + esc(ga) + '</s><s>' + esc(gb) + '</s></div>' : '';
+    let max = rowsFit(G, el); if (G.profile.opt.tower === 1) max = Math.min(max, 8); max -= duel ? 1.3 : 0.3;
     const idx = pick(n, max, o.indexOf(p), rv >= 0 ? o.indexOf(G.cars[rv]) : -1);
     let h = '<div class="hd"' + (document.body.classList.contains('touch') ? '' : ' data-cl="gap"') + '><span>' + (special(G) ? '' : T(COL_HD[cm])) + '</span><u data-cl="full" title="' + T('Classement complet (Tab)') + '">⤢</u></div>', prev = -1;
-    for (const i of idx) { if (i > prev + 1) h += '<div class="gap"></div>'; h += row(G, o, i, M, cm, rv); prev = i; }
+    for (const i of idx) { if (i > prev + 1) h += '<div class="gap"></div>'; h += row(G, o, i, M, cm, rv); if (o[i] === p) h += duel; prev = i; }
     if (el.classList.contains('nt') === M.tyres) el.classList.toggle('nt', !M.tyres);
     put(el, h);
   }

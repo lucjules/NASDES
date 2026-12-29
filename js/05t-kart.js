@@ -12,7 +12,9 @@
    CarLOD.park : kart au garage, sans pilote, le casque posé dans le baquet.
    ===================================================================== */
 /* les karts qui n'ont pas la mécanique du 125 (05y-epoques.js, EPOQUES.kart) : leur rang ici, plus un, est le numéro de modèle de la voiture */
-const KARTS = [{ id: 'kloc', name: 'Location électrique', desc: 'Batteries dans les pontons, pare-chocs tout autour.', el: 1 }];
+const KARTS = [{ id: 'kloc', name: 'Location électrique', desc: 'Batteries dans les pontons, pare-chocs tout autour.', el: 1 },
+  { id: 'kmini', name: 'Mini-kart', desc: 'Petit châssis, moteur de tondeuse à lanceur, fanion au bout d\'une tige.', mini: 1, k: 0.84 },          // k : taille du kart entier (car.pivot, 05c-bodies.js)
+  { id: 'kendu', name: 'Kart d\'endurance', desc: 'Deux moteurs quatre temps, carénage tout autour, phares pour la nuit.', endu: 1 }];
 const Kart = (() => {
   const BLACK = [0.03, 0.033, 0.04], CARB = [0.07, 0.08, 0.1], TIRE = [0.05, 0.05, 0.06], FLANK = [0.1, 0.1, 0.12], CHROME = [0.82, 0.84, 0.88], STEEL = [0.72, 0.74, 0.78], GUN = [0.34, 0.34, 0.36], VISOR = [0.06, 0.07, 0.09];
   const PLAS = [0.13, 0.135, 0.15], TANK = [0.86, 0.87, 0.84], BLUE = [0.1, 0.26, 0.62], RED = [0.72, 0.09, 0.12], BRASS = [0.8, 0.62, 0.22], SCREEN = [0.55, 0.78, 0.62], WHITE = [0.94, 0.95, 0.96], GOLD = [0.98, 0.78, 0.16];
@@ -23,7 +25,7 @@ const Kart = (() => {
   function build(bodyHex, accentHex, lv) {
     lv = lv || {};
     const L = Math.min(4, CarLOD.lv), B = new GeoBuilder(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex), cust = CUR_LV, [FK, FS] = String(lv.fk || '0,0').split(',').map(Number);          // mode Kart fun : le genre du kart et la tenue (15zzzi-kartfun.js)
-    const type = KARTS[(lv.mdl | 0) - 1] || null, el = !!type && !!type.el;          // el : kart de location électrique, ni moteur, ni pot, ni radiateur, ni réservoir
+    const type = KARTS[(lv.mdl | 0) - 1] || null, el = !!type && !!type.el, eau = !type;          // el : kart de location électrique, ni moteur, ni pot, ni radiateur, ni réservoir ; eau : le 125, refroidi par eau
     const frame = lv.chassis != null ? rgb(lv.chassis) : STEEL, hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : STEEL;
     const paint0 = bodyColorFn(lv.pat || 'stripe', body, acc, CARB, -1, 0.155), paint = (x, y, z, nx, ny, nz) => paint0(x * 1.9, y, z * 2.2, nx, ny, nz);          // motifs pensés pour une voiture : ramenés à la taille du kart
     /* ---------- petites formes ---------- */
@@ -167,7 +169,8 @@ const Kart = (() => {
       cylX(0.075, 0.2, -0.28, 0.2, -0.4, STEEL); if (L >= 1) { cylX(0.079, 0.02, -0.19, 0.2, -0.4, GUN); cylX(0.079, 0.02, -0.37, 0.2, -0.4, GUN); }
       const BUMP = []; for (let k = 0; k <= 20; k++) { const a = k / 20 * TAU, c = Math.cos(a), n = Math.sin(a), e = 0.42; BUMP.push([0.69 * Math.sign(c) * Math.pow(Math.abs(c), e), 0.13, 0.94 * Math.sign(n) * Math.pow(Math.abs(n), e)]); }
       pipe(L ? BUMP : BUMP.filter((q, i) => !(i % 2)), 0.036, PLAS, [4, 5, 7, 8, 10][L]); if (L >= 1) pipe(BUMP.map(([x, y, z]) => [x * 1.035, y + 0.012, z * 1.028]), 0.02, acc, [3, 4, 5, 6, 7][L]);
-    } else {
+    } else if (type) quatreTemps();
+    else {
     /* ---------- moteur (à droite), admission, échappement, refroidissement (à gauche) ---------- */
     rb(0.15, 0.13, 0.22, 0.03, -0.37, 0.165, -0.27, STEEL); if (L) box(0.2, 0.02, 0.12, -0.34, 0.095, -0.27, GUN);
     rb(0.125, 0.13, 0.13, 0.022, -0.37, 0.285, -0.27, PLAS, -0.12); rb(0.13, 0.045, 0.135, 0.016, -0.37, 0.362, -0.262, acc, -0.12);
@@ -184,6 +187,26 @@ const Kart = (() => {
       if (L >= 1) { pipe([[rx + 0.01, 0.395, rz - 0.13], [rx - 0.03, 0.42, -0.36], [0.28, 0.4, -0.56], [0.05, 0.43, -0.59], [-0.2, 0.42, -0.54], [-0.34, 0.375, -0.32]], 0.0125, BLUE); pipe([[rx - 0.02, 0.185, rz - 0.12], [0.42, 0.13, -0.3], [0.32, 0.1, -0.45], [0, 0.1, -0.62], [-0.24, 0.12, -0.45], [-0.31, 0.2, -0.33]], 0.0125, BLUE); } }
     }
 
+    /* mini-kart et kart d'endurance : un ou deux petits moteurs quatre temps à lanceur, un pare-chocs tout autour ; l'endurance a un carénage plein, des phares et un gros réservoir */
+    function quatreTemps() {
+      for (const s of type.endu ? [1, -1] : [-1]) {
+        const x = 0.37 * s, z = -0.27; rb(0.17, 0.15, 0.2, 0.03, x, 0.175, z, GUN); if (L) box(0.21, 0.02, 0.16, x * 0.93, 0.095, z, STEEL); rb(0.13, 0.09, 0.15, 0.02, x - s * 0.01, 0.285, z - 0.02, PLAS);
+        cylX(0.083, 0.03, x + s * 0.095, 0.185, z, RED); if (L >= 1) { cylX(0.05, 0.036, x + s * 0.097, 0.185, z, BLACK); rb(0.14, 0.075, 0.13, 0.025, x, 0.355, z + 0.03, type.endu ? acc : WHITE); cylY(0.022, 0.02, x, 0.4, z + 0.03, BLACK, 10); }          // lanceur, réservoir
+        if (L >= 2) { for (let k = 0; k < 5; k++) box(0.004, 0.1, 0.012, x + s * 0.113, 0.185, z - 0.05 + k * 0.025, GUN); box(0.05, 0.016, 0.02, x + s * 0.12, 0.25, z + 0.07, BLACK); rb(0.08, 0.08, 0.07, 0.015, x, 0.27, z + 0.13, BLACK); }          // grille, poignée, filtre à air
+        rb(0.1, 0.09, 0.17, 0.025, x - s * 0.02, 0.29, z - 0.2, STEEL); if (L >= 2) for (let k = 0; k < 4; k++) box(0.06, 0.004, 0.02, x - s * 0.02, 0.336, z - 0.26 + k * 0.035, BLACK); if (L >= 1) pipe([[x, 0.22, z - 0.1], [x - s * 0.015, 0.25, z - 0.14], [x - s * 0.02, 0.28, z - 0.17]], 0.016, GUN); if (L) cylX(0.012, 0.05, x - s * 0.09, 0.29, z - 0.24, GUN, 8);
+      }
+      const BUMP = [], e = 0.42; for (let k = 0; k <= 20; k++) { const a = k / 20 * TAU, c = Math.cos(a), n = Math.sin(a); BUMP.push([0.69 * Math.sign(c) * Math.pow(Math.abs(c), e), 0.13, 0.94 * Math.sign(n) * Math.pow(Math.abs(n), e)]); }
+      const BL = L ? BUMP : BUMP.filter((q, i) => !(i % 2)), nb = [4, 5, 7, 8, 10][L];
+      if (type.endu) {          // carénage plein : un boudin large, une jupe à la couleur de l'équipe, des phares et un feu
+        pipe(BL, 0.045, PLAS, nb); pipe(BL.map(([x, y, z]) => [x * 0.985, y + 0.07, z * 0.985]), 0.034, body, nb); if (L >= 1) pipe(BL.map(([x, y, z]) => [x * 1.05, y + 0.03, z * 1.035]), 0.014, acc, [3, 4, 5, 6, 7][L]);
+        for (const s of [1, -1]) { rb(0.15, 0.08, 0.08, 0.02, s * 0.33, 0.245, 0.83, PLAS); cylZ(0.031, 0.014, s * 0.295, 0.247, 0.872, [1, 0.97, 0.86]); cylZ(0.031, 0.014, s * 0.365, 0.247, 0.872, [1, 0.97, 0.86]); }
+        rb(0.42, 0.05, 0.035, 0.012, 0, 0.3, -0.93, PLAS); box(0.34, 0.028, 0.006, 0, 0.3, -0.949, [1, 0.16, 0.12]); if (L >= 1) for (const s of [1, -1]) pipe([[s * 0.17, 0.3, -0.92], [s * 0.2, 0.17, -0.9]], 0.01, CHROME);
+      } else {          // mini : boudin de mousse, fanion orange au bout d'une tige souple
+        pipe(BL, 0.05, BLACK, nb); if (L >= 1) pipe(BL.map(([x, y, z]) => [x * 1.05, y, z * 1.04]), 0.018, acc, [3, 4, 5, 6, 7][L]);
+        pipe([[-0.33, 0.12, -0.78], [-0.335, 0.7, -0.82], [-0.34, 1.32, -0.92]], [0.006, 0.0045, 0.003], WHITE, 5, 4); const F = [[-0.34, 1.3, -0.918], [-0.34, 1.12, -0.885], [-0.33, 1.2, -1.17]]; for (const h of [1, -1]) tri(F[0], F[1], F[2], [1, 0.42, 0.08], [h, 0, 0], 0);
+      }
+    }
+
     if (L >= 2) {          // petites pièces : supports de pontons, colliers, durites, sangles, poignée de démarreur, boulons du plancher et du siège
       for (const s of [1, -1]) {
         for (const z of [0.12, -0.22]) pipe([[s * 0.3, 0.075, z], [s * 0.44, 0.085, z]], 0.01, CHROME, 6, 1);
@@ -192,7 +215,7 @@ const Kart = (() => {
         for (const y of [0.095, 0.185]) cylY(0.013, 0.008, s * 0.424, y + 0.011, WF.z, GOLD, 6);
         cylX(0.0315, 0.018, s * 0.34, WB.r, WB.z, GUN, 10);
       }
-      if (!el) for (const q of [[0.45, 0.414, -0.265], [-0.29, 0.392, -0.38]]) ball(0.0185, q[0], q[1], q[2], STEEL);          // colliers des durites d'eau
+      if (eau) for (const q of [[0.45, 0.414, -0.265], [-0.29, 0.392, -0.38]]) ball(0.0185, q[0], q[1], q[2], STEEL);          // colliers des durites d'eau
       if (!el) box(0.205, 0.006, 0.018, 0.05, 0.196, 0.27, BLACK), box(0.205, 0.006, 0.018, 0.05, 0.196, 0.4, BLACK);          // sangles du réservoir
       rb(0.07, 0.05, 0.04, 0.01, 0.12, 0.09, 0.47, BLACK); pipe([[0.12, 0.1, 0.49], [0.15, 0.09, 0.55], [0.17, 0.11, 0.62]], 0.005, RED, 5);          // boîtier et faisceau
       for (const x of [-0.04, 0, 0.04]) cylZ(0.0045, 0.004, 0.05 + x, 0.045 + 0.062, 0.832, CHROME, 6);
@@ -252,11 +275,11 @@ const Kart = (() => {
 
     /* ---------- pilote ---------- */
     extras();
-    HEAD_LOG = HEAD.slice(); if (CarLOD.park) helm([0.07, 0.215, -0.2], 0); else pilot();
+    HEAD_LOG = HEAD.map((v) => v * (type && type.k || 1)); if (CarLOD.park) helm([0.07, 0.215, -0.2], 0); else pilot();
     function pilot() {
       const X = 0.07, suit = cust ? suitCol(body) : body, dark = suit.map((v) => v * 0.72), trim = Math.abs(lumOf(acc) - lumOf(suit)) > 0.12 ? acc : WHITE, boot = PLAS, gs = cust ? cust.gst | 0 : 0, glove = gs === 2 ? GOLD : cust && cust.glv >= 0 ? rgb(cust.glv) : BLACK, cuff = gs === 1 ? (cust.hc2 >= 0 ? rgb(cust.hc2) : WHITE) : trim;
       B.arms = true;
-      if (Pilotes.prend(L, { hip: [X, 0.198, -0.197], wheel: [0.05, 0.472, 0.18, 0.148, 0.84], feet: [0.2, 0.13, 0.6], head: HEAD, suit, trim, glove })) { helm(HEAD, 1); return; }          // le vrai corps (06k-pilotes.js)
+      if (Pilotes.prend(L, Object.assign((lv.mdl | 0) === 2 ? { hip: [X, 0.235, -0.197], wheel: [0.05, 0.472, 0.18, 0.148, 0.84], feet: [0.21, 0.16, 0.57] } : { hip: [X, 0.198, -0.197], wheel: [0.05, 0.472, 0.18, 0.148, 0.84], feet: [0.2, 0.13, 0.6] }, { head: HEAD, suit, trim, glove }))) { helm(HEAD, 1); return; }          // le vrai corps ; mini-kart (modèle 2) : assis plus haut, sinon les jambes traversaient sa petite coque (06k-pilotes.js)
       /* buste : anneaux ovales le long du dos, du bassin au cou */
       const T = [[0.115, -0.2, 0.11, 0.085], [0.17, -0.27, 0.152, 0.112], [0.27, -0.315, 0.142, 0.1], [0.37, -0.345, 0.15, 0.106], [0.47, -0.372, 0.168, 0.112], [0.545, -0.39, 0.172, 0.1], [0.595, -0.4, 0.135, 0.082], [0.635, -0.403, 0.072, 0.066], [0.705, -0.396, 0.062, 0.062]].filter((r, i) => L >= 2 || i % 2 === 0), ns = [6, 6, 12, 16, 20][L], R = [];
       T.forEach(([y, z, a, b], i) => { const p = T[Math.max(0, i - 1)], q = T[Math.min(T.length - 1, i + 1)], dy = q[0] - p[0], dz = q[1] - p[1], n = Math.hypot(dy, dz), o = []; for (let j = 0; j < ns; j++) { const t = (j + 0.5) / ns * TAU, c = Math.cos(t) * a, d = Math.sin(t) * b * (Math.sin(t) > 0 ? 1 : 0.85); o.push([X + c, y - dz / n * d, z + dy / n * d]); } R.push(o); });
@@ -285,8 +308,8 @@ const Kart = (() => {
     function helm([x, y, z], worn) {
       const c1 = cust && cust.hc1 >= 0 ? rgb(cust.hc1) : cust ? acc : mix3(acc, [1, 1, 1], 0.12), c2 = cust && cust.hc2 >= 0 ? rgb(cust.hc2) : Math.abs(lumOf(c1) - lumOf(body)) > 0.15 ? body : WHITE, hp = cust ? cust.hpat | 0 : 1;
       const fine = hp >= 7 && L >= 2 && !!CUR_LV, tone = fine ? helmTone(x, y, z, 0.86, c1) : null;          // décors de créateur : le dessin commun à toutes les voitures (05d-livery.js), sur des facettes plus fines
-      const E0 = L >= 3 ? [-0.8, -0.68, -0.52, -0.36, -0.2, -0.16, 0, 0.18, 0.34, 0.38, 0.52, 0.66, 0.8, 0.92, 0.985, 1] : L === 2 ? [-0.8, -0.5, -0.18, 0.1, 0.36, 0.62, 0.86, 1] : L ? [-0.8, -0.18, 0.36, 0.78, 1] : [-0.8, -0.18, 0.36, 1], nA = fine ? 48 : [8, 10, 18, 24, 30][L], AV = 1.22;          // hauteurs (sinus) ; la visière va de -0,18 à 0,36, sur ±70°
-      const E = fine ? E0.flatMap((e, i) => (i && e - E0[i - 1] > 0.1 ? [(e + E0[i - 1]) / 2, e] : [e])) : E0;
+      const E0 = L >= 3 ? [-0.8, -0.68, -0.52, -0.36, -0.2, -0.16, 0, 0.18, 0.34, 0.38, 0.52, 0.66, 0.8, 0.92, 0.985, 1] : L === 2 ? [-0.8, -0.5, -0.18, 0.1, 0.36, 0.62, 0.86, 1] : L ? [-0.8, -0.18, 0.36, 0.78, 1] : [-0.8, -0.18, 0.36, 1], nA = fine ? (hp >= 13 ? 96 : 48) : [8, 10, 18, 24, 30][L], AV = 1.22;          // hauteurs (sinus) ; la visière va de -0,18 à 0,36, sur ±70°
+      const E = fine && hp >= 13 ? E0.flatMap((e, i) => { if (!i) return [e]; const a = E0[i - 1], n = Math.ceil((e - a) / 0.05); return Array.from({ length: n }, (_, k) => (k === n - 1 ? e : a + (e - a) * (k + 1) / n)); }) /* dessins fins des épreuves sur invitation */ : fine ? E0.flatMap((e, i) => (i && e - E0[i - 1] > 0.1 ? [(e + E0[i - 1]) / 2, e] : [e])) : E0;
       const az = []; const nv = Math.round(nA * AV / Math.PI / 2) * 2; for (let i = 0; i <= nv; i++) az.push(-AV + 2 * AV * i / nv); for (let i = 1; i < nA - nv; i++) az.push(AV + (TAU - 2 * AV) * i / (nA - nv)); az.push(TAU - AV);
       const P = E.map((s) => { const c = Math.sqrt(Math.max(0, 1 - s * s)); return az.map((a) => { const f = Math.cos(a), jaw = s < 0 ? smooth01(-s / 0.5) * smooth01((f - 0.1) / 0.8) : 0; return [x + Math.sin(a) * c * 0.126 * (1 - 0.05 * jaw), y + s * 0.138, z + f * c * (f > 0 ? 0.142 : 0.158) + jaw * 0.05]; }); });
       const mid = (a, b) => (a + b) / 2, isV = (i, j) => j < nv && mid(E[i], E[i + 1]) > -0.19 && mid(E[i], E[i + 1]) < 0.37;

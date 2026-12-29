@@ -64,16 +64,49 @@ const FxSound = {
   radioClick(ctx, dest, t) { Synth.burst(ctx, dest, t, 0.14, 'bandpass', 1800, 1.6, 0.18); Synth.note(ctx, dest, t + 0.02, 1320, 0.07, 'sine', 0.1, 4000); Synth.note(ctx, dest, t + 0.09, 990, 0.06, 'sine', 0.07, 4000); }
 };
 
+/* ---------- le vent (docs/SON.md, « Le vent ») ----------
+   Avant : un seul souffle, deux volumes (dedans, dehors), et rien en qualifications. Maintenant il dépend de la place de l'oreille, de la voiture
+   (fermée ou non) et de la vitesse de l'air : celle de la voiture, plus le vent de face, moins l'abri de la voiture de devant */
+const Vent = (() => {
+  /* par vue (numéros de ChaseCam.modes) : souffle, grondement, sifflement, puis l'aigu qui passe encore (Hz) */
+  const VUES = [[0.5, 0.32, 0.12, 4200], [0.38, 0.22, 0.06, 3200], [0.85, 0.7, 0.45, 8000], null, [1.2, 0.85, 0.85, 12000], [1, 0.95, 0.6, 9500], [1, 1, 0.7, 9500]];
+  const CASQUE = [0.72, 1.1, 0.3, 3400], FERME = [0.42, 0.5, 0.1, 750];          // cockpit ouvert : le vent bat sur le casque ; voiture fermée : étouffé, il reste un souffle sourd
+  const place = (mode, car) => (mode === 3 ? (Cockpit.closed(car) ? FERME : CASQUE) : VUES[mode] || VUES[0]);
+  /* vitesse de l'air sur la voiture (m/s) et force du bruit, de 0 à 1 (1 : 306 km/h sans vent) */
+  const air = (car) => Math.hypot(car.vx - Weather.windX, car.vz - Weather.windZ) * (1 - 0.35 * clamp(car.draft || 0, 0, 1));
+  const force = (a) => Math.pow(clamp(a / 85, 0, 1.3), 1.8);
+  function voix(ctx, dest) {
+    const g = (v, to) => Moteurs.gain(ctx, v, to), N = noiseOf(ctx), J = Moteurs.jitter(ctx), src = [], son = (buf, k) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = k; s.start(0, Math.random() * 0.9); src.push([s, k]); return s; };
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(), out = g(0, pan), coupe = Moteurs.biq(ctx, 'lowpass', 8000, 0.4); pan.connect(dest); coupe.connect(out);
+    /* trois couches ; chacune respire à son rythme : le vent n'est jamais un bruit égal */
+    const couche = (type, f, q, vit, soufle, prof) => { const s = son(N, vit), b = Moteurs.biq(ctx, type, f, q), r = g(1, null), v = g(0, coupe); s.connect(b); b.connect(r); r.connect(v); const m = g(prof, null); son(J, soufle).connect(m); m.connect(r.gain); return { b, v }; };
+    const S = couche('bandpass', 700, 0.4, 0.83, 0.08, 0.28), G = couche('lowpass', 120, 0.7, 0.31, 0.19, 0.55), A = couche('highpass', 4200, 0.6, 1.07, 0.05, 0.35);          // 2 à 8 rafales par seconde
+    return {
+      /* p : place ; a : vitesse de l'air ; vol : réglage ; cote : -1 à 1 ; ton : ralenti ; tc : douceur */
+      run(p, a, vol, cote, ton, tc) {
+        const t = ctx.currentTime, k = force(a), set = (n, v) => n.setTargetAtTime(v, t, tc); set(out.gain, vol); set(coupe.frequency, p[3] * ton);
+        set(S.v.gain, 0.23 * p[0] * k); set(S.b.frequency, (330 + a * 9) * ton); set(G.v.gain, 1.3 * p[1] * k); set(G.b.frequency, (70 + a * 1.4) * ton); set(A.v.gain, 0.038 * p[2] * k * clamp(a / 60, 0, 1.2)); set(A.b.frequency, (3000 + a * 28) * ton);
+        for (const [s, r] of src) s.playbackRate.setTargetAtTime(r * ton, t, 0.1); if (pan.pan) pan.pan.setTargetAtTime(cote, t, 0.25);
+      },
+      quiet(tc) { out.gain.setTargetAtTime(0, ctx.currentTime, tc); }
+    };
+  }
+  /* le vent arrive un peu plus d'un côté quand il souffle de travers ou que la voiture glisse */
+  const cote = (car) => { const x = car.vx - Weather.windX, z = car.vz - Weather.windZ; return clamp(-(x * Math.cos(car.th) - z * Math.sin(car.th)) / Math.max(12, Math.hypot(x, z)) * 0.9, -0.4, 0.4); };
+  return { VUES, CASQUE, FERME, place, air, force, voix, cote };
+})();
+Object.assign(I18N.en, { 'Bruit du vent': 'Wind noise', 'Selon la vue, la voiture et la vitesse': 'Depends on the view, the car and the speed' });
+
 /* ---------- sons continus : vent, pluie, foule, doublures ----------
    audit 8 (lot H) : la couche « gargouillis de V8 » qui s'ajoutait à toutes les catégories, même l'électrique, est partie (14c-moteurs.js) */
 const Sfx = (() => {
-  let A = null, wind = null, crowd = null, rain = null, hornT = 12, swell = 0, pitStage = '';
-  const side = new Map(); let nWh = 0, whT = 0; const stat = { whoosh: 0, crunch: 0, gun: 0, cheer: 0, click: 0 };
+  let A = null, wind = null, crowd = null, rain = null, hornT = 12, swell = 0, pitStage = '', vue = -1;
+  const side = new Map(); let nWh = 0, whT = 0; const stat = { whoosh: 0, crunch: 0, gun: 0, cheer: 0, click: 0, vent: 0 };
   function init() {
     A = Sound.api(); if (!A) return false;
     const { ctx } = A, master = A.fx;
     const mk = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = noiseOf(ctx); s.loop = true; const ff = ctx.createBiquadFilter(); ff.type = type; ff.frequency.value = f; ff.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(ff); ff.connect(g); g.connect(master); s.start(); return { f: ff, g }; };
-    wind = mk('highpass', 900, 0.5); crowd = mk('bandpass', 520, 0.8); rain = mk('highpass', 3200, 0.6);
+    wind = Vent.voix(ctx, master); crowd = mk('bandpass', 520, 0.8); rain = mk('highpass', 3200, 0.6);
     return true;
   }
   /* proximité du public (0 à 1) à l'abscisse s : tribunes de Track.stands, selon leur nombre de rangs, qui s'estompe sur 70 m */
@@ -85,8 +118,8 @@ const Sfx = (() => {
     if (!A && !init()) return;
     if (!Sound.live()) return;
     const p = G.player, R = G.race, run = R.state === 'green' || R.state === 'finished', v = Math.hypot(p.vx, p.vz), cock = ChaseCam.mode >= 2;
-    at(wind.g.gain, run ? Math.pow(clamp(v / 85, 0, 1), 2) * (cock ? 0.12 : 0.07) : 0, 0.2); at(wind.f.frequency, 700 + v * 14, 0.2);
-    at(rain.g.gain, Weather.rain * (cock ? 0.09 : 0.055), 0.4);
+    if (run || R.state === 'qualy') { const m = ChaseCam.mode; wind.run(Vent.place(m, p), Vent.air(p), volOf(G.profile.opt.vvent), Vent.cote(p), 1, m === vue ? 0.16 : 0.05); vue = m; stat.vent = Vent.air(p); } else { wind.quiet(0.2); stat.vent = 0; }
+    at(rain.g.gain, Weather.rain * (cock ? 0.09 : 0.055) * (1 - 0.5 * (Game._tunIn || 0)) + Weather.verre * 0.1, 0.4);          // sous un toit elle s'éloigne ; sur une verrière elle tambourine (05sd-serre-hangar.js)
     swell *= Math.exp(-dt / 2.4);
     /* audit 8 (lot H) : le public est dans les tribunes : il s'entend quand on passe devant, plus fort devant les grandes (avant : le même murmure partout) */
     const cr = R.state === 'menu' || !p.pj ? 0 : crowdNear(p.pj.s); at(crowd.g.gain, R.state === 'menu' ? 0 : 0.006 + cr * (0.045 + 0.02 * (p.rank <= 3 ? 1 : 0)) + swell * (0.05 + 0.06 * cr), 0.35);
@@ -119,8 +152,11 @@ const Sfx = (() => {
     if (!airN) { const s = ctx.createBufferSource(); s.buffer = noiseOf(ctx); s.loop = true; const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 900; lp.type = 'lowpass'; lp.frequency.value = 3200; g.gain.value = 0; s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(A.fx); s.start(); airN = g; }
     airN.gain.setTargetAtTime(on && Sound.live() ? 0.022 : 0, ctx.currentTime, on ? 0.03 : 0.08); stat.air = (stat.air || 0) + (on ? 1 : 0);
   }
-  /* replay : le vent et la pluie de la fin de course se taisent, il reste le public */
-  const replay = () => { if (A && Sound.live()) { at(wind.g.gain, 0, 0.1); at(crowd.g.gain, 0.022, 0.4); } };
+  /* replay : la pluie de la fin de course se tait, il reste le public ; le vent s'entend quand la caméra est embarquée sur la voiture */
+  const replay = (G, car, play, rate) => {
+    if (!A || !Sound.live()) return; at(crowd.g.gain, 0.022, 0.4); const c = G && G.camera.position, bord = play && car && Math.hypot(c.x - car.x, c.y - (car.y || 0) - 1, c.z - car.z) < 3.5;
+    if (bord) wind.run(Vent.VUES[5], Vent.air(car), volOf(G.profile.opt.vvent), Vent.cote(car), clamp(Math.sqrt(rate || 1), 0.32, 2), 0.08); else wind.quiet(0.08); stat.vent = bord ? Vent.air(car) : 0;
+  };
   return { update, crowdNear, replay, crunch, cheer, gronde, click, air, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
 })();
 
@@ -217,7 +253,7 @@ const Chatter = (() => {
   function post(ch, key, par, prio, o) {
     o = o || {}; if (!S || !chanOpt(ch)) return true; prio = prio || 1;
     const sp = Game.curDisc ? Game.curDisc.id : '', id = ch === 'R' ? sp : ''; if (ch === 'C' && CAST_NOT[sp] && CAST_NOT[sp].has(key)) return true;
-    if (ch === 'R') { const E = Rules.era(Game); if (E && !E.radio) { if (o.ask) Game.toast(T('Pas de radio à cette époque : regarde le panneau sur la ligne'), 2000); return true; } }
+    if (ch === 'R') { const E = Rules.era(Game); if ((E && !E.radio) || (Game.qm && Game.qm.old)) { if (o.ask) Game.toast(T('Pas de radio à cette époque : regarde le panneau sur la ligne'), 2000); return true; } }
     if (RADIO_NONE.has(id) || (RADIO_ONEWAY.has(id) && !ONEWAY.has(key))) return true;          // la vraie série n'a pas de radio, ou seulement celle de la direction de course
     if (ch === 'R' && !o.ask && (LEVEL[key] || 2) > level()) return true;                       // coupé par le niveau de bavardage : considéré comme traité
     let mute = false;          // voix seule, sans encadré
