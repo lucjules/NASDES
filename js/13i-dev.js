@@ -119,7 +119,7 @@ const Dev = (() => {
   const partName = (c, d, lv) => { const P = prof(c), L = (DEV_PARTS[P ? P.id : 'oval'] || DEV_PARTS.oval)[d] || DEV_PARTS.f1[d] || []; return L[clamp(lv - 1, 0, L.length - 1)] || DEV_DEPTS[d].name; };
   /* l'usine : achetée par le joueur s'il est propriétaire de son écurie (ou dans l'histoire), sinon celle de son écurie (selon sa force) */
   const ownFac = (c) => !Pilote.on(c) || !!c.owner || Patron.on(c);          // audit 8 (lot G) : le pilote-patron a son usine
-  const facLv = (c) => { const P = prof(c); if (!P) return 0; if (ownFac(c)) return clamp(c.rd.fac | 0, 0, P.fac); const tr = c.tr && c.tr[c.team] != null ? c.tr[c.team] : 0.5; return clamp(Math.round(tr * P.fac), 0, P.fac); };
+  const facLv = (c) => { const P = prof(c); if (!P) return 0; if (ownFac(c)) return clamp((c.rd.fac | 0) - (c.rd.fw ? 1 : 0), 0, P.fac); const tr = c.tr && c.tr[c.team] != null ? c.tr[c.team] : 0.5; return clamp(Math.round(tr * P.fac), 0, P.fac); };
   const facPrice = (c) => Patron.on(c) ? Patron.facPrice(c) : Math.round(DEV_FAC_PRICE * ((c.rd.fac | 0) + 1) * pay(c) * ecoOf(c) / 50) * 50;
   /* ce que l'usine, le directeur technique et le règlement font gagner sur le prix des pièces de département */
   const ptsMul = (c) => (1 + 0.15 * facLv(c)) * (1 + 0.25 * (c.staff ? c.staff.tech | 0 : 0)) * (1 - (typeof Inter !== 'undefined' ? Inter.prep(c) : 0)) * (c.rd.reg && c.rd.reg.s === c.season && regOf(c) && regOf(c).pts ? regOf(c).pts : 1);
@@ -294,7 +294,7 @@ const Dev = (() => {
      annoncée une saison à l'avance (avant : tirés au sort chaque année, « aéro limitée » quatre fois en cinq saisons) ; les autres
      années, seulement de petites règles (gel, plafond, balance) */
   function season(c, gs) {
-    const P = prof(c); if (!P) return null;
+    const P = prof(c); Local.season(c); if (!P) return null;          // l'hiver suffit à finir un chantier
     if (!P.regs || (gs && gs.kind === 'gen')) { c.rd.reg = null; if (gs && gs.kind === 'gen') for (const p of jobs(c).slice()) if (DEV_DEPTS[p.d]) stop(c, p.d); return null; }
     const rng = mulberry32(((c.seed ^ (c.season * 104729 + 3)) >>> 0) || 1), L0 = DEV_REGS[P.regs], L = gs ? L0.filter((x) => !x.fx) : L0, r = L[Math.floor(rng() * L.length)];
     c.rd.reg = { s: c.season, id: r.id };
@@ -308,15 +308,15 @@ const Dev = (() => {
     return r;
   }
   function buyFac(c) {
-    const P = prof(c); if (!P || !ownFac(c) || (c.rd.fac | 0) >= P.fac) return false;
+    const P = prof(c); if (!P || !ownFac(c) || c.rd.fw || (c.rd.fac | 0) >= P.fac) return false;          // un chantier à la fois
     const k = facPrice(c); if (c.money < k) return false;
     if (!Patron.fits(c, k)) return false;          // plafond de dépenses de la saison
-    c.money -= k; if (Patron.on(c)) Inter.book(c, 'fac', k); c.rd.fac = (c.rd.fac | 0) + 1; return true;
+    c.money -= k; if (Patron.on(c)) Inter.book(c, 'fac', k); c.rd.fac = (c.rd.fac | 0) + 1; if (Patron.on(c)) Local.start(c); return true;          // la place sert quand les travaux sont finis (13s-local.js)
   }
   /* sauvegarde : pièces en cours (au plus 5), usine, règlement */
   function san(r, o) {
     o.rel = Math.round(clamp(typeof r.rel === 'number' && isFinite(r.rel) ? r.rel : 0, 0, RD_MAX));
-    o.fac = Math.round(clamp(typeof r.fac === 'number' && isFinite(r.fac) ? r.fac : 0, 0, 5));
+    o.fac = Math.round(clamp(typeof r.fac === 'number' && isFinite(r.fac) ? r.fac : 0, 0, 5)); Local.san(r, o);
     /* pièces en cours ; celles d'avant les dates (étude en %, fabrication en manches) reçoivent les jours qui leur restaient */
     const I = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.round(clamp(v, a, b)) : d), OK = (d) => typeof d === 'string' && (!!DEV_DEPTS[d] || (d.slice(0, 2) === 'u:' && !!DEV_UP[d.slice(2)]) || (d.slice(0, 2) === 't:' && TECH.some((n) => n.id === d.slice(2)))), seen = {};
     o.proj = Array.isArray(r.proj) ? r.proj.filter((p) => p && typeof p === 'object' && OK(p.d) && !seen[p.d] && (seen[p.d] = 1)).slice(0, 5).map((p) => {

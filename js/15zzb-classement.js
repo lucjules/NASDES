@@ -15,7 +15,7 @@
    ===================================================================== */
 const Classement = (() => {
   const PURPLE = '#c77dff';
-  const LETTER_EN = { soft: 'S', med: 'M', hard: 'H', rain: 'W' };
+  const LETTER_EN = { soft: 'S', med: 'M', hard: 'H', rain: 'W', inter: 'I' };
   let held = false, padHeld = false, padL3 = false, l3T = 0, pinned = false, padR3 = false, fullT = 9, fitN = 99, fitT = -1e9, fitDirty = true;
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };

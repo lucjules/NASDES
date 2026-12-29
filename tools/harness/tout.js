@@ -78,6 +78,7 @@ const G = {
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500, d: 170, r: 1 },
     { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600, d: 188, r: 2 },
     { n: 'pneus-pluie', c: H + 'pneus-pluie.js', t: 300, d: 64, r: 2 },
+    { n: 'avant-course', c: H + 'avant-course.js', t: 300, d: 70, r: 2 },
     { n: 'superpositions-1', c: H + 'superpositions.js --part=1/5 --par=2 --images=%c', t: 900, d: 466, r: 2 },
     { n: 'superpositions-2', c: H + 'superpositions.js --part=2/5 --par=2 --images=%c', t: 900, d: 327, r: 2 },
     { n: 'superpositions-3', c: H + 'superpositions.js --part=3/5 --par=2 --images=%c', t: 900, d: 562, r: 2 },
@@ -114,6 +115,7 @@ const G = {
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },
+    { n: 'local', c: H + 'local.js --out=%c', t: 400, d: 70, r: 1 },          // le local en cinq niveaux, les travaux, la visite
     { n: 'creation', c: H + 'creation.js', t: 300, d: 60, r: 2 },          // créer son écurie en huit étapes
     { n: 'journal', c: H + 'journal.js --out=%c', t: 300, d: 53, r: 2 },
     { n: 'developpement', c: H + 'developpement.js', t: 600, d: 29, r: 2 },
@@ -150,7 +152,7 @@ const G = {
   image: [
     { n: 'tribunes', c: A + 'tribunes.js', t: 720, d: 300, r: 1 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600, d: 438 },
-    { n: 'mecanos', c: H + 'mecanos.js', t: 300, d: 138, r: 1 },
+    { n: 'mecanos', c: H + 'mecanos.js', t: 600, d: 360, r: 1 },
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
     { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
@@ -237,12 +239,13 @@ const TABLE = [
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/moteurs|patron|concepts|ecurie|career|save/, ['mon-ecurie']],
   [/creation|toi|accueil|moteurs|patron|career|perso|sponsor/, ['creation']],
+  [/loca(l|ux)|garage|accueil|13i-dev|13o-temps|patron|ecurie/, ['local']],
   [/ecurie|patron|13p-moteurs/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],
-  [/public|tribunes|pitlife|figures|07-pit|03b-pits/, ['public']],
+  [/public|tribunes|pitlife|figures|proches|07-pit|03b-pits/, ['public']],
   [/06[ghij]-|^perso|tools.perso/, ['perso']], [/06[ghijk]-|^perso|tools.perso|05[tuvx]|05va|05c-bodies|05s-modeles|05ze|15q-custom|15l-ambiance/, ['pilotes']],
-  [/06[cef]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
+  [/06[cefghijl]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/04g-barriers|03-track|05h-tracks3/, ['effets', 'chevauchements']],          // dégagements : le bac à gravier doit rester là où le banc des effets le cherche
   [/sound|audio|moteurs|05s-modeles/, ['son']],
@@ -255,6 +258,7 @@ const TABLE = [
   [/rules|race\.js|strategie|mfd|quick|12-save|15-game|zd-modes/, ['regles']],
   [/camera|15u-ui3|audio2|radio|tele\.js|career2|career4/, ['confort']],
   [/mfd|strategie|04b-phys|05z-sports/, ['pneus-pluie']],
+  [/avant|previsions|direction|04b-phys|05z-sports|15zzg-nav/, ['avant-course']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'rediffusion', 'podium']],
   [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],

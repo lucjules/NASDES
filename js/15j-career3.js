@@ -28,7 +28,7 @@ Object.assign(Game, {
     const n = Career2.unread(cr), home = !cr.storyKey && !cr.mgr;
     const days = Temps.left(cr); if (this.hubTab === 'home' || this.hubTab === 'next') this.hubTab = home && days > 0 ? 'home' : 'next';
     const tab = this.hubTab, race = tab === 'home' || tab === 'next';
-    $('hub').classList.toggle('home', tab === 'home'); $('hub').classList.toggle('days', race && days > 0); $('hub').classList.toggle('page', !race);
+    $('hub').classList.toggle('home', tab === 'home'); $('hub').classList.toggle('days', race && days > 0); $('hub').classList.toggle('page', !race); $('hub').classList.toggle('lieu', tab === 'money');          // Écurie et argent : on se promène dans le local (15zzzq-local.js)
     $('hubTabs').innerHTML = HUB_TABS.map(([id, t]) => { const on = id === tab || (id === 'home' && race); return '<div class="mb' + (on ? ' on' : '') + '" data-ht="' + id + '" role="tab" aria-selected="' + on + '"><b>' + T(id === 'money' && own ? 'Écurie et argent' : t) + (id === 'season' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</b></div>'; }).join('');
     if (race) $('hubQuit').dataset.nav = 'back'; else delete $('hubQuit').dataset.nav;          // Échap et B : d'une page à « Course », puis à l'accueil
     $('hubGo').firstChild.textContent = T(days > 0 ? (Epreuves.today(cr) ? 'COURIR L\'ÉPREUVE' : 'AVANCER') : Weekend.on(cr) ? Weekend.goLabel(cr) : 'COURSE') + ' ';          // la prochaine étape : qualifications, course sprint, course ou duels
@@ -37,8 +37,9 @@ Object.assign(Game, {
     if (tab === 'home') $('hubBody').innerHTML = this.hubHomeHtml();
     else if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
     else {
-      const subs = tab === 'money' && own ? [['contract', 'Ton écurie'], ['svt', 'Technique'], ['svp', 'Pilotes'], ['svc', 'Commercial'], ['purse', 'Comptes'], ['team', 'Les écuries']].concat(this.hubSubTab.money === 'sponsor' ? [['sponsor', 'Sponsor']] : [], [['par', 'Autres catégories'], ['driver', 'Mon pilote']]) : tab === 'car' && own ? [['car', 'Améliorer'], ['motor', 'Moteur et châssis'], ['gear', 'Ma voiture']] : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
-      $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + (id === 'inbox' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('') + '</div><div id="hubPanel"></div>';
+      const subs = tab === 'money' && own ? [['contract', 'Ton écurie'], ['svt', 'Technique'], ['svp', 'Pilotes'], ['svc', 'Commercial'], ['purse', 'Comptes'], ['cup', 'Tes coupes'], ['team', 'Les écuries']].concat(this.hubSubTab.money === 'sponsor' ? [['sponsor', 'Sponsor']] : [], [['par', 'Autres catégories'], ['driver', 'Mon pilote']]) : tab === 'car' && own ? [['car', 'Améliorer'], ['motor', 'Moteur et châssis'], ['gear', 'Ma voiture']] : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
+      if (tab === 'money') $('hubBody').innerHTML = this.lieuHtml(subs, cur, n);
+      else $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + (id === 'inbox' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('') + '</div><div id="hubPanel"></div>';
       const h = this.hubPanelHtml(cur);
       if (h != null) $('hubPanel').innerHTML = h;
       else {
@@ -58,8 +59,8 @@ Object.assign(Game, {
     if (cur === 'cal') return this.hubCalHtml();
     if (cur === 'inv') return this.invHtml();
     if (cur === 'trophies') return cols(this.goalsHtml(), this.vitrineHtml());
-    if (Patron.on(cr) && (cur === 'contract' || cur === 'svt' || cur === 'svp' || cur === 'svc')) return this.bossHub(cr, cur);
-    if (cur === 'contract') return cols(Pilote.on(cr) ? this.pilotCards() : '', this.bossMarket(cr) + this.hubContractSide());
+    if (Patron.on(cr) && (cur === 'contract' || cur === 'svt' || cur === 'svp' || cur === 'svc' || cur === 'cup')) return this.bossHub(cr, cur);
+    if (cur === 'contract') return cols(Pilote.on(cr) ? this.pilotCards() : '', this.bossMarket(cr) + this.hubContractSide() + this.localCard(cr));
     if (cur === 'sponsor' && !cr.sponsorOffers.length) return cols(this.hubContractSide(), '<div class="hcard"><h3>' + T('SPONSOR DE SAISON') + '</h3><div class="note">' + T(cr.contract ? 'Contrat signé pour la saison. De nouvelles offres arrivent à l\'intersaison.' : 'Pas d\'offre pour l\'instant : elles arrivent à l\'intersaison.') + '</div></div>');
     if (cur === 'par') return cols(this.crossHtml() || '<div class="hcard"><h3>' + T('OFFRES D\'AUTRES CATÉGORIES') + '</h3><div class="note">' + T('Pas d\'offre d\'une autre catégorie : elles arrivent après une bonne saison (podium du championnat ou montée).') + '</div></div>', this.c4ParHtml());
     if (cur === 'table') {
@@ -122,7 +123,7 @@ Object.assign(Game, {
     if (cr.ez && cr.season === 1 && cr.round === 0) L = '<div class="hcard hwelcome"><h3>' + T('TA PREMIÈRE COURSE') + '</h3><div class="note">' + T(Weekend.prog(cr).some((s) => s.k === 'q') ? 'Pour bien commencer : lance les qualifications et découvre le circuit. Les réglages, les gommes et les contrats peuvent attendre.' : 'Pour bien commencer : lance la course et découvre le circuit. Les réglages et les contrats peuvent attendre.') + '</div></div>' + L;
     const fuelRow = (Phys.fuel || cr.phys) && REFUEL_DISC.has(catDisc(cr).id) ? '<div class="wkstep"><b></b><div><span></span><small>' + T('Carburant au départ') + '</small></div><div class="qchips">' + [4, 6, 8, 10].map((f) => chip('fuel', f, S.fuel, f * 10 + ' %')).join('') + '</div></div>' : '';
     const prep = '<div class="wkstep"><b>·</b><div><span>' + T('Réglages de la voiture') + '</span><small>' + T('Aéro, pressions, rapports… pour ce circuit.') + '</small></div><div class="chip" data-hx="setup" role="button">' + T('Ouvrir ▸') + '</div></div>' +
-      '<div class="wkstep"><b>·</b><div><span>' + T('Stratégie') + '</span><small>' + T('Gommes au départ') + '</small></div><div class="qchips">' + Tyres.list(catDisc(cr)).map((i) => chip('comp', i, Tyres.fold(S.comp, catDisc(cr)), T(Tyres.info(i, catDisc(cr)).name))).join('') + '</div></div>' + fuelRow;
+      (Avant.on() ? '' : '<div class="wkstep"><b>·</b><div><span>' + T('Stratégie') + '</span><small>' + T('Gommes au départ') + '</small></div><div class="qchips">' + Tyres.list(catDisc(cr)).map((i) => chip('comp', i, Tyres.fold(S.comp, catDisc(cr)), T(Tyres.info(i, catDisc(cr)).name))).join('') + '</div></div>') + fuelRow;          // les pneus se choisissent sur l'écran d'avant-course, ciel sous les yeux (15zzzn-avant.js)
     if (Weekend.on(cr)) L += this.wkCardHtml().replace(/<\/div>$/, prep + '</div>');          // R4 : programme du week-end au format de la série
     else L += '<div class="hcard"><h3>' + T('LE WEEK-END') + '</h3>' +
       prep +

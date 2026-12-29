@@ -41,10 +41,11 @@ const Temps = (() => {
     return true;
   }
 
-  /* un jour passe ; renvoie ce qui arrive : { k: 'ok' | 'fail' (pièce), 'spon', 'press', 'free', 'inv' (lettre), 'evt' (jour d'épreuve), 'race' } */
+  /* un jour passe ; renvoie ce qui arrive : { k: 'ok' | 'fail' (pièce), 'local' (travaux finis), 'spon', 'press', 'free', 'inv' (lettre), 'evt' (jour d'épreuve), 'race' } */
   function step(c) {
     if (left(c) <= 0) return []; const t = get(c), out = []; t.d++;
     for (const e of Dev.day(c)) out.push(e);
+    if (Local.day(c)) out.push({ k: 'local' });          // le chantier est fini (13s-local.js)
     if (out.length || t.d === 1) Career4.manage(c);          // l'écurie enchaîne si le pilote lui laisse la gestion
     if (c.round === 0 && t.d === 2 && c.sponsorOffers.length && !c.storyKey) out.push({ k: 'spon' });
     if (left(c) === 2 && Career4.pressDue(c)) out.push({ k: 'press' });

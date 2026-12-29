@@ -115,7 +115,7 @@ const Radio = (() => {
       else if (S.hot && p.tt < top + 6) S.hot = false;
     }
     // audit 8 (lot B) : la falaise d'usure (CFG.tire.cliff) annoncée un ou deux tours avant, puis quand les pneus l'ont passée (pas au dernier tour)
-    if (!p.pit && !p.finished && p.comp !== 3 && R.laps - p.lapNo >= 1) {
+    if (!p.pit && !p.finished && !Tyres.rain(p.comp) && R.laps - p.lapNo >= 1) {
       const K = CFG.tire, w = p.tire || 0, wl = Strat.wl(p, p.comp), n = wl > 0 ? Math.max(1, Math.round((K.cliff - w) / wl)) : 0;
       if (S.cliffFor !== p.pitStops && wl > 0 && w < K.cliff && w > K.cliff - 1.6 * wl && R.laps - p.lapNo > n) { S.cliffFor = p.pitStops; Chatter.radio('tyreCliff', { w: Math.round(w * 100), n }, 2, { ttl: 12, still: () => !p.pit && (p.tire || 0) < K.cliff, fact: { w } }); }
       if (S.goneFor !== p.pitStops && w > K.cliff + 0.06 && R.laps - p.lapNo >= 2) { S.goneFor = p.pitStops; Chatter.radio('tyreGone', null, 2, { ttl: 10, still: () => !p.pit, fact: { w } }); }

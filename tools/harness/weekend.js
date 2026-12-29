@@ -118,6 +118,7 @@ const PAGE_FNS = () => {
       const G = NASDES.Game, R = G.race, dt = 1 / 60; let err = null, n = 0;
       if (cap && R.laps > cap) { R.laps = cap; if (R.stages && R.stages.length) R.stages = R.laps >= 8 ? R.stages : []; }
       for (n = 0; n < maxSec * 60; n++) {
+        if (G.avantOpen) Avant.go(G);          // « Sur la grille », avec le conseil de l'ingénieur
         try { G.paused = false; G.update(dt); } catch (e) { err = String(e && e.stack || e).split('\n').slice(0, 3).join(' | '); break; }
         if (R.state === 'qualy' && G.qresOpen) return { err, phase: 'qres', t: n * dt };
         if (R.state === 'finished' && G.report) break;          // au règlement : ensuite les IA roulent encore et l'ordre change

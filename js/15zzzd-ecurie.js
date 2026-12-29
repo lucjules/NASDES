@@ -99,11 +99,13 @@
       return [T('SPONSOR PRINCIPAL'), (k ? Marques.html(k.brand) + row(T('Par course'), fmtMoney(k.per || 0)) + row(T('Objectif'), escH(Career.contractText(k.id, k.target))) + row(T('Prime'), fmtMoney(k.reward)) : '') + (n ? note(T(n > 1 ? '{n} offres attendent ta réponse.' : 'Une offre attend ta réponse.', { n })) + chips([chip('go:money:sponsor', T('Voir les offres ▸'), true)]) : note(T('De nouvelles offres arrivent à l\'intersaison. La cote auprès des fans en ouvre de plus grosses.'))) +
         '<div class="bsl">' + T('Responsable commercial') + '</div>' + row(T('Sponsors et partenaires paient plus (+6 % par niveau), les fans viennent plus vite.'), T('niveau {n}/{m}', { n: lv, m: STAFF.max })) + (lv < STAFF.max ? buy(cr, 'staff:com', T(lv ? 'Améliorer' : 'Engager'), Patron.staffPrice(cr, 'com')) : '')];
     },
-    works(cr) {
+    /* no : le personnel seul ; l'usine se construit sur la vue d'ensemble du local (15zzzq-local.js) */
+    pers(cr) { return CARDS.works.call(this, cr, true); },
+    works(cr, no) {
       const P = Dev.prof(cr), f = cr.rd.fac | 0, mx = Patron.facMax(cr), pips = (n, m) => '<span class="dvpips">' + Array.from({ length: m }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span>';
-      let h = P ? row('<b>' + T(P.lab) + '</b>', pips(f, mx)) + note(T('Améliorations des départements moins chères et montages plus sûrs à chaque niveau.') + ' ' + T('C\'est aussi ce qui compte le plus pour la force de l\'écurie.')) + (f < mx ? buy(cr, 'fac', T('Agrandir'), Patron.facPrice(cr)) : '') : '';
+      let h = no ? '' : P ? row('<b>' + T(P.lab) + '</b>', pips(f, mx)) + note(T('Améliorations des départements moins chères et montages plus sûrs à chaque niveau.') + ' ' + T('C\'est aussi ce qui compte le plus pour la force de l\'écurie.')) + (Local.works(cr) ? row(T('Un chantier est déjà en cours'), T('{n} jours', { n: Local.works(cr).l })) : f < mx ? buy(cr, 'fac', T('Agrandir'), Patron.facPrice(cr)) : '') : '';
       for (const p of ['eng', 'tech']) { const lv = cr.staff[p] | 0; h += row('<b>' + T(STAFF[p].name) + '</b>', pips(lv, STAFF.max)) + note(T(STAFF[p].desc)) + (lv < STAFF.max ? buy(cr, 'staff:' + p, T('Engager'), Patron.staffPrice(cr, p)) : ''); }
-      return [T('USINE ET PERSONNEL'), h + note(T('Salaire du personnel : {m} par course.', { m: fmtMoney(Patron.staffCost(cr)) }))];
+      return [T(no ? 'PERSONNEL' : 'USINE ET PERSONNEL'), h + note(T('Salaire du personnel : {m} par course.', { m: fmtMoney(Patron.staffCost(cr)) }))];
     },
     /* le moteur et le châssis (13p-moteurs.js) ; une écurie d'avant garde son concept tant qu'elle n'a pas choisi de moteur */
     car(cr) {
@@ -168,8 +170,8 @@
     },
     /* pages Écurie et argent, sur deux colonnes : l'écurie, puis un service par page */
     bossHub(cr, k) {
-      const [a, b] = { contract: [['ident', 'sell'], ['fans', 'hist']], svt: [['autoT', 'study', 'car'], ['works']], svp: [['mate'], ['autoP', 'cands']], svc: [['autoC', 'spon', 'parts'], ['budget']] }[k];
-      return '<div class="hcols"><div class="hcol">' + (k === 'contract' ? this.bossSvcs(cr) : '') + this.bossCards(cr, a) + '</div><div class="hcol">' + this.bossCards(cr, b) + '</div></div>';
+      const [a, b] = { contract: [['ident', 'sell'], []], cup: [['fans', 'hist'], []], svt: [['autoT', 'study', 'car'], ['pers']], svp: [['mate'], ['autoP', 'cands']], svc: [['autoC', 'spon', 'parts'], ['budget']] }[k];
+      return '<div class="hcols"><div class="hcol">' + (k === 'contract' ? this.localCard(cr) + this.bossSvcs(cr) : k === 'cup' ? '<div class="btn trdoor" data-trdoor="1" role="button">' + T('ENTRER DANS LA SALLE EN 3D') + '</div>' : '') + this.bossCards(cr, a) + '</div><div class="hcol">' + this.bossCards(cr, b) + '</div></div>';
     },
     /* les trois services en un coup d'œil : qui s'en occupe, ce qui attend */
     bossSvcs(cr) {
@@ -184,6 +186,7 @@
       if (my('p') && Patron.canHire(cr)) todo.push(T('le recrutement est ouvert'));
       if ((!svc || svc === 't') && (Motoriste.on(cr) ? cr.boss.eng.s === cr.season && Motoriste.canA(cr) && cr.season > 1 : Motoriste.canA(cr))) todo.push(T('le moteur de la saison à choisir'));
       if (my('t') && Motoriste.due(cr)) todo.push(T('les moteurs à réviser'));
+      if (!svc && Local.works(cr)) todo.push(T(Local.works(cr).l > 1 ? 'Travaux : encore {n} jours' : 'Travaux : encore un jour', { n: Local.works(cr).l }));
       return todo;
     },
     /* QG, prochaine course : l'essentiel, et ce qui attend une décision */
@@ -243,7 +246,7 @@
       else if (k === 'back') { if (!Patron.comeback(cr, +v)) return; regrid = true; }
       else if (k === 'drive') { if (cr.boss.car === +v) return; if (!Patron.drive(cr, +v)) { this.toast(T('Le week-end a commencé : tu changeras de voiture à la prochaine épreuve.'), 2200); return; } regrid = true; this.toast(T('Tu conduis {m} · voiture n° {n}', { m: Patron.drv(cr, 0).name, n: +v + 1 }), 1800); }
       else if (k === 'part') { const o = Patron.partOffers(cr)[+v]; if (!o || !Patron.signPart(cr, o.b)) return; this.toast(T('Partenaire signé : {b}', { b: o.b }), 1600); }
-      else if (k === 'fac') { const p = Patron.facPrice(cr); if (!Patron.fits(cr, p)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return; } if (!Dev.buyFac(cr)) return poor(p); this.toast(T('{lab} agrandi', { lab: T(Dev.prof(cr).lab) }), 1800); }
+      else if (k === 'fac') { const p = Patron.facPrice(cr); if (!Patron.fits(cr, p)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return; } if (Local.works(cr)) { this.toast(T('Un chantier est déjà en cours'), 1800); return; } if (!Dev.buyFac(cr)) return poor(p); this.toast(T('Les travaux commencent : {n} jours', { n: Local.works(cr).l }), 2200); }
       else if (k === 'staff') { if (!this.bossStaff(v)) return; }
       else if (k === 'eng' || k === 'cha') { const s = k === 'eng' ? 'a' : 'b'; if (!Motoriste.pick(cr, s, v)) return; Ecuries.sync(this.root); this.applyUpgrades(this.player); this.toast(T('Signé : {b}', { b: T(Motoriste.find(cr.cat, s, v).n) }), 1600); }
       else if (k === 'two') { if (!Motoriste.setTwo(cr, +v)) return; }

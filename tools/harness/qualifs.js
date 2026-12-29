@@ -249,7 +249,7 @@ async function partG(br) {
     Epoques.set('gp', 'gp22'); return o;
   });
   say('  ' + JSON.stringify(r));
-  if (r.start !== 'garage' || !r.gone || r.n !== 12 || r.out !== 'out' || r.on !== 1 || r.comp !== 0) fail('garage : départ ' + JSON.stringify(r));
+  if (r.start !== 'garage' || !r.gone || r.n !== 15 || r.out !== 'out' || r.on !== 1 || r.comp !== 0) fail('garage : départ ' + JSON.stringify(r));
   if (r.back !== 'garage' || r.used !== 1) fail('garage : touche STANDS ou usure du train');
   if (!r.res || r.gone2 || r.usedEnd < 2) fail('garage : fin de séance');
   if (r.st[0] !== 0 || Math.abs(r.st[1] - r.st[2]) > 1e-9) fail('garage : gomme du départ');

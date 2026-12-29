@@ -28,7 +28,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 1. Ce qui gâche l'image | **En ligne** | PR 147 et 152, `docs/IMAGE.md` |
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
-| 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, tests verts, à finir de vérifier puis à mettre en ligne | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
+| 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
 | 5. Personnages | **PRÊTS pour les autres fils** ; pilote au volant **en ligne** dans les voitures ouvertes ; mécaniciens et voitures fermées en cours | PR 151, 153, 157, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
@@ -39,7 +39,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md` |
-| 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md` |
+| 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides et replays gardés **en ligne** ; photo, vent et volant à faire | PR 155, `docs/AIDES.md` ; PR 156, `docs/REPLAYS.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
@@ -58,7 +58,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | --- | --- | --- |
 | 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
 | 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
-| 165 | `claude/project-thread-5tfrl2` | Avant la course et pluie par sport (4) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
 
@@ -91,8 +90,9 @@ if (await Perso.load()) {                                                     //
 
 En ligne depuis la reprise :
 - PR 157 : ton pilote a un vrai corps dans le kart, la tondeuse, les sprint cars, les midgets, les modifieds et les poids lourds ; casques sculptés ; banc `pilotes`.
+- PR 178 : le vrai corps pour les mécaniciens du garage des menus, l'équipe de ton arrêt, les gens des garages et les commissaires, dans la tenue de leur sport (`js/06l-proches.js`, `js/06e-mecanos.js`). Vu en Hyper Max. Bancs `mecanos`, `public`, `image`, `perso`.
 
-Reste, dans cet ordre : mécaniciens du garage et des stands, voitures fermées et monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
+Reste, dans cet ordre : pilotes des voitures fermées et des monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
 
 ### Fil 2. Création d'écurie, points et local
 
@@ -104,7 +104,14 @@ En ligne depuis la reprise :
 - Lot 7, les noms : Points, Pièces à dépenser, Confiance de l'écurie (ou Cote auprès des fans pour un patron), Ton argent, avec leur symbole, en français et en anglais (`docs/POINTS.md`).
 - Lot 7, l'écran d'après-course : ta place, puis les points, les pièces, la confiance et l'argent qui montent l'un après l'autre, avec la raison et le détail (`js/15zzzp-bilan.js`).
 
-Reste : le lot 15.
+- Lot 15 (PR 177) : le local en cinq niveaux visibles (camionnette, garage loué, atelier, usine, siège), derrière la page Course, l'accueil et la création. Écurie et argent est
+  devenue une visite : chaque ancienne page est un endroit, avec sa fiche et ses gens. Agrandir ouvre un chantier de 5 à 16 jours, avec ses ouvriers et ses bâches ; à la fin, la
+  toile tombe. Vu en Hyper Max, en qualité basse, au téléphone simulé (debout et couché) et en anglais. Pas essayé : un vrai téléphone, une vraie manette.
+
+Reste : rien dans ces trois lots. Idées pour plus tard : le sigle et le blason sur l'écran de course ; des mécaniciens du garage avec le corps des personnages (fil 1).
+
+Pour les autres fils : le niveau du local se lit avec `Local.lv(career)`, les pièces et leur place avec `Locaux.plan(niveau)`. Un lieu de discussion à l'écurie (fil 8) peut s'en servir.
+Ajouté dans un module du fil 1 : la coiffe `chantier` (`js/06i-tenues.js`).
 
 À savoir pour les autres fils : le visage du joueur est `career.driver.look`. `Profils.joueur(career, sport)` et `Toi.of(career)` le lisent tous les deux : pas de deuxième réglage.
 Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : garder les deux.
@@ -113,7 +120,10 @@ Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : 
 
 Lots 4, 3, contrôle du 2. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-5tfrl2` (PR 165).
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise :
+- Lot 4 (PR 165) : écran « Avant la course » (ciel, pluie tour par tour, plans comparés, pneus du départ), aussi pour les épreuves sur invitation sans relais ; kart et rallycross gardent leurs pneus toute la course ; intermédiaires en Grand Prix ; l'averse arrête la course sur ovale et sur terre. Vu en Hyper Max et au petit téléphone couché, pas sur un vrai téléphone.
+
+Reste : lot 3 (écran de course), puis la vérification des sept vues (lot 2).
 
 ### Fil 4. Arbres, nature et piste
 
@@ -180,12 +190,6 @@ En ligne depuis la reprise : rien encore.
 ### Lot 2 : caméras
 Regarder les sept vues en Hyper Max, dans plusieurs sports, sur ordinateur et téléphone. Relancer le banc `superpositions` : le rétroviseur s'affiche maintenant dans les vues Nez et Embarquées.
 
-### Lot 4 : avant la course
-Détail : `docs/AVANT-COURSE.md` sur la branche `claude/project-thread-5tfrl2` (PR 165). L'écran montre déjà le ciel, la pluie tour par tour, deux plans comparés et le choix des pneus. En kart, le choix vaut pour toute la course ; le Grand Prix a des intermédiaires ; sur ovale et sur terre, l'averse arrête la course.
-1. Intégrer main (il y a un conflit).
-2. Corriger deux bancs en échec : `weekend-1` (courses bloquées sur la grille, sans doute le bouton du nouvel écran) et `epoques-1` (contrôle des gommes, sans doute les intermédiaires). Causes non vérifiées.
-3. Lancer `anti-triche-1` et `2`, `weekend-2` à `4`, `tele`, `radio`, `superpositions`, `ui-en`, puis fusionner.
-
 ### Lot 3 : écran de course
 Rien n'est codé.
 - Chaque information une seule fois, éléments à couper et à déplacer, centre libre dans toutes les vues, Cockpit presque vide.
@@ -223,9 +227,6 @@ Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage 
 ### Lots 13 et 14 : épreuves sur invitation
 1. Fait : les 24 Heures des Peupliers, le Trophée des Glaces et la Nuit de la Terre (PR 162).
 2. Ajouter les sept autres : 500 du Grand Ovale, Montée du Belvédère, Duel des As, Ronde des Anciennes, 6 Heures des Tondeuses, Tour des Géants, Derby d'Hiver.
-
-### Lot 15 : ton local
-Pas commencé. Cinq niveaux visibles, de la camionnette au siège, qui remplacent les pages de texte. À faire après les lots 6 et 7.
 
 ### Lot 17 : volant, vent, replays, photo
 Fait : replays gardés après avoir fermé le jeu. Reste : réglages photo, vent selon la vue, retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
