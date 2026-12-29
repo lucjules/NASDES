@@ -29,7 +29,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
 | 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
-| 5. Personnages | **PRÊTS pour les autres fils** ; **en ligne** en entier : mécaniciens, pilotes au volant des 25 sports, visage du joueur, fluidité mesurée | PR 151, 153, 157, 178, 185, @PR@, `docs/PERSONNAGES.md` |
+| 5. Personnages | **PRÊTS pour les autres fils** ; **en ligne** en entier : mécaniciens, pilotes au volant des 25 sports, visage du joueur, fluidité mesurée | PR 151, 153, 157, 178, 185, 192, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
@@ -93,7 +93,7 @@ En ligne depuis la reprise :
 
 - PR 185 : le vrai corps au volant des voitures fermées, des monoplaces et des voitures d'époque, avec son harnais. Banc `pilotes` : les 25 sports, tous les modèles, trois carrures, volant droit et braqué, rien ne traverse. Vu en Hyper Max en course, au cockpit, au garage, au replay et en écran partagé. Coût en course : environ 4 % de triangles et 20 dessins de plus avec 22 voitures.
 
-- PR @PR@ : retoucher le visage et le corps de son pilote plus tard (Garage › Pilote › Visage et corps). Banc `creation`. Fluidité mesurée (chiffres dans `docs/PERSONNAGES.md`, « Coût ») ; mémoire des poses limitée.
+- PR 192 : retoucher le visage et le corps de son pilote plus tard (Garage › Pilote › Visage et corps). Banc `creation`. Fluidité mesurée (chiffres dans `docs/PERSONNAGES.md`, « Coût ») ; mémoire des poses limitée.
 
 Reste : rien dans ce lot. Pas essayé : une vraie carte graphique (les temps d'image sont mesurés sans), un vrai téléphone. Idée pour plus tard : des cheveux aux bords plus fins en gros plan.
 
