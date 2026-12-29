@@ -9,6 +9,7 @@ const EV_ICO = {          // dessins de 24 × 24, tracés d'un seul trait
   moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5zM15 5h4M17 3v4', flake: 'M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5',
   flame: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.5-7C10.5 8 12 6 12 2zM12 20a2.5 2.5 0 0 1-2.5-2.5c0-2 2.5-3 2.5-5 0 2 2.5 3 2.5 5A2.5 2.5 0 0 1 12 20z',
   helm: 'M3 14a9 9 0 0 1 18 0v4H9l-6-2zM11 12h10M11 12c0 2 1 3 3 3h7',
+  ovale: 'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM9 10h6a2 2 0 0 1 0 4H9a2 2 0 0 1 0-4zM12 3v3M12 18v3', herbe: 'M3 21h18M5 21c0-5-1-8-3-10M8 21c0-7 1-11 4-15M12 21c0-5 1-8 4-10M16 21c0-4 2-7 5-8M10 21c0-3-1-6-2-8',
   cup: 'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 6 4.5 6M17 5h4c0 4-2 6-4.5 6M12 14v4M8 21h8M9 18h6'
 };
 const invPos = (c) => (c.out && !c.derbyOut ? 200 : 0) + (c.finishPos || 100 + c.rank);          // place à l'arrivée, pénalités comprises
@@ -73,7 +74,7 @@ Object.assign(Game, {
   invCfg(cr, e, tr) {
     const ev = EPREUVE[e.id], x = ev.cats[e.cat] || ev.cats[0], cat = Epreuves.catId(x), P = Epreuves.part(e), n = tr ? 1 : Math.min(catMaxField(cat), P ? P.n : ev.field || 22), wet = Epreuves.can(cr) && ev.weather | 0, endu = this.invEndu(e);
     const q = Save.sanQCfg({ cat, track: Epreuves.track(e), laps: 1, skill: cr.skill, phys: cr.phys, dmg: cr.rules.dmg, era: Epreuves.eraOf(x) || undefined, weather: tr || wet === 0 ? 0 : wet === 2 ? 2 : 1, field: n, rules: 'custom', qualy: 0, stages: 0,
-      pitmode: Save.ceff(cr, 'pitmode'), pitgame: Save.ceff(cr, 'pitgame'), yellow: Save.ceff(cr, 'yellow'), pen: Save.ceff(cr, 'pen'), fail: Save.ceff(cr, 'fail'), assist: cr.aids.assist, autogas: cr.aids.autogas, hint: cr.aids.hint, wear: endu && !tr ? 0 : 2, stype: ev.start === 'roll' && !tr ? 2 : 1, same: ev.same ? 1 : 0 });
+      pitmode: Save.ceff(cr, 'pitmode'), pitgame: Save.ceff(cr, 'pitgame'), yellow: Save.ceff(cr, 'yellow'), pen: Save.ceff(cr, 'pen'), fail: Save.ceff(cr, 'fail'), assist: cr.aids.assist, autogas: cr.aids.autogas, hint: cr.aids.hint, wear: endu && !tr ? 0 : 2, stype: ev.start === 'sport' ? 0 : ev.start === 'roll' && !tr ? 2 : 1, same: ev.same ? 1 : 0 });
     q.sky = Epreuves.sky(e); q.start = tr ? 1 : e.g ? Math.min(e.g, n) : Math.ceil(n * 0.6);          // le ciel de l'épreuve peut être une aube ou une heure dorée, absentes de Course rapide
     return q;
   },
@@ -85,12 +86,12 @@ Object.assign(Game, {
     this.persist(); this.daysStop(); this.hideHub(); $('results').classList.remove('on');
     if (!this._qBak) this._qBak = Save.quick.last; Save.quick.last = q; Save.clearOver();
     this.endSpecial(); this.setMode('quick'); this.trackOverride = null; this.raceDiscId = null; this.champRun = false;
-    this.qm = { id: 'inv', ev: e.id, trk: Epreuves.track(e), k: e.k, p: e.p, tr: tr ? 1 : 0, min: e.min, ids, endu: tr ? null : this.invEndu(e), tag: tr ? 'ESSAI' : P ? P.name : ev.name, last: !P || e.p === 2 };
+    this.qm = { id: 'inv', ev: e.id, trk: Epreuves.track(e), k: e.k, p: e.p, tr: tr ? 1 : 0, min: e.min, rows: ev.rows || 2, ids, endu: tr ? null : this.invEndu(e), tag: tr ? 'ESSAI' : P ? P.name : ev.name, last: !P || e.p === 2 };
     this.startRace(); this.race.state = 'menu'; this.beginRace();
   },
   /* nombre de tours : trois à l'essai, sinon la durée choisie ; une manche qualificative en prend une part */
   invLaps() { const Q = this.qm, P = EPREUVE[Q.ev].kind === 'heats' ? EV_HEATS[Q.p] : null; return Q.tr ? 3 : lapsForMin((Q.min > 0 ? Q.min : 10) * (P ? P.sh : 1), Track.def, this.curDisc); },
-  invStart() { const Q = this.qm, ev = EPREUVE[Q.ev]; if (!Q.tr) this.toast(T(ev.rule), 5200); },
+  invStart() { const Q = this.qm, ev = EPREUVE[Q.ev]; Ambiances.start(this, ev); if (!Q.tr) this.toast(T(ev.rule), 5200); },
   /* arrivée (Game.settleQuick) : la place dans ta classe quand il y en a plusieurs */
   invSettle() {
     const Q = this.qm, p = this.player, cr = this.root.career, e = cr && Epreuves.list(cr).find((x) => x.id === Q.ev && x.st === 'yes'), out = p.out && !this.derby, rank = out ? 0 : this.invRank();
@@ -128,7 +129,7 @@ Object.assign(Game, {
     this.invBack(); return true;
   },
   invBack() {
-    $('results').classList.remove('on'); $('btnGarage').style.display = ''; if (this.paused) this.setPause(false);
+    Ambiances.clear(); $('results').classList.remove('on'); $('btnGarage').style.display = ''; if (this.paused) this.setPause(false);
     this.setMode('career'); this.linkCareer(); this.gridMode = null; this.hubTab = 'home'; this.enterHub(); return true;
   },
   /* la coupe d'intersaison : elle aussi une invitation, avant la première course */
@@ -152,5 +153,9 @@ Object.assign(I18N.en, {
   'Les 24 Heures des Peupliers': 'The 24 Hours of Les Peupliers', 'Le jour, la nuit, l\'aube': 'Day, night, dawn', 'Un de nos pilotes s\'est blessé et la course part dimanche. On t\'a vu rouler : le troisième volant est pour toi.': 'One of our drivers is injured and the race starts on Sunday. We have seen you race: the third seat is yours.',
   'Trois pilotes par voiture, trois classes en piste : tu pars à 15 h, tes deux coéquipiers assurent la nuit, tu reprends le volant au matin.': 'Three drivers per car, three classes on track: you start at 3 pm, your two teammates handle the night, you take over again in the morning.', 'La Coupe d\'endurance': 'The Endurance Cup', 'Coupe des 24 Heures': '24 Hours Cup', 'Vingt-quatre heures': 'Twenty-four hours',
   'Le Trophée des Glaces': 'The Ice Trophy', 'Sur un lac gelé, le soir': 'On a frozen lake, at night', 'Le lac tient encore, les projecteurs sont montés et les pneus à clous t\'attendent. Il ne manque que toi sur la liste.': 'The lake is still solid, the floodlights are up and the studded tyres are waiting. Only your name is missing from the list.', 'Sur la glace, freine tôt et laisse glisser : le premier qui braque trop fort part en tête-à-queue.': 'On ice, brake early and let it slide: whoever steers too hard spins first.', 'Les trois lacs': 'The three lakes', 'Trophée des Glaces': 'Ice Trophy', 'Cristal de glace': 'Ice crystal', 'Étang des Sapins': 'Fir Tree Pond',
-  'La Nuit de la Terre': 'The Night of Dirt', 'La finale part à minuit': 'The final starts at midnight', 'Vingt voitures, une piste de terre et des gradins pleins jusqu\'au dernier rang. Personne ne dort avant la finale.': 'Twenty cars, a dirt track and stands packed to the last row. Nobody sleeps before the final.', 'Une manche courte : les quatre premiers vont en finale. Raté ? Il reste le repêchage, deux places à prendre.': 'One short heat: the top four go to the final. Missed it? There is a last-chance race with two spots.', 'Les trois soirs': 'The three nights', 'Coupe de Minuit': 'Midnight Cup', 'Braises': 'Embers'
+  'La Nuit de la Terre': 'The Night of Dirt', 'La finale part à minuit': 'The final starts at midnight', 'Vingt voitures, une piste de terre et des gradins pleins jusqu\'au dernier rang. Personne ne dort avant la finale.': 'Twenty cars, a dirt track and stands packed to the last row. Nobody sleeps before the final.', 'Une manche courte : les quatre premiers vont en finale. Raté ? Il reste le repêchage, deux places à prendre.': 'One short heat: the top four go to the final. Missed it? There is a last-chance race with two spots.', 'Les trois soirs': 'The three nights', 'Coupe de Minuit': 'Midnight Cup', 'Braises': 'Embers',
+  'Les 500 du Grand Ovale': 'The Grand Oval 500', 'Dix rangs de trois, départ lancé': 'Ten rows of three, rolling start', 'Trente monoplaces, des tribunes pleines depuis l\'aube et une voiture sans pilote : la nôtre. Le volant est à toi, si tu n\'as pas peur des murs.': 'Thirty single-seaters, stands full since dawn and one car without a driver: ours. The seat is yours, if walls do not scare you.',
+  'Dix rangs de trois au départ lancé, et presque tout le tour à fond. Seul, tu perds de la vitesse ; dans l\'aspiration, tu passes.': 'Ten rows of three at the rolling start, flat out for almost the whole lap. Alone, you lose speed; in the draft, you get past.', 'Coupe du Grand Ovale': 'Grand Oval Cup', 'Grand Ovale': 'Grand Oval', 'DÉPART LANCÉ : TROIS DE FRONT': 'ROLLING START: THREE WIDE', 'du milieu': 'middle',
+  'Les 6 Heures des Tondeuses': 'The 6 Hours of Lawn Mowers', 'De 14 h au coucher du soleil': 'From 2 pm to sunset', 'Il manque un pilote à l\'équipe du village. Le règlement tient sur une nappe : six heures, deux pilotes, une tondeuse. La fanfare joue de toute façon.': 'The village team is one driver short. The rules fit on a tablecloth: six hours, two drivers, one mower. The band plays either way.',
+  'Six heures en accéléré, à deux sur la même tondeuse : tu pars, ta coéquipière prend le relais, tu finis au coucher du soleil.': 'Six hours in fast-forward, two drivers on the same mower: you start, your teammate takes over, you finish at sunset.', 'Tondeuse d\'or': 'Golden Mower', 'Gazon': 'Lawn', 'FANFARE DU COMTÉ': 'COUNTY BAND'
 });

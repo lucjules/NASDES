@@ -70,6 +70,7 @@ const G = {
     { n: 'aides', c: H + 'aides.js', t: 120, d: 24, r: 2 },
     { n: 'replays-gardes', c: H + 'replays-gardes.js', t: 500, d: 200, r: 1 },          // garder une course, fermer le jeu, la revoir, l'effacer
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
+    { n: 'arrivees', c: H + 'arrivees.js', t: 600, d: 60, r: 1 },          // la scène d'après-course de chaque sport (docs/ARRIVEES.md)
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
     { n: 'musique', c: A + 'musique.js', t: 300, d: 24, r: 1, seul: 1 },
@@ -222,7 +223,7 @@ const TABLE = [
   [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|jours|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/career|pilote|argent|patron|weekend|intersaison|13k|rules|15-game/, ['carriere-vraie']],
-  [/epreuves|13o-temps|15zz-endurance|modes4|careerlife/, ['epreuves']],
+  [/epreuves|15zzzr-ambiances|13o-temps|15zz-endurance|modes4|careerlife/, ['epreuves']],
   [/journal|temps-forts|career|save/, ['journal']],
   [/quick|15c-rules|15n-race|15-game|zd-modes|strategie|modes3|13b-meta/, ['promesses']],
   [/phys|05-car|05c-bodies|05b-mech|10-ai|10b-ligne|track|circuits|epoques|05zt-tours|cats2/, ['tours-vrais']],
@@ -259,6 +260,7 @@ const TABLE = [
   [/mfd|strategie|04b-phys|05z-sports/, ['pneus-pluie']],
   [/avant|previsions|direction|04b-phys|05z-sports|15zzg-nav/, ['avant-course']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
+  [/podium|arrivees|fete|06[ghij]-|13q-toi|^perso/, ['arrivees']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'rediffusion', 'podium']],
   [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],
   [/zd-modes|circuits|grands-traces|content/, ['arrivees-en-ligne']]          // derby et drift en ligne ; un circuit ajouté doit avoir son classement du monde

@@ -172,6 +172,7 @@ const FX = (() => {
   function clearSmoke() { for (const s of SM) s.life = 0; load = 1; }
   function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; P[i].hold = false; P[i].push = 0; mesh.setMatrixAt(i, ZERO); } clearSmoke(); boxes = 0; di = 0; si = ND; mesh.instanceMatrix.needsUpdate = true; }
   function add(scene) { scene.add(mesh); scene.add(points); }
+  function show(v) { mesh.visible = points.visible = v; }          // scène d'arrivée (15zfa-podium.js) : ni débris ni fumée de la course
   /* audit 7 : débris restés sur la piste (pour les commissaires, 15z-incidents.js) et coup de balai vers le bord le plus proche */
   function litter() { const out = []; for (let i = 0; i < ND; i++) { const p = P[i]; if (p.life > 0 && p.hold) out.push(p); } return out; }
   function sweep(x, z, r, dt) {
@@ -199,7 +200,7 @@ const FX = (() => {
     boxes = 1; clearSmoke();          // la fumée d'avant le retour en arrière n'a plus lieu d'être
     di = s.di | 0; si = ND; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
-  const FXS = { add, update, clear, debris, sparks, smoke, shards, KIND, litter, sweep, keep: false, seed(s) { drnd = s ? mulberry32(s) : rnd; }, rand() { return drnd(); }, fbSnap, fbLoad, piece: (i) => P[i],
+  const FXS = { add, show, update, clear, debris, sparks, smoke, shards, KIND, litter, sweep, keep: false, seed(s) { drnd = s ? mulberry32(s) : rnd; }, rand() { return drnd(); }, fbSnap, fbLoad, piece: (i) => P[i],
     get dens() { return DENS[lvl] * load; }, get level() { return lvl; }, get load() { return load; }, get cover() { return cover; }, get alive() { return alive; } };
   return FXS;
 })();
