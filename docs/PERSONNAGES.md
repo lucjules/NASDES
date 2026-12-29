@@ -60,6 +60,15 @@ Régler une pose : `node tools/perso/studio.js dossier --disc=sprint` donne une 
 
 **Piège** : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html` ; il entoure `rebuildCar` et `Game.render`, donc après tous ceux qui les changent.
 
+## Aux stands, au garage et au bord de la piste
+
+Rien à appeler non plus. Les mécaniciens, les gens des garages et les commissaires restent des `Fig` (angles et points tenus) ; c'est la caméra qui décide de leur corps.
+
+- **Près de la caméra** (16 m, niveau Très haut et plus) : `js/06l-proches.js` joue la même pose avec le vrai corps. `Fig.set`, `Fig.hand`, `Fig.at` et `Fig.low` s'utilisent comme avant. Une réserve de douze corps, faite une fois pendant un chargement, sert à tous ; une nouvelle tenue se peint en 1,5 ms, une à la fois. L'arrêt au stand passe avant les garages.
+- **Au garage des menus** (`js/06e-mecanos.js`, dès le niveau Moyen) : `Mecanos.habille(m, Mecanos.fiche(sport, 0 à 2, c1, c2, logos))`. Les poses (`kneel`, `stand`, `engineer`, `wheelJob`, `polish`) mènent le corps par les mains, les pieds et le bassin : trop loin de l'objet il se penche, trop près il recule, et le genou d'appui se pose au sol.
+- **Qui ?** L'équipe de chaque sport vient de `Profils.E` : combinaison et casque en Grand Prix, polo et jean au kart, chemise à carreaux en late model. `Proches.helm()` dit s'ils portent un casque.
+- Banc : `node tools/harness/mecanos.js` (garage, puis arrêt aux stands de loin et de tout près : main sur le pistolet, douille sur l'écrou, personne sous la piste).
+
 ## Coût
 
 | Niveau (`p.lod(n)`) | Triangles | Usage |

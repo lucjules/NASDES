@@ -8,6 +8,8 @@
      paume s'y pose : le poignet, le coude et l'épaule suivent. Rien ne flotte à côté de la main.
    - Les pieds et le genou d'appui touchent le sol, jamais dessous.
    - Le pistolet touche l'écrou, son tuyau rejoint la prise d'air (BoxDecor.OUT). Banc : tools/harness/mecanos.js.
+   - Dès le niveau Moyen, ils ont le vrai corps du jeu (06g-perso.js) et la tenue de leur sport (Profils.equipe) : habille(m, fiche) le pose, et
+     toutes les poses de ce fichier le mènent par les mains, les pieds et le bassin. La peau dessinée ici ne sert plus qu'au niveau Bas ou sans Perso.
    ===================================================================== */
 const Mecanos = (() => {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), C = V(0, 0, 0), D = V(0, 0, 0), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M4 = new THREE.Matrix4();
@@ -171,7 +173,7 @@ const Mecanos = (() => {
     return (TEX[k] = { c, t, sig: '' });
   }
   function dress(m, top, capC, br) {
-    const f = fabric(WHO[m.i].fit), s = top + '|' + capC + '|' + br + '|' + Marques.ready; m.mats.cap.color.setHex(capC); if (f.sig === s) return;
+    if (m.p) return; const f = fabric(WHO[m.i].fit), s = top + '|' + capC + '|' + br + '|' + Marques.ready; m.mats.cap.color.setHex(capC); if (f.sig === s) return;
     f.sig = s; cloth(f.c.getContext('2d'), false, WHO[m.i].fit, top, capC, br); f.t.needsUpdate = true;
   }
 
@@ -230,10 +232,43 @@ const Mecanos = (() => {
            hands (gauche, droite) : [x, y, z] le poignet, main au repos, ou { p : point tenu, f : vers où vont les doigts, n : vers où regarde la paume, k : prise },
            feet [[x, y, z, bascule, talon levé et orteils à plat], …] }, dans le repère du personnage (x vers sa gauche, y haut, z devant) */
   function pose(m, o) {
-    let L = o; for (let k = 0; k < 7; k++) {          // bras trop court : il se penche et avance le bassin, au lieu de tenir l'objet à distance
+    if (m.p) return poseCorps(m, o); let L = o; for (let k = 0; k < 7; k++) {          // bras trop court : il se penche et avance le bassin, au lieu de tenir l'objet à distance
       put(m, L); let e = 0; for (const l of m.L) e = Math.max(e, l.want.distanceTo(l.wrist)); if (e < 0.004) return;
       L = Object.assign({}, L, { lean: (L.lean || 0) + e * 1.1, hip: [L.hip[0], L.hip[1] - e * 0.12, L.hip[2] + e * 0.55] });
     }
+  }
+  /* ---------- le vrai corps ---------- */
+  const PRISE = { grip: 'tient', cup: 'large', flat: 'plat', rest: 'repos', point: 'pointe' }, PV = [0, 1].map(() => new THREE.Vector3());
+  /* qui travaille là, dans ce sport : 0 celui qui serre, 1 son collègue, 2 celui qui suit la voiture sur sa tablette */
+  function fiche(cat, i, c1, c2, logos) {
+    const T = Profils.E[Profils.cle(cat)], n = T.length, lit = Math.max(0, T.findIndex((r) => /tablette|radio|montre|bras_croises/.test(r[2]))), k = i === 2 ? lit : T.map((r, j) => j).filter((j) => j !== lit)[i % Math.max(1, n - 1)], q = k == null ? lit + n * (i + 1) : n < 3 && i === 1 ? k + n : k;
+    const L = Profils.equipe(cat, q, { c1, c2, c3: 0xf0f2f5, logos }), t = L.tenue; if (L.coiffe && L.coiffe.type === 'integral') L.coiffe = i === 1 ? '' : { type: 'casquette', c1: L.coiffe.c1, c2: L.coiffe.c2, logo: L.coiffe.logo };
+    if (i < 2 && t.gants == null && /^(meca|pilote)/.test(t.type)) t.gants = 0x1b1d22; if (i === 2) t.gants = null; if (L.cheveux === 'long') L.cheveux = 'queue'; return L;          // cheveux attachés à l'atelier
+  }
+  /* met (ou retire, sans fiche) le vrai corps ; il n'est refait que si la fiche change. Vrai s'il vient d'être fait */
+  function habille(m, look, ombre) {
+    const s = look ? JSON.stringify(look) + ombre + Perso.finOn() : ''; if (m.ps === s) return false; m.ps = s; const t = m.p ? m.p.t : null; if (m.p) m.p.dispose(); m.p = null;
+    if (look) { const p = m.p = Perso.make(look, t == null ? null : { t }); p.lod(1); p.ombre(!!ombre); m.root.add(p.root); }
+    for (const k of [m.skin, m.head, m.belt, ...m.L.flatMap((l) => [l.hand, l.foot])]) k.visible = !m.p; return !!look;
+  }
+  /* la même pose, menée par les mains, les pieds et le bassin ; il se penche tant que la main n'est pas sur l'objet, et le genou d'appui descend jusqu'au sol */
+  function poseCorps(m, o) {
+    const p = m.p, s = p.s, now = performance.now() / 1000, dt = clamp(now - (m.vu || now), 0, 0.1); m.vu = now; m.root.visible = true; m.root.position.set(o.x, o.y || 0, o.z); m.root.rotation.y = o.yaw || 0;
+    let ln = o.lean || 0, hy = o.hip[1], hz = o.hip[2]; const tw = o.twist || 0, lk = o.look || [0, 0], out = o.out == null ? 0.5 : o.out, kn = !!o.feet[0][4], G = m.L.map(() => null);
+    for (let n = 0; n < 7; n++) {
+      const q = { hip: [o.hip[0] / s, hy - 0.955, hz / s], hipR: [ln * 0.35, tw * 0.3, 0], sp: [ln * 0.78, tw * 0.7, o.roll || 0], hd: [lk[0] - ln * 0.48, lk[1], 0], ey: [0, 0] };
+      m.L.forEach((l, i) => {
+        const g = l.s, k = g > 0 ? 'L' : 'R', H = o.hands[i], F = o.feet[i], el = [out, -0.8, -0.5]; G[i] = null;
+        if (Array.isArray(H)) q['a' + k] = { r: 'r', k: 1, t: [H[0] * g, H[1], H[2]], g: 'repos', p: el };
+        else { const f = PV[0].set(...H.f).normalize(), nz = PV[1].set(...H.n).normalize(), b = H.k === 'point' ? [-0.088 * s, 0.018 * s] : H.k === 'flat' ? [0, 0.012 * s] : [0, 0]; G[i] = [H.p[0] + f.x * b[0] + nz.x * b[1], H.p[1] + f.y * b[0] + nz.y * b[1], H.p[2] + f.z * b[0] + nz.z * b[1]]; q['a' + k] = { r: 'r', k: 1, palm: 1, t: [G[i][0] * g, G[i][1], G[i][2]], f: [f.x * g, f.y, f.z], n: [nz.x * g, nz.y, nz.z], g: PRISE[H.k || 'grip'], p: el }; }
+        q['l' + k] = F[4] ? { t: [F[0] * g / s, F[1] / s, F[2] / s + 0.06], pitch: 1.15, kx: 0.1, ky: -0.6 } : { t: [F[0] * g / s, F[1] / s, F[2] / s], pitch: F[3] || 0, yaw: 0.12 };
+      });
+      p.pose(q); let e = 0, g = 0, bas = 0; m.L.forEach((l, i) => {
+        l.gap = 0; if (!G[i]) return; const k = l.s > 0 ? 'L' : 'R'; p.paume(k, D); m.root.worldToLocal(D); PV[0].set(...G[i]).sub(D); l.gap = PV[0].length(); if (l.gap > g) { g = l.gap; p.bones['arm' + k].getWorldPosition(PV[1]); m.root.worldToLocal(PV[1]); e = PV[0].dot(D.sub(PV[1])) < 0 ? -g : g; }          // trop loin : il se penche ; trop près : il se redresse et recule
+      });
+      if (kn) { p.bones.shinL.getWorldPosition(D); bas = D.y - m.root.position.y - 0.062 * s; } if (g < 0.006 && Math.abs(bas) < 0.006) break; ln += e * (e < 0 ? 0.8 : 1.5); hz += e * 0.7; hy += (kn ? -bas : -Math.max(0, e) * 0.12);
+    }
+    p.t += dt; p.traits(dt);
   }
   function put(m, o) {
     m.root.visible = true; m.root.position.set(o.x, o.y || 0, o.z); m.root.rotation.y = o.yaw || 0;
@@ -284,6 +319,7 @@ const Mecanos = (() => {
   const gv = V(0, 0, 0), onGun = (gun, a) => { gv.set(a[0], a[1], a[2]).applyQuaternion(gun.quaternion).add(gun.position); return [gv.x, gv.y, gv.z]; }, dirGun = (gun, yaw, x, y, z) => { gv.set(x, y, z).applyQuaternion(gun.quaternion); return toLoc(0, 0, yaw, [gv.x, gv.y, gv.z]); };
   const lerp3 = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
   /* 1. à genoux devant le moyeu, pistolet à la main. o : { hub {x, y, z, nut : bout de l'écrou}, side (+1 : flanc gauche), k : avancée du serrage (0 à 1, −1 : rien à serrer), far (0 : au moyeu, 1 : il a reculé), air : prise d'air, line : tuyau } */
+  const CUISSE = [-0.1, 0.6, 0.15];          // à genoux, la main libre : à plat sur la cuisse relevée
   function kneel(m, gun, o, t, still) {
     const { hub, side } = o, u = o.k, work = u >= 0, back = ss(o.far || 0), br = still ? 0 : Math.sin(t * 1.5) * 0.006, nx = o.nut != null ? o.nut : hub.nut, face = Math.max(hub.face == null ? nx * side : hub.face, nx * side) * side;
     /* il approche la douille, l'enfonce sur l'écrou, serre (la main encaisse trois à-coups à la fin), recule */
@@ -293,7 +329,7 @@ const Mecanos = (() => {
     gun.visible = true; gun.position.set(...lerp3(rest, at, w)); gun.rotation.set(0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0); gun.rotateX(mix(-0.5, 0, w)); gun.rotateZ(hit * 4);
     const L = (p) => toLoc(px, pz, yaw, p), hR = { p: L(onGun(gun, GUN.grip)), f: dirGun(gun, yaw, 0, 0.12, 1), n: dirGun(gun, yaw, 1, 0, 0), k: 'grip' };
     /* la main gauche : sous le pistolet pendant le serrage ; sinon elle nettoie la portée du moyeu ou vérifie la roue, puis se pose sur la cuisse */
-    const wipe = [face + side * 0.03, hub.y + 0.085 + (still ? 0 : Math.sin(t * 2.3) * 0.035), hub.z + 0.05 + (still ? 0 : Math.cos(t * 2.3) * 0.035)], hold = L(onGun(gun, GUN.belly)), idle = L([px - side * 0.32, 0.62, pz + 0.17]), lf = lerp3(L(wipe), idle, back), kl = w > 0.5 ? 1 : 0;
+    const wipe = [face + side * 0.03, hub.y + 0.085 + (still ? 0 : Math.sin(t * 2.3) * 0.035), hub.z + 0.05 + (still ? 0 : Math.cos(t * 2.3) * 0.035)], hold = L(onGun(gun, GUN.belly)), idle = CUISSE, lf = lerp3(L(wipe), idle, back), kl = w > 0.5 ? 1 : 0;
     const hL = { p: lerp3(lf, hold, w), f: lerp3([-0.25, mix(0.7, -0.25, back), mix(0.55, 0.9, back)], dirGun(gun, yaw, -0.85, 0, 0.5), w), n: lerp3([0.1, mix(-0.35, -1, back), mix(1, -0.1, back)], dirGun(gun, yaw, 0, 1, 0.1), w), k: kl ? 'cup' : 'flat' };
     pose(m, { x: px, z: pz, yaw, hip: [0, 0.548 + br * 0.4, -0.12], lean: 0.34 + 0.66 * low - 0.14 * high + br - 0.2 * back, twist: 0.1, look: [0.12 + 0.12 * low - 0.35 * high - 0.35 * back, 0.05 + 0.2 * back], out: 0.75, hands: [hL, hR], feet: [[0.12, 0, -0.62, BEND, 1], [-0.17, 0, 0.27]] });
     if (o.line) { const a = onGun(gun, GUN.tail), E = o.air; o.line.visible = !!E; if (E) o.line.userData.set([a, [a[0] + side * 0.02, a[1] - 0.08, a[2] + 0.02], [a[0] + side * 0.1, 0.011, a[2] + 0.13], [px + side * 0.12, 0.011, pz + 0.56], [px + side * 0.95, 0.011, pz + 0.58], [px + side * 1.4, 0.011, pz - 0.1], [mix(px, E[0], 0.75), 0.011, mix(pz, E[2], 0.42)], [E[0] + 0.12, 0.011, E[2] + 0.5], [E[0] + 0.02, E[1] * 0.55, E[2] + 0.17], [E[0], E[1], E[2] + 0.02]]); }
@@ -310,8 +346,8 @@ const Mecanos = (() => {
   }
   /* 3. l'ingénieur : il lit sa tablette, touche l'écran, relève la tête vers la voiture, change d'appui */
   function engineer(m, pad, o, t, still) {
-    const u = still ? 0 : t % 11, up = ss((u - 5) / 0.8) * (1 - ss((u - 9.4) / 0.9)), tap = u < 5 ? Math.max(0, Math.sin(u * 4.4)) ** 6 * (Math.floor(u / 1.43) % 2 ? 1 : 0.2) : 0, sw = still ? 0 : Math.sin(t * 0.37), hx0 = sw * 0.03, c = [0.05, 1.17, 0.34], N = [0, Math.cos(0.75), -Math.sin(0.75)], R = [0, Math.sin(0.75), Math.cos(0.75)];          // la tablette regarde l'ingénieur (avant : elle lui tournait le dos)
-    const far = 0.035 * (1 - tap) + up * 0.1, tip = [c[0] - 0.05 - up * 0.04, c[1] + N[1] * (0.008 + far) + R[1] * 0.01, c[2] + N[2] * (0.008 + far) + R[2] * 0.01];
+    const u = still ? 0 : t % 11, up = ss((u - 5) / 0.8) * (1 - ss((u - 9.4) / 0.9)), tap = u < 5 ? Math.max(0, Math.sin(u * 4.4)) ** 6 * (Math.floor(u / 1.43) % 2 ? 1 : 0.2) : 0, sw = still ? 0 : Math.sin(t * 0.37), hx0 = sw * 0.03, H = m.p ? m.p.s : 1, c = [0.05, 1.17 * H, 0.34 * H], N = [0, Math.cos(0.75), -Math.sin(0.75)], R = [0, Math.sin(0.75), Math.cos(0.75)];          // la tablette regarde l'ingénieur (avant : elle lui tournait le dos)
+    const far = 0.035 * (1 - tap), tip = lerp3([c[0] - 0.05, c[1] + N[1] * (0.008 + far) + R[1] * 0.01, c[2] + N[2] * (0.008 + far) + R[2] * 0.01], [c[0] - 0.17, c[1] - 0.02, c[2] + 0.03], up);          // quand il lève la tête, la main redescend à côté de la tablette
     pose(m, { x: o.x, z: o.z, yaw: o.yaw, hip: [hx0, 0.955 - Math.abs(sw) * 0.006, 0], lean: 0.07 - up * 0.05, roll: -sw * 0.03, twist: up * 0.12, look: [0.4 * (1 - up) - 0.02 * up, up * 0.25], out: 0.35,
       hands: [{ p: [c[0] + 0.112, c[1] - 0.022, c[2] + 0.012], f: [-0.75, 0.1, 0.65], n: N, k: 'cup' }, { p: tip, f: [0.35, -0.45, 0.85], n: [0.35, -0.85, -0.4], k: 'point' }], feet: [[0.12, 0, 0.03], [-0.12, 0, -0.05]] });
     if (pad.parent !== m.root) m.root.add(pad); pad.position.set(...c); pad.rotation.set(-0.75, 0, 0); pad.rotateY(Math.PI);
@@ -349,11 +385,12 @@ const Mecanos = (() => {
   }
   /* voiture entière (autres catégories) : l'un resserre l'écrou en place, l'autre essuie la carrosserie au chiffon */
   function tighten(m, gun, o, t, still) { const D0 = 4.4, c = D0 + 4, u = still ? D0 * 0.45 : t % c; return kneel(m, gun, { hub: o.hub, side: o.side, k: u < D0 ? u / D0 : -1, far: 0, air: o.air, line: o.line }, t, still); }
-  function polish(m, rag, o, t, still) {          // o : { p : point de la carrosserie, side }
-    const a = still ? 0 : t * 2.6, r = still ? 0 : 0.075, lx = Math.sin((still ? 0 : t) * 0.35) * 0.13, h = [o.p.x + o.side * 0.012, o.p.y + Math.sin(a) * r * 0.6, o.p.z + Math.cos(a) * r + lx], x = o.p.x + o.side * 0.46, b = clamp((0.95 - o.p.y) / 0.6, 0, 1);
+  function polish(m, rag, o, t, still) {          // o : { p : point de la carrosserie, side, w : demi-largeur de la voiture (il reste devant) }
+    const a = still ? 0 : t * 2.6, r = still ? 0 : 0.075, lx = Math.sin((still ? 0 : t) * 0.35) * 0.13, h = [o.p.x + o.side * 0.012, o.p.y + Math.sin(a) * r * 0.6, o.p.z + Math.cos(a) * r + lx], at = (d, e) => o.side * Math.max(o.p.x * o.side + d, (o.w || 0) + e), x = at(0.54, 0.26), b = clamp((0.95 - o.p.y) / 0.6, 0, 1);
     const yaw = o.side > 0 ? -Math.PI / 2 : Math.PI / 2, z = o.p.z + o.side * 0.16, L = (p) => toLoc(x, z, yaw, p), rest = L([x - o.side * 0.24, 0.6 + 0.27 * (1 - b), z + o.side * 0.2]);
-    stand(m, { x, z, yaw, bend: b * 0.85, lean: 0.22 + 0.5 * b, hands: [b > 0.3 ? { p: rest, f: [-0.3, -0.35, 0.9], n: [0, -1, -0.3], k: 'flat' } : rest, { p: L(h), f: [0.25, 0.6, 0.6], n: [0, -0.15, 1], k: 'flat' }], look: [0.35, 0] }, t, still);
+    if (b > 0.12) { const X = at(0.62, 0.36), l = (p) => toLoc(X, z, yaw, p); pose(m, { x: X, z, yaw, hip: [0, 0.548, -0.12], lean: 0.2 + 0.4 * b, look: [0.2, 0], out: 0.75, hands: [{ p: CUISSE, f: [-0.35, -0.2, 0.9], n: [0, -1, -0.1], k: 'flat' }, { p: l(h), f: [0.25, 0.6, 0.6], n: [0, -0.15, 1], k: 'flat' }], feet: [[0.12, 0, -0.62, BEND, 1], [-0.17, 0, 0.27]] }); } else          // carrosserie basse : un genou au sol
+    stand(m, { x, z, yaw, bend: b * 0.85, lean: 0.14 + 0.5 * b, hands: [b > 0.3 ? { p: rest, f: [-0.3, -0.35, 0.9], n: [0, -1, -0.3], k: 'flat' } : rest, { p: L(h), f: [0.25, 0.6, 0.6], n: [0, -0.15, 1], k: 'flat' }], look: [0.35, 0] }, t, still);
     rag.visible = true; rag.position.set(h[0], h[1], h[2]);
   }
-  return { fine, make, pose, dress, engineer, stand, wheelJob, tighten, polish, hose, fabric, WHO, GUN };
+  return { fine, make, pose, dress, fiche, habille, engineer, stand, wheelJob, tighten, polish, hose, fabric, WHO, GUN };
 })();

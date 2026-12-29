@@ -90,8 +90,9 @@ if (await Perso.load()) {                                                     //
 
 En ligne depuis la reprise :
 - PR 157 : ton pilote a un vrai corps dans le kart, la tondeuse, les sprint cars, les midgets, les modifieds et les poids lourds ; casques sculptés ; banc `pilotes`.
+- PR 178 : le vrai corps pour les mécaniciens du garage des menus, l'équipe de ton arrêt, les gens des garages et les commissaires, dans la tenue de leur sport (`js/06l-proches.js`, `js/06e-mecanos.js`). Vu en Hyper Max. Bancs `mecanos`, `public`, `image`, `perso`.
 
-Reste, dans cet ordre : mécaniciens du garage et des stands, voitures fermées et monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
+Reste, dans cet ordre : pilotes des voitures fermées et des monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
 
 ### Fil 2. Création d'écurie, points et local
 

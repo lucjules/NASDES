@@ -48,7 +48,7 @@ const Showroom = (() => {
   }
   function free(o) { o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); for (const k of [].concat(m.material)) if (k.map && k.map !== signTex && k.map !== tvTex && k.map !== Marques.tex()) k.map.dispose(); } }); }
   /* le contexte graphique a été perdu, ou le niveau de graphismes a changé : tout est refait à la prochaine image */
-  function reset() { gens(null); if (sc) { drop(); empty(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
+  function reset() { gens(null); if (crew) for (const m of crew) Mecanos.habille(m, null); if (sc) { drop(); empty(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
   function build(G) {
     q = hq(G); sc = new THREE.Scene(); sc.background = new THREE.Color(0x0a0e1a); sc.fog = new THREE.Fog(0x0a0e1a, 26, 64);
     cam = cam || new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 120); D = { deco: null };
@@ -229,11 +229,11 @@ const Showroom = (() => {
   }
   /* ---------- les personnages de l'atelier (06g-perso.js) : liste de { id, f : fiche, x, z, yaw, g : geste, vis : visage, voit : point regardé }.
      Le corps se charge à la première demande ; en attendant, ou sans lui, les mécaniciens d'avant et le pilote au volant restent à l'image ---------- */
-  let gensOk = false, gensAsk = false; const GENS = new Map(); let gensT = 0;
+  let gensOk = false, gensAsk = 0; const GENS = new Map(); let gensT = 0;
+  const corps = () => { if (!gensAsk) { gensAsk = performance.now(); Perso.load().then((v) => { gensOk = !!v; if (!v) gensAsk = -1; }); } Perso.fin(q > 0); return gensOk; };
   function gens(L, dt, keep) {
     if (!L) { if (GENS.size) { for (const g of GENS.values()) g.p.dispose(); GENS.clear(); } return; }
-    if (!gensAsk) { gensAsk = true; Perso.fin(q > 0); Perso.load().then((v) => { gensOk = !!v; }); }
-    if (!gensOk) return; if (!keep) { for (const m of crew) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = D.pad.visible = false; if (wheelM) wheelM.visible = false; }
+    if (!corps()) return; if (!keep) { for (const m of crew) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = D.pad.visible = false; if (wheelM) wheelM.visible = false; }
     const seen = new Set(), t = performance.now(); let made = 0;
     for (const o of L) {
       seen.add(o.id); let g = GENS.get(o.id); const s = JSON.stringify(o.f) + q;
@@ -367,7 +367,7 @@ const Showroom = (() => {
       const x0 = own ? hub.x : p.x; hub.nut = nut > -9 ? nut + x0 : hub.x + 0.1; hub.face = face > -9 ? face + x0 : hub.nut;
     }
     /* un point de la carrosserie à essuyer, du côté opposé, vers l'avant */
-    let hit = null; const ray = new THREE.Raycaster(), O = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0); for (const zz of [0.2, 0.02, -0.12]) for (let y = Math.min(1.02, sz.y * 0.75 + up); y > (kart ? up + 0.08 : 0.25) && !hit; y -= 0.09) { ray.set(O.set(-4, y, sz.z * zz), X); hit = ray.intersectObject(prev.bodyMesh)[0] || null; if (hit && hit.point.x > -sz.x * 0.2) hit = null; }
+    let hit = null; const ray = new THREE.Raycaster(), O = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0); for (const bas of [0.5, 0.25]) for (const zz of [0.2, 0.02, -0.12]) for (let y = Math.min(1.02, sz.y * 0.75 + up); y > (kart ? up + 0.08 : bas) && !hit; y -= 0.09) { ray.set(O.set(-4, y, sz.z * zz), X); hit = ray.intersectObject(prev.bodyMesh)[0] || null; if (hit && hit.point.x > -sz.x * 0.2) hit = null; }
     car.userData.rub = hit ? { x: hit.point.x, y: hit.point.y, z: hit.point.z } : null;
   }
   /* le chariot : au garage, un kart se pose à hauteur de main (deux longerons, quatre pieds croisés, quatre roulettes) */
@@ -386,13 +386,16 @@ const Showroom = (() => {
   /* les trois mécaniciens, aux couleurs de l'écurie. Stock-car : l'un change la roue arrière gauche avec l'autre, qui va la chercher au râtelier ;
      ailleurs : l'un resserre les écrous, l'autre essuie la carrosserie. L'ingénieur lit sa tablette. Au garage (peinture), il est seul, à l'écart */
   function poseCrew(G, t, ti, reduce) {
-    const U = car && car.userData, S = U && U.size, pn = Garage.on(G), hw = S ? S.x / 2 : 1, hl = S ? S.z / 2 : 2.3; for (const m of crew) { Mecanos.dress(m, ti.body, ti.acc, prev && prev.spo && prev.spo.length ? prev.spo[0] : -1); m.root.visible = false; } D.gun.visible = D.rag.visible = D.line.visible = false; const air = BoxDecor.OUT[tier], line = D.line;
+    const U = car && car.userData, S = U && U.size, pn = Garage.on(G), hw = S ? S.x / 2 : 1, hl = S ? S.z / 2 : 2.3; const spo = prev && prev.spo || [], vrai = q > 0 && !G.newcOpen && (corps() || gensAsk > 0 && performance.now() - gensAsk < 4000); let fait = !gensOk;          // vrai : le vrai corps, une personne par image ; personne en attendant qu'il arrive, plutôt que des figures qui changent
+    for (const m of crew) { if (!G.newcOpen && !(vrai && fait)) fait = Mecanos.habille(m, vrai ? Mecanos.fiche(ti.cat ? ti.cat.id : 'stock', m.i, ti.body, ti.acc, spo.slice(0, 2)) : null, q === 2); Mecanos.dress(m, ti.body, ti.acc, spo.length ? spo[0] : -1); m.root.visible = false; }
+    const vide = vrai && crew.some((m) => !m.p); if (vide) reduce = true; D.gun.visible = D.rag.visible = D.line.visible = false; const air = BoxDecor.OUT[tier], line = D.line;
     if (!pn && U && U.hub && tag0 !== 'n') {
       if (wheelM) Mecanos.wheelJob(crew[0], crew[1], D.gun, wheelM, { hub: U.hub, side: 1, rack: BoxDecor.RACK, air, line }, t, reduce);
-      else { Mecanos.tighten(crew[0], D.gun, { hub: U.hub, side: 1, air, line }, t, reduce); if (U.rub) Mecanos.polish(crew[1], D.rag, { p: U.rub, side: -1 }, t, reduce); }
+      else { Mecanos.tighten(crew[0], D.gun, { hub: U.hub, side: 1, air, line }, t, reduce); if (U.rub) Mecanos.polish(crew[1], D.rag, { p: U.rub, side: -1, w: hw }, t, reduce); }
     }
     const z = pn ? -hl - 0.8 : wheelM ? hl * 0.35 : -hl * 0.45, x = pn ? -hw - 2 : -hw - 0.75;
     Mecanos.engineer(crew[2], D.pad, { x, z, yaw: Math.atan2(-x, -z) + (wheelM ? 0.25 : 0) }, t, reduce);
+    D.pad.visible = !vide; if (vide) { for (const m of crew) if (!m.p) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = false; }
   }
   const qside = (w) => { const e = document.querySelector('#quick.stage .qside'); return e ? e.offsetWidth / Math.max(1, innerWidth) * w : 0; };
   /* page « Course » de la carrière : largeur prise à droite par les cartes ; le garage se centre dans la place qui reste */
