@@ -34,6 +34,13 @@ const TRACK_STYLES = [
   { wall: 0xa9aeb6, inner: [0xf2f4f7, 0xd62839], roof: 0xb0423a, back: 0x3a2f2c, seat: [0x4a5060, 0x404656], roof3: 2, pan: 5 }
 ];
 function trackStyle() { const id = (Track.def && Track.def.id) || ''; let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return TRACK_STYLES[h % TRACK_STYLES.length]; }
+/* une butte du désert (base y = 0, sommet y = 1, rayon 1) : éboulis au pied, falaise ravinée, dessus presque plat (avant : un prisme lisse à 7 côtés, comme découpé dans du carton) */
+function mesaGeo(seed, S) {
+  const pr = [[1, 0], [0.8, 0.2], [0.66, 0.36], [0.63, 0.62], [0.6, 0.66], [0.57, 0.95], [0.5, 1]], p = [], ix = [], K = pr.length, n = (a, f, s) => { const x = a / TAU * f, i = Math.floor(x), t = x - i; return lerp(hash2(i % f, s + seed * 7), hash2((i + 1) % f, s + seed * 7), t * t * (3 - 2 * t)); };
+  for (let k = 0; k < K; k++) for (let j = 0; j < S; j++) { const a = j / S * TAU, big = 0.78 + 0.34 * n(a, 5, 1), rav = (n(a, 17, 2) - 0.5) * (k > 1 && k < 6 ? 0.2 : 0.1), r = pr[k][0] * (big + rav); p.push(Math.cos(a) * r, pr[k][1] * (k > 4 ? 0.94 + 0.08 * n(a, 7, 3) : 1), Math.sin(a) * r); }
+  p.push(0, 1, 0); for (let k = 0; k < K - 1; k++) for (let j = 0; j < S; j++) { const a = k * S + j, b = k * S + (j + 1) % S; ix.push(a, a + S, b, b, a + S, b + S); } for (let j = 0; j < S; j++) ix.push((K - 1) * S + j, K * S, (K - 1) * S + (j + 1) % S);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
 /* une montagne bas-poly irrégulière (base y = 0, sommet y = 1, rayon 1) : 9 côtés, 4 étages, arêtes et creux, sommet décalé ;
    sharp = pic alpin, sinon colline arrondie. 8 variantes mises en cache */
 const MOUNT_GEO = {};
@@ -77,8 +84,9 @@ function buildWorld(parent) {
      Le shader du décor y lit la carte de la piste qui sèche (04d-look.js) ; 0 partout ailleurs */
   B.tk = new Map(); const SURF = Math.max(HW + 2.5, Math.abs(Track.apronLat || 0), HW + (Track.def.apronOuter || 0)) + 0.01;
   const tag = (p, i, lat) => { p.push(1 + clamp((lat + HW) / (2 * HW), 0, 1), i / N); return p; };
-  function strip(latA, latB, yOff, colFn) {
-    const on = Math.max(Math.abs(latA), Math.abs(latB)) <= SURF, P = on ? (i, a) => tag(pt(i, a, hh(i, a) + yOff), i, a) : (i, a) => pt(i, a, hh(i, a) + yOff);
+  const tagG = (p, i, lat) => { p.push(-10 - Math.abs(lat), i * ds); return p; };          // gravier : place négative (écart, distance en mètres), pour ses sillons de râteau (04d-look.js)
+  function strip(latA, latB, yOff, colFn, grav) {
+    const on = Math.max(Math.abs(latA), Math.abs(latB)) <= SURF, P = grav ? (i, a) => tagG(pt(i, a, hh(i, a) + yOff), i, a) : on ? (i, a) => tag(pt(i, a, hh(i, a) + yOff), i, a) : (i, a) => pt(i, a, hh(i, a) + yOff);
     for (let i = 0; i < N; i++) {
       if (crossSkip(i, latA, latB)) continue;
       const col = colFn(i); if (!col) continue;
@@ -108,14 +116,14 @@ function buildWorld(parent) {
   }
 
   const PAL = Track.def.pal || {}, BRG = typeof trackBridge === 'function' ? (i) => trackBridge(i * ds) : () => false;          // couleurs du lieu ; sections en pont (OVALIA 3)
-  const LIEU = Track.lieu, DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x7a5333 : 0x5c5e62), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x744e30 : 0x595b5f), D1 = rgb(0x7a5333), D2 = rgb(0x744e30), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
+  const LIEU = Track.lieu, DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x86664a : 0x5c5e62), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x806146 : 0x595b5f), D1 = rgb(0x86664a), D2 = rgb(0x806146), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
   // rallycross : portions de terre ; à la sortie de la terre, l'asphalte est sali par la terre projetée (avant : piste grise avec une simple tache de terre)
   const MIX = !!Track.def.mixed, mixA = (i, a, b) => [lerp(a[0], b[0], i), lerp(a[1], b[1], i), lerp(a[2], b[2], i)];
   const dirtK = (i) => { if (!MIX) return 0; const s = i * ds; if (Track.dirtAt(s)) return 1; let k = 0; for (let d = 4; d <= 36; d += 4) if (Track.dirtAt(s - d)) { k = Math.max(k, 0.55 * (1 - d / 40)); break; } return k; };
   strip(-HW, HW, 0, (i) => { const a = ((i / 12) | 0) & 1 ? A1 : A2, d = ((i / 12) | 0) & 1 ? D1 : D2, k = dirtK(i); return k >= 1 ? d : k > 0 ? mixA(k, a, d) : a; });
-  const APR0 = rgb(PAL.apron || (Track.def.id === 'lawn' ? 0x4c8a3a : DIRT ? 0x6a4a2e : 0x6a6d71)), DAP = rgb(0x8a6440), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
+  const APR0 = rgb(PAL.apron || (Track.def.id === 'lawn' ? 0x4c8a3a : DIRT ? 0x725840 : 0x6a6d71)), DAP = rgb(0x8c7054), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
   const APR = APR0, AO = Track.def.apronOuter, G1o = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2o = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   if (AO > 0) {                                                                  // bas-côté goudronné + herbe jusqu'au mur, côté extérieur
     strip(-HW - AO, -HW, 0, MIX ? APRf : () => APR); 
@@ -137,10 +145,10 @@ function buildWorld(parent) {
   strip(Track.apronLat, Track.infLat, -0.01, (i) => (BRG(i) || !(((i / 6) | 0) & 1) ? null : G1));
   strip(Track.apronLat, Track.infLat, -0.018, (i) => (BRG(i) || (((i / 6) | 0) & 1) ? null : G2));
   if (Track.gravel && Track.gravel.length && LEVEL >= 0) {          // bacs à gravier à l'extérieur des virages (sable au désert)
-    const sand = Track.def.theme === 'desert', GV = sand ? [rgb(0xe3c995), rgb(0xdcc28d)] : [rgb(0xc4b9a2), rgb(0xbcb199)], EDGE = sand ? rgb(0xcfb27c) : rgb(0xa99c82);
+    const sand = Track.def.theme === 'desert', GV = rgb(sand ? 0xe0c691 : 0xc0b59d), EDGE = sand ? rgb(0xcfb27c) : rgb(0xa99c82);
     for (const g of Track.gravel) {
       const on = (i) => Track.wrap(i * ds - g[0]) <= g[1] - g[0] && Track.wrap((i + 1) * ds - g[0]) <= g[1] - g[0] && !Track.inPit(i * ds, (g[2] + g[3]) / 2) && !BRG(i);
-      strip(g[2], g[3], 0.03, (i) => (on(i) ? GV[(hash2(i, 5) * 2) | 0] : null));
+      strip(g[2], g[3], 0.03, (i) => (on(i) ? GV : null), true);
       strip(g[2] > 0 ? g[2] : g[3] - 0.35, g[2] > 0 ? g[2] + 0.35 : g[3], 0.04, (i) => (on(i) ? EDGE : null));          // bordure côté piste
     }
   }
@@ -238,8 +246,8 @@ function buildWorld(parent) {
     let rad = 1250 + hash2(i, 5) * 500; for (let k = 0; k < 8; k++) { const q = Track.project(Math.cos(a) * rad, Math.sin(a) * rad, {}), need = r * 1.1 + HW + 60 - Math.abs(q.lat); if (need <= 0) break; rad += need; }
     MOUNTS.push([Math.cos(a) * rad, Math.sin(a) * rad, r]);
     const col = rgb((PAL.hills || [0x4a8f6a, 0x3f7f5f, 0x5a9a78, 0x35705a])[i & 3]);
-    if (PAL.mesa) { B.addGeo(new THREE.CylinderGeometry(0.42, 0.5, 1, 7), new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h * 0.22 - 6, Math.sin(a) * rad), new THREE.Quaternion(), new THREE.Vector3(r, h * 0.45, r)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.86, col[1] * 0.8, col[2] * 0.78])); continue; }          // désert : buttes à sommet plat
-    const sharp = PAL.snow || (PAL.peaks || 1) >= 1.5, g = mountainGeo(i & 7, sharp), y0 = -6, snowY = y0 + h * (0.56 + hash2(i, 13) * 0.14), rock = [col[0] * 0.8, col[1] * 0.78, col[2] * 0.76];
+    if (PAL.mesa) { const hm = h * 0.45, k0 = [0.86, 0.8, 0.78], ST = [1, 0.84, 1.1, 0.92, 1.04, 0.78]; B.addGeo(mesaGeo(i, LEVEL >= 2 ? 44 : 22), new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, -6, Math.sin(a) * rad), new THREE.Quaternion(), new THREE.Vector3(r * 0.62, hm, r * 0.62)), (cx, cy, cz, nx, ny) => { const t = (cy + 6) / hm, q = t < 0.36 ? 0.95 + 0.1 * ny : ST[Math.floor(t * 17 + i) % 6]; return ny > 0.75 && t > 0.9 ? col : [0, 1, 2].map((v) => Math.min(1, col[v] * k0[v] * q)); }); continue; }          // désert : buttes à sommet plat
+    const sharp = PAL.snow || (PAL.peaks || 1) >= 1.5 || Track.def.scape === 'lava', g = mountainGeo(i & 7, sharp), y0 = -6, snowY = y0 + h * (0.56 + hash2(i, 13) * 0.14), rock = [col[0] * 0.8, col[1] * 0.78, col[2] * 0.76];
     if (SMOOTH) { MD.push({ col, rock: sharp ? [0.52, 0.5, 0.47].map((q, k) => q * 0.6 + rock[k] * 0.4) : rock, y0, h, snowY, sharp }); smoothMount(i, Math.cos(a) * rad, Math.sin(a) * rad, hash2(i, 11) * 6, r, h, y0, sharp); continue; }
     B.addGeo(g, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, y0, Math.sin(a) * rad), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash2(i, 11) * 6), new THREE.Vector3(r, h, r)),
       (cx, cy, cz, nx, ny) => { const k = 0.9 + 0.1 * ny; if (PAL.snow && cy > snowY - (1 - ny) * h * 0.08) return [0.93 * k + 0.05, 0.95 * k + 0.04, 0.99 * k]; if (sharp && ny < 0.55) return rock; return [col[0] * k, col[1] * k, col[2] * k]; });
@@ -281,8 +289,7 @@ function buildWorld(parent) {
   if (scape) Paysage.tintGround(ground);
   if (Track.def.terrain && typeof buildTerrain === 'function') { buildTerrain(parent, LEVEL); trouerSol(ground); }          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
   if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste
-    const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
-    lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);
+    Decors.lac(parent, LEVEL);          // 05pb-decors.js
   }
   if (scape) { Paysage.build(parent); Paille.flush(parent); }          // forêts, champs, villages, fermes, routes, parkings, éoliennes (sur le vrai sol : pas de liftWorld)
   void pitArea;

@@ -129,11 +129,12 @@ function tireWearGrip(w) { const K = CFG.tire; return 1 - K.gripLoss * w - K.cli
 
 /* météo de la course en cours : pluie (intensité, humidité de la piste), vent, températures */
 const Weather = {
-  rain: 0, wet: 0, dry: 0, windX: 0, windZ: 0, windSpd: 0, tAir: 26, tTrack: 34, sun: 8,
+  rain: 0, wet: 0, dry: 0, verre: 0, windX: 0, windZ: 0, windSpd: 0, tAir: 26, tTrack: 34, sun: 8,
   plan: { rainAt: -1, rainEnd: -1, peak: 0, forecast: 0, windMax: 3, tBase: 28 },
   head(car) { return -(this.windX * Math.sin(car.th) + this.windZ * Math.cos(car.th)); },        // composante de vent de face (m/s) : > 0 = vent de face
   /* piste qui sèche : wet, l'eau hors trajectoire (elle s'évapore lentement) ; dry, la part déjà séchée du meilleur passage, là où roulent les
-     voitures (carte tenue par TrackState, 15zn-matieres.js). lineWet : humidité de ce passage, celle qui décide des gommes et du DRS */
+     voitures (carte tenue par TrackState, 15zn-matieres.js). lineWet : humidité de ce passage, celle qui décide des gommes et du DRS.
+     verre : pluie qui tape sur le toit de la Grande Serre, sans jamais mouiller la piste (05sd-serre-hangar.js) */
   lineWet() { return this.wet * (1 - this.dry); },
   /* vitesse d'évaporation (part par seconde) : environ 3 min au soleil avec du vent, près de 6 min la nuit au frais */
   dryRate() { return clamp(0.75 + 0.03 * this.sun + 0.04 * this.windSpd + 0.015 * (this.tAir - 18), 0.55, 1.7) / 260; },
@@ -154,7 +155,7 @@ const Weather = {
     P.forecast = opt === 0 ? 0 : opt >= 2 ? 1 : pr.rainP;           // probabilité annoncée
     this.reset(); return P;
   },
-  reset() { this.rain = 0; this.wet = 0; this.dry = 0; this.tAir = this.plan.tBase; if (this.plan.rainAt === 0) { this.rain = this.plan.peak; this.wet = Math.min(1, this.plan.peak * 1.15); } else if (this.plan.rainAt >= 0 && this.plan.rainAt < 8) { this.rain = 0.2; this.wet = 0.25; } this.tTrack = this.trackT(this.plan.tBase); },          // piste déjà mouillée sous la pluie
+  reset() { this.rain = 0; this.wet = 0; this.dry = Salles.part(); this.tAir = this.plan.tBase; if (this.plan.rainAt === 0) { this.rain = this.plan.peak; this.wet = Math.min(1, this.plan.peak * 1.15); } else if (this.plan.rainAt >= 0 && this.plan.rainAt < 8) { this.rain = 0.2; this.wet = 0.25; } this.tTrack = this.trackT(this.plan.tBase); },          // piste déjà mouillée sous la pluie
   update(dt, t) {                                                   // t : temps de course écoulé (s)
     const P = this.plan;
     const target = P.rainAt >= 0 && t >= P.rainAt && t < P.rainEnd ? P.peak : 0;

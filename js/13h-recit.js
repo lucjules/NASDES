@@ -181,6 +181,7 @@ const Recit = (() => {
     if (!on(c)) return null; const st = sync(c), stage0 = st.stage; arrivee(c);
     while (st.q.length) {
       const it = st.q[0];
+      if (it === 'go:pro_c' && !st.seen.pro_c && typeof Hiver !== 'undefined' && Hiver.miniDue(c)) return null;          // la mini-course se court d'abord (15zzzq-hiver.js) ; refusée ou passée, la scène vient quand même
       if (it.startsWith('go:')) { const s = Hist.scene(it.slice(3)); if (s && !st.seen[s.id]) return { s, stage: s.k, it }; st.q.shift(); continue; }
       if (it.startsWith('m:')) { const s = moment(c, it.slice(2)); if (s) return { s, stage: stage0, it, ms: 1 }; st.q.shift(); continue; }
       if (it === 'sp:dep' || it === 'sp:av') { const R = typeof RECIT_SPORT !== 'undefined' ? RECIT_SPORT[c.cat] : null, L = R && (it === 'sp:dep' ? R.depart : R.avance); if (L) return { s: { id: '', at: R.lieu, cards: L }, stage: stage0, it, sp: (it === 'sp:dep' ? 'dep_' : 'av_') + c.cat }; st.q.shift(); continue; }
