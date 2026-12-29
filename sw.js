@@ -251,6 +251,7 @@ const FILES = [
   'js/15zzzo-creation.js',
   'js/15zzzp-bilan.js',
   'js/15zzzq-local.js',
+  'js/15zzzr-ambiances.js',
   'js/15zzzn-vues.js',
   'js/15zzzo-replays.js',
   'js/16-main.js',

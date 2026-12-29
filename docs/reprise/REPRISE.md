@@ -38,7 +38,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 11. Avant le départ | Pas commencé | |
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
-| 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md` |
+| 14. Épreuves, deuxième partie | **Commencé** : Grand Ovale et Tondeuses en ligne | Fin de `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides, replays gardés et photo **en ligne** ; vent et volant à faire | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
@@ -152,7 +152,9 @@ En ligne depuis la reprise : le système d'invitations et les trois premières �
 
 Pour le fil 5 (kart en salle) : ajouter une épreuve = une ligne dans `EPREUVES` (`js/13p-epreuves.js`), voir « Ajouter une épreuve » dans `docs/EPREUVES.md`.
 
-Reste : les sept épreuves du lot 14.
+- Lot 14 : les 500 du Grand Ovale (rangs de trois, ballons) et les 6 Heures des Tondeuses (relais, fanfare). Vu en Hyper Max. Le son de la fanfare est écrit mais n'a pas pu être écouté ici.
+
+Reste du lot 14, une ou deux par pull request : Montée du Belvédère, Duel des As, Ronde des Anciennes, Tour des Géants, Derby d'Hiver, puis le calendrier (`mo`).
 
 ### Fil 7. Podiums, un par sport
 
