@@ -18,7 +18,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.s
     for (const id of arg('lieux', 'contract,svt,svp,svc,purse,cup,team,driver').split(',')) {
       const t0 = Date.now(), ok = await page.evaluate(([id, nu]) => { const G = NASDES.Game; G._lieuNu = nu; G.hubGo('money', id); return G._lieu.id === id; }, [id, !!arg('nu', false)]); if (!ok) continue;
       await page.waitForFunction(() => { const n = Visite.gens(NASDES.Game, __c, Showroom.info ? Showroom.teamOf(NASDES.Game, __c) : null, Showroom.car, Showroom.niveau).length; return Showroom.people.size >= n; }, null, { timeout: 60000 }).catch(() => {});
-      await page.evaluate(() => { Visite.saute(); for (let i = 0; i < 4; i++) NASDES.Game.render(); }); await page.waitForTimeout(400); await page.screenshot({ path: out + '/' + cat + '-' + n + '-' + id + '.jpg', type: 'jpeg', quality: 86 });
+      await page.evaluate((p) => { Visite.saute(p); for (let i = 0; i < 4; i++) NASDES.Game.render(); }, +arg('pan', 0)); await page.waitForTimeout(400); await page.screenshot({ path: out + '/' + cat + '-' + n + '-' + id + '.jpg', type: 'jpeg', quality: 86 });
       const r = await page.evaluate(() => { const i = NASDES.Game.renderer.info; return [i.render.triangles, i.render.calls, Showroom.people.size, Showroom.expose]; }); console.log(cat, n, id, 'triangles', r[0], 'dessins', r[1], 'gens', r[2], 'voitures exposées', r[3], ((Date.now() - t0) / 1000).toFixed(1) + ' s', errs.slice(0, 2).join(' | ')); errs.length = 0;
     }
   }
