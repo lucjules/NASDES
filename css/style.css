@@ -372,7 +372,7 @@ body.photo #replay{display:none}
 @media (max-height:460px){.rpTop,.phTop{font-size:12px}.rpBar .btn.sm{padding:6px 10px;font-size:12px}}
 
 /* ---------- Lot 6 : radio d'équipe et commentateurs ---------- */
-#radio,#cast{position:fixed;left:50%;transform:translateX(-50%);width:min(46vw,460px);display:none;align-items:baseline;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(10,14,26,.84);border-left:4px solid var(--accent);font-size:13px;font-weight:700;line-height:1.25;pointer-events:none;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#radio,#cast{position:fixed;left:50%;transform:translateX(-50%);width:max-content;--msg:min(46vw,460px);display:none;align-items:baseline;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(10,14,26,.84);border-left:4px solid var(--accent);font-size:13px;font-weight:700;line-height:1.25;pointer-events:none;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #radio.on,#cast.on{display:flex}
 #radio{bottom:max(44px,calc(env(safe-area-inset-bottom) + 34px))}
 #cast{bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px));border-left-color:#5ec8ff}
@@ -850,7 +850,7 @@ body.inmenu #nowPlay,body.replay #nowPlay,body.photo #nowPlay,body.duo #nowPlay{
 body.layedit #settings,body.layedit #pause,body.layedit #title,body.layedit #results,body.layedit #hub,body.layedit #calib,body.layedit #howto,body.layedit #qualy,body.layedit #toast,body.layedit #banner{display:none!important}
 body.lay-hud #hud{visibility:visible!important;z-index:80}
 body.lay-hud #touch{visibility:hidden!important}
-body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;z-index:81}
+body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;visibility:visible!important;z-index:81}
 body.lay-hud #tyres{display:grid!important;z-index:81}
 /* les widgets de course (4 pneus, schéma des dégâts, écarts) ne restent jamais sur l'accueil, les menus ou un écran ouvert par-dessus */
 body.inmenu:not(.layedit):not(.lay-hud) :is(#tyres,#carMap,#relative,#delta,.spot),body:not(.layedit):not(.lay-hud):has(:is(#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story,#m2).on) :is(#tyres,#carMap,#relative,#delta,.spot){display:none!important}
@@ -1117,7 +1117,7 @@ body.lefty #pedalRow>#btnAtk{right:auto;left:0}
 #pedalRow>#btnAtk[hidden]{display:none}
 #pedalRow>#drsTag{position:absolute;left:auto;right:0;bottom:calc(100% + 8px);transform:none;width:clamp(76px,22vmin,160px);height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;border-width:2px;border-radius:12px;font-size:15px}
 body.touch.mfd #pedalRow>#drsTag{visibility:hidden}body.lefty #pedalRow>#drsTag{right:auto;left:0}#pedalRow>#drsTag[hidden]{display:none}
-body.touch #radio,body.touch #cast{width:min(44vw,420px)}
+body.touch #radio,body.touch #cast{--msg:min(44vw,420px)}
 body.touch #radio{top:calc(max(6px,env(safe-area-inset-top)) + 48px);bottom:auto}
 body.touch #cast{top:calc(max(6px,env(safe-area-inset-top)) + 82px);bottom:auto}
 body.touch #banner{top:30%}
@@ -2072,7 +2072,8 @@ body:not(.touch) #spdBox.mono>#spdSide{order:8;flex-direction:column;align-items
 body.ck:not(.lay-hud) :is(#tower,#minimap,#relative,#tyres,#chrono){display:none!important}
 body.ck:not(.lay-hud) #spdBox{background:none!important;min-height:0!important;padding:0!important}body.ck:not(.lay-hud) #spdBox>:not(#spdSide,#mech,#surf){display:none!important}body.ck:not(.lay-hud) #spdBox>#spdSide{position:static;margin:0}body.ck #spdSide>#feHud:not(.atk,.low){display:none}
 body.ck #drsTag:not(.ok,.on){display:none}
-body:not(.touch) #carMap:not(.lfree){left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 272px*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom));background:rgba(8,12,24,.74);transform-origin:bottom right}
+body:not(.touch):has(#spdBox.mono){--sbw:290px}
+body:not(.touch) #carMap:not(.lfree){left:auto;right:calc(max(12px,env(safe-area-inset-right)) + var(--sbw,272px)*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom));background:rgba(8,12,24,.74);transform-origin:bottom right}
 body:not(.touch) #carMap.on:not(.lfree){transform:scale(var(--hs,1))}
 body:not(.touch) #relative:not(.lfree),body:not(.touch) #mfd{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 184px*var(--hs,1))}
 body:not(.touch) #mfd{max-height:calc(100vh - 206px*var(--hs,1) - 150px*var(--hs,1) - 24px)}
@@ -2128,8 +2129,8 @@ body.dev-touch #redPanel kbd{display:none}
 /* une place pour chaque chose (15zzzk-place.js) : --cor est la largeur libre entre la colonne de gauche et celle de droite ; .pcache : pas de place, l'élément attend */
 #placeBord{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .pcache{visibility:hidden!important}
-:is(#radio,#cast,#toast,#banner,#warn,#cash,#nowPlay,#lights b,#elimHud,#enduClock,#wrongWay,#hlAsk,#qBreak,#tuto):not(.lfree){max-width:var(--cor,92vw)}
-body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:calc(var(--cor,92vw)/1.15)}body.txt2 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:calc(var(--cor,92vw)/1.3)}
+:is(#radio,#cast,#toast,#banner,#warn,#cash,#nowPlay,#lights b,#elimHud,#enduClock,#wrongWay,#hlAsk,#qBreak,#tuto):not(.lfree){max-width:min(var(--msg,100vw),var(--cor,92vw))}#radio.lfree,#cast.lfree{max-width:var(--msg)}
+body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:min(var(--msg,100vw),calc(var(--cor,92vw)/1.15))}body.txt2 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:min(var(--msg,100vw),calc(var(--cor,92vw)/1.3))}
 :is(#toast,#warn,#cash,#enduClock):not(.lfree){white-space:normal;text-align:center}
 #banner{left:50%;right:auto;width:max-content;transform:translateX(-50%)}#banner.long{left:50%;right:auto}
 #toast{width:max-content;border-radius:16px}
