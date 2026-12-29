@@ -38,7 +38,7 @@ SALLES.push('serre', 'hangar'); TRACK_ORDER.push('serre', 'hangar'); addTracks('
   }
 
   /* =============== LA GRANDE SERRE =============== */
-  const PENTE = 2.3; let gouttes = null;          // hauteur des faîtages au-dessus des chéneaux
+  const PENTE = 2.3; let gouttes = null, vitres = null;          // hauteur des faîtages au-dessus des chéneaux
   /* des traînées d'eau : les plus fines ruissellent, les gouttes frappent */
   function eau() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 256);
@@ -66,12 +66,12 @@ SALLES.push('serre', 'hangar'); TRACK_ORDER.push('serre', 'hangar'); addTracks('
     for (let i = 0; i <= n; i++) for (let z = H.z0 + 10, k = 0; z < H.z1 - 4; z += 10, k++) { const x = H.x0 + i * w; if (i && i < n) { for (const e of [0, 2.5, -2.5]) if (H.libre(x, z + e, 0.3)) { put(CYL, x, h / 2, z + e, 0.2, h, 0.2, 0, lit(BL, x, z)); put(CYL, x, 0.2, z + e, 0.42, 0.4, 0.42, 0, FER); if (LV >= 1) for (const s of [-1, 1]) put3(BOX, x + s * 0.62, h - 0.66, z + e, 1.7, 0.07, 0.07, 0, 0, s * 0.8, BL); break; } } if (i < n && LV >= 0) put(BOX, x + w / 2, h + 0.02, z, w, 0.06, 0.06, 0, FER); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(VP, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(VU, 2));
     const pose = (mat, vis, o) => { const m = new THREE.Mesh(g, mat); m.userData.noLift = m.userData.plain = m.userData.ceilOff = true; m.renderOrder = o; m.visible = vis; m.frustumCulled = false; parent.add(m); return m; };
-    pose(new THREE.MeshBasicMaterial({ color: 0xd9ecef, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, fog: false }), true, 3);
+    vitres = pose(new THREE.MeshBasicMaterial({ color: 0xd9ecef, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, fog: false }), true, 3);
     gouttes = LV >= 0 ? pose(new THREE.MeshBasicMaterial({ map: eau(), color: 0x7d929d, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, fog: false }), false, 4) : null;
     /* plafond invisible au niveau des chéneaux : les caméras restent sous le verre (09c-plafonds.js) */
     { const m = new THREE.Mesh(new THREE.PlaneGeometry(H.x1 - H.x0, L).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial()); m.position.set((H.x0 + H.x1) / 2, h, (H.z0 + H.z1) / 2); m.userData.noLift = m.userData.plain = true; m.layers.set(31); parent.add(m); }
   };
-  Salles.VIE.serre = (G, dt) => { if (!gouttes) return; const k = Weather.verre; gouttes.visible = k > 0.05; if (!gouttes.visible) return; gouttes.material.opacity = 0.4 + 0.55 * k; const o = gouttes.material.map.offset; o.y = (o.y + dt * (0.35 + 0.5 * k)) % 1; };
+  Salles.VIE.serre = (G, dt) => { if (vitres) vitres.material.color.setHex(G.look && G.look.night ? 0x2b3a4c : 0xd9ecef); if (!gouttes) return; const k = Weather.verre; gouttes.material.color.setHex(G.look && G.look.night ? 0x51616e : 0x7d929d); gouttes.visible = k > 0.05; if (!gouttes.visible) return; gouttes.material.opacity = 0.4 + 0.55 * k; const o = gouttes.material.map.offset; o.y = (o.y + dt * (0.35 + 0.5 * k)) % 1; };
 
   /* une plante à grandes feuilles (bananier, strelitzia) : des lames qui montent puis retombent */
   function grande(nf, seed, ns = 5) {          // ns : morceaux par feuille (3 au fond des massifs, où l'on ne voit pas le pli)
@@ -141,10 +141,11 @@ SALLES.push('serre', 'hangar'); TRACK_ORDER.push('serre', 'hangar'); addTracks('
   const PORTE = { z0: 21, z1: 66, h: 8.2 };          // la grande porte, comptée depuis le coin z- de la piste
   const voute = (H, z) => 8.8 + 6.4 * Math.sin(Math.PI * clamp((z - H.z0) / (H.z1 - H.z0), 0, 1)) ** 0.85;
   Salles.BATI.hangar = (c) => {
-    const { H, S, LV, D, LA, put, put3, lit, BOX, CYL, parent } = c, T1 = C(S.plafond), T2 = T1.map((v) => v * 0.9), VER = C(0xe3edf2), M1 = C(S.mur), BA = C(S.bande), AC = C(0x6b737b), OUT = C(0xa9b1b8), OUT2 = C(0x9aa3ab), n = LV >= 1 ? 26 : 14, nx = Math.round((H.x1 - H.x0) / 9), px = (H.x1 - H.x0) / nx, Z = (j) => lerp(H.z0, H.z1, j / n), Y = (j) => voute(H, Z(j)), JO = new GeoBuilder();          // JO : plaques translucides du toit, à la clarté du ciel
+    const { H, S, LV, D, LA, put, put3, lit, BOX, CYL, parent } = c, T1 = C(S.plafond).map((v) => Math.min(1, v * 1.75)), T2 = T1.map((v) => v * 0.9), VER = C(0xe3edf2), M1 = C(S.mur), BA = C(S.bande), AC = C(0x6b737b), OUT = C(0xa9b1b8), OUT2 = C(0x9aa3ab), n = LV >= 1 ? 26 : 14, nx = Math.round((H.x1 - H.x0) / 9), px = (H.x1 - H.x0) / nx, Z = (j) => lerp(H.z0, H.z1, j / n), Y = (j) => voute(H, Z(j)), JO = new GeoBuilder();          // JO : plaques translucides du toit, à la clarté du ciel
+    /* la voûte est éclairée comme les murs : de jour, une surface tournée vers le sol serait noire */
     for (let j = 0; j < n; j++) for (let i = 0; i < nx; i++) {
       const a = H.x0 + i * px, b = a + px, z = Z(j), e = Z(j + 1), y = Y(j), f = Y(j + 1), jour = (i & 1) && Math.abs(Math.abs(j + 0.5 - n / 2) - n * 0.17) < n * 0.06, k = lit((i + j) & 1 ? T1 : T2, (a + b) / 2, (z + e) / 2, 0.92);
-      (jour ? JO : D).quad([a, y, z], [b, y, z], [b, f, e], [a, f, e], jour ? VER : k, DOWN); D.quad([a, y + 0.35, z], [b, y + 0.35, z], [b, f + 0.35, e], [a, f + 0.35, e], jour ? VER : (i + j) & 1 ? OUT : OUT2, [0, 1, (z + e) / 2 > (H.z0 + H.z1) / 2 ? 0.4 : -0.4]);
+      (jour ? JO : D).quad([a, y, z], [b, y, z], [b, f, e], [a, f, e], jour ? VER : k, [0, -0.3, (z + e) / 2 > (H.z0 + H.z1) / 2 ? -1 : 1]); D.quad([a, y + 0.35, z], [b, y + 0.35, z], [b, f + 0.35, e], [a, f + 0.35, e], jour ? VER : (i + j) & 1 ? OUT : OUT2, [0, 1, (z + e) / 2 > (H.z0 + H.z1) / 2 ? 0.4 : -0.4]);
     }
     { const m = plaques = new THREE.Mesh(JO.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.userData.noLift = m.userData.plain = true; parent.add(m); }
     /* fermes en arc : deux membrures et leurs diagonales */

@@ -212,7 +212,8 @@ const Salles = (() => {
   }
   const HW1 = new THREE.Color(1, 1, 1);
   /* éclairage : celui de la salle, ou celui de la finale */
-  function sky(id, clair) { if (!on()) return id; const f = Soiree.finale() && !clair; for (const m of lampes) m.visible = !f; for (const m of rubans) m.visible = f || !!Track.def.salle.filet; const ci = Track.def.salle.ciel; return ci ? ci + (f ? 'N' : '') : f ? 'night' : Track.def.salle.verre && Weather.verre > 0.1 && id !== 'night' ? 'grey' : id; }          // sans ciel à elle (verrière, porte ouverte) : celui de la course
+  let noir = false;
+  function sky(id, clair) { noir = false; if (!on()) return id; const f = noir = !!(Soiree.finale() && !clair); Game._hemiC = null; for (const m of lampes) m.visible = !f; for (const m of rubans) m.visible = f || !!Track.def.salle.filet; const ci = Track.def.salle.ciel; return ci ? ci + (f ? 'N' : '') : f ? 'night' : Track.def.salle.verre && Weather.verre > 0.1 && id !== 'night' ? 'grey' : id; }          // sans ciel à elle (verrière, porte ouverte) : celui de la course
   /* salle ouverte (fiche porte) : de quel côté de la porte est-on ? prof : mètres depuis la porte vers le fond, négatif dehors ; null si la salle est fermée */
   const PF = {}; let pk = '', px = 0;
   function prof(x) { const d = Track.def; if (!d || !d.salle || !d.salle.porte) return null; const k = Track.id + Track.total; if (k !== pk) { pk = k; px = 1e9; for (let s = 0; s < Track.total; s += 1) { Track.frame(s, PF); px = Math.min(px, PF.x); } px += d.salle.porte; } return px - x; }
@@ -273,5 +274,5 @@ const Salles = (() => {
       for (let x = H.tx0 + 14; x < H.tx1 - 26; x += 1.1) { const z = H.tz1 - 8.2; if (H.libre(x, z, 0.4)) { put(BOX, x, H.sol(x, z) - 0.2, z, 1.1, 0.7, 0.3, 0, BOIS); glow(x, H.sol(x, z) + 0.2, z, 0.16, 0.12, 0.16, 0, C(0xffd28a)); } }
     }
   };
-  return { on, ferme, prof, abri, part, world, update, DECOR, BATI, VIE, sky, echo, get guichet() { return on() ? guichet : null; } };
+  return { on, ferme, prof, abri, part, world, update, DECOR, BATI, VIE, sky, eteint: () => noir, echo, get guichet() { return on() ? guichet : null; } };
 })();
