@@ -65,7 +65,7 @@ const Perso = (() => {
     const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = colr ? new Float32Array(n * 3) : null, si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), ix = [[], [], []]; let o = 0; const at = {};
     for (const [k, p] of L) {
       at[k] = o; place(p, X, pos, o * 3); uv.set(p.uv, o * 2); si.set(p.si, o * 4); sw.set(p.sw, o * 4); if (col) { const c = colr(k, p); for (let i = 0; i < p.n; i++) col.set(c, (o + i) * 3); }
-      for (let l = 0; l < 3; l++) { const t = p.lod[Math.min(l, p.lod.length - 1)], a = new Uint32Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t[i] + o; ix[l].push(a); } o += p.n;
+      for (let l = 0; l < 3; l++) { const t = p.lod[Math.min(k === 'dents' && l === 1 ? 0 : l, p.lod.length - 1)], a = new Uint32Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t[i] + o; ix[l].push(a); } o += p.n;
     }
     if (tweak) tweak(pos, uv, at);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));

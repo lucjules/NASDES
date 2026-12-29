@@ -33,8 +33,8 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
-| 9. Arrivées, première partie | **Commencé** : kart seulement | PR 159, branche `claude/project-thread-xhsrfc`, `docs/ARRIVEES.md` |
-| 10. Arrivées, deuxième partie | Pas commencé | Même branche que le lot 9 |
+| 9. Arrivées, première partie | Kart **en ligne** ; formules à hypercars en cours | PR 159, `docs/ARRIVEES.md` |
+| 10. Arrivées, deuxième partie | Pas commencé ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
 | 11. Avant le départ | Pas commencé | |
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
@@ -56,7 +56,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 
 | Pull request | Branche | Contenu |
 | --- | --- | --- |
-| 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
 | 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
@@ -158,9 +157,14 @@ Reste du lot 14, une ou deux par pull request : Montée du Belvédère, Duel des
 
 ### Fil 7. Podiums, un par sport
 
-Lots 9, 10. **En attente.** Branche de départ : `claude/project-thread-xhsrfc` (PR 159). Part quand le fil 1 a mis les personnages en ligne.
+Lots 9, 10. **Pris le 29 décembre 2026.** Une pull request pour deux ou trois sports. État sport par sport : `docs/ARRIVEES.md`.
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise :
+- PR 159 : le moteur des arrivées (la fête se joue sur le vrai circuit, à la même heure, sous le même ciel), le kart, et la fin de course hors podium : ta voiture rentre, ton mécano t'attend, une phrase sur ta course. Les autres sports gardent leur ancienne fête (`PodiumAncien`) jusqu'à leur fiche.
+
+Reste : les 24 autres fiches, dans l'ordre du plan.
+
+Ajouté dans un module du fil 1 : les dents gardent leur détail fin au niveau 1 (`js/06g-perso.js`), une bouche ouverte montrait des trous.
 
 ### Fil 8. Discussions en 3D
 
@@ -214,10 +218,7 @@ Rien n'est codé.
 4. Mettre le kart en ligne, puis faire les autres sports, chacun avec son lieu, ses gens et son histoire.
 
 ### Lots 9 et 10 : arrivées
-1. PR 159 : corriger le kart (phrase cachée par la bande du bas, parents devant les pilotes) et le banc `arrivees`, qui déclenche l'anti-triche.
-2. Regarder la 2e place, la 9e et l'abandon : écrits, jamais vus.
-3. Écrire les 24 autres fiches. Pour l'instant, ces sports prennent l'arrivée du kart. Se servir de `Profils` (en ligne) à la place de `Gens`.
-4. Anglais, nuit, pluie, téléphone, bancs, puis mise en ligne.
+Le kart et le moteur sont faits (PR 159). Écrire les autres fiches, sport par sport, en suivant « Ajouter un sport » de `docs/ARRIVEES.md` ; quand les 25 en ont une, retirer `PodiumAncien` (`js/15zf-extras.js`).
 
 ### Lot 11 : avant le départ
 Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage en qualifications, arrêts aux stands revus en images, et un bouton pour passer tout ce qui retarde le départ. Commencer par la grille (`js/15zzh-tele.js`, `docs/PRESENTATION.md`), puis le garage (`docs/QUALIFICATIONS.md`). Utiliser `Profils`. Peu de personnages détaillés : la marge de triangles est faible.
