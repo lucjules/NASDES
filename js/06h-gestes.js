@@ -177,8 +177,8 @@ const Gestes = (() => {
   };
   Object.assign(Perso.METHODS, {
     initPose,
-    /* pose figée, sans animation */
-    pose(o) { solve(this, o); for (let i = 0; i < this.cur.length; i++) this.cur[i].copy(this.tgt[i]); this.hipC.copy(this.hipT); apply(this); return this; },
+    /* pose figée, sans animation ; k (0 à 1) : ne fait qu'une part du chemin depuis la pose d'avant */
+    pose(o, k) { solve(this, o); if (k < 1) { for (let i = 0; i < this.cur.length; i++) this.cur[i].slerp(this.tgt[i], k); this.hipC.lerp(this.hipT, k); } else { for (let i = 0; i < this.cur.length; i++) this.cur[i].copy(this.tgt[i]); this.hipC.copy(this.hipT); } apply(this); return this; },
     /* lance un geste ; opt.fondu : durée du passage (0,35 s) ; même geste redemandé : ses réglages changent, il continue */
     geste(n, o) { const f = typeof n === 'function' ? n : G[n] || G.repos; this.o = o || {}; if (f !== this.g) { this.g = f; this.gt = 0; this.fade = 0; this.fadeT = this.o.fondu == null ? 0.35 : this.o.fondu; for (let i = 0; i < this.cur.length; i++) this.from[i].copy(this.cur[i]); this.hipF.copy(this.hipC); this.outil(typeof n === 'function' || this.o.objet === false ? null : OUTIL[n]); } return this; },
     /* l'objet qui va avec le geste (gobelet, téléphone…) ; o.objet = false : la scène donne le sien */

@@ -312,7 +312,7 @@ const Game = {
     /* refonte R14 : suite des anciennes surcouches, dans leur ordre : ambiance (15l-ambiance.js), règles des catégories (15p-cats2.js),
        éclats et rayures (15s-pitlife.js), sauts (15t-tracks4.js), stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js),
        position de départ pour la physique et débris (15zr-physique2.js), soirée de terre (15zx-terre.js) */
-    this.ambStart(); this.catsStart(); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
+    this.ambStart(); this.catsStart(); Proches.arme(this); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
     Flashback.reset();          // flashback : rien à rembobiner au départ, compteur remis à zéro (15zzl-flashback.js)
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */

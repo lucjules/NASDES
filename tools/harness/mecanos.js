@@ -58,15 +58,17 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fail
     if (SHOTS) for (const k of [5, 25, 31]) { await page.evaluate((k) => { Showroom.clock = k; NASDES.Game.render(); }, k); fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, 'garage-' + cat + '-' + k + '.png') }); }
   }
   const cas = arg('stands', 'gp:road,stock:short,gt:road,kart:kart1').split(',').filter(Boolean);
-  for (const c of cas) {          // une page à la fois : quatre chargements ensemble figent une machine de GitHub
-    const o = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 4, qv: 4, weather: 0, laps: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, viewport: { width: 480, height: 270 } });
-    const r = await o.page.evaluate(([disc, track]) => {
+  for (const c of cas) for (const vrai of [false, true]) {          // une page à la fois : quatre chargements ensemble figent une machine de GitHub ; de loin (Fig), puis de tout près avec le vrai corps (06l-proches.js)
+    const o = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: vrai ? 5 : 4, qv: 4, weather: 0, laps: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, viewport: { width: 480, height: 270 } });
+    if (vrai) await o.page.evaluate(() => Perso.load());
+    const r = await o.page.evaluate(async ([disc, track]) => {
       const G = Game; running = false; G.raceDiscId = disc; G.trackOverride = track; G.startRace(3); for (let i = 0; i < 20; i++) G.update(1 / 60);
       const PT = CFG.pit, k = Math.floor(PT.count / 2), c = G.cars[1], f = Track.frame(PT.stall0 + PT.gap * k, {}), F0 = Fig.RANGES.pit[0] + k * 8, M = new THREE.Matrix4(), v = new THREE.Vector3(), g = new THREE.Vector3(), o = { nut: 0, n: 0, hand: 0, low: 9, off: 0, end: 1 };
       c.x = f.x + f.lx * PT.stallLat; c.z = f.z + f.lz * PT.stallLat; c.y = 0; c.th = f.th; c.vx = c.vz = 0; c.dmg = 0; c.group.position.set(c.x, 0, c.z); c.group.rotation.set(0, f.th, 0); c.group.updateMatrixWorld(true); c.pit = { dur: 4, fuelAdd: 0, stall: k, stage: 'stop' };
       const cam = G.camera.position.set(c.x + 3, 2, c.z + 3), hubs = c.wheels.map((w) => new THREE.Vector3(w.x, w.y, w.z).applyMatrix4(c.group.matrixWorld)), n = PT.crew;
+      for (let i = 0; i < 6; i++) { PitCrew.show(k, c, 0.02); await new Promise((r) => setTimeout(r, 40)); }          // les tenues se peignent une à une
       for (let t = 0.02; t < 4; t += 0.05) {
-        PitCrew.show(k, c, t); PitCrew.flush(); if (c._whOff) o.off++;
+        PitCrew.show(k, c, t); PitCrew.flush(); if (c._whOff) o.off++; o.corps = Math.max(o.corps || 0, Proches.n);
         for (let j = 0; j < Math.min(8, n); j++) { const y = Fig.low(F0 + j); if (y < o.low) { o.low = y; o.lt = j + ' à ' + t.toFixed(2); } }
         for (let i = 0; i < 4; i++) {
           PitCrew.guns.getMatrixAt(i, M); if (Math.abs(M.determinant()) < 0.5) continue; v.set(0, 0, 0.215).applyMatrix4(M); if (v.y < 0.1 || M.elements[5] < 0.99) continue;          // posé par terre
@@ -74,8 +76,8 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fail
         }
       }
       PitCrew.hide(k); PitCrew.flush(); o.end = c._whOff; void cam; return o;
-    }, c.split(':')), t = '[arrêt ' + c + '] ', cm = (x) => (x * 100).toFixed(1) + ' cm';
-    ok(r.n > 10 && r.nut < 0.1, t + 'le pistolet est sur l\'écrou (' + cm(r.nut) + ', ' + r.n + ' instants)'); ok(r.hand < 0.06, t + 'la main tient le pistolet (' + cm(r.hand) + ', pistolet ' + r.ht + ' s)');
+    }, c.split(':')), t = '[arrêt ' + c + (vrai ? ', de près' : '') + '] ', cm = (x) => (x * 100).toFixed(1) + ' cm';
+    ok(vrai ? r.corps >= 2 : !r.corps, t + r.corps + ' personne(s) avec le vrai corps'); ok(r.n > 10 && r.nut < 0.1, t + 'le pistolet est sur l\'écrou (' + cm(r.nut) + ', ' + r.n + ' instants)'); ok(r.hand < 0.06, t + 'la main tient le pistolet (' + cm(r.hand) + ', pistolet ' + r.ht + ' s)');
     ok(r.low > -0.03, t + 'personne sous la piste (' + cm(r.low) + ', mécanicien ' + r.lt + ' s' + ')'); ok(r.off > 3 && !r.end, t + 'la roue démontée quitte la voiture, puis revient'); errs.push(...o.errs); await o.ctx.close();
   }
   ok(!errs.length, 'aucune erreur' + (errs.length ? ' : ' + errs[0] : ''));
