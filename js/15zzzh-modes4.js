@@ -110,7 +110,7 @@ Object.assign(Game, {
   qmLaps() { if (this.qm && this.qm.id === 'inv') return this.invLaps(); const L = lapReal(Track.def, this.curDisc); return KartFun.active() ? Math.max(2, Math.round(FUN.sec / (lapRef(Track.def, this.curDisc) * FUN.pace))) : this.qm.id === 'soir' ? this.soirLaps() : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : duelLaps(Track.def, this.curDisc); },
   /* fin de Game.startRace */
   qmStart() {
-    const Q = this.qm; for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
+    Ambiances.clear(); const Q = this.qm; for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
     this.qmHud(); this.funStart(); if (!Q || Q.id === 'fun') return; if (Q.id === 'inv') { this.invStart(); return; } if (Q.id === 'soir') { this.soirStart(); return; }
     if (Q.id === 'elim') Object.assign(Q, { next: ELIM.first, n: 0, done: false, beep: 0 });
     else { const f = this.cars[Q.foe]; if (f && f.ai) f.ai.skill = Math.max(f.ai.skill, DUEL.lvl[Q.r]); Q.said = false; }          // l'adversaire est plus fort à chaque tour

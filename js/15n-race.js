@@ -66,12 +66,17 @@ const Starts = {
      était compté 29e. Départ lancé : deux de front, c'est la vraie formation, et l'ordre de la grille tient jusqu'au feu vert (Game.updateRanking).
      Karting : plus serré (un kart fait 1,8 m) ; en file (single) : sur une pré-grille avant la ligne */
   PAIR_LAT: 1.6,
+  /* rangs de trois (épreuve sur invitation « Les 500 du Grand Ovale ») : trois files, 1 à l'intérieur, 2 au milieu, -1 à l'extérieur, du premier mètre au drapeau vert */
+  WIDE_LAT: 4.6,
+  wide: (G) => !!(G.qm && G.qm.rows === 3 && !G.qm.tr) && Track.HW >= 11,
+  laneOf: (G, lat) => (Starts.wide(G) && Math.abs(lat) < Starts.WIDE_LAT / 2 ? 2 : lat >= 0 ? 1 : -1),
   preDist: () => clamp(Track.total * 0.4, 220, 420),
   slot(G, k) {
     const m = Starts.mode(G), kart = !!G.curDisc && G.curDisc.id === 'kart', row = Math.floor(k / 2), odd = k % 2, side = odd ? -1 : 1;
     if (m === 'single') return { s: -(Starts.preDist() + 6 * row), lat: side * Starts.PAIR_LAT, lane: side, base: side * Starts.PAIR_LAT };
     if (kart) return { s: -(4 + 5 * row + odd * 2.5), lat: side * Math.min(2.4, Track.HW - 1.4), lane: side, base: side * Starts.PAIR_LAT };
     const roll = m === 'rolling' || m === 'rollform';
+    if (roll && Starts.wide(G)) { const q = k % 3, ln = [1, 2, -1][q]; return { s: -(8 + CFG.race.gridGap * Math.floor(k / 3)), lat: (1 - q) * Starts.WIDE_LAT, lane: ln }; }
     return { s: -(8 + (roll ? CFG.race.gridGap : Starts.gap(G)) * (row + (roll ? 0 : odd * 0.5))), lat: side * Math.min(4, Track.HW - 1.6), lane: side };
   },
   /* départ arrêté : 16 m entre deux voitures d'une même file (8 m entre deux places, comme en Grand Prix), moins si la grille débordait dans le dernier
@@ -282,7 +287,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     const R = this.race;
     if (R.state === 'grid' && R.t + dt >= 2 && !R.startDone && this.startMode !== 'grid' && this.startMode !== 'standing' && this.startMode !== 'flag') {          // avant que la grille ne passe au décompte
       R.startDone = true; R.state = 'green'; R.greenTime = this.time; R.wxT0 = this.time; R.rolling = true; R.goTime = Math.min(R.goTime, R.t);          // greenTime est remis au feu vert (Rules.greenFlag) ; les IA suivent tout de suite (avant : 3 à 6 s sur place pendant que le joueur roulait déjà)
-      for (const c of this.cars) if (!c.absent) c.startLane = c.pj.lat >= 0 ? 1 : -1;          // chacun garde la file de sa place de grille
+      for (const c of this.cars) if (!c.absent) c.startLane = Starts.laneOf(this, c.pj.lat);          // chacun garde la file de sa place de grille
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
       const paceT = Math.min(this.startMode === 'rollform' ? 25 : 6, (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed);          // la relance se prépare à mi-tour, au plus 6 s (25 s avec formation) : audit 6, le lancement durait 70 à 110 s sur les grands circuits
@@ -348,17 +353,17 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     ru.call(this, G2, dt); const R = G2.race;
     if (R.single && (R.flag !== 'yellow' || !R.cphase)) R.single = false;
     if (!(R.rolling && R.flag === 'yellow' && R.cphase)) return;
-    const kart = R.single, V = kart ? Starts.SINGLE_V : CFG.race.paceSpeed, LAT = kart ? Starts.PAIR_LAT : 3.3, GAP = kart ? 6 : 10;
+    const kart = R.single, V = kart ? Starts.SINGLE_V : CFG.race.paceSpeed, wide = Starts.wide(G2), LAT = kart ? Starts.PAIR_LAT : wide ? Starts.WIDE_LAT : 3.3, GAP = kart ? 6 : 10;
     const run = G2.order.filter((c) => !c.gone && !c.out && !c.pit).sort((a, b) => b.dist - a.dist), last = {};          // par position réelle : le classement affiché, lui, reste celui de la grille
     run.forEach((c, i) => {          // chacun règle son allure sur la voiture de devant dans sa file : on ne double pas pendant le lancement
-      const lane = c.startLane || (i % 2 === 0 ? 1 : -1), a = last[lane]; last[lane] = c; c.restartLat = lane * LAT;
+      const lane = c.startLane || (i % 2 === 0 ? 1 : -1), a = last[lane]; last[lane] = c; c.restartLat = lane === 2 ? 0 : lane * LAT;
       if (i === 0) { if (kart) c.capV = V; return; }
       if (!a) { const l = run[0], d = l.dist - c.dist; c.capV = clamp(Math.hypot(l.vx, l.vz) + d * 0.6, 3, V * 1.35); return; }          // l'autre voiture du premier rang : à côté du premier
       const gap = a.dist - c.dist, va = Math.hypot(a.vx, a.vz);
       c.capV = gap < GAP - 2 ? Math.max(1, va - 3) : clamp(va + (gap - GAP) * 0.5, 3, V * 1.35);
     });
   };
-  const br = Rules.beginRestart; Rules.beginRestart = function (G2) { br.call(this, G2); const R = G2.race; if (R.cwhy === 'start' || R.cwhy === 'formation') G2.flagBanner = { txt: T(R.formation ? 'RETOUR SUR LA GRILLE' : 'DÉPART LANCÉ : EN DOUBLE FILE'), cls: 'yel', until: G2.time + 2.4 }; };
+  const br = Rules.beginRestart; Rules.beginRestart = function (G2) { br.call(this, G2); const R = G2.race; if (R.cwhy === 'start' || R.cwhy === 'formation') G2.flagBanner = { txt: T(R.formation ? 'RETOUR SUR LA GRILLE' : Starts.wide(G2) ? 'DÉPART LANCÉ : TROIS DE FRONT' : 'DÉPART LANCÉ : EN DOUBLE FILE'), cls: 'yel', until: G2.time + 2.4 }; };
   const ca = Rules.caution; Rules.caution = function (G2, why) {
     if (why === 'start' || why === 'formation') { const t = G2.toast; G2.toast = () => {}; try { return ca.call(this, G2, 'stage'); } finally { G2.toast = t; G2.race.cwhy = why; } }
     return ca.call(this, G2, why);

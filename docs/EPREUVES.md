@@ -5,6 +5,7 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 
 - Données et calendrier, sans écran : `js/13p-epreuves.js`
 - Lettre, page « Invitations » (Saison), course et retour au QG : `js/15zzzn-epreuves.js`
+- Ambiance autour de la piste (ballons, fanfare, foule au complet…) : `js/15zzzr-ambiances.js`, un morceau par nom du champ `deco`
 - Banc : `node tools/harness/epreuves.js` (40 s en mode rapide), avec la preuve que la carrière est intacte : la même saison courue deux fois, sans puis avec l'épreuve (`--ids=temoin`) ; une seule épreuve : `--ids=glaces` ou `--ids=glaces:1` (deuxième voiture prêtée)
 
 ## Les règles
@@ -25,6 +26,8 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 | Les 24 Heures des Peupliers | Hypercar ou GT | trois pilotes, quatre relais, trois classes, vingt-quatre heures en accéléré | La Coupe d'endurance (trois dimanches) |
 | Le Trophée des Glaces | kart ou rallycross | lac gelé, projecteurs, pneus à clous | Les trois lacs (même week-end) |
 | La Nuit de la Terre | sprint car | manche courte, repêchage, finale | Les trois soirs (même week-end) |
+| Les 500 du Grand Ovale | monoplace d'ovale | 30 voitures en dix rangs de trois, départ lancé ; lâcher de ballons | non |
+| Les 6 Heures des Tondeuses | tondeuse | trois relais à deux pilotes, de 14 h au coucher du soleil ; fanfare au bord de la piste | non |
 
 ## Ajouter une épreuve
 
@@ -39,15 +42,13 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 
 ## Ce qui reste
 
-But final : les dix épreuves du plan, chacune avec sa règle et son ambiance ; on part, on court, la carrière est intacte au retour. Le lot 13 (le système et les trois premières épreuves) est fait. Reste le lot 14, les sept autres :
+But final : les dix épreuves du plan, chacune avec sa règle et son ambiance ; on part, on court, la carrière est intacte au retour. Le lot 13 (le système et les trois premières épreuves) est fait. Du lot 14, il reste :
 
 | Épreuve | Réglages prévus | Ce qui manque au code |
 |---|---|---|
-| Les 500 du Grand Ovale | `indy`, circuit `giant`, 30 voitures, départ lancé, sans mini-championnat | rangs de trois : `Starts.slot` et les files du lancement (`js/15n-race.js`) ne connaissent que deux files |
 | La Montée du Belvédère | circuit `mont`, voiture au choix, seul contre la montre, `dur: false` | arrivée au sommet (vers 1 923 m du départ), avant la ligne ; deux montées, la meilleure compte ; temps des rivaux avec `Qualy.simLap` limité à ce morceau |
 | Le Duel des As | huit as inventés, un par sport, `legends` identiques dans `stadium`, deux par deux | trois duels à la suite (quart, demi, finale), comme `heats` |
 | La Ronde des Anciennes | époques `gp70`, `sk70`, `en70` ; trois rallyes | image d'époque (filtre sur l'écran, comme `body.flashback`), pas de radio, tenues d'époque |
-| Les 6 Heures des Tondeuses | `mower` sur `lawn`, `endu` de six heures, `kart: 1`, sans mini-championnat | vérifier les relais (la tondeuse n'a pas d'arrêt : `stops: 'none'`) ; fanfare |
 | Le Tour des Géants | `heavy`, 16 camions, nuit, `clairvent`, `pont`, `plateau` | fumée de couleur dans les virages (`FX.smoke`), public dans les virages |
 | Le Derby d'Hiver | `derby` sur `derbyarena`, pluie et boue, `dur: false`, sans mini-championnat | places d'un derby dans `Game.invSettle`, épaves décorées |
 
