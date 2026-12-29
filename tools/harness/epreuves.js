@@ -54,7 +54,7 @@ async function regles(br) {
   });
   console.log('1 et 2. Calendrier et gains'); console.log('    lettres par saison : ' + JSON.stringify(r.n));
   check(!r.pb.length, 'dimanches libres, jamais avant la finale, sauvegarde fidèle, lettres ignorées sans effet', r.pb);
-  check(r.cal[0] === r.tot && r.cal[1] >= 3 && r.cal[2] === 'glaces,tondeuses', 'les ' + r.tot + ' épreuves arrivent toutes, le kart commence par les tondeuses et les glaces', r.cal);
+  check(r.cal[0] === r.tot && r.cal[1] >= 3 && r.cal[2].split(',').every((k) => ['glaces', 'tondeuses', 'etages'].includes(k)), 'les ' + r.tot + ' épreuves arrivent toutes, le kart commence par ses propres épreuves (tondeuses, glaces, deux étages)', r.cal);
   check(r.zero === 0, 'réglage « Aucune » : aucune lettre'); check(r.rs.join() === '2,3,4', 'mini-championnat : trois dimanches de suite', r.rs);
   check(r.last.done && r.last.champ === 1 && r.last.cup === 1 && r.last.gift && r.pts.id === 0 && r.pts.p === 65 && r.pay, 'champion : coupe, livrée, argent', r.last); check(r.ct.length === 1, 'un patron t\'a remarqué', r.ct);
   check(r.heat[0] === 'rep' && r.heat[1] === 'final' && r.heat[2] > 8 && r.heat[3] === 'final' && r.heat[4] === 1, 'manche, repêchage, finale', r.heat);
@@ -98,7 +98,7 @@ async function course(br, id, cat, log) {
     G.hubMain(); return { j, mode: G.mode, qm: !!G.qm };
   }, [id, cat]);
   await p.waitForFunction(() => !Loader.busy && NASDES.Game.race.state !== 'menu', null, { timeout: 90000 });
-  const g = await p.evaluate(() => { const G = NASDES.Game, ev = EPREUVE[G.qm.ev]; return { trk: Track.def.id === ev.tracks[0], cat: G.curDisc.id, n: G.cars.filter((c) => !c.absent).length, laps: G.race.laps, cls: [...new Set(G.cars.filter((c) => !c.absent).map((c) => c.cls || 0))].length, st: Endu.on && Endu.on.st.length, deco: (ev.deco || []).length === Ambiances.list.length,
+  const g = await p.evaluate(() => { const G = NASDES.Game, ev = EPREUVE[G.qm.ev]; return { trk: Track.def.id === ev.tracks[0], cat: G.curDisc.id, n: G.cars.filter((c) => !c.absent).length, laps: G.race.laps, cls: [...new Set(G.cars.filter((c) => !c.absent).map((c) => c.cls || 0))].length, st: Endu.on && Endu.on.st.length, toit: Salles.ferme(), deco: (ev.deco || []).length === Ambiances.list.length,
     rows: ev.rows === 3 ? (() => { const n = {}; for (const c of G.cars) if (!c.absent) n[Math.round(c.dist)] = (n[Math.round(c.dist)] || 0) + 1; return Object.values(n).every((k) => k === 3); })() : null }; });
   let q = null, i = 0, night = 0; for (; i < 60; i++) {
     q = await L.sim(p, 30, { dt: 1 / 30, drawEvery: 0 }); if (q.err) break;
@@ -118,7 +118,7 @@ async function course(br, id, cat, log) {
   say(g.deco, 'son ambiance est montée' + (g.rows ? ', et la grille est en rangs de trois' : ''), g); if (g.rows === false) say(false, 'rangs de trois', g);
   say(e1.inv && (e1.inv.nx || (e1.inv.r && e1.inv.r.done && e1.st === 'done')), 'elle finit : P' + e1.rank + ' en ' + Math.round(q.t) + ' s', e1);
   if (g.st) say(e1.pit && e1.pit[0] === g.st - 1, 'tous les relais sont faits', e1.pit);
-  if (g.st) say(night && e1.sky > 0.9, 'le jour et la nuit défilent pendant la course', [night, e1.sky]);
+  if (g.st && !g.toit) say(night && e1.sky > 0.9, 'le jour et la nuit défilent pendant la course', [night, e1.sky]);
   say(e2.mode === 'career' && e2.hub && !e2.amb && e2.same && e2.q && !e2.qm, 'retour au QG, carrière et Course rapide intactes', e2);
   say(!errs.length, 'aucune erreur de page', errs.slice(0, 2)); await ctx.close();
 }

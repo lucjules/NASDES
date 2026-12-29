@@ -15,7 +15,7 @@ const Look = (() => {
       sh.uniforms.uGrain = mat.userData.uGrain; sh.uniforms.uRelief = mat.userData.uRelief; sh.uniforms.uWet = WET.uWet; sh.uniforms.uWetR = WET.uWetR; sh.uniforms.uEnv = WET.uEnv; sh.uniforms.tTrk = WET.tTrk; sh.uniforms.uWetA = WET.uWetA; sh.uniforms.uMat = MATU.uMat; sh.uniforms.uMatRel = MATU.uMatRel; sh.uniforms.tMat = MATU.tMat; sh.uniforms.uMatMean = MATU.uMatMean;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTk; varying vec2 vTk; varying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTk = aTk; vWP = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vTk; uniform sampler2D tTrk; uniform float uWetA; float wL;\nvarying vec3 vWP; uniform float uGrain; uniform float uRelief; uniform float uWet; uniform float uWetR; uniform samplerCube uEnv; uniform float uMat; uniform float uMatRel; uniform sampler2D tMat; uniform vec4 uMatMean; float mH;\nfloat h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nwL = uWet; float wV = uWet; if (uWet > 0.0 && vTk.x > 0.5) { float wq = 1.0 - texture2D(tTrk, vec2(vTk.x - 1.0, vTk.y)).b; wL *= wq; wV = (1.0 - exp(-6.0 * wL)) * wq; }\nif (uGrain > 0.0 && uMat < 0.5) { float g = h21(floor(vWP.xz * 6.0)) * 0.5 + vn(vWP.xz * 0.7) * 0.35 + vn(vWP.xz * 0.06) * 0.15; diffuseColor.rgb *= mix(1.0, 0.86 + 0.26 * g, min(uGrain, 1.0)); if (uGrain > 1.0) diffuseColor.rgb *= 0.94 + 0.12 * h21(floor(vWP.xz * 22.0)); }\n' + GRASS + MATFX)
+        .replace('#include <color_fragment>', '#include <color_fragment>\nwL = uWet; float wV = uWet; if (uWet > 0.0 && vTk.x > 0.5) { float wq = 1.0 - texture2D(tTrk, vec2(vTk.x - 1.0, vTk.y)).b; wL *= wq; wV = (1.0 - exp(-6.0 * wL)) * wq; }\nif (uGrain > 0.0 && uMat < 0.5) { float g = h21(floor(vWP.xz * 6.0)) * 0.5 + vn(vWP.xz * 0.7) * 0.35 + vn(vWP.xz * 0.06) * 0.15; diffuseColor.rgb *= mix(1.0, 0.86 + 0.26 * g, min(uGrain, 1.0)); if (uGrain > 1.0) diffuseColor.rgb *= 0.94 + 0.12 * h21(floor(vWP.xz * 22.0)); }\n' + GRASS + MATFX + GRAVIER)
         .replace('#include <normal_fragment_maps>', RELIEF + MATREL)
         .replace('#include <opaque_fragment>', WETFX + '\n#include <opaque_fragment>\nif (uWetA > 0.0 && vTk.x > 0.5) gl_FragColor.a = clamp(wL / max(uWet, 0.01), 0.0, 1.0);');
     };
@@ -59,6 +59,11 @@ const Look = (() => {
     '  diffuseColor.rgb *= mix(1.0, max(mk, 0.25), mnear) * (1.0 + wG * (0.9 * mbig + 0.3 * mmow * smoothstep(0.96, 0.995, mup) * (1.0 - smoothstep(110.0, 280.0, mdc))));\n' +
     '  mH = (wA * 0.006 * mt.r + wC * 0.008 * mt.b + wD * 0.02 * mt.g + wG * 0.012 * mt.a * mtop) * (1.0 - smoothstep(25.0, 70.0, mdc));\n' +
     '}';
+  /* gravier des bacs (lot 12) : sillons du râteau le long de la piste, cailloux de près, creux et bosses, quelques traces de roues qui le traversent (avant : une nappe beige unie) */
+  const GRAVIER = '\nif (vTk.x < -5.0) { float gl = -vTk.x, gs = vTk.y, gpx = fwidth(gl), gp2 = max(length(dFdx(vWP.xz)), length(dFdy(vWP.xz))), gw = (vn(vec2(gs * 0.13, gl * 0.35)) - 0.5) * 0.9, gn = 1.0 - smoothstep(0.03, 0.09, gp2);\n' +
+    '  float ra = sin((gl + gw) * 15.0) * (1.0 - smoothstep(0.08, 0.22, gpx)), lo = vn(vWP.xz * 0.33 + 7.0) - 0.5, pb = (h21(floor(vWP.xz * 12.0)) - 0.5) * gn, gk = floor(gs / 46.0), gz = (h21(vec2(gk, 5.0)) - 0.5) * 30.0, gt = (fract(gs / 46.0) - 0.5) * 46.0 - gz * 0.4 - (gl - 20.0) * (1.4 + 2.2 * h21(vec2(gk, 9.0)));\n' +
+    '  float tr = step(0.45, h21(vec2(gk, 2.0))) * (1.0 - smoothstep(0.12, 0.3 + gpx * 2.0, abs(abs(gt) - 1.6))) * (1.0 - smoothstep(0.3, 0.9, gpx));\n' +
+    '  diffuseColor.rgb *= (1.0 + 0.15 * ra * (1.0 - tr) + 0.24 * lo + 0.34 * pb) * (1.0 - 0.24 * tr); mH += (0.03 * ra * (1.0 - tr) - 0.03 * tr + 0.012 * pb) * (1.0 - smoothstep(20.0, 60.0, length(vWP - cameraPosition))); }\n';
   const MATREL = '\nif (uMatRel > 0.0 && uMat > 0.0) { vec3 msp = -vViewPosition, mpx = dFdx(msp), mpy = dFdy(msp); float mhx = dFdx(mH), mhy = dFdy(mH); vec3 mr1 = cross(mpy, normal), mr2 = cross(normal, mpx); float mdet = dot(mpx, mr1);\n' +
     '  vec3 mgr = sign(mdet) * (mhx * mr1 + mhy * mr2), mnb = abs(mdet) * normal - uMatRel * (1.0 - 0.7 * wL) * mgr; float mnd = dot(mnb, mnb); if (mnd > 1e-24) normal = mnb * inversesqrt(mnd); }';          // même garde que RELIEF (NaN)
   const WETFX = 'if (uWet > 0.0) { float sat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); outgoingLight *= 1.0 - 0.28 * wV * (1.0 - 0.6 * clamp(sat * 4.0, 0.0, 1.0));\n' +
@@ -108,8 +113,8 @@ const Look = (() => {
   /* reflets : une autre carte d'environnement (Rendu 2027 : le ciel de la manche) ; null : le ciel fixe d'origine */
   function setEnv(t) { env = t || envBase; if (typeof CarFinish !== 'undefined') CarFinish.env(env); }
   function update(G) {
-    if (!shadowsOn) return; const p = Replay.on.v && Replay.P.fcar || G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
-    const fx = cam.position.x + (p.x - cam.position.x) * 0.6, fz = cam.position.z + (p.z - cam.position.z) * 0.6;
+    if (!shadowsOn) return; const p = Podium.scene ? Podium.focus : Replay.on.v && Replay.P.fcar || G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
+    const k = Podium.scene ? 1 : 0.6, fx = cam.position.x + (p.x - cam.position.x) * k, fz = cam.position.z + (p.z - cam.position.z) * k;
     const tx = (c.right - c.left) / sun.shadow.mapSize.x; SC.set(fx, 0, fz);
     const u = SC.dot(SX), v = SC.dot(SY); SC.addScaledVector(SX, Math.round(u / tx) * tx - u).addScaledVector(SY, Math.round(v / tx) * tx - v);
     sun.position.set(SC.x + SOFF.x, SC.y + SOFF.y, SC.z + SOFF.z); sun.target.position.copy(SC); sun.target.updateMatrixWorld();

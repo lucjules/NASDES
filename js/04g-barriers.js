@@ -308,7 +308,7 @@ function buildBarriers(B, LEVEL) {
   // rambardes variables (finitions 5) : chaque protection dessinée sur sa ligne, mètre par mètre, et le dégagement devant elle
   if (D.rails) {
     const RP = D.rails, n = D.n, TT = Track.total, step = 2, GALV = rgb(0xb9bfc6), GALVD = rgb(0x7d848c), POSTC = rgb(0x6f757c), CON = rgb(0xd5d3cd), CON2 = rgb(0xc4c2bb), CONT = rgb(0xa9a7a0), FEN = rgb(0x59606c);
-    const GV = Track.def.theme === 'volcan' ? [rgb(0x6e6660), rgb(0x67605a)] : RP.sand ? [rgb(0xe3c995), rgb(0xdcc28d)] : [rgb(0xc4b9a2), rgb(0xbcb199)], GVE = Track.def.theme === 'volcan' ? rgb(0x544d48) : RP.sand ? rgb(0xcfb27c) : rgb(0xa99c82), RA = [rgb(0x464c55), rgb(0x4b515a)];
+    const GV = Track.def.theme === 'volcan' ? rgb(0x6b635d) : RP.sand ? rgb(0xe0c691) : rgb(0xc0b59d), GVE = Track.def.theme === 'volcan' ? rgb(0x544d48) : RP.sand ? rgb(0xcfb27c) : rgb(0xa99c82), RA = [rgb(0x464c55), rgb(0x4b515a)];
     const postG = new THREE.BoxGeometry(0.12, 1.55, 0.12).translate(0, 0.78 - 0.4, 0), fpG = new THREE.BoxGeometry(0.1, 3.4, 0.1).translate(0, 1.7, 0);
     const skip = Barriers.ouvrage;
     const lat = (sd, s) => { const k = Math.min(n - 1, Math.floor(Track.wrap(s))); return sd === 0 ? D.oLat[k] : D.iLat[k]; };
@@ -350,13 +350,13 @@ function buildBarriers(B, LEVEL) {
         const k1 = Math.min(n - 1, Math.floor(s)), k2 = Math.min(n - 1, Math.floor(s + step) % n), b1 = Barriers.runBounds(k1, sd), b2 = Barriers.runBounds(k2, sd); if (!b1 && !b2) continue; if (skip(s)) continue;
         /* en bandes de 3 m au plus : le relief n'est pas plat en travers, une grande dalle passait sous l'herbe par endroits (taches vertes) ;
            le gravier un peu plus haut que l'asphalte (on s'y enfonce) */
-        const s2 = Math.min(TT, s + step), q1 = b1 || [b2[1], b2[1]], q2 = b2 || [q1[1], q1[1]], piece = (a1, c1, a2, c2, col, y) => { const k = Math.max(1, Math.ceil(Math.max(Math.abs(c1 - a1), Math.abs(c2 - a2)) / 3));
-          for (let j = 0; j < k; j++) { const t0 = j / k, t1 = (j + 1) / k, A1 = a1 + (c1 - a1) * t0, C1 = a1 + (c1 - a1) * t1, A2 = a2 + (c2 - a2) * t0, C2 = a2 + (c2 - a2) * t1; B.quad(P(s, A1, y), P(s, C1, y), P(s2, C2, y), P(s2, A2, y), col, [0, 1, 0]); } };
-        const gcol = GV[(hash2(k1, 7 + sd) * 2) | 0];
+        const s2 = Math.min(TT, s + step), q1 = b1 || [b2[1], b2[1]], q2 = b2 || [q1[1], q1[1]], tg = (p, s, a, on) => { if (on) p.push(-10 - Math.abs(a), s); return p; }, piece = (a1, c1, a2, c2, col, y) => { const G = col === GV;          // place du gravier dans les coordonnées de la piste : sillons de râteau (04d-look.js)
+          const k = Math.max(1, Math.ceil(Math.max(Math.abs(c1 - a1), Math.abs(c2 - a2)) / 3));
+          for (let j = 0; j < k; j++) { const t0 = j / k, t1 = (j + 1) / k, A1 = a1 + (c1 - a1) * t0, C1 = a1 + (c1 - a1) * t1, A2 = a2 + (c2 - a2) * t0, C2 = a2 + (c2 - a2) * t1; B.quad(tg(P(s, A1, y), s, A1, G), tg(P(s, C1, y), s, C1, G), tg(P(s2, C2, y), s2, C2, G), tg(P(s2, A2, y), s2, A2, G), col, [0, 1, 0]); } };
         if (RP.run === 1) piece(q1[0], q1[1], q2[0], q2[1], RA[(k1 >> 3) & 1], 0.04);
-        else if (RP.run === 2) { piece(q1[0], q1[1], q2[0], q2[1], gcol, 0.07); const e = -tt * 0.35; piece(q1[0], q1[0] + e, q2[0], q2[0] + e, GVE, 0.08); }
+        else if (RP.run === 2) { piece(q1[0], q1[1], q2[0], q2[1], GV, 0.07); const e = -tt * 0.35; piece(q1[0], q1[0] + e, q2[0], q2[0] + e, GVE, 0.08); }
         else { const e = sd === 0 ? -(Track.HW + (Track.def.apronOuter || 0) + 6) : Track.apronLat + 6, cl = (q, v) => (sd === 0 ? Math.max(Math.min(v, q[0]), q[1]) : Math.min(Math.max(v, q[0]), q[1]));
-          const m1 = cl(q1, e), m2 = cl(q2, e); piece(q1[0], m1, q2[0], m2, RA[(k1 >> 3) & 1], 0.04); piece(m1, q1[1], m2, q2[1], gcol, 0.07); }
+          const m1 = cl(q1, e), m2 = cl(q2, e); piece(q1[0], m1, q2[0], m2, RA[(k1 >> 3) & 1], 0.04); piece(m1, q1[1], m2, q2[1], GV, 0.07); }
       }
     }
   }

@@ -69,9 +69,11 @@ const G = {
     { n: 'vues', c: H + 'vues.js', t: 400, d: 240, r: 1 },
     { n: 'aides', c: H + 'aides.js', t: 120, d: 24, r: 2 },
     { n: 'replays-gardes', c: H + 'replays-gardes.js', t: 500, d: 200, r: 1 },          // garder une course, fermer le jeu, la revoir, l'effacer
+    { n: 'photo', c: H + 'photo.js', t: 700, d: 200, r: 1 },          // chaque réglage photo agit seul, la course ne bouge pas, le fichier a la bonne taille
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
+    { n: 'arrivees', c: H + 'arrivees.js', t: 600, d: 60, r: 1 },          // la scène d'après-course de chaque sport (docs/ARRIVEES.md)
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
-    { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
+    { n: 'son', c: A + 'son.js', t: 300, d: 90, r: 1, seul: 1 },
     { n: 'musique', c: A + 'musique.js', t: 300, d: 24, r: 1, seul: 1 },
   ],
   affichage: [
@@ -111,6 +113,7 @@ const G = {
     { n: 'recit-1', c: H + 'recit.js --skip=B,C,D', t: 600, d: 344, r: 2 },
     { n: 'recit-2', c: H + 'recit.js --skip=A', t: 600, d: 186, r: 2 },
     { n: 'epreuves', c: H + 'epreuves.js', t: 900, d: 200, r: 2 },
+    { n: 'hiver', c: H + 'hiver.js', t: 500, d: 90, r: 1 },
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },
@@ -176,7 +179,7 @@ const G = {
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, d: 64, r: 2, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
-    { n: 'salles-1', c: H + 'salles.js --only=soiree,enligne,halle,cinema', t: 600, d: 200, r: 1 }, { n: 'salles-2', c: H + 'salles.js --only=etages,parking,usine', t: 900, d: 260, r: 1 },
+    { n: 'salles-1', c: H + 'salles.js --only=soiree,enligne,halle,cinema', t: 600, d: 200, r: 1 }, { n: 'salles-2', c: H + 'salles.js --only=etages,parking,usine', t: 900, d: 260, r: 1 }, { n: 'salles-3', c: H + 'salles.js --only=serre,hangar', t: 600, d: 90, r: 1 },
     { n: 'route-1', c: H + 'route.js --part=1/2', t: 400, d: 65, r: 1 },
     { n: 'route-2', c: H + 'route.js --part=2/2', t: 400, d: 81, r: 1 },
     { n: 'doigt', c: H + 'doigt.js --out=%c', t: 400, d: 125, r: 1 },
@@ -206,6 +209,7 @@ const TABLE = [
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],
   [/09b-replay|zzzo-replays|15zzi-temps-forts/, ['replays-gardes']],
+  [/09d-photo|09b-replay|15l-ambiance|zzg-nav|harness\/photo/, ['photo']],
   [/05-car|11-assist|11b-traj|10b-ligne|12-save/, ['aides']],
   [/track|circuits|04-world|05e-content|05-car|matieres|relief/, ['route']],
   [/doigt|08-input|15zzo-zones|15zg-phone|css\//, ['doigt']],
@@ -230,7 +234,7 @@ const TABLE = [
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/05-car|05b-mech|10-ai|audio2|zzd-radio|schema|tele|classement|flashback|15-game|07-pit/, ['enchainements']],
   [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],
-  [/salles|etages|soiree|comptoir|03-track/, ['salles']],
+  [/salles|etages|serre|soiree|comptoir|03-track|matieres|r-tracks3/, ['salles']], [/hiver|soiree|epreuves|recit|acte1/, ['hiver']],
   [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|strategie|assist/, ['tenir']], [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|10-ai|10b-ligne/, ['batterie-fe']],
   [/05-car|cats2|15n-race|physique2/, ['piste-gp']],
   [/epoques|05-car|05b-mech|05m-reel|05c-|quick|intersaison|15n-race/, ['epoques']],
@@ -259,6 +263,7 @@ const TABLE = [
   [/mfd|strategie|04b-phys|05z-sports/, ['pneus-pluie']],
   [/avant|previsions|direction|04b-phys|05z-sports|15zzg-nav/, ['avant-course']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
+  [/podium|arrivees|fete|06[ghij]-|13q-toi|^perso/, ['arrivees']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'rediffusion', 'podium']],
   [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],
   [/zd-modes|circuits|grands-traces|content/, ['arrivees-en-ligne']]          // derby et drift en ligne ; un circuit ajouté doit avoir son classement du monde

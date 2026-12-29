@@ -47,11 +47,11 @@ const Night = (() => {
   /* Chaque mât est posé sur le vrai sol (relief, vallée) et la tache épouse la route : pente, virages relevés (avant : hauteur fixe,
      mâts enterrés ou en l'air, taches coupées net sous la route) */
   function attach(parent) {
-    const T = Track, genre = T.lieu.mats || 'mobile', RUE = genre === 'rue', n = Math.max(8, Math.round(T.total / (RUE ? 40 : 80))), ds = T.total / n, f = {}, gnd = typeof groundAt === 'function' ? groundAt : () => 0;
+    const T = Track, genre = T.lieu.mats || 'mobile', RUE = genre === 'rue', n = Math.max(8, Math.round(T.total / (RUE ? 40 : 80))), ds = T.total / n, f = {}, SA = Salles.on(), gnd = !SA && typeof groundAt === 'function' ? groundAt : () => 0;
     const nM = genre === 'stade' ? Math.max(4, Math.round(n / 2)) : n, dm = T.total / nM, [gM, gL] = mat(genre);
     const poles = new THREE.InstancedMesh(gM, new THREE.MeshLambertMaterial({ vertexColors: true }), nM), heads = new THREE.InstancedMesh(gL, new THREE.MeshBasicMaterial({ color: RUE ? 0xffe0a8 : 0xfff3c8 }), nM);
     for (let i = 0; i < nM; i++) {
-      T.frame(i * dm, f); const lo = Math.min(T.wallLat, Barriers.outer(i * dm)) - (RUE ? 1.2 : 3), px = f.x + f.lx * lo, pz = f.z + f.lz * lo, tun = typeof trackTunnel === 'function' && trackTunnel(i * dm);                    // derrière le mur extérieur
+      T.frame(i * dm, f); const lo = Math.min(T.wallLat, Barriers.outer(i * dm)) - (RUE ? 1.2 : 3), px = f.x + f.lx * lo, pz = f.z + f.lz * lo, tun = SA ? Salles.abri(i * dm) : typeof trackTunnel === 'function' && trackTunnel(i * dm);                    // derrière le mur extérieur
       if (tun || (T.bridgeZone && T.bridgeZone(px, pz, 12))) m4.makeScale(0, 0, 0);          // tunnel, pont : pas de mât au milieu de la route du dessous ni à travers le tablier
       else m4.compose(v3.set(px, gnd(px, pz), pz), q.setFromAxisAngle(Y, Math.atan2(f.lx, f.lz)), s3.set(1, 1, 1));
       poles.setMatrixAt(i, m4); heads.setMatrixAt(i, m4);
@@ -59,7 +59,7 @@ const Night = (() => {
     // taches : une bande qui suit la piste (21 × 11 points par tache, 13 × 7 en ville où elles sont deux fois plus serrées), à 6 cm au-dessus de la surface réelle
     const R = RUE ? 12 : 20, C = RUE ? 8 : 14, HW = T.HW, BORD = HW + 20, RAD = RUE ? 28 : 35, pos = [], uv = [], cl = [], idx = [];
     for (let i = 0; i < n; i++) {
-      const sc = i * ds, b = pos.length / 3;
+      const sc = i * ds, b = pos.length / 3; if (SA && Salles.abri(sc)) continue;          // sous le toit d'une salle ouverte, ses lampes suffisent
       for (let r = 0; r <= R; r++) {
         const s = sc + (r / R - 0.5) * RAD * 2; T.frame(s, f); const el = T.elevAt ? T.elevAt(s) : 0, la = Math.max(-BORD, Barriers.outer(s) + 0.2), lb = Math.min(BORD, Barriers.inner(s) - 0.2);          // d'une barrière à l'autre, et un bord fondu si elles sont loin
         for (let c = 0; c <= C; c++) { const lat = la + (lb - la) * c / C; pos.push(f.x + f.lx * lat, T.heightAt(f.bank || 0, lat) + el + 0.06, f.z + f.lz * lat); uv.push(0.5 + (s - sc) / (RAD * 2), 0.5 + (lat - 2) / (RAD * 2)); const k = clamp((BORD - Math.abs(lat)) / 9, 0, 1); cl.push(k, k, k); }
@@ -94,6 +94,7 @@ const Night = (() => {
   }
   function update(cars, player) {
     if (!on || !cones) return;
+    if (Podium.scene) { cones.count = 0; if (halos) halos.count = 0; Podium.lamps([spot].concat(pool).filter((s) => s && s.visible)); return; }          // scène d'arrivée : les phares l'éclairent
     let k = 0;
     if (!lite) for (const c of cars) {
       if (c.gone || k >= nCones || !LAMPS[c.kind || 'stock']) continue;

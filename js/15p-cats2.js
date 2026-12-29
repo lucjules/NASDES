@@ -86,7 +86,7 @@ Object.assign(Game, {
       c.ers = clamp(c.ers + gain - use, 0, 100);
     }
     const el = $('feHud'), p = this.player;
-    if (el && p.ers != null) { const txt = T('Hybride {e} % · {m}', { e: Math.round(p.ers), m: T(['RÉCUPÉRATION', 'ÉQUILIBRÉ', 'DÉPASSEMENT'][p.ersMode == null ? 1 : p.ersMode]) }); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.ers < 10); el.classList.toggle('atk', p.ersMode === 2); }
+    if (el && p.ers != null) { const mono = $('spdBox').classList.contains('mono'), e = Math.round(p.ers), m = T(['RÉCUPÉRATION', 'ÉQUILIBRÉ', 'DÉPASSEMENT'][p.ersMode == null ? 1 : p.ersMode]), txt = (mono ? m : T('Hybride {e} % · {m}', { e, m }))          /* cadran : la charge est l'arc intérieur */ + (this._drsOn && this.curDisc.active ? (mono ? '\n' : ' · ') + T(p.drs ? 'LIGNE DROITE' : 'VIRAGE') : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; el.dataset.l = T('HYBRIDE'); } el.classList.toggle('low', p.ers < 10); el.classList.toggle('atk', p.ersMode === 2); }
   },
   energyStep(dt) {
     const D = this.curDisc, R = this.race; if (!D || R.state !== 'green') return;
@@ -110,7 +110,7 @@ Object.assign(Game, {
     }
     const el = $('feHud'), p = this.player; if (el && p.energy != null) {
       const m = this.feLeft(p), dv = m == null ? null : Math.round(m);          // ce qu'il restera (ou manquera) à l'arrivée à ce rythme
-      const txt = (D.atk === false ? T('Batterie {e} %', { e: Math.round(p.energy) }) : T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks })) + (dv != null ? ' · ' + T('à la fin {d} %', { d: (dv < 0 ? '−' : '+') + Math.abs(dv) }) : '') + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
+      const txt = ($('spdBox').classList.contains('mono') ? Math.round(p.energy) + ' %' : D.atk === false ? T('Batterie {e} %', { e: Math.round(p.energy) }) : T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks })) + (dv != null ? ' · ' + T('à la fin {d} %', { d: (dv < 0 ? '−' : '+') + Math.abs(dv) }) : '') + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; el.dataset.l = T('BATTERIE') + (D.atk === false ? '' : ' · ' + T('ATTAQUES {a}', { a: p.attacks })); } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
   },
   /* ce que le joueur consomme par mètre, hors mode attaque et hors drapeau jaune ; prévision à l'arrivée ; quand il manquera de la batterie, l'ingénieur prévient et
      l'écran dit où lever le pied (updateHud) jusqu'à ce qu'il y ait de nouveau de la marge */

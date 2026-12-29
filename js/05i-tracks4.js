@@ -135,7 +135,7 @@ Object.assign(THEMES3, {
     const { N, LV, MAX, rnd, put, outer, inner, free, clear, BOX, CYL, SPH, CONE, yaw, ds, parent, B2, S } = c, SEA = Feat4.sea;
     const WALL = [0xf3e6cf, 0xe8c9a0, 0xf2d4c2, 0xdfe7ea, 0xf5efe3, 0xe9b98f, 0xf0dcb4].map(rgb), ROOF = [rgb(0xb5562e), rgb(0xa84d2a)], WIN = rgb(0x2f3a48), SHUT = [0x2f7a5a, 0x2a5f8f, 0x8f3a2a].map(rgb);
     const land = (p, m) => seaDist(p[0], p[2]) < SEA.d0 - (m || 6);
-    { const g = new THREE.PlaneGeometry(4000, 4000, 8, 8), sea = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2b7ea6, roughness: 0.16, metalness: 0.08 }));          // la mer
+    { const g = new THREE.PlaneGeometry(4000, 4000, 8, 8), sea = new THREE.Mesh(g, Decors.eau(0x24708f));          // la mer
       sea.rotation.x = -Math.PI / 2; sea.position.set(SEA.x + SEA.nx * (SEA.d0 + 1998), -0.55, SEA.z + SEA.nz * (SEA.d0 + 1998)); sea.rotation.z = Math.atan2(-SEA.nz, SEA.nx); sea.userData.noLift = true; parent.add(sea); }
     const tx = -SEA.nz, tz = SEA.nx, ry = Math.atan2(SEA.nx, SEA.nz), qx = SEA.x + SEA.nx * (SEA.d0 + 1), qz = SEA.z + SEA.nz * (SEA.d0 + 1);
     put(BOX, qx, -0.2, qz, 900, 1.7, 3, ry, rgb(0xd8cfbf), B2);          // quai
@@ -181,6 +181,7 @@ Object.assign(THEMES3, {
         else put(PYR, x, 0.8, z, 2.6, 1.6, 2.6, r + a, [rgb(0xd62839), rgb(0xf2b134), rgb(0x2a9d8f), rgb(0x8338ec)][(n + k) % 4]); }
       if (LV >= 2) { put(CYL6, base[0], 3, base[2], 0.08, 6, 0.08, 0, rgb(0xcccccc)); put(BOX, base[0] + 0.7, 5.4, base[2], 1.4, 0.9, 0.05, r, [rgb(0xd62839), rgb(0xf2b134), rgb(0x2f6fd6)][k % 3]); }
     }
+    fougeres(c, [0, 80, 220, 460][LV], 2, 18, 31);
     for (let k = 0; k < 24; k++) { const i = (k * 83 + 5) % N, p = (k & 1 ? inner : outer)(i, 3 + rnd(k, 13) * 10), s = 1 + rnd(k, 15) * 2.5; if (clear(p[0], p[2], 3)) put(DODE, p[0], s * 0.3, p[2], s, s * 0.7, s * 1.1, rnd(k, 17) * 6, (cx, cy, cz, nx, ny) => (ny > 0.4 ? rgb(0x4f7a3a) : rgb(0x6d7466))); }
     if (LV >= 2) { const f = Track.frame(segS(Track.def, 16, 0.5), {}), lat = Track.infLat + 90, x = f.x + f.lx * lat, z = f.z + f.lz * lat, ST = rgb(0x8f8a80);          // ruine de château
       if (clear(x, z, 30)) { put(CYL, x, 11, z, 9, 22, 9, 0, ST); for (let k = 0; k < 8; k++) if (k % 2 || MAX) put(BOX, x + Math.sin(k * 0.785) * 4.2, 22.8, z + Math.cos(k * 0.785) * 4.2, 1.6, 1.8, 1.2, k * 0.785, ST);

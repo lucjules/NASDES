@@ -301,7 +301,7 @@
   }
   function onLap(G, t) {
     const Q = G.qualy, me = Q.me, p = G.player; me.n++;
-    me.last = { sec: me.sec.slice(), cls: me.cls.slice(), bad: me.bad };
+    me.last = { sec: me.sec.slice(), cls: me.cls.slice(), bad: me.bad, t };
     if (me.bad) { me.info = T('TOUR ANNULÉ'); G.toast(T('Tour annulé : limites de piste ({t})', { t: t3(t) }), 2600); return; }
     const b = Q.best.get(p), better = !b || t < b.t, ob = t < Q.obLap;
     if (better) { Q.best.set(p, { t, sec: me.sec.slice() }); Q.flash.set(p, { cls: ob ? 'ob' : 'pb', until: Q.clock + 4 }); }
@@ -547,7 +547,8 @@
     const b = Q.best.get(G.player), pos = myPos(Q, G.player), de = $('qyDelta');
     if (Q.phase === 'lap' && me.bad) { setT(de, T('TOUR ANNULÉ')); setC(de, 'r'); }
     else if (Q.phase === 'lap' && me.delta != null) { setT(de, 'Δ ' + sgn(me.delta)); setC(de, me.delta <= 0 ? 'g' : 'r'); }
-    else { setT(de, b && pos ? 'P' + pos + ' · ' + t3(b.t) : T('sans temps')); setC(de, ''); }
+    else { setT(de, ''); setC(de, ''); }
+    setT($('qyPos'), pos ? 'P' + pos : ''); setT($('qyLast'), t3(me.last && !me.last.bad ? me.last.t : NaN)); setT($('qyBest'), t3(b ? b.t : NaN)); setC($('qyBest'), b && b.t <= Q.obLap ? 'ob' : '');
     setT($('qySkip'), Q.phase === 'break' ? T('CONTINUER') : Q.gar && Q.phase !== 'garage' && left > 0 ? T('RENTRER') : T('PASSER'));
   }
   /* tour de classement télé (Classement.tower) : la partie en cours, puis les éliminés */
@@ -559,14 +560,14 @@
     if (Q.phase === 'lap') onLap.add(G.player);
     order.forEach((c, i) => {
       const t = tOf(Q, c), f = Q.flash.get(c);
-      rows.push({ c, pos: i + 1, txt: !isFinite(t) ? '—' : i === 0 ? t3(t) : '+' + (t - lead).toFixed(3), ko: S.keep > 0 && i >= S.keep, run: onLap.has(c), fl: f && f.until > Q.clock ? f.cls : '' });
+      rows.push({ c, pos: i + 1, txt: !isFinite(t) ? '—' : i === 0 ? t3(t) : '+' + (t - lead).toFixed(3), ko: S.keep > 0 && i >= S.keep, run: onLap.has(c), pit: c === G.player ? Q.phase === 'garage' : !!Q.runs && (!Q.runs.has(c) || Q.runs.get(c).ph === 'wait' || Q.runs.get(c).ph === 'done'), fl: f && f.until > Q.clock ? f.cls : '' });
     });
     for (let i = Q.outs.length - 1; i >= 0; i--) {          // les éliminés, les plus récents d'abord (grisés)
       const o = Q.outs[i];
       for (const c of o.cars) rows.push({ c, pos: rows.length + 1, txt: t3(o.times.get(c)), el: true });
     }
     const left = Q.D - Q.clock;
-    return { name: Q.segs.length > 1 ? S.name : T(Soiree.now() ? 'ESSAIS' : 'QUALIFS'), clock: Q.phase === 'break' ? T('FIN') : left > 0 ? clk(left) : '🏁', keep: S.keep, rows };
+    return { name: Q.segs.length > 1 ? S.name : T(Soiree.now() ? 'ESSAIS' : 'QUALIFS'), clock: Q.phase === 'break' ? T('FIN') : left > 0 ? clk(left) : '🏁', keep: S.keep, rows, tyres: !!Q.gar };          // tyres : format à garage, chacun choisit ses gommes
   }
   /* indications du tableau de bord (Game.formHud, js/15za-joueur.js) */
   function hud(G) {
