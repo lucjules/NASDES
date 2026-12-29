@@ -290,6 +290,9 @@ const SETTINGS = [
   { key: 'kcurve', g: 'ctrl', label: 'Direction au clavier', hint: 'Progressif : corrections plus fines à haute vitesse', opts: ['Linéaire', 'Progressif', 'Très progressif'] },
   { key: 'ret', g: 'ctrl', label: 'Retour au centre (clavier)', opts: ['Doux', 'Normal', 'Vif'] },
   { key: 'padk', g: 'ctrl', only: 'pad', label: 'Sensibilité de la manette / du volant', opts: ['80 %', '100 %', '125 %'] },
+  { key: 'ffb', g: 'ffb', only: 'ffb', label: 'Force du volant', hint: 'À 60 %, un long relais reste reposant', opts: ['Coupée', '20 %', '40 %', '60 %', '80 %', '100 %'] },          // retour de force (08b-volant.js) : montré seulement avec un volant connecté
+  { key: 'ffbv', g: 'ffb', only: 'ffb', dep: (o) => o.ffb > 0, label: 'Secousses du volant', hint: 'Vibreurs, herbe, roues bloquées et chocs', opts: ['Coupées', 'Faibles', 'Normales', 'Fortes'] },
+  { key: 'ffbi', g: 'ffb', only: 'ffb', dep: (o) => o.ffb > 0, label: 'Sens de la force', hint: 'À changer si le volant part tout seul vers la butée. « Essayer » le corrige', opts: ['Normal', 'Inversé'] },
   { key: 'scheme', g: 'ctrl', only: 'touch', label: 'Direction tactile', hint: 'Volant : fais tourner ton doigt · Flèches : deux gros boutons', opts: ['Volant', 'Flèches'] },
   { key: 'tiltk', g: 'ctrl', only: 'motion', dep: (o) => o.scheme === 4, label: 'Amplitude de l\'inclinaison', hint: 'Angle pour braquer à fond ; plus il est grand, plus c\'est précis', opts: ['40°', '30°', '20°'] },
   { key: 'tiltinv', g: 'ctrl', only: 'motion', dep: (o) => o.scheme === 4, label: 'Inverser l\'inclinaison', hint: 'Si la voiture tourne du mauvais côté', opts: ['Non', 'Oui'] },

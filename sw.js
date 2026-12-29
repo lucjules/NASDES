@@ -115,6 +115,7 @@ const FILES = [
   'js/07-pit.js',
   'js/08-input.js',
   'js/08b-doigt.js',
+  'js/08b-volant.js',
   'js/09-camera.js',
   'js/09b-replay.js',
   'js/09c-plafonds.js',

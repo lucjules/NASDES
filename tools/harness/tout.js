@@ -97,6 +97,7 @@ const G = {
     { n: 'regles-2', c: H + 'regles.js --only=C,D', t: 400, d: 52, r: 2 },
     { n: 'volant', c: H + 'volant.js --out=%c', t: 600, d: 285, r: 1 },
     { n: 'inclinaison', c: H + 'inclinaison.js --out=%c', t: 400, d: 101, r: 1 },
+    { n: 'retour-force', c: H + 'retour-force.js', t: 500, d: 150, r: 2 },          // retour de force : un faux volant qui tourne vraiment ; rien ne change pour qui n'en a pas
     { n: 'qualifs-1', c: H + 'qualifs.js --shots=%c --skip=C,D,E,F', t: 900, d: 212, r: 2 },
     { n: 'qualifs-2', c: H + 'qualifs.js --shots=%c --skip=A,B', t: 900, d: 375, r: 2 },
     { n: 'ui-en-1', c: H + 'ui.js --lang=en --part=1/3', t: 900, d: 229, r: 2 },
@@ -213,6 +214,7 @@ const TABLE = [
   [/05-car|11-assist|11b-traj|10b-ligne|12-save/, ['aides']],
   [/track|circuits|04-world|05e-content|05-car|matieres|relief/, ['route']],
   [/doigt|08-input|15zzo-zones|15zg-phone|css\//, ['doigt']],
+  [/volant|retour-force|08-input|16-main/, ['retour-force']],
   [/^sw\.js|17-pwa|sw-version/, ['mise-a-jour']],
   [/^(docs|graphify-out)\/|\.md$/, []],
   [/lang|i18n/, ['ui-en', 'fiches']],
