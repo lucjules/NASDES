@@ -112,6 +112,7 @@ const G = {
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },
+    { n: 'creation', c: H + 'creation.js', t: 300, d: 60, r: 2 },          // créer son écurie en huit étapes
     { n: 'journal', c: H + 'journal.js --out=%c', t: 300, d: 53, r: 2 },
     { n: 'developpement', c: H + 'developpement.js', t: 600, d: 29, r: 2 },
     { n: 'achats', c: H + 'achats.js', t: 900, d: 75, r: 2 },
@@ -149,6 +150,7 @@ const G = {
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600, d: 438 },
     { n: 'mecanos', c: H + 'mecanos.js', t: 300, d: 138, r: 1 },
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
+    { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
     { n: 'effets', c: H + 'effets.js --out=%c', t: 700, d: 872 },
     { n: 'sechage', c: H + 'sechage.js --out=%c', t: 500, d: 399 },
@@ -227,11 +229,12 @@ const TABLE = [
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/moteurs|patron|concepts|ecurie|career|save/, ['mon-ecurie']],
+  [/creation|toi|accueil|moteurs|patron|career|perso|sponsor/, ['creation']],
   [/ecurie|patron|13p-moteurs/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],
   [/public|tribunes|pitlife|figures|07-pit|03b-pits/, ['public']],
-  [/06[ghi]-|^perso|tools.perso/, ['perso']],
+  [/06[ghij]-|^perso|tools.perso/, ['perso']], [/06[ghijk]-|^perso|tools.perso|05[tuvx]|05va|05c-bodies|05s-modeles|05ze|15q-custom|15l-ambiance/, ['pilotes']],
   [/06[cef]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/04g-barriers|03-track|05h-tracks3/, ['effets', 'chevauchements']],          // dégagements : le bac à gravier doit rester là où le banc des effets le cherche

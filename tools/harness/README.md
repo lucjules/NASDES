@@ -56,6 +56,7 @@ chaque envoi (`.github/workflows/bancs.yml`) : onglet Actions du dépôt, « Ban
 | `calendrier.js` | carrière variée (docs/CARRIERE.md) : week-ends à part, circuits jamais deux fois de suite, grille inversée, gestion confiée à l'écurie | `node tools/harness/calendrier.js --out=dossier` |
 | `carriere-vraie.js` | la carrière tient parole : primes annoncées et payées dans toutes les catégories, championnats à petit plateau, tableau de drift, écran des gains | `node tools/harness/carriere-vraie.js [--only=A,B]` |
 | `mon-ecurie.js` | l'écurie du joueur : moteur et châssis de chaque sport, usure et révision, fidélité, moteur d'usine, écuries d'avant | `node tools/harness/mon-ecurie.js` |
+| `creation.js` | créer son écurie : huit étapes, essai du châssis, bâche, passés, visage et corps gardés, changement de sport | `node tools/harness/creation.js` |
 | `journal.js` | la Gazette du paddock (docs/CARRIERE.md) : une édition par manche et un bilan, 8 000 articles sans trou, sauvegarde, écrans | `node tools/harness/journal.js --out=dossier` |
 | `nav.js` | refonte R7 : tout le jeu au clavier seul, puis à la manette simulée (barre des menus, flèches et listes de Course rapide, 6 groupes de réglages, course lancée, pause, abandon, QG et ses onglets, croix, A, B, LB / RB) | `node tools/harness/nav.js --lang=en` |
 | `effets-reglages.js` | chaque option fait ce que dit sa phrase : réglages de la voiture (Arcade et Réaliste), modes moteur, sensibilité et zone morte, écran des réglages de la voiture | `node tools/harness/effets-reglages.js` |

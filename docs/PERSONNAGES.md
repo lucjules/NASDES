@@ -34,14 +34,31 @@ if (await Perso.load()) {                 // vrai si le corps est arrivé ; faux
 
 ```js
 Profils.pilote('gp', n, { c1, c2, c3, logos, num, nom, age }, { casque: true, leve: 1 });   // un rival ; sans le 4e réglage : tête nue ou casquette
-Profils.joueur(carriere, 'kart', { casque: false });                                        // ton pilote : driver.corps + ses couleurs + l'âge du sport
+Profils.joueur(carriere, 'kart', { casque: false });                                        // ton pilote : son visage (driver.look) + ses couleurs + l'âge du sport
 Profils.equipe('stock', n, { c1, c2, logos });                                              // chef de stand, porteur de pneus…
 Profils.autour('kart', n);                                                                  // mère, père, petite sœur, papi…
 ```
 
-`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le joueur garde son visage dans `carriere.driver.corps` : `sexe, peau, teint, oeil, cheveux, chev, barbe, visage, taille, corpulence, muscle`.
+`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le visage et le corps du joueur, réglés à la création de l'écurie, sont dans `carriere.driver.look` ; `Toi.fiche` (`js/13q-toi.js`) les traduit en fiche, et `Profils.joueur` passe par elle : il n'y a qu'un seul visage du joueur.
 
 **Accessoires** (`acc`, liste) : minerve, cotes (protège-côtes), gilet (presse), echarpe, cape, badge, medaille, sangles (retenue des bras). Chacun accepte `{ type, c1, c2 }` et épouse la carrure.
+
+## Pilotes : le corps au volant
+
+`js/06k-pilotes.js` assied le même corps dans les voitures, en course, au replay, en écran partagé et au garage (vue casque). Rien à appeler : la carrosserie dit où sont le siège, le volant et les pieds, et dessine seulement le casque.
+
+```js
+if (Pilotes.prend(L, { hip: [x, y, z], wheel: [x, y, z, rayon, inclinaison], feet: [écart, hauteur, devant], head: HEAD, suit, trim, glove })) helmet(…); else { /* anciennes formes : qualité basse, ou corps pas encore chargé */ }
+```
+
+- **Le joueur** : son personnage (`Profils.joueur`), vivant : ses mains suivent le volant, son buste se penche. **Les adversaires** : une pose figée par sport, partagée, un dessin par voiture.
+- Réglages facultatifs de la pose : `coude` (vers où ils pointent), `genoux` (écart), `cheville`, `prise`, `gros` (corpulence la plus forte qui tient dans la caisse).
+- À partir du niveau Haut pour le joueur, Très haut pour les autres ; dessous, et de loin, les formes simples restent.
+- Le casque (`helmet`, `casqueForme`, 15l-ambiance.js) a une vraie forme : visière en retrait, mentonnière, décor aux bords nets.
+
+Régler une pose : `node tools/perso/studio.js dossier --disc=sprint` donne une planche de près et mesure ce qui traverse la tôle (points roses). `node tools/perso/en-course.js` montre la même chose en course, avec le coût. Banc : `node tools/harness/pilotes.js` (tous les modèles, trois carrures, volant droit et braqué).
+
+**Piège** : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html` ; il entoure `rebuildCar` et `Game.render`, donc après tous ceux qui les changent.
 
 ## Coût
 

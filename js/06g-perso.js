@@ -170,6 +170,6 @@ const Perso = (() => {
     },
     dispose() { if (this.root.parent) this.root.parent.remove(this.root); this.sk.dispose(); this.skin.material.dispose(); freeBody(this.G); },
   };
-  const P = { ok: false, load, images, make, fin, finOn, tex, mat, METHODS, V, shape, get D() { return D; }, CHEV, PEAU, tailleOf, lin };
+  const P = { ok: false, load, images, make, fin, finOn, tex, mat, METHODS, V, shape, get D() { return D; }, CHEV, PEAU, tailleOf, lin, lisse: smooth };
   return P;
 })();

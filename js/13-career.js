@@ -51,7 +51,8 @@ const Career = (() => {
     Meta.init(d);
     Pilote.init(d);          // R5 : contrat de pilote, reconnaissance des écuries, filière (bloc dc)
     if (o && o.boss) Patron.found(d, o.boss);          // audit 8 (lot G) : pilote-patron : ton écurie dès la première saison
-    else Recit.init(d);          // R6 : le récit de la carrière (scènes de l'histoire, jalons) ; il raconte un pilote sous contrat
+    if (o && o.boss && o.past) Passe.apply(d, o.past);          // refonte F1 25, lot 6 : l'avantage du passé choisi à la création
+    if (!(o && o.boss) || o.past) Recit.init(d);          // R6 : le récit de la carrière (scènes de l'histoire, jalons) ; il raconte un pilote sous contrat, ou celui qui crée son écurie en karting
     if (Inter.on(d)) Inter.fin(d);          // le compte de la première saison
     return d;
   }
