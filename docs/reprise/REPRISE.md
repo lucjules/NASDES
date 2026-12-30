@@ -45,7 +45,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
 | 20. Variété du kart | **En ligne** | PR 187, `docs/SALLES.md` (« Dans ta carrière ») |
-| 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
+| 21. Contrôle final | **Fait** par sondage le 30 décembre 2026 | [CONTROLE-FINAL.md](CONTROLE-FINAL.md) |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
 
 « Quand c'est réussi » est écrit pour chaque lot dans le tableau de [PLAN-21-LOTS.md](PLAN-21-LOTS.md#le-plan-de-refonte). Un document cité avec une branche se lit sur cette branche : `git show origin/<branche>:docs/<fichier>`.
@@ -66,7 +66,7 @@ Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du com
 **Depuis, en ligne le 30 décembre :** arrivées des 25 sports (PR 196), garage de qualifications et arrêts aux stands (PR 197), discussions des derniers sports et conférence de presse (PR 198).
 
 **Reste :**
-1. Contrôle final (fil 11, lot 21).
+1. Les défauts restants et les points pas vus de [CONTROLE-FINAL.md](CONTROLE-FINAL.md).
 2. `storyChain` et l'interview d'après-course, encore en texte (fil 8, `docs/SCENES.md`).
 
 Lancer **un seul fil à la fois** : quatre ensemble ont usé la limite en une heure et demie.
@@ -254,9 +254,7 @@ Ajouté pour tous : `Input.padOut.fin`, la direction demandée par la manette ou
 
 ### Fil 11. Contrôle final en jeu
 
-Lot 21. **En attente.** Part en dernier, quand les dix autres ont fini.
-
-En ligne depuis la reprise : rien encore.
+Lot 21. **Fait** par sondage : résultats, preuves et restes dans [CONTROLE-FINAL.md](CONTROLE-FINAL.md).
 
 ## Ce qui reste, lot par lot
 
