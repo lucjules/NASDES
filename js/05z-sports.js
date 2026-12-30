@@ -22,22 +22,23 @@
      setup    réglages d'atelier qui existent sur cette voiture (SETUP_DEF, 04b-phys.js)
      fx       poids de chaque réglage (1 : comme en Grand Prix) ; un aileron de tourisme ne vaut pas celui d'une monoplace, le châssis d'un
               kart est sa seule suspension. L'équilibre et la raideur peuvent dépasser 1 ; les autres jamais (l'anti-triche compte sur ce plafond)
+     abri     où attend la voiture en qualifications quand le circuit n'a pas de garages : 'tente' · 'remorque' · 'camionnette' (15zzyc-box.js)
      obj      contrats de sponsors impossibles ou gratuits dans ce sport (OBJ, 12-save.js)
    ===================================================================== */
 const SPORT_ALL = ['df', 'press', 'camber', 'bal', 'stiff', 'bias', 'gear'], SPORT_NOWING = SPORT_ALL.filter((k) => k !== 'df');
-const SPORT_BASE = { contact: 1, yellow: true, blue: 'pen', wrong: true, stops: 'plan', quali: true, laps: true, chrono: true, tyres: 'free', tyre: '', maps: true, bias: true, setup: SPORT_ALL, fx: SETUP_FX, obj: [] };
+const SPORT_BASE = { contact: 1, yellow: true, blue: 'pen', wrong: true, stops: 'plan', quali: true, laps: true, chrono: true, tyres: 'free', tyre: '', maps: true, bias: true, setup: SPORT_ALL, fx: SETUP_FX, obj: [], abri: 'tente' };
 const SPORTS = (() => {
-  const us = { contact: 1.4, blue: 'show' }, small = Object.assign({ stops: 'repair', maps: false, obj: ['nostop'] }, us);          // séries américaines ; petits ovales et terre
+  const us = { contact: 1.4, blue: 'show', abri: 'remorque' }, small = Object.assign({ stops: 'repair', maps: false, obj: ['nostop'] }, us);          // séries américaines ; petits ovales et terre
   const spec = { stops: 'repair', maps: false, obj: ['nostop'] };          // courses d'un seul relais, voiture sans cartographies
   return {
     gp: {}, fesp: { maps: false }, hyper: {}, proto: {}, gt: {}, indy: {},
-    freg: spec, tour: Object.assign({ contact: 1.2 }, spec), heavy: Object.assign({}, spec, { tyre: 'Pneus de camion', contact: 1.2, setup: SPORT_NOWING }), fe: Object.assign({}, spec, { tyres: 'one', tyre: 'Pneus toutes saisons' }),
+    freg: spec, tour: Object.assign({ contact: 1.2 }, spec), heavy: Object.assign({}, spec, { abri: 'camionnette', tyre: 'Pneus de camion', contact: 1.2, setup: SPORT_NOWING }), fe: Object.assign({}, spec, { tyres: 'one', tyre: 'Pneus toutes saisons' }),
     stock: us, truck: us, retro: Object.assign({}, us, { tyre: 'Pneus d\'époque', maps: false, bias: false, setup: ['press', 'camber', 'bal', 'stiff', 'gear'] }),
     late: small, smod: small, dirt: small, sprint: small,
     legends: Object.assign({}, small, { bias: false, setup: ['press', 'camber', 'bal', 'stiff', 'gear'] }), midget: Object.assign({}, small, { setup: SPORT_NOWING }),
     rx: { tyres: 'grid', contact: 1.5, tyre: 'Pneus mixtes', blue: 'show', stops: 'none', maps: false, setup: SPORT_NOWING, obj: ['nostop', 'draft'] },
     kart: { tyres: 'grid', contact: 0.45, stops: 'none', maps: false, setup: ['press', 'camber', 'bal', 'stiff', 'gear'], obj: ['nostop'] },
-    mower: { tyres: 'one', contact: 0.5, tyre: 'Pneus gazon', blue: 'show', stops: 'none', maps: false, bias: false, setup: ['press', 'gear'], obj: ['nostop', 'draft'] },
+    mower: { abri: 'camionnette', tyres: 'one', contact: 0.5, tyre: 'Pneus gazon', blue: 'show', stops: 'none', maps: false, bias: false, setup: ['press', 'gear'], obj: ['nostop', 'draft'] },
     monster: { tyres: 'one', contact: 0, tyre: 'Pneus géants', yellow: false, blue: '', stops: 'none', quali: false, maps: false, bias: false, setup: ['press', 'stiff', 'gear'], obj: ['nostop', 'draft'] },
     drift: { tyres: 'one', contact: 0, chrono: false, tyre: 'Semi-slicks', yellow: false, blue: '', stops: 'none', quali: false, maps: false, setup: SPORT_NOWING, obj: ['nostop', 'draft', 'pass', 'lap', 'led', 'top', 'podium'] },
     derby: { tyres: 'one', contact: 0, chrono: false, tyre: 'Pneus de route', yellow: false, blue: '', wrong: false, stops: 'none', quali: false, laps: false, maps: false, bias: false, setup: ['press', 'gear'], obj: ['nostop', 'draft', 'pass', 'lap', 'led', 'finish', 'clean'] }

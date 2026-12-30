@@ -256,7 +256,7 @@
 
   /* ---------- la séance ---------- */
   function start(G) {
-    const R = G.race, p = G.player; R.state = 'qualy'; R.t = 0;
+    const R = G.race, p = G.player; R.state = 'qualy'; R.t = 0; BoxQ.vide();
     const saved = G.cars.map((c) => c.gone), pool = G.cars.filter((c, i) => !c.absent && !saved[i]), cd = code(G);
     G.qualyGrid = null; G.qualyNote = ''; G.qualyInfo = null;
     const Q = G.qualy = { phase: 'out', t: 0, time: 0, saved, keep: { fuel: p.fuel, tire: p.tire, tt: p.tt, comp: p.comp }, code: cd, segs: plan(cd, pool.length), laps: Weekend.QLAPS[cd] || 0,
@@ -286,8 +286,8 @@
     openSeg(G, k); Q.phase = 'out';
     Q.me = { n: 0, base: 0, lap0: 0, cur: 0, sec: [], cls: [], bad: false, offT: 0, delta: null, info: '' };
     Object.assign(p, Q.keep); p.resetDamage(); placeMe(G, !Q.gar); ChaseCam.snap();
-    if (Q.gar) toGarage(G);
-    G.flagBanner = { txt: Q.segs.length > 1 ? Q.segs[k].name : nom(), cls: 'fin', until: G.time + 2 };
+    if (Q.gar) toGarage(G); else if (k === 0 && BoxQ.peut(G) && !p.ai) attend(G);
+    if (Q.phase !== 'garage') G.flagBanner = { txt: Q.segs.length > 1 ? Q.segs[k].name : nom(), cls: 'fin', until: G.time + 2 };
     showBreak(G, null);
   }
   /* temps de référence pour l'écart : le premier de la partie (toi, si c'est toi : ton meilleur tour) ; personne encore : le meilleur de la séance */
@@ -385,6 +385,8 @@
     p.resetDamage(); placeMe(G, false); p.gone = true; p.group.visible = false; Q.me.delta = null; ChaseCam.snap();
     Q.pick = Trains.of(G, Tyres.best(Weather.lineWet()) || Q.soft)[0]; Q.gk = ''; drawGarage(G);
   }
+  /* sports sans gommes à choisir : la séance s'ouvre aussi dans ton box (ou sous ta tente) ; le chrono ne part que quand tu sors */
+  function attend(G) { const Q = G.qualy, p = G.player; Q.phase = 'garage'; Q.att = true; Q.go = false; Q.ff = false; placeMe(G, false); p.gone = true; p.group.visible = false; drawGarage(G); }
   function leaveGarage(G) { const p = G.player, el = document.getElementById('qGar'); p.gone = false; p.group.visible = true; if (el) el.classList.remove('on'); document.body.classList.remove('qgar'); }
   const lastGo = (Q) => Q.D - 0.42 * Q.ref - Q.clock;          // temps restant pour passer la ligne avant le drapeau en partant maintenant
   /* sortie dégagée : personne sur le point de passer (2,5 s) ni juste devant */
@@ -394,7 +396,8 @@
     return true;
   }
   function out(G) {
-    const Q = G.qualy; if (!Q || Q.phase !== 'garage' || !Q.pick || lastGo(Q) <= 0 || (Q.fix || 0) > Q.clock) return;
+    const Q = G.qualy; if (Q && Q.att && Q.phase === 'garage') { Q.att = false; leaveGarage(G); Object.assign(G.player, Q.keep); placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; return; }
+    if (!Q || Q.phase !== 'garage' || !Q.pick || lastGo(Q) <= 0 || (Q.fix || 0) > Q.clock) return;
     if (!clearOut(G) && !(Q.go && Q.clock - Q.go > 10)) { if (!Q.go) Q.go = Q.clock || 0.01; Q.ff = false; drawGarage(G); return; }          // feu rouge en sortie des stands : on attend le trou
     const p = G.player; leaveGarage(G); p.resetDamage(); p.comp = Q.pick.k; p.tire = Trains.mount(G, p, p.comp, Q.pick); p.tt = COMP[p.comp].topt - 8; p.fuel = FUEL.tank * 0.5;
     placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; Q.go = false; Q.me.cls = []; Q.me.sec = [];
@@ -410,7 +413,8 @@
     G.time += dt; Q.clock += dt; if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
   }
   function garageTick(G, dt) {
-    const Q = G.qualy; Q.clock += dt; if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
+    const Q = G.qualy; if (Q.att) { if (G.player.ai) out(G); else drawGarage(G); return; }          // pilote automatique : personne n'appuiera sur le bouton
+    Q.clock += dt; if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
     if (Q.go) { out(G); if (Q.phase !== 'garage') return; }
     if (Q.ff || lastGo(Q) <= 0) {          // jusqu'à huit fois plus vite, sans dépasser 9 ms par image : un téléphone lent avance moins vite mais ne saccade pas
       const t0 = performance.now(); for (let i = 0; i < 7 && Q.clock < Q.D && performance.now() - t0 < 9; i++) miniStep(G, Math.min(dt, 1 / 30));
@@ -427,17 +431,18 @@
   function garEl() {
     let el = document.getElementById('qGar'); if (el) return el;
     el = document.createElement('div'); el.id = 'qGar';
-    el.innerHTML = '<h3></h3><p class="ps"></p><div class="sets"></div><p class="tr"></p><div class="gb"><div class="btn" data-g="out" role="button"></div><div class="btn sm alt" data-g="ff" role="button"></div></div>';
+    el.innerHTML = '<div class="btn sm alt vu" data-g="vue" role="button"></div><h3></h3><p class="ps"></p><div class="sets"></div><p class="tr"></p><div class="gb"><div class="btn" data-g="out" role="button"></div><div class="btn sm alt" data-g="ff" role="button"></div></div>';
     document.body.appendChild(el);
     el.addEventListener('pointerdown', (e) => {
       const b = e.target.closest && e.target.closest('[data-g],[data-set]'), Q = G0.qualy; if (!b || !Q || Q.phase !== 'garage') return; e.preventDefault(); e.stopPropagation();
-      if (b.dataset.g === 'out') out(G0); else if (b.dataset.g === 'ff') { Q.ff = !Q.ff; drawGarage(G0); } else { Q.pick = G0.tyreSets[+b.dataset.set]; Q.gk = ''; drawGarage(G0); }
+      if (b.dataset.g === 'out') out(G0); else if (b.dataset.g === 'vue') { BoxQ.voit = !BoxQ.voit; drawGarage(G0); } else if (b.dataset.g === 'ff') { Q.ff = !Q.ff; drawGarage(G0); } else { Q.pick = G0.tyreSets[+b.dataset.set]; Q.gk = ''; drawGarage(G0); }
     });
     return el;
   }
   function drawGarage(G) {
     const Q = G.qualy, el = garEl(), p = G.player, S = Q.segs[Q.seg], b = Q.best.get(p), ord = rank(Q), pos = b ? ord.indexOf(p) + 1 : 0, left = lastGo(Q);
-    if (!el.classList.contains('on')) { el.classList.add('on'); document.body.classList.add('qgar'); setT(el.querySelector('h3'), T('GARAGE') + ' · ' + S.name); }
+    const ek = (Q.att ? 'a' : 'g') + S.name; if (!el.classList.contains('on') || el._k !== ek) { el._k = ek; el.classList.add('on'); document.body.classList.add('qgar'); setT(el.querySelector('h3'), T(Q.att ? 'DANS TON BOX' : 'GARAGE') + ' · ' + S.name); el.classList.toggle('att', !!Q.att); if (Q.att) BoxQ.voit = true; }
+    { const vu = el.querySelector('[data-g=vue]'); setT(vu, T(BoxQ.voit ? 'VOIR LA PISTE' : 'VOIR LE GARAGE')); vu.style.display = Q.att || !BoxQ.la ? 'none' : ''; }
     /* où tu en es : la limite de qualification, ou la pole en dernière partie */
     let msg, cls = ''; const cut = S.keep ? tOf(Q, ord[S.keep - 1]) : Infinity;
     if (S.keep) {
@@ -446,6 +451,7 @@
       else { msg = T('P{n} · {t}', { n: pos, t: t3(b.t) }) + ' · ' + T('il te manque {d} s', { d: (b.t - cut).toFixed(3) }); cls = 'ko'; }
     } else { const pole = tOf(Q, ord[0]); msg = b ? T('P{n} · {t}', { n: pos, t: t3(b.t) }) + (pos > 1 ? ' · ' + T('{d} s de la pole', { d: (b.t - pole).toFixed(3) }) : '') : isFinite(pole) ? T('Pole provisoire : {t}', { t: t3(pole) }) : T('Personne n\'a encore de temps.'); cls = pos === 1 ? 'ok' : ''; }
     const pe = el.querySelector('.ps'); setT(pe, msg); setC(pe, 'ps ' + cls);
+    if (Q.att) { setT(el.querySelector('.tr'), Q.laps === 1 ? T('Un seul tour lancé. La séance commence quand tu sors.') : T('La séance commence quand tu sors.')); const go = el.querySelector('[data-g=out]'); setT(go, T('EN PISTE')); setC(go, 'btn'); return; }
     const k = G.tyreSets.map((s) => s.k + ':' + Math.round(s.w * 100)).join() + '|' + G.tyreSets.indexOf(Q.pick);
     if (Q.gk !== k) {
       Q.gk = k; const wet = Weather.lineWet() > 0.15 || Weather.rain > 0.05;

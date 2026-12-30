@@ -270,7 +270,7 @@ const PitCrew = (() => {
     for (const im of ALL) { im.count = (top + 1) * PER_INST.get(im); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
   function clear() { for (let k = 0; k < MAXC; k++) hide(k); flush(); }
-  return { add(scene) { for (const im of ALL) scene.add(im); Fig.add(scene); }, show, ready, hide, leave, step, flush, clear, tyresOf: () => 4, partsOf: (car) => Pieces.toChange(car), get guns() { return guns; } };
+  return { add(scene) { for (const im of ALL) scene.add(im); Fig.add(scene); }, show, ready, hide, leave, step, flush, clear, tyresOf: () => 4, partsOf: (car) => Pieces.toChange(car), get guns() { return guns; }, get props() { return props; }, rang: (s) => gear.indexOf(s) * NP };
 })();
 
 /* trajectoire dans la voie des stands, en (abscisse signée ss, écart latéral) : bretelle d'entrée, voie, approche de la boîte, sortie */

@@ -221,7 +221,7 @@ const Grille = (() => {
   }
   /* la nuit, pendant la présentation : les projecteurs des phares se placent derrière et au-dessus de la caméra, comme une équipe de télé. Leur nombre ne change pas (rien n'est recompilé) */
   function eclaire(spot, pool) {
-    const G = Game, I = G.intro, on = !!I && I.k !== 'fly' && I.k !== 'wx' && I.k !== 'strat'; if (!on) { if (spot && spot._i0 != null) { spot.intensity = spot._i0; spot._i0 = null; } return; }
+    const G = Game, I = G.intro, on = BoxQ.on || !!I && I.k !== 'fly' && I.k !== 'wx' && I.k !== 'strat'; if (!on) { if (spot && spot._i0 != null) { spot.intensity = spot._i0; spot._i0 = null; } return; }
     const L = (spot && spot.visible ? [spot] : []).concat(pool), n = Math.min(3, L.length), cam = G.camera; if (!n) return; cam.getWorldDirection(v1); v1.y = 0; v1.normalize(); v2.set(-v1.z, 0, v1.x); if (spot && spot._i0 == null) spot._i0 = spot.intensity;
     L.forEach((s, i) => { const dos = i >= 3, x = [-3.6, 4.2, 0.5, -5, 5, 0][i % 6], a = dos ? 13 : -5; s.intensity = LUX * (dos ? 0.3 : 0.75 / n); s.position.copy(cam.position).addScaledVector(v1, a).addScaledVector(v2, x); s.position.y = cam.position.y + (dos ? 5 : 3.6); s.target.position.copy(cam.position).addScaledVector(v1, 5); s.target.position.y = cam.position.y - 0.5; s.target.updateMatrixWorld(); s.updateMatrixWorld(); });
   }

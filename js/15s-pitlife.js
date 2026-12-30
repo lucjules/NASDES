@@ -121,6 +121,7 @@ const Garages = (() => {
     for (let k = 0; k < PT.count; k++) {
       const c = owners[k], m = moods[k] || (moods[k] = { k: '', t: 0, until: 0, rank: 0, fin: false, out: false, look: null }); m.look = null; if (!c) { m.k = ''; continue; }
       if (c.absent) { m.k = ''; continue; }
+      if (G.race.state === 'qualy') { m.k = ''; m.out = false; if (!c.gone && Math.abs(Track.wrapDelta(c.pj.s, PT.stall0 + k * PT.gap)) < 60) m.look = c; continue; }          // en qualifications, une voiture absente est au garage, pas abandonnée (avant : toute la voie se prenait la tête)
       if ((c.out || c.gone) && !c.finished) { if (!m.out) { m.out = true; m.t = t; } m.k = 'triste'; continue; } m.out = false;
       const ds = c.pj ? Track.wrapDelta(c.pj.s, PT.stall0 + k * PT.gap) : 1e9, v = Math.hypot(c.vx, c.vz);
       if (c.finished && !m.fin) { m.fin = true; if (c.rank <= 3) { m.k = c.rank === 1 ? 'fete' : 'joie'; m.t = t; m.until = t + (c.rank === 1 ? 20 : 9); } } else if (!c.finished) m.fin = false;
@@ -137,7 +138,8 @@ const Garages = (() => {
   function pose(t, still) {
     if (!crew || !base) return; const L0 = base.L0, L1 = base.L1;
     for (let i = 0; i < people.length; i++) {
-      const p = people[i], ph = p.ph, a = still ? 0 : t * p.sp + ph;
+      const p = people[i]; if (p.k === cede && (p.role === 1 || p.role === 2)) { if (!p.ote) { p.ote = 1; Fig.off(GB + i); crew.setMatrixAt(i, NOWHERE); } continue; } p.ote = 0;          // ta voiture est dans ton box (15zzyc-box.js) : personne ne la traverse
+      const ph = p.ph, a = still ? 0 : t * p.sp + ph;
       let s = p.sk, lat = L0 + 0.7, face = Math.PI, bend = 0, armL = -0.15, armR = -0.15, drop = 0, carry = false, hop = 0, lL = 0, lR = 0, kL, kR, eL, eR, hat = -1, capC = 0x1f2633;          // casquette sombre (celle du chef de boîte aux couleurs de l'équipe)
       const md = still ? NONE : moods[p.k] || NONE; let genou = false, hip = 0, suit = p.shirt, y0 = 0, tilt = 0;
       if (p.role === 0) { s = p.sk - p.gap * 0.05; lat = L1 - 1.25; face = 0; armL = -1.1 + (still ? 0 : Math.sin(a * 5) * 0.25); armR = -1.2 + (still ? 0 : Math.sin(a * 5 + 1.7) * 0.3); bend = 0.25; eL = 0.7; eR = 0.8; lL = -0.05; lR = 0.12; }          // établi
@@ -172,7 +174,7 @@ const Garages = (() => {
     }
     crew.instanceMatrix.needsUpdate = true; Fig.flush();
   }
-  let t = 0, sparkA = 0;
+  let t = 0, sparkA = 0, cede = -1;          // cede : le box prêté à la scène des qualifications
   function update(G, dt) {
     if (lv < 1 || !base) return; t += dt;
     const cam = G.camera, dx = cam.position.x - base.x, dz = cam.position.z - base.z; if (dx * dx + dz * dz > 330 * 330) return;          // loin des stands : rien à animer
@@ -183,7 +185,7 @@ const Garages = (() => {
       for (const p of people) { if (p.role !== 3) continue; const q = at(p.sk + p.gap * 0.18, base.L1 - 1.5, 0.9); if ((q.x - cam.position.x) ** 2 + (q.z - cam.position.z) ** 2 > 90 * 90) continue; FX.sparks(q.x, q.y, q.z, base.lx * -3, base.lz * -3, 1); }
     }
   }
-  return { build, update, get moods() { return moods; }, get people() { return people.length; } };
+  return { build, update, get moods() { return moods; }, get people() { return people.length; }, set cede(k) { cede = k; } };
 })();
 
 /* ---------- dégâts visibles : pare-chocs qui pendent, pneu crevé, vapeur ---------- */
