@@ -95,9 +95,11 @@ async function messages(br, opt, J) {
       const mk = () => ({ season: 2, round: 3, seed: 1, heat: 0, reconcile: 0, rep: 50, sat: 60, fans: 100, interviews: 0, totals: { wins: 3 } });
       const count = (o) => { Save.opt.press = o; let n = 0; const c = mk(); for (let i = 0; i < 40; i++) { c.round = i % 10; c.season = 2 + Math.floor(i / 10); if (Career2.wantsInterview(c, { rank: i % 7 + 1, out: i % 9 === 8, rivalClose: i % 5 === 4 })) n++; } return n; };
       out.n = [0, 1, 2].map(count);
-      Save.opt.press = 1; const c = mk(); G.career = c; G.showInterview({ rank: 1 }, () => { out.done = true; }); const b = document.querySelector('#stBtns [data-ch="pass"]'); out.btn = !!b;
-      b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); out.same = c.rep === 50 && c.sat === 60 && c.interviews === 0; out.closed = !G.storyOpen;
-      return out;
+      Save.opt.press = 1; const c = mk(); G.career = c; G.showInterview({ rank: 1 }, () => { out.done = true; }); const cartes = () => [...document.querySelectorAll('#hscene.on [data-hc]')], tour = (n, f) => new Promise((ok) => { const k = () => (f() || n-- < 0 ? ok() : setTimeout(k, 100)); k(); });
+      return (async () => {          // l'interview est une scène (js/15zq-histoire.js) : passer jusqu'au choix, puis la quatrième réponse
+        await tour(80, () => { if (!cartes().length) { const p = document.querySelector('#hscene.on .hspass'); if (p) p.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } return cartes().length === 4; });
+        const b = cartes()[3]; out.btn = !!b; if (b) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); await tour(80, () => out.done);
+        out.same = c.rep === 50 && c.sat === 60 && c.interviews === 0; out.closed = !G.storyOpen; return out; })();
     });
     console.log('\ninterviews en 40 courses (jamais, grands moments, souvent) : ' + r.n.join(', '));
     ok(r.n[0] === 0 && r.n[1] > 0 && r.n[1] <= 12 && r.n[2] > r.n[1], 'interviews : aucune, trois au plus par saison de dix manches, ou fréquentes selon le réglage');

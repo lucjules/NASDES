@@ -62,21 +62,17 @@ Object.assign(Game, {
   },
   syncInboxBadge() { const b = document.querySelector('[data-hub="inbox"]'); if (b && this.career) { const n = Career2.unread(this.career); b.dataset.n = n || ''; b.classList.toggle('badge', n > 0); } },
   /* ---------- interview après la course ---------- */
+  /* interview d'après-course : Lou te tend le micro devant le panneau de presse, comme la conférence (showPress). « Passer » ne change rien */
   showInterview(r, done) {
-    const cr = this.career, iv = Career2.interview(cr, r);
-    $('stTitle').textContent = T('INTERVIEW'); $('stText').textContent = T(iv.q, iv.p);
-    const tones = ['Modeste', 'Provocateur', 'Diplomate'];
-    $('stBtns').innerHTML = iv.a.map((t, i) => '<div class="btn alt iv" data-ch="' + i + '" role="button"><small>' + T(tones[i]) + '</small>' + T(t, iv.p) + '</div>').join('') + '<div class="btn alt" data-ch="pass" role="button">' + T('PASSER') + '</div>';
-    $('stBtns').onpointerdown = (e) => {
-      const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault();
-      if (c.dataset.ch === 'pass') { $('story').classList.remove('on'); this.storyOpen = false; done(); return; }
-      const m0 = Career2.mark(cr), fx = Career2.answer(cr, iv, +c.dataset.ch);
-      const parts = Career2.gains(cr, m0);
+    const cr = this.career, iv = Career2.interview(cr, r), R = RECIT_SPORT[cr.cat], avec = [R ? R.chef : 'odile'], parts = [];
+    const dit = (i) => {
+      const m0 = Career2.mark(cr), fx = Career2.answer(cr, iv, i); parts.push(...Career2.gains(cr, m0));
       if (fx.ended) { parts.push(T('Réconciliation avec ton rival')); Career2.mail(cr, cr.drivers[cr.rival] ? cr.drivers[cr.rival].name : 'Rival', 'Paix des braves', 'Merci pour tes mots. On se bat sur la piste, plus ailleurs.'); }
-      if (parts.length) this.toast(parts.join(' · '), 2400);
-      this.persist(); $('story').classList.remove('on'); this.storyOpen = false; done();
     };
-    this.storyOpen = true; $('story').classList.add('on');
+    this.histPlay(this.sceneSt(), { id: '', at: 'presse', cards: [
+      { w: 'lou', p: iv.p, t: iv.q, d: { cam: 'deux', avec, g: 'parle', obj: 'micro', v: { sourire: 0.4, haut: 0.4 }, ev: 'flash' } },
+      { w: 'hero', p: iv.p, d: { avec }, ask: iv.a.map((t, i) => ({ t, ton: ['Modeste', 'Provocateur', 'Diplomate'][i], fait: () => dit(i) })).concat({ t: 'PASSER' }) }
+    ] }, () => { if (parts.length) this.toast(parts.join(' · '), 2400); this.persist(); done(); });
   }
 });
 

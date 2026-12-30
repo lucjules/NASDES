@@ -66,7 +66,7 @@ Trouvé en route, **défaut corrigé** : deux « Téo Brandt » (n° 14 et n° 1
 
 ## 5. Ce qui reste, avec la prochaine étape
 
-1. **`storyChain` et l'interview d'après-course en texte.** Les passer en scènes 3D comme les autres, d'après `docs/SCENES.md` ; commencer par « Prologue » et « Un visage familier », vus au début de chaque carrière.
+1. **Moments de carrière et interview d'après-course en 3D.** Fait le 30 décembre au soir, vus en image.
 2. **Riviera et Ring : commissaires dans le vide.** Corrigé le 30 décembre au soir : ils se tiennent contre la protection, 36 cm de vide au plus, vus en image. Le banc `commissaires` n'admet plus aucune exception.
 3. **Glace (`kart7`, `glace`) : commissaires les jambes dans la congère.** Laissé ainsi : la congère est irrégulière, les relever en ferait flotter une partie.
    - **Nouveau, Ring, vers 2 880 m, côté gauche** : le terrain recouvre par endroits le mur de pneus. À reprendre dans le terrain (`js/05p-paysage.js`), avec une image avant et après.
