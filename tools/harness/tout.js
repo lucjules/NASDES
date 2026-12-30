@@ -103,6 +103,8 @@ const G = {
     { n: 'retour-force', c: H + 'retour-force.js', t: 500, d: 150, r: 2 },          // retour de force : un faux volant qui tourne vraiment ; rien ne change pour qui n'en a pas
     { n: 'qualifs-1', c: H + 'qualifs.js --shots=%c --skip=C,D,E,F', t: 900, d: 212, r: 2 },
     { n: 'qualifs-2', c: H + 'qualifs.js --shots=%c --skip=A,B', t: 900, d: 375, r: 2 },
+    { n: 'garage-qualifs', c: H + 'garage-qualifs.js', t: 600, d: 90, r: 1 },          // ta voiture dans ton box en qualifications, le chrono attend ta sortie
+    { n: 'arrets', c: H + 'arrets.js', t: 600, d: 150, r: 1 },          // un arrêt complet : personne dans la voiture, bec sur la carrosserie
     { n: 'ui-en-1', c: H + 'ui.js --lang=en --part=1/3', t: 900, d: 229, r: 2 },
     { n: 'ui-en-2', c: H + 'ui.js --lang=en --part=2/3', t: 900, d: 905, r: 2 },
     { n: 'ui-en-3', c: H + 'ui.js --lang=en --part=3/3', t: 900, d: 355, r: 2 },
@@ -262,6 +264,8 @@ const TABLE = [
   [/14d-voix|audio2|15zzd-radio|10-ai|13b-meta|^voix|tools.voix/, ['voix']],
   [/audio2|musique/, ['musique']],
   [/weekend|qualif|modes|quick|duo/, ['weekend', 'qualifs']],
+  [/qualif|zzyc-box|15s-pitlife|03b-pits|05z-sports/, ['garage-qualifs']],
+  [/07-pit|06c-figures|proches/, ['arrets']],
   [/coach|15u-ui3/, ['coach', 'flashback']],
   [/phys|bodies|catcareer|audio2|radio|mfd|classement|strategie|circuits/, ['categories']],
   [/05z-sports/, ['regles', 'categories', 'penal']],

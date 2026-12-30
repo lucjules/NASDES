@@ -52,6 +52,13 @@ const PitCrew = (() => {
   /* allure : marche / course (jambes et bras en opposition), à genoux, debout prêt */
   const RUN = (ph, a) => [Math.sin(ph) * a, -Math.sin(ph) * a, -Math.sin(ph) * a * 0.9, Math.sin(ph) * a * 0.9];
   /* t ≥ 0 : arrêt en cours depuis t secondes ; t < 0 : la voiture arrive (d = distance restante), l'équipe se tient prête */
+  /* où se branche le ravitailleur : un point pris sur la vraie carrosserie, vers l'arrière, côté muret (avant : dans le vide, à un mètre d'une monoplace) */
+  const BOU = new Map(), RC = new THREE.Raycaster(), RM = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  function bouche(car, sd, wb, hw) {
+    const key = (car.kind || '') + '|' + (car.mdl || 0) + '|' + sd; let b = BOU.get(key); if (b) return b; b = { ds: -wb * 0.35, l: hw, y: 0.85 }; let best = -9;
+    if (car.restPos || car.geo) { const m = new THREE.Mesh(car.geo, RM); m.updateMatrixWorld(true); for (const k of [0.35, 0.28, 0.2]) for (let y = 0.95; y > 0.34; y -= 0.06) { RC.set(v.set(sd * (hw + 1), y, -wb * k), v2.set(-sd, 0, 0)); RC.far = hw + 1; const h = RC.intersectObject(m, false)[0]; if (!h) continue; const l = Math.abs(h.point.x), n = l - 0.8 * Math.abs(y - 0.85) + 0.1 * k; if (n > best) { best = n; b = { ds: -wb * k, l, y }; } } }
+    BOU.set(key, b); return b;
+  }
   function draw(stall, car, t, d) {
     if (stall < 0 || stall >= MAXC || !car) return;
     cars[stall] = car; back.delete(stall); accC = car.accent != null ? car.accent : 0x1b2130; brC = (car.spo || [-1])[0]; { const D = car.kind === 'f1' ? { id: 'gp' } : car.kind === 'fs' ? { id: 'fesp' } : car.kind === 'indy' ? { id: 'indy' } : null; bandC = D ? parseInt(String(Tyres.info(car.comp | 0, D).col).replace('#', ''), 16) || 0x17181b : 0x17181b; }
@@ -86,20 +93,25 @@ const PitCrew = (() => {
         const wOf = (sl) => { let b = null, n = -1; (car.wheels || []).forEach((w, k) => { if (Math.sign(w.x) === sl && w.z * sS > 0 && (!b || Math.abs(w.z) > Math.abs(b.z))) { b = w; n = k; } }); return b ? { n, ds: b.z, y: b.y, l: Math.abs(b.x) } : { n: -1, ds: hubDs, y: 0.33 * wk, l: hw - 0.04 }; };
         const pres = (w) => w.l + 0.7 + 0.16 * clamp((w.y - 0.14) / 0.16, 0, 1), wx = (sl) => { const w = wOf(sl); return X(w.ds + sS * 0.12, sl * pres(w)); }, wz = (sl) => { const w = wOf(sl); return Z(w.ds + sS * 0.12, sl * pres(w)); };          // petite roue de kart : il s'agenouille plus près
         const hx = (sl) => X(hubDs, sl * (hw - 0.1)), hz = (sl) => Z(hubDs, sl * (hw - 0.1));
+        const couchee = (w, sl, k) => { const rk = w.y / 0.33; wheel(k, X(w.ds + sS * 0.95, sl * (w.l + 0.99)), gy + 0.135 * rk, Z(w.ds + sS * 0.95, sl * (w.l + 0.99)), f.th, rk, 1); };
         const waitX = X(hubDs + sS * 0.3, sL > 0 ? wallDl : wallDl - 0.9), waitZ = Z(hubDs + sS * 0.3, sL > 0 ? wallDl : wallDl - 0.9);
         if (wait) { pose(i, waitX, gy, waitZ, yawTo(waitX, waitZ, ox, oz), 0.86 - 0.04 * Math.max(0, bob), 0.12, -0.15, 0.15, -0.5, -0.5, suit, helm); continue; }
         if (!mine || t > t1 + 0.35) {          // en attente (pas sa roue) ou fini : un pas en arrière, puis aide aux réparations s'il en reste
           const sE = both && t > t1 ? -sL : sL, rep = dmg > 8 && t > t1 + 0.35 && t < D - 0.4 && sE > 0;          // sE : le côté où il a fini
-          const bds = sE < 0 && sS > 0 ? 0 : hubDs + sS * 0.5, bdl = sE * (sE < 0 && sS > 0 ? hw + 0.95 : hw + 1.25);          // côté voie, celui de l'avant s'écarte le long de la voiture : la sortie reste libre
+          const bds = sE < 0 && sS > 0 ? 0 : hubDs - sS * 0.25, bdl = sE * (sE < 0 && sS > 0 ? hw + 0.95 : hw + 1.25);          // côté voie, celui de l'avant s'écarte le long de la voiture : la sortie reste libre
           const bx = rep ? X(sS * (hl - 0.25), sE * (hw + 0.5)) : X(bds, bdl), bz = rep ? Z(sS * (hl - 0.25), sE * (hw + 0.5)) : Z(bds, bdl);
+          if (!mine && !rep) { pose(i, waitX, gy, waitZ, yawTo(waitX, waitZ, ox, oz), 0.88, 0.05, -0.03, 0.03, -0.35, -0.35, suit, helm, undefined, undefined, 1.5, 1.5); continue; }          // pas sa roue : il reste au muret (avant : il courait se planter côté voie, les bras ballants)
           const r = run(t), x = lerp(bx, waitX, r), z = lerp(bz, waitZ, r), R4 = RUN(t * 14, 0.7 * r);
+          if (mine) { couchee(wOf(sE), sE, wi + wN); if (both) couchee(wOf(-sE), -sE, wi + 4 + j); wN += 2; }          // les vieilles roues restent par terre jusqu'au départ (avant : elles disparaissaient)
           if (rep) hold([X(sS * (hl - 0.2), sE * (hw - 0.12)), gy + 0.42 + 0.05 * bob, Z(sS * (hl - 0.2), sE * (hw - 0.12))], [X(sS * (hl - 0.45), sE * (hw - 0.05)), gy + 0.5 - 0.05 * bob, Z(sS * (hl - 0.45), sE * (hw - 0.05))], 1); if (rep) pose(i, x, gy, z, yawTo(x, z, X(sS * (hl - 0.25), 0), Z(sS * (hl - 0.25), 0)), 0.52, 0.45, -1.0, 0.95, -1.2 + 0.15 * bob, -1.1 - 0.15 * bob, suit, helm);
           else pose(i, x, gy, z, yawTo(x, z, ox, oz), 0.88, 0.05, R4[0], R4[1], R4[2] - 0.1, R4[3] - 0.1, suit, helm);
           continue;
         }
         const u = clamp((t - t0) / (t1 - t0), 0, 1), sl = side(u), uu = both ? (u >= 1 ? 1 : (u % 0.5) * 2) : u;
-        const r = run(t); let x = lerp(wx(sl), waitX, r), z = lerp(wz(sl), waitZ, r);
+        const r = sl < 0 && !both && !wait ? 1 - ss((t - 0.05) / 0.5) : run(t); let x = lerp(wx(sl), waitX, r), z = lerp(wz(sl), waitZ, r);
+        if (sl < 0 && !both && r > 0) { const via = Math.min(1, 2.6 * Math.sin(r * Math.PI)) * (hl + (n > 2 ? 1.75 : 0.75) - Math.abs(hubDs)); x += FX * sS * via; z += FZ * sS * via; }          // côté voie : il contourne le nez ou l'arrière et passe au large du cric (avant : il traversait la voiture)
         if (both && u > 0.45 && u < 0.55) { const k = ss((u - 0.45) / 0.1); x = lerp(wx(sL), wx(-sL), k); z = lerp(wz(sL), wz(-sL), k); const via = Math.sin(k * Math.PI) * (hl + 0.8 - Math.abs(hubDs)); x += FX * sS * via; z += FZ * sS * via; }
+        if (both && u > 0.5) couchee(wOf(sL), sL, wi + 4 + j);
         const move = both && u > 0.45 && u < 0.55, go = r >= 0.05 || move, kneel = r > 0.3 || move ? 0 : ss((0.3 - r) / 0.2) * (1 - ss((uu - 0.91) / 0.09)), R4 = RUN(t * 14, move ? 0.6 : 0.7 * r),          // go : il court, le pistolet à la main
           w = wOf(sl), WX = (ds, l) => X(ds, sl * l), WZ = (ds, l) => Z(ds, sl * l), yaw = yawTo(x, z, WX(w.ds, 0), WZ(w.ds, 0)), rk = w.y / 0.33;
         /* 0 à 0,15 : il desserre ; 0,15 à 0,42 : il tire la vieille roue et la couche derrière lui ; 0,38 à 0,62 : la neuve ; 0,62 à 0,88 : il resserre */
@@ -121,26 +133,26 @@ const PitCrew = (() => {
           wN += 2;
         }
       } else if (role === 1) {          // cric : devant ou derrière, la voiture se soulève
-        const jx = X(sS * (hl + 1.05), 0), jz = Z(sS * (hl + 1.05), 0), waitX = X(sS * (hl + (sS > 0 ? 1.6 : 1.2)), sS > 0 ? 0.2 : wallDl), waitZ = Z(sS * (hl + (sS > 0 ? 1.6 : 1.2)), sS > 0 ? 0.2 : wallDl);
+        const waitX = X(sS * (hl + (sS > 0 ? 1.6 : 1.2)), sS > 0 ? 0.2 : wallDl), waitZ = Z(sS * (hl + (sS > 0 ? 1.6 : 1.2)), sS > 0 ? 0.2 : wallDl);
         if (wait) { pose(i, waitX, gy, waitZ, yawTo(waitX, waitZ, ox, oz), 0.86, 0.1, -0.1, 0.1, -0.6, -0.6, suit, helm); continue; }
-        const away = !jackOn || t > tDown + 0.12 ? ss((t - tDown - 0.12) / 0.25) : 0, r = run(t), R4 = RUN(t * 14, 0.7 * Math.max(r, away > 0 && away < 1 ? 0.6 : 0));
-        const x = lerp(lerp(jx, X(sS * (hl + 1.2), wallDl * 0.8), away), waitX, r), z = lerp(lerp(jz, Z(sS * (hl + 1.2), wallDl * 0.8), away), waitZ, r);
-        const push = jackOn ? lift : 0, yaw = yawTo(x, z, ox, oz), k = 1 - away, held = jackOn && r < 0.5 && away < 1;
+        const away = !jackOn || t > tDown + 0.12 ? clamp((t - tDown - 0.12) / 0.7, 0, 1) : 0, r = run(t), R4 = RUN(t * 14, 0.7 * Math.max(r, away > 0 && away < 1 ? 0.6 : 0));
+        const rec = (sS > 0 && n > 7 ? 1.9 : 0.85) * ss(away / 0.45), jl = wallDl * 0.8 * ss((away - 0.3) / 0.7), x = lerp(X(sS * (hl + 1.05 + rec), jl), waitX, r), z = lerp(Z(sS * (hl + 1.05 + rec), jl), waitZ, r);          // il tire le cric à lui, puis le long du muret
+        const push = jackOn ? lift : 0, yaw = yawTo(x, z, x - FX * sS, z - FZ * sS), k = 1 - away, held = jackOn && r < 0.5;          // il garde le cric en main (avant : le cric restait seul au milieu, puis disparaissait)
         /* il tient la barre du cric à deux mains, la baisse pour lever la voiture, puis retire le cric avec lui */
-        const bd = sS * (hl + 0.62 + 0.55 * away), bh = gy + 0.98 - 0.38 * push, B0 = [X(bd, 0), bh, Z(bd, 0)], hd = (sd) => [X(bd, sd * 0.13), bh, Z(bd, sd * 0.13)];
+        const bd = sS * (hl + 0.62 + rec), bh = gy + 0.98 - 0.38 * push, B0 = [X(bd, jl), bh, Z(bd, jl)], hd = (sd) => [X(bd, jl + sd * 0.13), bh, Z(bd, jl + sd * 0.13)];
         if (held) hold(hd(sS > 0 ? -1 : 1), hd(sS > 0 ? 1 : -1));
         pose(i, x, gy, z, yaw, 0.88 - 0.1 * push, 0.12 + 0.5 * push, R4[0] - 0.25 * push, R4[1] + 0.2 * push, R4[2], R4[3], suit, helm);
         if (held) {
-          const jd = sS * (hl - 0.2 + 0.7 * away), e = sS > 0 ? 0 : 1; q.setFromAxisAngle(YAX, yaw); mO.compose(v.set(X(jd, 0), gy, Z(jd, 0)), q, sc.set(1, 1 + 0.5 * push * k, 1)); jacks.setMatrixAt(gs * 2 + e, mO); jacks.setColorAt(gs * 2 + e, col.setRGB(1, 1, 1));
-          stick(props, pi + e * 2, X(jd + sS * 0.32, 0), gy + 0.12, Z(jd + sS * 0.32, 0), ...B0, 0.032, 0xb8bcc4); stick(props, pi + 31 + e, ...hd(-1.5), ...hd(1.5), 0.036, 0x1d1f24);
+          const jd = sS * (hl - 0.2 + rec), e = sS > 0 ? 0 : 1; q.setFromAxisAngle(YAX, yaw); mO.compose(v.set(X(jd, jl), gy, Z(jd, jl)), q, sc.set(1, 1 + 0.5 * push * k, 1)); jacks.setMatrixAt(gs * 2 + e, mO); jacks.setColorAt(gs * 2 + e, col.setRGB(1, 1, 1));
+          stick(props, pi + e * 2, X(jd + sS * 0.32, jl), gy + 0.12, Z(jd + sS * 0.32, jl), ...B0, 0.032, 0xb8bcc4); stick(props, pi + 31 + e, ...hd(-1.5), ...hd(1.5), 0.036, 0x1d1f24);
         }
       } else if (role === 2) {          // ravitailleur (tuyau depuis la potence du muret) ou, sans ravitaillement, nettoyage de la calandre
-        const fDs = -wb * 0.35, waitX = X(fDs, wallDl), waitZ = Z(fDs, wallDl);
+        const bo = bouche(car, Math.sign(LX * Math.cos(f.th) - LZ * Math.sin(f.th)) || 1, wb, hw), fDs = bo.ds, fL = Math.max(bo.l + 0.6, hw + 0.3), waitX = X(fDs, wallDl), waitZ = Z(fDs, wallDl);
         if (wait) { pose(i, waitX, gy, waitZ, yawTo(waitX, waitZ, ox, oz), 0.88, 0.05, -0.1, 0.1, refuel ? -1.1 : -0.2, refuel ? -1.1 : -0.2, refuel ? 0xd9dde3 : suit, refuel ? suit : helm); }
         else if (refuel) {
           const on = t > t0 && t < t0 + fuelT, back = t > t0 + fuelT ? ss((t - t0 - fuelT) / 0.3) : 0, r = Math.max(run(t), back);
-          const x = lerp(X(fDs, hw + 0.62), waitX, r), z = lerp(Z(fDs, hw + 0.62), waitZ, r), R4 = RUN(t * 13, 0.6 * (r > 0 && r < 1 ? 1 : 0));
-          const nx = on ? X(fDs, hw + 0.05) : x + (X(fDs, 0) - x) * 0.25, nz = on ? Z(fDs, hw + 0.05) : z + (Z(fDs, 0) - z) * 0.25, ny = gy + (on ? 0.85 : 1.05);
+          const x = lerp(X(fDs, fL), waitX, r), z = lerp(Z(fDs, fL), waitZ, r), R4 = RUN(t * 13, 0.6 * (r > 0 && r < 1 ? 1 : 0));
+          const nx = on ? X(fDs, bo.l + 0.01) : x + (X(fDs, 0) - x) * 0.25, nz = on ? Z(fDs, bo.l + 0.01) : z + (Z(fDs, 0) - z) * 0.25, ny = gy + (on ? bo.y : 1.05);
           const gx = X(fDs - 0.6, wallDl + 0.45), gz = Z(fDs - 0.6, wallDl + 0.45);
           const fy = yawTo(x, z, X(fDs, 0), Z(fDs, 0)), fs = Math.sin(fy), fc = Math.cos(fy), al = (a, b, c) => [nx - fs * a + fc * c, ny + b, nz - fc * a - fs * c], tl = al(0.42, 0.1, 0), mx = lerp(tl[0], gx, 0.55), mz = lerp(tl[2], gz, 0.55);          // le bec, tenu à deux mains : une sur la poignée, l'autre dessous
           hold(al(0.1, -0.03, 0.03), al(0.34, 0.12, -0.03)); pose(i, x, gy, z, fy, 0.88, 0.16, R4[0] - 0.12, R4[1] + 0.16, -1.3, -1.15, 0xd9dde3, suit);
