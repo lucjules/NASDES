@@ -6,7 +6,6 @@
    Échec : plus de SEUIL mètres de vide sous les pieds. Usage : OVALIA_RAPIDE=1 node tools/harness/commissaires.js [--only=ring,viaduc] [--n=36] */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; }, SEUIL = 0.7,
-  CONNUS = { riviera: 1.6, rivierag: 1.6, ring: 99 },          // cachés de la piste : au-dessus de l'eau derrière le muret du quai ; derrière le haut du virage relevé
   only = arg('only', '').split(',').filter(Boolean);
 (async () => {
   let bad = 0; const br = await L.browser(), { page, errs } = await L.open(br, 'fixedres=1&seed=5', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 4, tvintro: 0, lang: 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) } });
@@ -25,7 +24,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k
       }
       Incidents.clear(G); return { nb, pire: +pire.toFixed(2), out };
     }, [t, d, +arg('n', 36)]);
-    const X = r.out.filter((x) => x[3] > (CONNUS[t] || SEUIL)).sort((a, b) => b[3] - a[3]); if (X.length) bad++;
+    const X = r.out.filter((x) => x[3] > SEUIL).sort((a, b) => b[3] - a[3]); if (X.length) bad++;
     console.log((X.length ? 'ÉCHEC ' : 'ok    ') + t + ' : ' + r.nb + ' commissaires, au plus ' + r.pire + ' m de vide sous les pieds' + (X.length ? ' ; ' + X.length + ' en l\'air, ' + JSON.stringify(X.slice(0, 4)) : ''));
   }
   if (errs.length) { bad++; console.log('ÉCHEC ' + errs[0]); } await br.close(); L.close(); process.exit(bad ? 1 : 0);
