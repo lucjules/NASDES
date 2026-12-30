@@ -7,6 +7,8 @@ TV et Hélico ne servent plus à conduire : elles restent dans la rediffusion. U
 
 - Nez et Embarquées sont fixées à la caisse (`ChaseCam.fixe`) : elles penchent avec la voiture. La place est mesurée sur chaque carrosserie
   (`ChaseCam.avant`, `BCam.mount`) : rien à régler pour une nouvelle voiture.
+- Embarquées : dans un arceau (sprint car), la caméra avance jusqu'à ce qu'aucune barre ne gêne (`BCam.mount`). Elles regardent 6° vers le bas, 9° en kart.
+- Rétroviseur : `FX.vue` donne aux flammes et à la poussière la taille de cette petite image ; à refaire pour toute autre vue dans la vue.
 - Regarder derrière : touche R maintenue, ou stick droit vers soi. Regarder sur les côtés : stick droit à gauche et à droite.
 
 ### Régler les vues (`js/15zzzn-vues.js`)

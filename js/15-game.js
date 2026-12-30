@@ -1566,7 +1566,7 @@ const Game = {
     const lead = this.order[0];
     if (this.qm && this.qm.id === 'elim') { const t = this.qmGap(c); if (t) return t; }
     if ((c.gone || c.out) && !c.finished) return T('ABD');          // cassée après la ligne : elle est arrivée
-    if (c.finished) return c === lead ? T('FIN') : '+' + ((c.finishTime - lead.finishTime)).toFixed(1);
+    if (c.finished) return c === lead ? T('FIN') : '+' + Math.max(0, c.finishTime - lead.finishTime).toFixed(1);
     if (c === lead) return T('LEADER');
     // écart en secondes : distance de retard divisée par la vitesse moyenne réelle d'un tour (et non plus une vitesse fixe de 234 km/h, fausse pour un kart)
     const R = this.race, lap = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0), v = Track.total / (lap(lead) ? Math.min(lap(lead), 1.15 * lead.bestLap) : lapRace(Track.def, this.curDisc));          // allure du meneur pour tous : sinon le 13e, plus lent, pouvait afficher un écart plus petit que le 12e

@@ -1,6 +1,6 @@
 # L'écran de course
 
-Règle : **une information, une place**. Ce qui est déjà écrit ailleurs ne revient pas, et ce qui ne sert pas maintenant ne s'affiche pas.
+Règle : **une information, une place**, et la piste reste libre : en course, le classement s'arrête au-dessus de l'horizon (la tête et ceux qui t'entourent ; Tab montre tout le monde). Ce qui est déjà écrit ailleurs ne revient pas, et ce qui ne sert pas maintenant ne s'affiche pas.
 
 | Coin (ordinateur) | Contenu |
 | --- | --- |
