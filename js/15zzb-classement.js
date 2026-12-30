@@ -16,7 +16,7 @@
 const Classement = (() => {
   const PURPLE = '#c77dff';
   const LETTER_EN = { soft: 'S', med: 'M', hard: 'H', rain: 'W', inter: 'I' };
-  let held = false, padHeld = false, padL3 = false, l3T = 0, pinned = false, padR3 = false, fullT = 9, fitN = 99, fitT = -1e9, fitDirty = true;
+  let held = false, padHeld = false, padL3 = false, l3T = 0, pinned = false, padR3 = false, fullT = 9, fitN = 99, fitT = -1e9, fitV = -1, fitDirty = true;
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
   const lapOf = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0);
@@ -88,13 +88,15 @@ const Classement = (() => {
 
   /* place disponible : nombre de rangées qui tiennent sous le haut de la tour (relu au redimensionnement, et toutes les 2 s) */
   function rowsFit(G, el) {
-    const now = performance.now(); if (!fitDirty && now - fitT < 2000) return fitN;
-    fitDirty = false; fitT = now;
+    const now = performance.now(); if (!fitDirty && now - fitT < 2000 && fitV === ChaseCam.mode) return fitN;
+    fitDirty = false; fitT = now; fitV = ChaseCam.mode;
     const q = el.getBoundingClientRect(), r = { left: q.left - (el._px || 0), right: q.right - (el._px || 0), top: q.top - (el._py || 0), width: q.width }, rw = el.querySelector('.row'), hd = el.querySelector('.hd');
     const rh = rw ? rw.getBoundingClientRect().height : 0;
     if (!r.width || !rh) { fitT = 0; return (fitN = 99); }          // pas encore de rangée : on remesurera dès la prochaine image (avant : 99 rangées gardées 2 s, la tour passait sur la barre d'aide)
     let bottom = innerHeight - 14;          // s'arrête au-dessus des widgets du coin bas gauche (4 pneus, schéma des dégâts) au lieu de passer dessous
     for (const id of ['tyres', 'carMap', 'help', 'minimap', 'steerZone', 'pedalZone']) { const w = $(id); if (!w || getComputedStyle(w).display === 'none') continue; const b = w.getBoundingClientRect(); if (b.height && b.left < r.right && b.right > r.left && b.top > r.top + 60) bottom = Math.min(bottom, b.top - 8); }
+    /* en course, il s'arrête au-dessus de l'horizon : plus bas, il cachait la route trois secondes plus loin dans tous les virages à gauche (un ovale, c'est la moitié du tour) */
+    if (!document.body.classList.contains('touch') && G.race.state !== 'qualy' && !el.classList.contains('lfree')) bottom = Math.min(bottom, innerHeight * (ChaseCam.mode >= 5 ? 0.385 : 0.43));          // vues Embarquées : elles regardent un peu plus bas
     fitN = Math.floor((bottom - r.top - (hd ? hd.getBoundingClientRect().height : 0) - 14) / rh); if (fitN < 2) fitN = 4;          // place comptée sous le compteur ; s'il n'y en a pas du tout, la tour va se ranger ailleurs (15zzzk-place.js)
     if (document.body.classList.contains('touch')) fitN = Math.min(fitN, 6);
     return fitN;

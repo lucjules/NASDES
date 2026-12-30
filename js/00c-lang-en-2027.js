@@ -224,7 +224,7 @@ Object.assign(I18N.en, {
 "Classement : intervalle avec la voiture de devant": "Standings: interval to the car ahead",
 "Classement : écart au leader": "Standings: gap to the leader",
 "Tour de classement": "Timing tower",
-"Complet : tous les pilotes (resserré autour de toi si la place manque). Compact : le haut du classement et ta place": "Full: every driver (narrowed around you when space runs out). Compact: the top of the order and your place",
+"Complet : la tête de course et ceux qui t'entourent, sans jamais couvrir la piste. Compact : le haut du classement et ta place. Tab : tout le monde": "Full: the leaders and the drivers around you, never over the track. Compact: the top of the order and your place. Tab: everyone",
 "Compact": "Compact",
 "Écarts du classement": "Standings gaps",
 "Au leader, ou avec la voiture de devant (touche G, bouton R3 de la manette)": "To the leader, or to the car ahead (G key, R3 on a controller)",
