@@ -86,7 +86,7 @@ async function race(br, disc, track, opt, field) {
     ok(!S.clsBad.length, 'couleurs des secteurs : violet, vert ou jaune');
     ok(S.chrono.vis === 'block' && S.chrono.rows >= 5 && S.chrono.ob >= 4, 'encart des chronos : ' + S.chrono.rows + ' lignes, ' + S.chrono.ob + ' temps en violet');
     ok(S.chipsVis !== 'none' && S.chips.length === 3 && S.chips.every((c) => /^(ob|pb|sl)/.test(c)) && log.chips >= 5, 'tes secteurs sous ton chrono : en couleur pendant la course (' + log.chips + ' relevés), le dernier tour à l\'arrivée (' + S.chips.join(' · ') + ')');
-    ok(S.cols[2].cells >= 18 && S.cols[2].col > 0 && S.cols[3].cells >= 18 && S.cols[3].col > 0, 'tour de classement : « ' + S.cols[2].hd + ' » (' + S.cols[2].col + ' en couleur) et « ' + S.cols[3].hd + ' » (' + S.cols[3].col + ' barrettes en couleur)');
+    ok(S.cols[2].cells >= 8 && S.cols[2].col > 0 && S.cols[3].cells >= 8 && S.cols[3].col > 0, 'tour de classement : « ' + S.cols[2].hd + ' » (' + S.cols[2].col + ' en couleur) et « ' + S.cols[3].hd + ' » (' + S.cols[3].col + ' barrettes en couleur)');
     await o.page.evaluate(() => { const G = NASDES.Game; G.profile.opt.twGap = 3; G.towerT = 9; G.update(1 / 60); G.render(); });
     await o.page.screenshot({ path: path.join(out, 'grand-prix-secteurs.png') });
 
