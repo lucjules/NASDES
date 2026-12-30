@@ -50,7 +50,7 @@ Les week-ends sprint (`sprint`) et les points de la course (`pts`) viennent auss
 - Trois ou quatre personnages seulement ; les gens du décor qui marchaient dans ton box s'effacent (`Garages.cede`).
 - En qualifications, l'équipe d'une voiture qui n'est pas en piste n'est plus « triste » : avant, toute la voie des stands se tenait la tête.
 - Pas de place pour des stands sur le circuit (`CFG.pit.none`), course en ligne ou écran partagé : la retransmission, comme avant.
-- Un pilote automatique (`G.player.ai`) sort tout seul : aucun banc n'attend devant le bouton.
+- Un pilote automatique (commandes différentes de `Game.ctrlJoueur`, ou `G.player.ai`) sort tout seul : aucun banc n'attend devant le bouton.
 
 Banc : `node tools/harness/garage-qualifs.js` (`--only=kart,gp --shots=dossier --lv=6 --sky=night --pluie --w=740 --h=360`).
 

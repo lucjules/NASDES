@@ -286,7 +286,7 @@
     openSeg(G, k); Q.phase = 'out';
     Q.me = { n: 0, base: 0, lap0: 0, cur: 0, sec: [], cls: [], bad: false, offT: 0, delta: null, info: '' };
     Object.assign(p, Q.keep); p.resetDamage(); placeMe(G, !Q.gar); ChaseCam.snap();
-    if (Q.gar) toGarage(G); else if (k === 0 && BoxQ.peut(G) && !p.ai) attend(G);
+    if (Q.gar) toGarage(G); else if (k === 0 && BoxQ.peut(G) && !auto(G)) attend(G);
     if (Q.phase !== 'garage') G.flagBanner = { txt: Q.segs.length > 1 ? Q.segs[k].name : nom(), cls: 'fin', until: G.time + 2 };
     showBreak(G, null);
   }
@@ -386,6 +386,7 @@
     Q.pick = Trains.of(G, Tyres.best(Weather.lineWet()) || Q.soft)[0]; Q.gk = ''; drawGarage(G);
   }
   /* sports sans gommes à choisir : la séance s'ouvre aussi dans ton box (ou sous ta tente) ; le chrono ne part que quand tu sors */
+  const auto = (G) => !!G.player.ai || (!!G.ctrlJoueur && G.player.ctrl !== G.ctrlJoueur);          // ta voiture est conduite par l'IA (ctrlJoueur : 16-main.js)
   function attend(G) { const Q = G.qualy, p = G.player; Q.phase = 'garage'; Q.att = true; Q.go = false; Q.ff = false; placeMe(G, false); p.gone = true; p.group.visible = false; drawGarage(G); }
   function leaveGarage(G) { const p = G.player, el = document.getElementById('qGar'); p.gone = false; p.group.visible = true; if (el) el.classList.remove('on'); document.body.classList.remove('qgar'); }
   const lastGo = (Q) => Q.D - 0.42 * Q.ref - Q.clock;          // temps restant pour passer la ligne avant le drapeau en partant maintenant
@@ -413,7 +414,7 @@
     G.time += dt; Q.clock += dt; if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
   }
   function garageTick(G, dt) {
-    const Q = G.qualy; if (Q.att) { if (G.player.ai) out(G); else drawGarage(G); return; }          // pilote automatique : personne n'appuiera sur le bouton
+    const Q = G.qualy; if (Q.att) { if (auto(G)) out(G); else drawGarage(G); return; }          // pilote automatique : personne n'appuiera sur le bouton
     Q.clock += dt; if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
     if (Q.go) { out(G); if (Q.phase !== 'garage') return; }
     if (Q.ff || lastGo(Q) <= 0) {          // jusqu'à huit fois plus vite, sans dépasser 9 ms par image : un téléphone lent avance moins vite mais ne saccade pas
@@ -523,6 +524,7 @@
     return el;
   }
   function showBreak(G, out) {
+    if (out || !G.qualy || G.qualy.phase !== 'garage') document.body.classList.toggle('qgar', !!out && BoxQ.peut(G));          // devant ton box : ni compteur ni aide des touches
     const el = out ? breakEl() : document.getElementById('qBreak'); if (!el) return;
     if (!out) { el.classList.remove('on'); return; }
     const Q = G.qualy, p = G.player, S = Q.segs[Q.seg], ord = Q.res[Q.res.length - 1].order, pos = ord.indexOf(p) + 1, t = tOf(Q, p) === Infinity ? Q.res[Q.res.length - 1].times.get(p) : tOf(Q, p);
