@@ -267,7 +267,7 @@ function buildWorld(parent) {
     const mm = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); mm.userData.noLift = true; parent.add(mm);
   }
 
-  const SCN = { N, ds, pt, ptf, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
+  const SCN = { N, ds, pt, ptf, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL, crowd };
   const pitZ = pitFootprint();
   const zone0 = Track.bridge ? (x, z) => Track.bridgeZone(x, z, 6) || (!!pitZ && pitZ(x, z)) : pitZ;
   const zoneR = RAILS ? (x, z) => Barriers.inRunoff(x, z) || (!!zone0 && zone0(x, z)) : zone0, RZ = Tribunes.reserved;

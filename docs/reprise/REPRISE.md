@@ -36,7 +36,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 9. Arrivées, première partie | **En ligne** | PR 159, 188, 193, 196, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | **En ligne**, les 25 sports ont leur scène | PR 196, `docs/ARRIVEES.md` |
 | 11. Avant le départ | **En ligne** : grille habitée, garage de qualifications, arrêts aux stands | PR 194 et 197, `docs/GRILLE.md`, `docs/QUALIFICATIONS.md` |
-| 12. Nature et piste | **En ligne**, saules, fougères et bacs compris | PR 158 et 187, `docs/NATURE.md` |
+| 12. Nature et piste | **En ligne**, saules, fougères, bacs, eau, terre et public des petits gradins compris | PR 158, 187 et @PR@, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | **En ligne**, les dix épreuves | PR 180, 187 et 193, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
@@ -153,7 +153,10 @@ Lot 12. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thre
 
 En ligne depuis la reprise (PR 158) : arbres en volume qui ne tournent plus, dans tous les décors ; herbe et asphalte refaits ; postes numérotés avec panneau lumineux, drapeaux et tours de télévision le long des lignes droites ; lumière de nuit qui laisse à la piste sa vraie couleur.
 
-Saules, fougères et arbres en bacs en volume : PR 187. Reste : chercher les autres défauts du même genre (objet plat ou qui flotte, coupure de décor, sol trop lisse), au contrôle final.
+- PR 187 : saules, fougères, cactus, roseaux et arbres en bacs en volume ; eau avec vagues et reflets ; terre, glace et gravier avec leurs traces ; congères continues ; buttes du désert ; vraies fleurs au Pré-Fleuri ; plus d'arbres dans la rivière.
+- PR @PR@ : de vrais spectateurs dans les petits gradins (rallycross, Stade des Titans, Tilleuls, épingles du Col), à la place de boîtes de couleur.
+
+Reste : rien de prévu. Vu en Hyper Max sur une vingtaine de circuits, de jour ; de nuit, sous la pluie et en qualité basse sur quatre. Pas essayé : une vraie carte graphique, un vrai téléphone.
 
 ### Fil 5. Kart en salle
 
@@ -283,8 +286,7 @@ Les 25 fiches sont écrites. Il reste à retirer l'ancienne fête, `PodiumAncien
 Fini : la grille (`docs/GRILLE.md`), le garage de qualifications et les arrêts aux stands (`docs/QUALIFICATIONS.md`). Petites suites possibles : voir « Fil 9 ».
 
 ### Lot 12 : nature et piste
-1. Refaire en volume les saules, les fougères et les arbres en bacs.
-2. Chercher les autres défauts du même genre : objet plat ou qui flotte, coupure de décor visible, sol trop lisse.
+Fini : voir « Fil 4 » et `docs/NATURE.md`.
 
 ### Lots 13 et 14 : épreuves sur invitation
 Fini : les dix épreuves et les mini-championnats (PR 162, 180, 182, 184 et celle du Derby).

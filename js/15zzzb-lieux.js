@@ -30,9 +30,9 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
   const bleachers = (c, u, side, col, L) => {
     const { LV, rnd, put, fits, BOX } = c, f = Track.frame(Track.total * u, {}), r = Math.atan2(f.lx, f.lz), at = (t) => { const lat = side > 0 ? Track.infLat + 4 + t * 1.3 : Track.wallLat - 4 - t * 1.3; return [f.x + f.lx * lat, f.z + f.lz * lat]; };
     const a = at(0), b = at(3); if (!fits(a[0], a[1], L, 1.4, r, 3) || !fits(b[0], b[1], L, 1.4, r, 3)) return false;
-    const n = Math.floor(L / 2);
+    const n = Math.floor(L);
     for (let t = 0; t < 4; t++) { const [x, z] = at(t); put(BOX, x, 0.25 + t * 0.5, z, L, 0.5 + t, 1.3, r, col[t & 1]);
-      if (LV >= 2) for (let k = 0; k < n; k++) if (rnd(k + t * 31, 7 + Math.round(u * 100)) < 0.62) put(BOX, x + Math.cos(r) * (k - (n - 1) / 2) * 2, 0.95 + t, z - Math.sin(r) * (k - (n - 1) / 2) * 2, 0.5, 0.9, 0.4, r, CROWD[((rnd(k * 5 + t, 13) * CROWD.length) | 0)]); }
+      if (LV >= 2) for (let k = 0; k < n; k++) if (rnd(k + t * 31, 7 + Math.round(u * 100)) < 0.62) c.gens(x + Math.cos(r) * (k - (n - 1) / 2), 0.5 + t, z - Math.sin(r) * (k - (n - 1) / 2), side > 0 ? r + Math.PI : r, 0.12 + 0.88 * rnd(k * 7 + t, 17), CROWD[((rnd(k * 5 + t, 13) * CROWD.length) | 0)]); }
     const [x, z] = at(3.6); put(BOX, x, 4.4, z, L, 1.0, 0.08, r, col[1]); return true;
   };
   /* tour joker : cônes que l'on peut renverser (04g-barriers.js) et panneau orange avant l'entrée du couloir (comme à Roche-Grise) */
