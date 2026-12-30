@@ -333,7 +333,7 @@ const Game = {
   lookLevel() { return Gfx.conf(this.profile && this.profile.opt).look; },          // niveaux Bas → Hyper Max (04e-gfx.js)
   sceneryLevel() { return Gfx.conf(this.profile && this.profile.opt).scen; },          // -1 : Ultra bas
   /* distance d'affichage : plan lointain de la caméra, brouillard et ciel ramenés en dessous */
-  applyDraw() { const D = [900, 1800, 4500][this.profile.opt.draw == null ? 2 : this.profile.opt.draw]; this.drawFar = D; if (this.camera.far !== D) { this.camera.far = D; this.camera.updateProjectionMatrix(); } if (this.sky) this.sky.scale.setScalar(Math.min(1, D * 0.9 / 2600)); this._wlFirst = false; },
+  applyDraw() { const D = [900, 1800, 4500][this.profile.opt.draw == null ? 2 : this.profile.opt.draw]; this.drawFar = D; if (this.camera.far !== D) { this.camera.far = D; this.camera.updateProjectionMatrix(); } if (this.sky) this.sky.scale.setScalar(Math.min(1, D * 0.9 / 2600)); },
   /* images/s maximales (0 = celles de l'écran) ; économie de batterie : 30 en course, 15 dans les menus */
   frameCap() { const o = Save.opt; if (o.battery) return this.race && (this.race.state === 'menu' || this.overlayOpen()) ? 15 : 30; return [30, 60, 0][o.fpsCap == null ? 2 : o.fpsCap]; },
   /* détail des voitures : reconstruit les carrosseries quand il change */
@@ -855,9 +855,9 @@ const Game = {
   /* pluie : ciel plus gris, visibilité réduite, lumière plus faible, asphalte sombre quand il est mouillé */
   weatherLook(dt) {
     const L = this.look; if (!L) return; const r = Weather.rain, w = Weather.wet, f = this.scene.fog;
-    this._wl = (this._wl || 0) + dt; if (this._wl < 0.1 && !this._wlFirst) return; this._wl = 0; this._wlFirst = true;
     this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.far = Math.min(2900 * (1 - 0.6 * r) * (L.fog || 1), (this.drawFar || 4500) * 0.92); f.near = Math.min(700 * (1 - 0.55 * r) * (L.fog || 1), f.far * 0.45);          // brume légère à l'aube
     this.hemi.intensity = L.hemi * (1 - 0.2 * r) * LUX; this.sun.intensity = L.sun * (1 - 0.65 * r) * LUX; this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
+    this._hemiB = this.hemi.intensity; this._sunB = this.sun.intensity;          // lumière de base : tunnels et salles la corrigent à partir d'elle (15r-tracks3.js), jamais à partir de leur propre correction
     const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(lin(1 - 0.22 * w));
   },
   /* ambiance lumineuse de la manche (jour, crépuscule, piste chaude, couvert, nuit) */
