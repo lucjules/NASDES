@@ -97,25 +97,17 @@ Object.assign(Game, {
     return h + '</div>';
   },
 
-  /* ---------- conférence de presse (fenêtre du récit) ---------- */
+  /* ---------- conférence de presse : une vraie salle (lieu « presse », 06p), Lou pose les questions, ton chef écoute à côté ---------- */
   showPress(w) {
-    const cr = this.career, Q = Career4.pressQs(w), P = this.c4Params(), m0 = Career2.mark(cr); let i = 0;
-    const step = () => {
-      if (i >= Q.length) {
-        Career4.pressDone(cr, w); this.storyOpen = false; $('story').classList.remove('on');
-        const parts = Career2.gains(cr, m0);
-        if (parts.length) this.toast(parts.join(' · '), 2600);
-        this.persist(); this.c4Trophies(); if (this.hubOpen) this.renderHub(); return;
-      }
-      const q = Q[i];
-      $('stTitle').textContent = T('CONFÉRENCE DE PRESSE') + ' · ' + (i + 1) + '/' + Q.length; $('stText').textContent = T(q.q, P);
-      $('stBtns').innerHTML = q.a.map((t, j) => '<div class="btn alt iv" data-ch="' + j + '" role="button"><small>' + T(PRESS_TONE[j]) + '</small>' + escH(T(t, P)) + '</div>').join('');
-      $('stBtns').onpointerdown = (e) => {
-        const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault();
-        Career4.pressAnswer(cr, q, +c.dataset.ch); i++; step();
-      };
-    };
-    this.storyOpen = true; $('story').classList.add('on'); step();
+    const cr = this.career, P = this.c4Params(), m0 = Career2.mark(cr), st = cr.rc ? Recit.sync(cr) : Object.assign(histDefaults(), { name: (cr.driver && cr.driver.name) || '' }), R = RECIT_SPORT[cr.cat], avec = [R ? R.chef : 'odile'];
+    const cards = []; Career4.pressQs(w).forEach((q, i) => {
+      cards.push({ w: 'lou', p: P, t: q.q, d: { cam: i ? 'gros' : 'deux', avec, g: 'parle', obj: 'micro', v: { sourire: 0.3, haut: 0.4 }, ev: 'flash' } });
+      cards.push({ w: 'hero', p: P, d: { avec }, ask: q.a.map((t, j) => ({ t, ton: PRESS_TONE[j], fait: () => Career4.pressAnswer(cr, q, j) })) });
+    });
+    this.histPlay(st, { id: '', at: 'presse', cards }, () => {
+      Career4.pressDone(cr, w); const parts = Career2.gains(cr, m0); if (parts.length) this.toast(parts.join(' · '), 2600);
+      this.persist(); this.c4Trophies(); if (this.hubOpen) this.renderHub();
+    });
   },
   /* série parallèle : son classement est rangé dans la carrière (comme la coupe d'intersaison) */
   parSwap(on) {

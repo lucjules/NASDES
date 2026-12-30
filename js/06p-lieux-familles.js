@@ -270,3 +270,20 @@ Object.assign(I18N.en, { TRAVERS: 'SIDEWAYS', 'FUMÉE': 'SMOKE' });
   });
 }
 Object.assign(I18N.en, { 'GRAND DERBY': 'BIG DERBY', 'LE DERNIER QUI ROULE GAGNE': 'LAST ONE RUNNING WINS', 'COURSE DE TONDEUSES': 'LAWNMOWER RACE', 'À GAGNER : UN JAMBON': 'FIRST PRIZE: A HAM', 'CAMIONS MONSTRES': 'MONSTER TRUCKS', 'CE SOIR, ÇA SAUTE': 'JUMPING TONIGHT' });
+
+/* ---------- 5. LA SALLE DE PRESSE, la même pour tous les sports : le mur des partenaires, les micros, les photographes ---------- */
+{
+  const { O, C } = Plateau, { HP, gens, lieu, ecran, courbes, PUB } = LieuxSports, { neon } = LieuxFamilles;
+  lieu('presse', 'gp', (S) => {
+    S.interieur({ haut: 0xf4f6ff, sol: 0x5a5e6a, hi: 0.3, contre: 0.2, face: 0.16, fond: 0x10141c, reflets: [[-3, 3.4, -1, 4, 0.4, 0xffffff, 18], [3, 3.4, -1, 4, 0.4, 0xffffff, 18]] }); const K = S.K, M = [0.62, 0.65, 0.7]; S.sol('moquette', 18, 13, 0, -1.2, 0).material.color.set(0x6a7690);
+    K.box(18, 3.6, 0.1, 0, 1.8, -7.4, M); for (const s of [-1, 1]) K.box(0.1, 3.6, 13, s * 8, 1.8, -1.2, M); K.box(18, 0.1, 13, 0, 3.6, -1.2, [0.8, 0.82, 0.85]); for (const x of [-4, 0, 4]) neon(S, 0.3, 8, x, 3.53, -2.4, 0, '#f4f8ff').rotation.set(HP, 0, 0); for (const [x, z] of [[-3.4, -2], [3.4, -2], [0, 1.6]]) S.point(x, 3.1, z, 0xf2f6ff, 9, 11); S.lampe(-3, 3.4, 3, 0, 1, 0, 0xfff4e4, 16, 0.7, true);
+    /* le mur des partenaires, et l'estrade avec sa table et ses micros */
+    S.panneau(10.6, 2.7, -2.0, 1.55, -4.7, 0.1, (x, w, h) => { x.fillStyle = '#16305c'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; for (let r = 0; r < 6; r++) for (let i = 0; i < 6; i++) { const cx = w * (i + 0.5 + (r % 2 ? 0.25 : -0.1)) / 6, cy = h * (r + 0.62) / 6; x.fillStyle = (i + r) % 2 ? '#f2f4f8' : '#ffd23f'; x.font = 'italic 900 ' + h * 0.066 + 'px sans-serif'; x.fillText(PUB[(i + r * 2) % PUB.length], cx, cy, w * 0.14); } }, { px: 170 }); K.box(10.8, 2.8, 0.08, -2.0, 1.55, -4.78, [0.2, 0.22, 0.26], 0, 0.1);
+    O.table(S, -3.2, -3.4, 0.1, 3.4, 0.7, [0.92, 0.93, 0.95]); K.box(3.4, 0.7, 0.03, -3.2, 0.36, -3.04, [0.09, 0.19, 0.36], 0, 0.1); for (let i = 0; i < 6; i++) { const x = -4.3 + i * 0.44; K.cyl(0.008, 0.24, x, 0.86, -3.3, C.NOIR, 0.4, 0); K.ball(0.026, x, 0.99, -3.24, [[0.8, 0.14, 0.12], [0.1, 0.4, 0.75], [0.95, 0.75, 0.15]][i % 3]); } for (const x of [-4.2, -3.2, -2.2]) O.chaise(S, x, -4.0, 0.1, [0.2, 0.22, 0.27]);
+    /* les journalistes : rangées de chaises, trépieds, écran du direct */
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) O.chaise(S, 3.6 + i * 0.8, -2.6 - r * 1.2, -HP * 0.7, [0.18, 0.2, 0.25]); for (const [x, z, a] of [[2.6, -3.4, -0.9], [6.6, -1.0, -1.4]]) { for (const q of [0, 2.1, 4.2]) K.cyl(0.018, 1.35, x + Math.cos(q) * 0.22, 0.64, z + Math.sin(q) * 0.22, C.NOIR, Math.sin(q) * 0.3, -Math.cos(q) * 0.3); K.at(x, 1.42, z, a); K.rbox(0.2, 0.24, 0.5, 0.03, 0, 0, 0, [0.08, 0.08, 0.1]); K.cyl(0.07, 0.16, 0, 0.02, 0.32, [0.14, 0.14, 0.17], HP, 0); K.box(0.02, 0.02, 0.02, 0.06, 0.14, 0.22, [1, 0.1, 0.1]); K.at(0, 0, 0); } ecran(S, 2.2, 1.25, 7.9, 2.0, -2.6, -HP, courbes(4)); ecran(S, 2.0, 1.1, 4.6, 2.1, -7.3, 0, courbes(3));
+    /* les flashs : par à-coups, et à chaque question */
+    const F = [[3.4, 1.5, -3.8], [4.6, 1.45, -2.4], [2.2, 1.5, -4.6]].map(([x, y, z]) => [O.halo(S, x, y, z, 1.5, 0xffffff, 0), S.point(x - 0.4, y, z + 0.4, 0xffffff, 0, 7)]); S.vie.push((t) => { const e = S.depuis('flash'); F.forEach(([h, p], i) => { const u = (t * 0.37 + i * 0.31) % 1, on = u < 0.018 || (e >= 0 && Math.abs(e - 0.3 - i * 0.22) < 0.05) ? 1 : 0; h.material.opacity = on * 0.9; p.intensity = on * 8; }); });
+    S.figurants = [gens('gp', 'autour', 0, 3.6, -2.5, -1.1), gens('gp', 'autour', 1, 2.7, -4.0, -0.9), gens('gp', 'autour', 2, 4.7, -2.0, -1.2), gens('fe', 'autour', 0, 5.2, -3.5, -1.0, { g: 'tablette' }), gens('fesp', 'autour', 1, 4.3, -4.7, -0.9), gens('gp', 'autour', 3, -5.8, -2.4, 0.9)]; S.son = 'salle';
+  });
+}

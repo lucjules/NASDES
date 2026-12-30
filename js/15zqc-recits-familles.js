@@ -405,3 +405,6 @@ recitSport('monster', {
   win: gagneSport('roxane', 'acclame', HT('PREMIÈRE VICTOIRE ! Pardon. Je n\'ai plus de micro et je continue quand même.', 'FIRST WIN! Sorry. I don\'t have the microphone any more and I can\'t stop.')),
   pod: podiumSport('roxane', HT('Dans les trois ! Tu as écrasé onze voitures et une poubelle. La poubelle, c\'était de l\'improvisation. J\'ai adoré.', 'Top three! You crushed eleven cars and a bin. The bin was improvised. I loved it.'))
 });
+
+/* ---------- 5. LA CONFÉRENCE DE PRESSE (Game.showPress, 15v-career4.js) ---------- */
+HIST_AT.presse = ['#1b2436', '#c8d0dc']; HIST_PLACES.presse = HT('Conférence de presse', 'Press conference');

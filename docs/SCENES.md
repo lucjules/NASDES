@@ -8,6 +8,9 @@ Une discussion se joue dans un vrai lieu, avec les corps de `Perso` : ils parlen
 |---|---|
 | `js/06m-plateau.js` | `Plateau.Scene` : ciel, sol, lisière, relief, arbres, foule, véhicules du jeu ; `Plateau.O` : fourgon, voitures, maisons, tentes, tribunes, projecteurs, pluie, neige, fumée… |
 | `js/06n-lieux-kart.js` | les lieux du kart : `tilleuls`, `aube`, `maison`, `chezteo`, `arena`, `vignes`, `plage`, `docks`, `valmont`, `lac`, `gala` |
+| `js/06o-lieux-sports.js` | formules, ville, stock-car, camions : `paddock`, `espoirs`, `simu`, `bureau`, `boxgp`, `ville`, `port`, `ovale`, `ovalesoir`, `speedway`, `garage` |
+| `js/06p-lieux-familles.js` | les autres sports, par famille : un bâtisseur commun, puis ce qui change d'un sport à l'autre |
+| `js/15zqb-recits-sports.js`, `js/15zqc-recits-familles.js` | l'histoire de chaque sport (`recitSport`) et ses personnages (`persoSport`) : données seulement |
 | `js/15zqa-scenes3d.js` | `Scene3D` : les personnages, les objets tenus, les plans, la buée, les sons, le portrait de la radio |
 | `js/15zq-histoire.js` | le lecteur (`Game.histPlay`), « Passer », et `Hist.lieu` : le vrai lieu d'une scène |
 | `js/15zp-histoire-acte1.js`, `js/13h-recit.js` | le karting et les moments de toute carrière, avec leur mise en scène |
@@ -64,7 +67,36 @@ Au tout premier lancement, un menu (« Bienvenue ») reste ouvert, et `Game.rend
 | Drift | un parking la nuit, des notes au marqueur | être reconnu par les juges |
 | Derby, Tondeuses, Camions monstres | une affiche collée sur un mur | devenir la vedette du comté |
 
+## Les lieux et les gens de chaque sport
+
+| Sport | Lieux | Qui te parle | L'objet |
+|---|---|---|---|
+| GT | `hospi` | Edgar Castellan, client et coéquipier | la terrasse des invités |
+| Endurance | `stands` | Bérénice Arbelot, Noa | ton casque sur le lit de camp, la grande roue |
+| Hypercars | `boxhyper` | Théa Vandel, ingénieure | les disques encore rouges |
+| Tourisme | `paddocktour` | Nour Khelifi ; Gus Péralta, ton rival | les plaques de lest |
+| Poids lourds | `routiers` | Raoul Bastide, routier | le vieux camion, le grill |
+| Monoplaces d'ovale | `speedway` | Wendell Pike, ancien vainqueur | le mur |
+| Late models | `ovaleville` | Josette Pradel, peintre en lettres | les pots de peinture |
+| Legends | `motel`, `ovaleclub` | Fernand Loubet, Lili | le tableau du club |
+| Super-modifieds | `motel`, `ovaleforge` | Rita Solano, soudeuse | le châssis nu, les étincelles |
+| Modifieds | `motel`, `terre` | Gaby Fontanel, Jade Lasserre | le tracteur |
+| Sprint cars | `motel`, `terre` (nuit) | Otto Kessling | la remorque, l'aileron |
+| Midgets | `motel`, `terre` (fanions) | Achille Bonnard, collectionneur | les papiers de la voiture |
+| Anciennes | `garage`, `ovaleretro` | Lucien Farge | la bâche |
+| Rallycross | `clairiere` | Aino Lehtola | le brasero, l'invitation sur la glace |
+| Drift | `parking` | Mika Toran ; Selma Roque, juge | les ardoises |
+| Derby | `affiche`, `arene` | Bébert Moulinet, soudeur | l'affiche, le tas d'épaves |
+| Tondeuses | `affiche`, `kermesse` | Firmin Lavigne, maire ; Ginette | le nain doré et le jambon |
+| Camions monstres | `affiche`, `stade` | Roxane Tonnerre, animatrice | les voitures à écraser |
+
+- `motel`, `terre` et `affiche` sont bâtis une fois : la voiture, l'affiche et l'heure suivent le sport de la carrière.
+- En GT, endurance et hypercars, le lieu `paddock` d'une scène devient `hospi` (`Hist.lieu`) : plus de formules dans le paddock des GT.
+- Une réponse peut changer autre chose que le récit : `fait: () => …` dans `ask`, `ton` (petit mot avant la réponse), `p` (paramètres du texte). C'est ce qu'utilise la conférence de presse (`Game.showPress`, lieu `presse`).
+
 ## Où on en est
 
 - **Kart (lot 8)** : tous les lieux et toute la saison sont mis en scène, vus en Hyper Max, en qualité basse, au téléphone simulé (debout et couché) et en anglais.
-- **Autres sports (lot 16)** : à faire. Leurs lieux (`garage`, `ovale`, `speedway`, `bureau`, `paddock`, `ville`, `port`, `terre`, `stands`) gardent les portraits dessinés. Restent aussi en texte : `storyChain` (`15b-meta-ui.js`) et la conférence de presse, `showPress` (`15v-career4.js`).
+- **Autres sports (lot 16)** : les 25 sports ont leur lieu, leurs gens, leur arrivée, ce qui les fait avancer, leur première victoire et leur premier podium (30 décembre). Plus aucun lieu de l'histoire ne garde les portraits dessinés.
+- **Conférence de presse** : en 3D, dans une salle commune à tous les sports ; ton chef est à côté de toi.
+- **Reste en texte** : `storyChain` (`15b-meta-ui.js`, textes `STORY` de `13b-meta.js`), l'interview d'après-course (`showInterview`, `15d-career-ui.js`).

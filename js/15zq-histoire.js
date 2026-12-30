@@ -381,8 +381,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     clearInterval(SC.ti); clearInterval(SC.tt); box.querySelector('.hstimer').style.display = 'none';
     if (c.bilan) { te.innerHTML = c.bilan; SC.full = true; }
     else if (c.ask) te.textContent = '';
-    else typeText(te, T(c.t, Hist.params(SC.st)));
-    ask.innerHTML = c.ask ? c.ask.map((a, i) => '<div class="btn alt" data-hc="' + i + '" role="button"><kbd>' + (i + 1) + '</kbd>' + escH(T(a.t)) + '</div>').join('') : '';
+    else typeText(te, T(c.t, Object.assign(Hist.params(SC.st), c.p)));
+    ask.innerHTML = c.ask ? c.ask.map((a, i) => '<div class="btn alt" data-hc="' + i + '" role="button"><kbd>' + (i + 1) + '</kbd>' + (a.ton ? '<small>' + escH(T(a.ton)) + ' · </small>' : '') + escH(T(a.t, c.p)) + '</div>').join('') : '';
     box.querySelector('.hsnext').textContent = c.ask ? '' : T('Toucher pour continuer ▸');
     box.querySelector('.hsdots').textContent = (SC.i + 1) + ' / ' + SC.cards.length;
     if (c.ask && c.timer) {
@@ -398,7 +398,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   }
   function pick(i) {
     if (!SC || SC.wait) return; const c = SC.cards[SC.i]; if (!c.ask || !c.ask[i]) return;
-    clearInterval(SC.tt); const a = c.ask[i]; if (a.fx) SC.fxs.push(a.fx);
+    clearInterval(SC.tt); const a = c.ask[i]; if (a.fx) SC.fxs.push(a.fx); if (a.fait) a.fait();          // fait : ce que la réponse change hors du récit (conférence de presse)
     if (a.then) SC.cards.splice(SC.i + 1, 0, ...a.then.filter((x) => !x.if || x.if(SC.st)));
     advance();
   }
