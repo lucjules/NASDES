@@ -137,7 +137,7 @@ const G = {
     { n: 'patron-ui', c: A + 'patron-ui.js --shots=%c', t: 600, d: 183, r: 1 },
     { n: 'ecuries', c: A + 'ecuries.js --out=%c', t: 600, d: 238, r: 1 },
     { n: 'menu-carriere', c: H + 'menu-carriere.js --out=%c', t: 600, d: 163 },
-    { n: 'trophees', c: H + 'trophees.js --out=%c', t: 600, d: 230 },
+    { n: 'trophees', c: H + 'trophees.js --out=%c', t: 600, d: 230, seul: 1 },
     { n: 'ecurie', c: H + 'ecurie.js --out=%c', t: 600, d: 309 },
     { n: 'weekend-1', c: H + 'weekend.js --skip=C,D --part=1/4', t: 900, d: 505, r: 2 },
     { n: 'weekend-2', c: H + 'weekend.js --skip=A,C,D --part=2/4', t: 900, d: 594, r: 2 },

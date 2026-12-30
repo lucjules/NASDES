@@ -35,12 +35,12 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 8. Discussions, kart | **En ligne** | PR 161, `docs/SCENES.md` |
 | 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; **reste : endurance et hypercars** | PR 159, 188, 193, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | **Pas commencé** ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
-| 11. Avant le départ | Grille habitée dans les 25 sports : PR 194 ; **reste : garage de qualifications, arrêts aux stands** | `docs/GRILLE.md` |
+| 11. Avant le départ | Grille habitée dans les 25 sports **en ligne** (PR 194) ; **reste : garage de qualifications, arrêts aux stands** | `docs/GRILLE.md` |
 | 12. Nature et piste | **En ligne**, saules, fougères et bacs compris | PR 158 et 187, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | **En ligne**, les dix épreuves | PR 180, 187 et 193, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
-| 16. Discussions, autres sports | Formules, Grand Prix, électrique, Stock-car, Camions : PR 194 ; **reste : les autres sports** | `docs/SCENES.md` |
+| 16. Discussions, autres sports | Formules, Grand Prix, électrique, Stock-car, Camions **en ligne** (PR 194) ; **reste : les autres sports** | `docs/SCENES.md` |
 | 17. Aides, volant, replay | **En ligne** ; retour de force à valider sur un vrai volant | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md`, `docs/VOLANT.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
@@ -59,9 +59,9 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
 
-### État au 29 décembre 2026, 20 h
+### État au 30 décembre 2026, 1 h
 
-Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du compte. Tout ce qu'ils avaient poussé est repris dans les PR 193 et 194. Rien d'autre n'est à récupérer.
+Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du compte. Tout ce qu'ils avaient poussé est en ligne (PR 193 et 194). Rien d'autre n'est à récupérer.
 
 **Reste à coder, dans cet ordre :**
 1. Arrivées (fil 7) : endurance et hypercars, puis les autres sports de `docs/ARRIVEES.md`.
@@ -69,11 +69,13 @@ Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du com
 3. Discussions des autres sports, `storyChain` et la conférence de presse (fil 8, `docs/SCENES.md`).
 4. Contrôle final (fil 11).
 
-Lancer **un ou deux fils à la fois** : quatre ensemble ont usé la limite en une heure et demie.
+Lancer **un seul fil à la fois** : quatre ensemble ont usé la limite en une heure et demie.
+
+**Économiser la limite du compte.** Lire seulement ce que la consigne du fil demande, jamais un gros fichier en entier ; travailler par famille de sports, avec un lieu commun et ce qui change d'un sport à l'autre ; une planche d'images par famille au lieu d'une image par sport ; pousser après chaque famille ; ne pas attendre GitHub en boucle ; s'arrêter à l'heure dite, même si tout n'est pas fini, avec l'état écrit ici.
 
 À rejouer au contrôle final, défauts vus par le joueur et corrigés : « tour NaN/NaN » (PR 179), pilote hors du siège après un choc (PR 181), commissaire en l'air dans un virage relevé et kart qui penche (PR 187).
 
-Banc `son` : la mise en route avant le vent est réparée. Deux contrôles échouent encore certaines fois, les pneus qui crissent selon la dérive et le pied levé : à rendre stables.
+Banc `son` : la mise en route avant le vent est réparée. Deux contrôles échouent encore certaines fois, les pneus qui crissent selon la dérive et le pied levé : à rendre stables. Banc `trophees` : échoue sur GitHub (page figée au chargement, aucun trophée jugé faux), passe ici ; il tourne maintenant seul.
 
 ## Lots pris
 
