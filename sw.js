@@ -245,6 +245,7 @@ const FILES = [
   'js/15zzwb-sauvegarde.js',
   'js/15zzx-menus.js',
   'js/15zzy-qualifs.js',
+  'js/15zzyc-box.js',
   'js/15zzyb-chassis.js',
   'js/15zzyc-developpement.js',
   'js/15zzz-arbitre.js',

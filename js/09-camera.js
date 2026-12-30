@@ -21,6 +21,7 @@ const ChaseCam = {
   },
   update(car, dt, cam) {
     if (Game.race.state === 'menu') { this.orbit(car, cam); return; }
+    if (Game.qualy && BoxQ.filme(cam)) { this.ready = false; return; }          // qualifications : ton garage (15zzyc-box.js)
     if (Game.qualy && Game.qualy.phase === 'garage') { this.ready = false; BCam.tv(Qualy.watch(Game), cam); return; }          // au garage pendant les qualifications : la retransmission
     const spd = Math.hypot(car.vx, car.vz), fast = clamp(spd / CFG.carBase.vMax, 0, 1.2);
     // le cap suivi mélange l'orientation de la caisse et la direction réelle (évite les ballottements en glissade)

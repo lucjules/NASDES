@@ -2220,6 +2220,7 @@ Object.assign(I18N.en, {
 });
 /* qualifications en direct, façon télé (js/15zzy-qualifs.js) */
 Object.assign(I18N.en, {
+  'DANS TON BOX': 'IN YOUR PIT', 'VOIR LA PISTE': 'WATCH TRACK', 'VOIR LE GARAGE': 'WATCH GARAGE', 'La séance commence quand tu sors.': 'The session starts when you go out.', 'Un seul tour lancé. La séance commence quand tu sors.': 'One flying lap only. The session starts when you go out.',
   'GARAGE': 'GARAGE', 'EN PISTE': 'GO OUT', 'RENTRER': 'BOX', 'ACCÉLÉRER LE TEMPS': 'SPEED UP TIME', 'TEMPS NORMAL': 'NORMAL TIME', 'FEU ROUGE…': 'RED LIGHT…', 'neuf': 'new', 'Pneus du départ': 'Starting tyres',
   'Les {k} premiers passent.': 'The top {k} go through.', 'À battre : {t}': 'To beat: {t}', 'P{n} · {t}': 'P{n} · {t}', '{d} s de marge sur l\'élimination': '{d} s clear of the drop zone', 'qualifié pour l\'instant': 'through for now', 'il te manque {d} s': 'you need {d} s',
   '{d} s de la pole': '{d} s off pole', 'Pole provisoire : {t}': 'Provisional pole: {t}', 'Personne n\'a encore de temps.': 'No one has set a time yet.', 'L\'équipe répare : {t}': 'Crew repairing: {t}', 'Plus le temps pour un tour lancé.': 'No time left for a flying lap.',

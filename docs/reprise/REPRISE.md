@@ -35,7 +35,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 8. Discussions, kart | **En ligne** | PR 161, `docs/SCENES.md` |
 | 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; endurance et hypercars **faits** (branche `claude/arrivees-familles`) | PR 159, 188, 193, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | **Fait** : les 25 sports ont leur scène | PR 196, `docs/ARRIVEES.md` |
-| 11. Avant le départ | Grille habitée dans les 25 sports **en ligne** (PR 194) ; **reste : garage de qualifications, arrêts aux stands** | `docs/GRILLE.md` |
+| 11. Avant le départ | Grille habitée dans les 25 sports **en ligne** (PR 194) ; garage de qualifications et arrêts aux stands **faits** (branche `claude/garage-qualifs`) | `docs/GRILLE.md`, `docs/QUALIFICATIONS.md` |
 | 12. Nature et piste | **En ligne**, saules, fougères et bacs compris | PR 158 et 187, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | **En ligne**, les dix épreuves | PR 180, 187 et 193, `docs/EPREUVES.md` |
@@ -65,7 +65,7 @@ Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du com
 
 **Reste à coder, dans cet ordre :**
 1. ~~Arrivées (fil 7)~~ : les 25 sports ont leur scène (PR 196, 30 décembre, branche `claude/arrivees-familles`). Reste à retirer `PodiumAncien`.
-2. Garage de qualifications, puis arrêts aux stands (fil 9).
+2. ~~Garage de qualifications, puis arrêts aux stands (fil 9)~~ : faits le 30 décembre, branche `claude/garage-qualifs`.
 3. Discussions des autres sports, `storyChain` et la conférence de presse (fil 8, `docs/SCENES.md`).
 4. Contrôle final (fil 11).
 
@@ -218,7 +218,14 @@ Lot 11. **Pris le 29 décembre 2026.** Une pull request par morceau.
 En ligne depuis la reprise :
 - La grille habitée dans les 25 sports (`docs/GRILLE.md`) : du monde autour de chaque voiture, une scène par sport (prégrille du kart, hymne, tirage au sort, juges, maire…), tout le monde court au bord avant les feux, un bouton passe la présentation puis le tour de lancement ou de formation. Vu dans les 25 sports, de jour, de nuit, sous la pluie, au petit téléphone simulé. Pas essayé : un vrai téléphone, une vraie manette, une course en ligne à plusieurs.
 
-Reste, dans cet ordre : le vrai garage en qualifications (à la place du panneau sur un virage vide), puis les arrêts aux stands revus en images.
+Fait le 30 décembre 2026, branche `claude/garage-qualifs` (`docs/QUALIFICATIONS.md`) :
+- **Le garage de qualifications**, dans tous les sports : ta voiture dans ton vrai box, ou sous la tente, devant la remorque ou la camionnette selon la fiche du sport (`abri`). Pilote assis, trois ou quatre personnes, écran des temps en direct, même ciel que la séance. Hors Grand Prix, le chrono attend que tu sortes. Il est aussi derrière l'écran des éliminés.
+- **Les arrêts aux stands** vus en images en Grand Prix, stock-car, GT et monoplace d'ovale, puis corrigés : plus personne ne traverse la voiture, l'essence se branche sur la carrosserie, les vieilles roues et le cric restent à leur place.
+- Pull request 197. Vu en qualité 6 dans les 22 sports qui ont des qualifications (derby, camions monstres et drift n'en ont pas), de nuit, sous la pluie, à 740 × 360, et en Hyper Max (Grand Prix, stock-car). Bancs `garage-qualifs`, `arrets`, `mecanos` (arrêts), `qualifs-1`, `superpositions-1`, et le week-end joué en kart, stock-car, sprint car, Grand Prix et super-modified.
+
+Pas essayé : un vrai téléphone, une vraie manette, une vraie carte graphique ; les bancs `qualifs-2` et `weekend-2` à `weekend-4`.
+
+Reste, prochaine étape exacte : au contrôle final (fil 11), jouer une vraie séance de qualifications en Grand Prix et en kart, du box à la grille, à la manette. Sur un ovale en Hyper Max, le garage du stock-car dessine 1,3 million de triangles, au-dessus du repère de 1,2 million : si ça saccade, alléger les gens des stands voisins (`Garages`).
 
 Ajouté dans des modules du fil 1 : `Fig.forme` (dessiner un objet dans la matière des silhouettes), `o.hab`, `o.loin`, `o.fin`, `o.simple` et `Proches.prepare` ; corrigé : un corps restait figé après une coupe de caméra. Dans ceux du fil 7 : `Podium.construit` et `Podium.fiche` servent à d'autres scènes.
 
@@ -267,7 +274,7 @@ Le kart est fait (PR 161). Lot 16 : chaque autre sport a son lieu, ses gens et s
 Les 25 fiches sont écrites. Il reste à retirer l'ancienne fête, `PodiumAncien` (`js/15zf-extras.js`), que plus aucun sport n'utilise, et à écouter les sons sur un vrai appareil.
 
 ### Lot 11 : avant le départ
-La grille est faite (`docs/GRILLE.md`). Reste le vrai garage en qualifications (`docs/QUALIFICATIONS.md`), puis les arrêts aux stands revus en images. Utiliser `Profils`. Peu de personnages détaillés : la marge de triangles est faible.
+Fini : la grille (`docs/GRILLE.md`), le garage de qualifications et les arrêts aux stands (`docs/QUALIFICATIONS.md`). Petites suites possibles : voir « Fil 9 ».
 
 ### Lot 12 : nature et piste
 1. Refaire en volume les saules, les fougères et les arbres en bacs.

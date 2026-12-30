@@ -49,7 +49,7 @@ const Nav = (() => {
   const live = (e) => !!e && e.isConnected && !!usable(e);
   function primary(list) {
     const pick = (q) => list.find((e) => e.matches(q));
-    return pick('#tCont') || pick('#hubGo') || pick('.qtab.on,[role=tab].on') || pick('.btn:not(.alt)') || list[0] || null;
+    return pick('#tCont') || pick('#hubGo') || pick('#qGar.on [data-g=out]') || pick('.qtab.on,[role=tab].on') || pick('.btn:not(.alt)') || list[0] || null;
   }
   function focus(e, scroll) {
     if (cur && cur !== e) cur.classList.remove('navf');

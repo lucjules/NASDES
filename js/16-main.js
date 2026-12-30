@@ -1,6 +1,7 @@
 'use strict';
 /* démarrage : initialisation du jeu, boucle principale, accès console / tests */
 const gameReady = Game.init();
+Game.ctrlJoueur = Game.playerCtrl;          // les commandes d'une vraie personne : tout autre pilote de ta voiture est automatique (15zzy-qualifs.js)
 if (gameReady) GLGuard.install(Game);          // refonte R15 : perte du contexte WebGL (15zzk-robustesse.js)
 let last = performance.now(), running = true;
 function frame(now) {

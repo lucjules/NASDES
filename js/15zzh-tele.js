@@ -234,7 +234,7 @@ const Tele = (() => {
     padPrev = any;
   }
   /* ===================== BRANCHEMENTS (appelés par le cœur) ===================== */
-  function tick(G, dt) { padTick(G); introTick(G, dt); Grille.tick(G, dt); gfxTick(G, dt); }
+  function tick(G, dt) { padTick(G); introTick(G, dt); Grille.tick(G, dt); BoxQ.tick(G, dt); gfxTick(G, dt); }
   function init() { window.addEventListener('keydown', onKey, true); }
   /* une grille de course est prête (Game.beginRace, Qualy.go) : l'avant-course si le réglage le veut */
   function want(G) { return start(G); }
