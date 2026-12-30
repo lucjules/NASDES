@@ -26,8 +26,8 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | Lot | État | Où |
 | --- | --- | --- |
 | 1. Ce qui gâche l'image | **En ligne** | PR 147 et 152, `docs/IMAGE.md` |
-| 2. Caméras | **En ligne**, sept vues contrôlées | PR 148, 150, 187 et branche `claude/vues-piste-libre`, `docs/CAMERAS.md` |
-| 3. Écran de course | **En ligne** ; à contrôler point par point (lot 21) | PR 187, `docs/ECRAN.md` |
+| 2. Caméras | **En ligne**, sept vues contrôlées | PR 148, 150, 187 et 203, `docs/CAMERAS.md` |
+| 3. Écran de course | **En ligne** | PR 187 et 203, `docs/ECRAN.md` |
 | 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
 | 5. Personnages | **PRÊTS pour les autres fils** ; **en ligne** en entier : mécaniciens, pilotes au volant des 25 sports, visage du joueur, fluidité mesurée | PR 151, 153, 157, 178, 185, 192, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
@@ -145,7 +145,7 @@ En ligne depuis la reprise :
 
 - Lot 3 (PR 187) : une information, une place ; vue Cockpit presque vide ; cadran des monoplaces ; qualifications ; plan avec secteurs et zones d'aileron.
 
-- Lot 2, contrôle des sept vues (PR 187, puis `claude/vues-piste-libre`) : regardées en Hyper Max en Grand Prix, kart, stock-car, GT, poids lourds et sprint car sur ordinateur, en Formule électrique, Grand Prix et kart au téléphone simulé. Corrigé : embarquées hors de l'arceau des sprint cars et regard relevé, logo planté sur le casque, ciel coupé et flammes énormes dans le rétroviseur, asphalte en dallage vu de près, classement qui couvrait la route dans les virages à gauche.
+- Lot 2, contrôle des sept vues (PR 187 et 203) : regardées en Hyper Max en Grand Prix, kart, stock-car, GT, poids lourds et sprint car sur ordinateur, en Formule électrique, Grand Prix et kart au téléphone simulé. Corrigé : embarquées hors de l'arceau des sprint cars et regard relevé, logo planté sur le casque, ciel coupé et flammes énormes dans le rétroviseur, asphalte en dallage vu de près, classement qui couvrait la route dans les virages à gauche.
 - Mesuré dans douze sports, sur ordinateur : la route une et deux secondes devant est visible au moins neuf fois sur dix (sauf la décalée du camion monstre), dans les sept vues.
 
 Reste : rien dans ces lots. Pas essayé : un vrai téléphone, une vraie manette, et une course gagnée à la main dans chaque vue. Au téléphone, le classement couvre encore la route trois secondes plus loin dans les virages à gauche des ovales.
@@ -259,15 +259,11 @@ En ligne depuis la reprise : rien encore.
 ## Ce qui reste, lot par lot
 
 ### Lot 2 : caméras
-Regarder les sept vues en Hyper Max, dans plusieurs sports, sur ordinateur et téléphone. Relancer le banc `superpositions` : le rétroviseur s'affiche maintenant dans les vues Nez et Embarquées.
+**Fait** : sept vues regardées et corrigées (PR 187 et 203). À essayer sur un vrai téléphone.
 
 ### Lot 3 : écran de course
-Codé et en ligne (PR 187). À contrôler, point par point :
-- Chaque information une seule fois, éléments à couper et à déplacer, centre libre dans toutes les vues, Cockpit presque vide.
-- Qualifications : menu rapide sur une page, « Dernier / Meilleur » remplis, écran du volant juste (place, T1/50), gomme et « P » au classement.
-- Message « il faut moins de Infinity s », plan avec secteurs et zones d'aileron, cadrans des monoplaces, classement et rétroviseur plus grands.
-- Mots de l'époque 2026, un seul choix de DRS, aide des touches seulement aux premières courses.
-- En Cockpit, en virage serré, le bras passe devant l'écran et l'arceau est coupé.
+**Fait** (PR 187 et 203, `docs/ECRAN.md`). Vu en Hyper Max : classement, cadran des monoplaces, plan avec secteurs et ailerons, Cockpit presque vide et volant très tourné, qualifications (un encart, menu d'une page, écran du volant), mots de 2026, éléments déplacés à la souris.
+À revoir au lot 21 : au téléphone, le classement couvre encore la route au loin dans les virages à gauche des ovales.
 
 ### Lot 5 : personnages
 1. Voitures ouvertes : **fait** (PR 157). Vu en Hyper Max : cockpit, Kart fun, garage vue casque, replay, écran partagé.
