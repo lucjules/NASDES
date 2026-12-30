@@ -169,6 +169,13 @@ const FX = (() => {
     updSmoke(dt, camera, pxHeight); light();
     smat.uniforms.uScale.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
+  /* une autre vue de la même image (rétroviseur) : la taille des points est en pixels, il faut celle de cette vue-là ; vue() revient à la caméra de course.
+     Avant : dans le rétroviseur, flammes et poussière cinq fois trop grosses, le cadre tout brun sur la terre */
+  let _us = 0, _um = 0;
+  function vue(h, fov) {
+    const u = smat.uniforms; if (!h) { u.uScale.value = _us; u.uMax.value = _um; return; }
+    _us = u.uScale.value; _um = u.uMax.value; u.uScale.value = h / (2 * Math.tan(fov * Math.PI / 360)); u.uMax.value = h * BIG[lvl];
+  }
   function clearSmoke() { for (const s of SM) s.life = 0; load = 1; }
   function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; P[i].hold = false; P[i].push = 0; mesh.setMatrixAt(i, ZERO); } clearSmoke(); boxes = 0; di = 0; si = ND; mesh.instanceMatrix.needsUpdate = true; }
   function add(scene) { scene.add(mesh); scene.add(points); }
@@ -199,7 +206,7 @@ const FX = (() => {
     boxes = 1; clearSmoke();          // la fumée d'avant le retour en arrière n'a plus lieu d'être
     di = s.di | 0; si = ND; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
-  const FXS = { add, update, clear, debris, sparks, smoke, shards, KIND, litter, sweep, keep: false, seed(s) { drnd = s ? mulberry32(s) : rnd; }, rand() { return drnd(); }, fbSnap, fbLoad, piece: (i) => P[i],
+  const FXS = { add, update, vue, clear, debris, sparks, smoke, shards, KIND, litter, sweep, keep: false, seed(s) { drnd = s ? mulberry32(s) : rnd; }, rand() { return drnd(); }, fbSnap, fbLoad, piece: (i) => P[i],
     get dens() { return DENS[lvl] * load; }, get level() { return lvl; }, get load() { return load; }, get cover() { return cover; }, get alive() { return alive; } };
   return FXS;
 })();

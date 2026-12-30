@@ -269,7 +269,7 @@ const SETTINGS = [
   { key: 'tyres', g: 'view', label: 'État des 4 pneus', hint: 'Usure (et température en simulation) de chaque pneu', opts: ['Non', 'Oui'] },
   { key: 'carmap', g: 'view', label: 'Schéma de la voiture', hint: 'Les pièces abîmées en couleur (vert intact, jaune, orange, rouge), avec l\'usure des pneus', opts: ['Non', 'Après un choc', 'Toujours'] },
   { key: 'ckhud', g: 'view', label: 'Écran en vue Cockpit', hint: 'Presque vide : la voiture a ses propres compteurs, l\'écran garde ta place, le tour et ce qui prévient. Tab montre le classement', opts: ['Presque vide', 'Complet'] },
-  { key: 'tower', g: 'view', label: 'Tour de classement', hint: 'Complet : tous les pilotes (resserré autour de toi si la place manque). Compact : le haut du classement et ta place', opts: ['Complet', 'Compact'] },
+  { key: 'tower', g: 'view', label: 'Tour de classement', hint: 'Complet : la tête de course et ceux qui t\'entourent, sans jamais couvrir la piste. Compact : le haut du classement et ta place. Tab : tout le monde', opts: ['Complet', 'Compact'] },
   { key: 'twGap', g: 'view', label: 'Colonne du classement', hint: 'Écart au leader, intervalle avec la voiture de devant, dernier tour ou secteurs (touche G, bouton R3 de la manette, clic sur l\'en-tête)', opts: ['Au leader', 'Intervalle', 'Dernier tour', 'Secteurs'] },
   { key: 'chrono', g: 'view', label: 'Meilleurs secteurs', hint: 'Encart en course : meilleur temps de chaque secteur et son auteur, meilleur tour, tour idéal', opts: ['Non', 'Oui'] },
   { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
