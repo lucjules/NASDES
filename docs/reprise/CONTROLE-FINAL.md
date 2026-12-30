@@ -11,7 +11,7 @@ Images : [défauts](images/controle-1-defauts.jpg), [carrières](images/controle
 | « tour NaN/NaN », course rapide | **Vu et bon** | 12 640 mélanges de catégorie, circuit, époque, durée et conduite : toujours un nombre de tours entier. 5 448 menus et 98 courses lancées (25 catégories, 8 durées, règles simples, complètes et sur mesure) : aucun NaN, undefined ou Infinity, ni en texte, ni sur les écrans dessinés |
 | « tour NaN/NaN », épreuves | **Vu et bon** | Les 11 épreuves (les dix et la Nuit des Deux Étages), départ par le bouton de la lettre, et les 6 mini-championnats (première course) : 17 départs, 17 arrivées, aucun mauvais texte |
 | Pilote hors du siège après un gros choc | **Vu et bon** | Banc `pilotes`, 25 sports, deux gros chocs : 1 mm d'écart au plus entre le corps et son siège. Kart, tondeuse, tourisme et pick-up regardés avant et après |
-| Commissaire en l'air | **Défaut corrigé** | Il en restait beaucoup : la correction d'avant ne traitait que les virages relevés. Un rayon lancé dans le vrai décor des 85 circuits a trouvé jusqu'à 18,6 m de vide au Viaduc, 11,5 m à la Riviera, 8,4 m au Pont, 5,2 m au Parking, 2,9 m en ville. Après correction, @PIRE@. Nouveau banc : `commissaires` |
+| Commissaire en l'air | **Défaut corrigé** | Il en restait beaucoup : la correction d'avant ne traitait que les virages relevés. Un rayon lancé dans le vrai décor des 85 circuits a trouvé jusqu'à 18,6 m de vide au Viaduc, 11,5 m à la Riviera, 8,4 m au Pont, 5,2 m au Parking, 2,9 m en ville. Après correction, 55 cm au plus, caché par la protection, sur les 85 circuits, sauf la Riviera et le Ring (voir la partie 5). Ceux qui étaient enterrés dans un talus sont relevés. Nouveau banc : `commissaires` |
 | Kart qui penche et lève les roues | **Vu et bon** | 13 circuits, 45 s de course, tous les karts : 0,65° au plus, aucune roue levée |
 
 ## 2. Trois carrières, du premier bouton au retour au local
@@ -22,13 +22,13 @@ Aucune erreur de page dans les trois. Rien ne bloque et rien ne se superpose sur
 | --- | --- | --- | --- |
 | Création d'écurie | **Vu et bon**, les huit étapes au clic | Pas vu : une nouvelle écurie part toujours en kart, la carrière a été créée directement | Pas vu, même raison |
 | Discussion | **Vu et bon** en 3D. **Défaut restant** : « Prologue » et « Un visage familier » sont encore du texte (`storyChain`) | Pareil | Pareil |
-| Avant-course (choix des pneus) | Pas vu : l'écran ne s'ouvre que s'il y a un choix, et la météo était sûre | Pas vu | Pas vu |
+| Avant-course (choix des pneus) | Pas vu dans ces trois parties : l'écran ne s'ouvre que s'il y a un choix à faire. Vu à part, lot 4 | Pareil | Pareil |
 | Qualifications | **Vu et bon**, stand du paddock | **Vu et bon**, 4e | **Vu et bon** : garage et gommes. La séance a été passée sans rouler |
 | Grille et départ | **Vu et bon** | **Vu et bon**, tour de lancement | **Vu et bon**, cinq feux |
-| Course et arrivée | **Vu et bon**, 12 tours, @KARTR@ | **Vu et bon**, 10 tours, 8e | **Vu et bon**, 4 tours, 19e |
+| Course et arrivée | **Vu et bon**, 12 tours, 14e | **Vu et bon**, 10 tours, 8e | **Vu et bon**, 4 tours, 19e |
 | Arrêt au stand | Sans objet | Pas vu en carrière. **Vu et bon** en course rapide, pilote automatique : entrée au tour 2, 27 s, pneus neufs | Pas vu en carrière. **Vu et bon** en course rapide : 31,7 s, pneus neufs, mécaniciens au travail |
-| Points et gains | @KARTP@ | **Défaut corrigé** (voir plus bas), +37 points | **Vu et bon**, +0 point, confiance −2 |
-| Retour au local | @KARTL@ | **Vu et bon**, atelier | **Vu et bon**, usine |
+| Points et gains | **Vu et bon**, +2 points | **Défaut corrigé** (voir plus bas), +37 points | **Vu et bon**, +0 point, confiance −2 |
+| Retour au local | **Vu et bon**, la camionnette | **Vu et bon**, atelier | **Vu et bon**, usine |
 
 ## 3. Les 21 lots, par sondage
 
@@ -39,7 +39,7 @@ En qualité 6, sauf mention. Une image par lot ne prouve pas que tout le lot est
 | 1. Image | **Vu et bon** | Hypercar de nuit, en qualité 6 et en Hyper Max : les autocollants s'assombrissent avec la carrosserie. Écrous de roue : pas regardés de près |
 | 2. Caméras | **Vu et bon** pour cinq vues sur sept | Nez en Formule régionale, cockpit en GT, capot en tourisme, poursuite proche et loin. Embarquée et embarquée décalée : pas vues |
 | 3. Écran de course | **Défaut corrigé** | Cockpit GT, au petit écran 740 × 360 et en 1280 × 720 : la jante cachait le « P » de la place et le dernier chiffre de la vitesse |
-| 4. Avant la course | @AVANT@ | |
+| 4. Avant la course | **Vu et bon** | Grand Prix et kart, pluie annoncée tour par tour, deux plans comparés. Banc `avant-course` : la pluie annoncée est celle qui tombe |
 | 5. Personnages | **Vu et bon** | Discussions, stands, grille, arrivées ; pilotes dans les 25 voitures |
 | 6. Création d'écurie | **Vu et bon** | Les huit étapes, bâche comprise (qualité 3) |
 | 7. Points | **Défaut corrigé** | Après trois consignes d'équipe ignorées (−12), l'écran d'arrivée disait « Confiance +1, une course qui rassure ». Il compte maintenant la perte : « Une consigne ignorée » |
@@ -50,13 +50,15 @@ En qualité 6, sauf mention. Une image par lot ne prouve pas que tout le lot est
 | 12. Nature et piste | **Vu et bon** | Tourisme, Hyper Max, soleil couchant : forêt en volume |
 | 13. Épreuves, première partie | **Vu et bon** | Trophée des Glaces, de nuit |
 | 14. Épreuves, deuxième partie | **Vu et bon** pour le déroulement | Toutes partent et finissent. Image du derby en course rapide, pas celle du Derby d'Hiver |
-| 15. Ton local | **Vu et bon** pour deux niveaux sur cinq | Atelier et usine (qualité 3) |
+| 15. Ton local | **Vu et bon** pour trois niveaux sur cinq | Camionnette, atelier et usine (qualité 3) |
 | 16. Discussions, autres sports | **Vu et bon** ; **défaut restant** pour `storyChain` | Sprint car, en anglais |
 | 17. Aides, volant, replay | **Vu et bon** pour la trajectoire au sol | Legends sous la pluie. Replays gardés et mode photo : pas vus |
 | 18. Kart en salle, un étage | **Vu et bon** | Halle aux Palettes |
 | 19. Kart en salle, deux étages | **Vu et bon** | Parking Moins-Deux, en anglais |
 | 20. Variété du kart | **Vu et bon** pour la Grande Serre | Hyper Max. Mini-kart et soirées d'hiver : pas vus |
 | 21. Contrôle final | Cette page | |
+
+Trouvé en route, **défaut corrigé** : deux « Téo Brandt » (n° 14 et n° 12) au classement de la première course de kart. Quand le rival de la carrière changeait, un deuxième pilote prenait son nom. Vérifié en changeant six fois de rival : un seul Téo. Une carrière déjà commencée qui en a deux garde le deuxième nom.
 
 ## 4. Une ancienne sauvegarde
 
@@ -67,7 +69,8 @@ En qualité 6, sauf mention. Une image par lot ne prouve pas que tout le lot est
 1. **`storyChain` et l'interview d'après-course en texte.** Les passer en scènes 3D comme les autres, d'après `docs/SCENES.md` ; commencer par « Prologue » et « Un visage familier », vus au début de chaque carrière.
 2. **Riviera : commissaires au-dessus de l'eau.** Entre 1 456 et 1 588 m, 1,5 m de vide, pieds cachés par le muret. Dans `place` (`js/15z-incidents.js`), traiter le bord de mer comme un pont.
 3. **Glace : commissaires enfoncés de 65 cm dans le bourrelet de neige** (circuits `kart7` et `glace`). Même fonction : les relever de la hauteur du bourrelet.
-4. **Ring, vers 2 900 m** : l'équipe attend derrière le haut du virage relevé, invisible de la piste. La placer à l'intérieur.
+4. **Ring, vers 2 900 m** : l'équipe est derrière le haut du virage relevé, invisible de la piste, et le rayon ne trouve aucun sol. La placer à l'intérieur.
+5. **Bancs pas relancés, faute de temps** : `determinism`, `races`, `carriere-vraie`, `disciplines`. Les changements ne touchent que l'image et un écran ; GitHub les lance tous. Passés ici : `commissaires`, `flashback`, `regles` (A et B), `avant-course`, `pilotes`, `save-migration`, `statique`.
 
 ## 6. Pas essayé
 

@@ -20,7 +20,8 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k
       const vide = (x, y, z) => { ray.set(new THREE.Vector3(x, y + 1.2, z), bas); ray.far = 60; let b = null; for (const m of M) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const k = g.boundingSphere.center.clone().applyMatrix4(m.matrixWorld); if (Math.hypot(k.x - x, k.z - z) > g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis()) continue; const A = [].concat(m.material), S = A.map((a) => a.side); for (const a of A) a.side = 2; const h = ray.intersectObject(m, false)[0]; A.forEach((a, i) => { a.side = S[i]; }); if (h && (!b || h.distance < b.distance)) b = h; } return b ? b.distance - 1.2 : 99; };
       for (let i = 0; i < n; i++) for (const cote of [1, -1]) {
         c.pj.s = Track.total * i / n; c.pj.lat = cote * Track.HW * 0.6; Incidents.clear(G); G.time += 10; Incidents.report(G, c, 'crash', 30); const Z = Incidents.zones[0]; if (!Z) continue;
-        for (const [q, x, y, z] of [['poste', Z.post.x, Z.post.y, Z.post.z]].concat(Z.crew.map((m) => ['équipe', m.x + m.ox, m.oy, m.z + m.oz]))) { const v = vide(x, y, z); nb++; pire = Math.max(pire, v); out.push([q, Math.round(c.pj.s), cote, +v.toFixed(2)]); }
+        for (const [q, x, y, z] of [['poste', Z.post.x, Z.post.y, Z.post.z]].concat(Z.crew.map((m) => ['équipe', m.x + m.ox, m.oy, m.z + m.oz]))) { const v = Math.min(vide(x, y, z), vide(x + 0.2, y, z + 0.15)); nb++;          // deux rayons, un par pied : un seul peut passer dans la couture entre deux morceaux de décor
+          pire = Math.max(pire, v); out.push([q, Math.round(c.pj.s), cote, +v.toFixed(2)]); }
       }
       Incidents.clear(G); return { nb, pire: +pire.toFixed(2), out };
     }, [t, d, +arg('n', 36)]);

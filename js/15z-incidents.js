@@ -59,6 +59,7 @@ const Incidents = (() => {
   function place(s, side) {
     const l0 = lieu; lieu = s; let h = at(s, edgeLat(s, side)), y = ground(h.x, h.z).y; const v = Track.def.salle ? 99 : y - Paysage.groundY(h.x, h.z);
     if (v > 0.55) { h = at(s, side > 0 ? Math.min(Track.innerAt ? Track.innerAt(s) - 0.6 : Track.infLat, Track.HW + (Track.def.salle ? 0.3 : 2.8)) : Math.max(Track.wallLat, Barriers.outer(s)) + 0.7); y = ground(h.x, h.z).y; }
+    if (!Track.def.salle) { const t = Paysage.groundY(h.x, h.z); if (t > y && t < y + 4) y = t; }          // terrain qui monte derrière la protection : debout dessus, pas enterré (au-delà de quatre mètres, c'est le toit d'un tunnel)
     lieu = l0; return { x: h.x, z: h.z, y };
   }
   function makeZone(G, c, kind) {
