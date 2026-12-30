@@ -251,7 +251,9 @@ function trouerSol(ground) {
     // (avant : seul le centre était testé, et des entrepôts de 34 m débordaient sur la piste ou le mur)
     const fits = (x, z, w, d, r, m) => { const cx = Math.cos(r) * w / 2, cz = -Math.sin(r) * w / 2, ex = Math.sin(r) * d / 2, ez = Math.cos(r) * d / 2;
       return clear(x, z, m) && clear(x + cx + ex, z + cz + ez, m) && clear(x + cx - ex, z + cz - ez, m) && clear(x - cx + ex, z - cz + ez, m) && clear(x - cx - ex, z - cz - ez, m); };          // sol gardé à plat sous un gros objet (dunes : buildTerrain)
-    const ctx = { B, B2, S, N, ds, pt, E, M, LV, MAX, rnd, put, yaw, step, outer, inner, free, clear, nearPit, standTiers, BOX, CYL, CONE, DODE, SPH, parent, wrapI, pad, fits };
+    /* un spectateur du décor (petits gradins, épingles) : le même public que les tribunes en Hyper et Hyper Max (avant : une boîte de couleur) ; plus bas, un buste et une tête. r : où il regarde ; h : nombre au hasard */
+    const gens = (x, y, z, r, h, col) => { if (GeoBuilder.zone && GeoBuilder.zone(x, z)) return; if (LV >= 3) { S.crowd.push(x, y, z, r, h); return; } put(BOX, x, y + 0.4, z, 0.46, 0.62, 0.34, r, col); put(BOX, x, y + 0.86, z, 0.22, 0.24, 0.22, r, CROWD_SKIN[(h * 331 | 0) % 3]); };
+    const ctx = { gens, B, B2, S, N, ds, pt, E, M, LV, MAX, rnd, put, yaw, step, outer, inner, free, clear, nearPit, standTiers, BOX, CYL, CONE, DODE, SPH, parent, wrapI, pad, fits };
     FLAT_PADS = []; fn(ctx);
     if (Feat.tun.length) buildTunnels(ctx);
     if (Feat.gorge) buildGorge(ctx);
@@ -308,7 +310,7 @@ const THEMES3 = {
       for (let k = -14; k <= 14; k += 2) { const p = outer(i0 + k, -1.2); put(BOX, p[0], 0.575, p[2], 0.35, 1.15, 0.35, 0, ((k / 2) & 1) ? rgb(0xffffff) : rgb(0xd62839)); }          // 15 cm plus hautes que le mur de pneus de l'épingle (avant : même hauteur, dessus mélangés)
       const q = outer(i0, 26), r = yaw(c.wrapI(i0)); if (clear(q[0], q[2], 10)) { put(BOX, q[0], 2.6, q[2], 10, 5.2, 8, r, rgb(0x8b5a34)); put(BOX, q[0], 0.9, q[2], 10.2, 1.8, 8.2, r, rgb(0xd8d2c4)); put(CONE, q[0], 6.6, q[2], 15, 3.4, 11, r + Math.PI / 4, rgb(0x5a4a3e));
         for (const s of [-1, 1]) put(BOX, q[0] + Math.cos(r) * s * 2.5, 3.2, q[2] - Math.sin(r) * s * 2.5, 1.2, 1.0, 8.3, r, rgb(0xf2ede2)); }
-      if (LV >= 2) for (let k = -8; k <= 8; k += 2) { const p = outer(i0 + k, 2.5 + rnd(i0 + k, 31) * 2); if (Math.abs(Track.project(p[0], p[2], {}).lat) < Track.HW + 1) continue; put(BOX, p[0], 0.9, p[2], 0.5, 1.8, 0.4, 0, [rgb(0xd83a3a), rgb(0x2f6fd6), rgb(0xf2c230), rgb(0xffffff)][(rnd(i0 + k, 33) * 4) | 0]); }          // spectateurs : pas sur l'autre branche de l'épingle
+      if (LV >= 2) for (let k = -9; k <= 9; k++) { const p = outer(i0 + k, 2.5 + rnd(i0 + k, 31) * 2); if (Math.abs(Track.project(p[0], p[2], {}).lat) < Track.HW + 1) continue; c.gens(p[0], 0.4, p[2], r, 0.12 + 0.88 * rnd(i0 + k, 35), [rgb(0xd83a3a), rgb(0x2f6fd6), rgb(0xf2c230), rgb(0xffffff)][(rnd(i0 + k, 33) * 4) | 0]); }          // spectateurs : pas sur l'autre branche de l'épingle
     }
     let a = null, b = null;          // téléphérique : ses deux pylônes loin de toute route (avant, l'un tombait sur le bord de la route du dessus)
     for (let t = 0; t < 16 && !a; t++) { const i = Math.round(N * (0.18 + 0.03 * t)) % N, A = inner(i, 60), Bp = outer(i, 140); if (clear(A[0], A[2], 6) && clear(Bp[0], Bp[2], 6)) { a = A; b = Bp; } }

@@ -255,7 +255,7 @@ Object.assign(THEMES3, {
     { const lat = sg * (Track.HW + 16), x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (clear(x, z, 8)) { put(BOX, x, 2.6, z, 26, 5.2, 10, r, rgb(0xeef0f2)); put(BOX, x, 5.4, z, 28, 0.4, 12, r, rgb(0x2a3038));
       if (LV >= 1) put(BOX, x - f.lx * sg * 5.05, 3, z - f.lz * sg * 5.05, 22, 1.6, 0.1, r, rgb(0x2f3a48)); if (LV >= 2) for (let k = -2; k <= 2; k++) put(CYL6, x + Math.sin(r + Math.PI / 2) * k * 5, 8, z + Math.cos(r + Math.PI / 2) * k * 5, 0.06, 5, 0.06, 0, rgb(0xdddddd)); } }
     { const f2 = Track.frame(-45, {}), r2 = Math.atan2(f2.lx, f2.lz); for (let t = 0; t < 4; t++) { const lat = sg * (Track.HW + 8.3 + t * 1.2), x = f2.x + f2.lx * lat, z = f2.z + f2.lz * lat; if (!clear(x, z, 3.5)) continue;
-      put(BOX, x, 0.25 + t * 0.5, z, 30, 0.5 + t * 1.0, 1.2, r2, rgb(0x9aa3ad)); if (LV >= 2) for (let k = 0; k < 14; k++) if (rnd(k, t + 3) < 0.6) put(BOX, x + Math.sin(r2 + Math.PI / 2) * (k - 6.5) * 2, 1.0 + t * 0.5 + 0.45, z + Math.cos(r2 + Math.PI / 2) * (k - 6.5) * 2, 0.5, 0.9, 0.4, r2, [rgb(0xd62839), rgb(0x2f6fd6), rgb(0xf2b134), rgb(0x2a9d8f), rgb(0xeeeeee)][(k + t) % 5]); } }
+      put(BOX, x, 0.25 + t * 0.5, z, 30, 0.5 + t * 1.0, 1.2, r2, rgb(0x9aa3ad)); if (LV >= 2) for (let k = 0; k < 28; k++) if (rnd(k, t + 3) < 0.6) c.gens(x + Math.sin(r2 + Math.PI / 2) * (k - 13.5), 0.5 + t, z + Math.cos(r2 + Math.PI / 2) * (k - 13.5), r2, 0.12 + 0.88 * rnd(k + t * 14, 23), [rgb(0xd62839), rgb(0x2f6fd6), rgb(0xf2b134), rgb(0x2a9d8f), rgb(0xeeeeee)][(k + t) % 5]); } }
     if (MAX) for (let k = 0; k < 10; k++) { const i = (k * 37 + 3) % N, p = outer(i, 4); if (clear(p[0], p[2], 2.5)) { put(CYL6, p[0], 2.5, p[2], 0.06, 5, 0.06, 0, rgb(0xdddddd)); put(BOX, p[0] + 0.5, 4.5, p[2], 1, 0.7, 0.03, 0, (cx) => ((Math.floor(cx * 4) & 1) ? rgb(0x111111) : rgb(0xffffff))); } }
   },
   /* Carrière de Roche-Grise : falaises en strates, tas de gravier, tombereau, concasseur et tapis, balisage du tour joker */
@@ -310,13 +310,12 @@ Object.assign(THEMES3, {
   },
   /* Stade des Titans : tribunes tout autour, toit, pylônes d'éclairage, écran géant, carcasses écrasées près des sauts */
   stadium(c) {
-    const { N, LV, MAX, rnd, put, inner, outer, clear, free, standTiers, BOX, CYL, yaw, ds, S } = c, CROWD = [0xd62839, 0x2f6fd6, 0xf2b134, 0x2a9d8f, 0xeeeeee, 0x8338ec, 0x1a1c20].map(rgb), tiers = [3, 4, 6, 7][LV], gens = [];
+    const { N, LV, MAX, rnd, put, inner, outer, clear, free, standTiers, BOX, CYL, yaw, ds, S } = c, CROWD = [0xd62839, 0x2f6fd6, 0xf2b134, 0x2a9d8f, 0xeeeeee, 0x8338ec, 0x1a1c20].map(rgb), tiers = [3, 4, 6, 7][LV];
     for (let i = 0; i < N; i += Math.max(1, Math.round(6 / ds))) { if (standTiers(i * ds)) continue; const r = yaw(i);          // tribunes continues
       for (let t = 0; t < tiers; t++) { const p = outer(i, 3 + t * 2.4); put(BOX, p[0], 0.6 + t * 1.1, p[2], 6.3, 1.2 + t * 2.2, 2.45, r, t & 1 ? rgb(0x8a929c) : rgb(0x9aa3ad));
-        if (LV >= 3) { for (let k = 0; k < 5; k++) { const u = (k - 2) * 1.22 + (rnd(i * 5 + t, k + 40) - 0.5) * 0.5; if (rnd(i * 9 + t, k) < 0.82) gens.push(p[0] + Math.cos(r) * u, 1.54 + t * 2.2, p[2] - Math.sin(r) * u, r, rnd(i * 7 + t * 13, k + 60)); } }          // de vrais spectateurs (06d-public.js) ; avant, des boîtes de couleur
-        else if (LV >= 2) for (let k = 0; k < 3; k++) if (rnd(i * 9 + t, k) < 0.75) put(BOX, p[0] + Math.cos(r) * (k - 1) * 2, 1.65 + t * 2.2, p[2] - Math.sin(r) * (k - 1) * 2, 0.55, 0.9, 0.45, r, CROWD[((rnd(i + t * 31, k + 5) * CROWD.length) | 0)]); }
+        const h = outer(i, 3.6 + t * 2.4), b = outer(i, 2.5 + t * 2.4); if (LV >= 1) put(BOX, h[0], 1.75 + t * 2.2, h[2], 6.3, 1.1, 1.24, r, t & 1 ? rgb(0x9aa3ad) : rgb(0x8a929c));          // une marche entre deux : deux rangs par gradin (avant : des murs de 2,2 m)
+        if (LV >= 2) for (let k = 0, n = LV >= 3 ? 5 : 3; k < n; k++) for (const [q, y] of [[b, 1.2], [h, 2.3]]) if (rnd(i * 9 + t + y * 50, k) < 0.6) { const o = (k - (n - 1) / 2) * 6 / n; c.gens(q[0] + Math.cos(r) * o, y + t * 2.2, q[2] - Math.sin(r) * o, r, 0.12 + 0.88 * rnd(i + t * 17 + y * 30, k + 9), CROWD[((rnd(i + t * 31 + y * 10, k + 5) * CROWD.length) | 0)]); } }
       if (LV >= 1) { const p = outer(i, 3 + tiers * 2.4); put(BOX, p[0], 3 + tiers * 2.2, p[2], 6.3, 0.5, tiers * 2.4 + 2, r, rgb(0x3a4048)); } }
-    if (gens.length) { const g0 = CROWD_GRP; c.parent.add(Foule.build3D(gens)); CROWD_GRP = g0 || CROWD_GRP; }
     const o = {}; for (const u of [0.125, 0.375, 0.625, 0.875]) { Track.frame(Track.total * u, o); const lat = Track.wallLat - 4 - tiers * 2.4 - 6, x = o.x + o.lx * lat, z = o.z + o.lz * lat;          // pylônes d'éclairage
       put(CYL6, x, 20, z, 0.8, 40, 0.8, 0, rgb(0x8c939e)); put(BOX, x, 40.5, z, 6, 3, 1.2, Math.atan2(o.lx, o.lz) + Math.PI / 2, rgb(0xf6f3dc)); }
     { Track.frame(Track.total * 0.5, o); const lat = Track.wallLat - 4 - tiers * 2.4 - 2, x = o.x + o.lx * lat, z = o.z + o.lz * lat, r = Math.atan2(o.lx, o.lz);          // écran géant au bout du stade
