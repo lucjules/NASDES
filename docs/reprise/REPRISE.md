@@ -204,7 +204,9 @@ En ligne depuis la reprise :
 
 Reste : écouter les sons sur un vrai appareil ; voir une fin de course jouée en entier dans chaque sport (fait seulement par le banc, course raccourcie) ; un vrai téléphone.
 
-**Prochaine étape exacte** : retirer `PodiumAncien` de `js/15zf-extras.js` et ses appels dans `js/15zfa-podium.js` (`A0`, `ancienne`, `neuf`, `Podium.on`), puis lancer les bancs `arrivees` et `podium`, seuls.
+- 30 décembre, branche `claude/arrivees-fin` : l'ancienne fête (`PodiumAncien`, 355 lignes) est retirée. Hors podium, ton mécano se met à côté de toi, la main sur ton épaule : l'accolade de profil se lisait comme un baiser. Les 18 dernières fiches regardées au petit téléphone, en anglais, à la 2e place. Le banc `fiches` lit le genre de fête dans la vraie fiche.
+
+**Les lots 9 et 10 sont finis.** Rien à reprendre, sauf ce que le contrôle final trouvera.
 
 Ajouté dans un module du fil 1 : les dents gardent leur détail fin au niveau 1 (`js/06g-perso.js`), une bouche ouverte montrait des trous.
 
@@ -279,7 +281,7 @@ Lot 21. **Fait** par sondage : résultats, preuves et restes dans [CONTROLE-FINA
 Les 25 sports sont faits, et la conférence de presse. Reste `storyChain` et l'interview d'après-course, encore en texte (voir « Fil 8 »).
 
 ### Lots 9 et 10 : arrivées
-Les 25 fiches sont écrites. Il reste à retirer l'ancienne fête, `PodiumAncien` (`js/15zf-extras.js`), que plus aucun sport n'utilise, et à écouter les sons sur un vrai appareil.
+Finis. Les 25 fiches sont en ligne et l'ancienne fête est retirée.
 
 ### Lot 11 : avant le départ
 Fini : la grille (`docs/GRILLE.md`), le garage de qualifications et les arrêts aux stands (`docs/QUALIFICATIONS.md`). Petites suites possibles : voir « Fil 9 ».
