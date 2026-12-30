@@ -221,7 +221,7 @@ En ligne depuis la reprise :
 Fait le 30 décembre 2026, branche `claude/garage-qualifs` (`docs/QUALIFICATIONS.md`) :
 - **Le garage de qualifications**, dans tous les sports : ta voiture dans ton vrai box, ou sous la tente, devant la remorque ou la camionnette selon la fiche du sport (`abri`). Pilote assis, trois ou quatre personnes, écran des temps en direct, même ciel que la séance. Hors Grand Prix, le chrono attend que tu sortes. Il est aussi derrière l'écran des éliminés.
 - **Les arrêts aux stands** vus en images en Grand Prix, stock-car, GT et monoplace d'ovale, puis corrigés : plus personne ne traverse la voiture, l'essence se branche sur la carrosserie, les vieilles roues et le cric restent à leur place.
-- Vu en qualité 6 dans les 22 sports qui ont des qualifications (derby, camions monstres et drift n'en ont pas), de nuit, sous la pluie, à 740 × 360, et en Hyper Max (Grand Prix, stock-car). Bancs `garage-qualifs`, `arrets`, `mecanos`, `qualifs-1`, `superpositions-1`, et le week-end joué (partie B).
+- Pull request 197. Vu en qualité 6 dans les 22 sports qui ont des qualifications (derby, camions monstres et drift n'en ont pas), de nuit, sous la pluie, à 740 × 360, et en Hyper Max (Grand Prix, stock-car). Bancs `garage-qualifs`, `arrets`, `mecanos` (arrêts), `qualifs-1`, `superpositions-1`, et le week-end joué en kart, stock-car, sprint car, Grand Prix et super-modified.
 
 Pas essayé : un vrai téléphone, une vraie manette, une vraie carte graphique ; les bancs `qualifs-2` et `weekend-2` à `weekend-4`.
 
