@@ -74,7 +74,7 @@ const ARRIVEES = {
 };
 
 /* ---------- hors des trois premiers : ta voiture rentre, ton équipe t'attend, une phrase sur ta course ----------
-   Une fiche peut changer (retour) : voiture, qui (rôles de gens(C) : le premier te parle), voix, meuble(K, C), phrase(C) ---------- */
+   Une fiche peut changer (retour) : voiture, qui (rôles de gens(C) : le premier te parle), voix, meuble(K, C), phrase(C), bilan(C) ---------- */
 const RENTRE = 3.4;          // s : la voiture roule jusqu'à toi, puis tu en descends
 const RETOUR = {
   T: (C) => C.D0 + 11.1, titre: (C) => (C.casse ? T('ABANDON') : T('{r} À L\'ARRIVÉE', { r: ord(C.rang).toUpperCase() })),
@@ -82,7 +82,7 @@ const RETOUR = {
   /* ce que vaut ta course : 'casse', 'belle' (places gagnées), 'dure' (places perdues), 'moyenne' */
   bilan(C) { const p = C.me, r = p.rank, g = p.grid || r, n = C.G.order.length; C.rang = r; if (C.casse) return 'casse'; if (g - r >= Math.max(2, n * 0.12) || r <= 5) return 'belle'; if (r - g >= Math.max(2, n * 0.12)) return 'dure'; return 'moyenne'; },
   jeu(C, gens, joue, moi) {
-    const b = C.bilan = RETOUR.bilan(C), k = C.auto, D0 = b === 'casse' ? 0 : RENTRE, L = k.W + 0.55, Z = C.Z, q = Z.qui || ['meca', 'pere', 'mere', 'chef'], P = q.map((id) => gens.find((g) => g.id === id)).filter(Boolean), dx = k.x - Math.cos(k.yaw) * L * 0.9 - 0.25, dz = k.z + 0.75, xm = dx - 0.72, plus = (S) => S.map(([t, g, o]) => [t ? t + D0 : 0, g, o]);
+    const b = C.bilan = C.Z.bilan(C), k = C.auto, D0 = b === 'casse' ? 0 : RENTRE, L = k.W + 0.55, Z = C.Z, q = Z.qui || ['meca', 'pere', 'mere', 'chef'], P = q.map((id) => gens.find((g) => g.id === id)).filter(Boolean), dx = k.x - Math.cos(k.yaw) * L * 0.9 - 0.25, dz = k.z + 0.75, xm = dx - 0.72, plus = (S) => S.map(([t, g, o]) => [t ? t + D0 : 0, g, o]);
     C.D0 = D0;
     /* une accolade : l'autre vient tout près, puis recule d'un pas */
     const serre = (t, d, o) => [[t, 'embrasse', Object.assign({ x: dx - 0.4, va: 0.35, yaw: 1.45, rire: 1 }, o)], [t + d, 'ecoute', { x: xm, va: 0.5, yaw: 1.25, rire: 0.7 }]];

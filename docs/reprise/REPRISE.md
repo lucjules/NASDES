@@ -33,8 +33,8 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **En ligne** | PR 161, `docs/SCENES.md` |
-| 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; **reste : endurance et hypercars** | PR 159, 188, 193, `docs/ARRIVEES.md` |
-| 10. Arrivées, deuxième partie | **Pas commencé** ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
+| 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; endurance et hypercars **faits** (branche `claude/arrivees-familles`) | PR 159, 188, 193, `docs/ARRIVEES.md` |
+| 10. Arrivées, deuxième partie | **Fait** : les 25 sports ont leur scène | `docs/ARRIVEES.md` |
 | 11. Avant le départ | Grille habitée dans les 25 sports **en ligne** (PR 194) ; **reste : garage de qualifications, arrêts aux stands** | `docs/GRILLE.md` |
 | 12. Nature et piste | **En ligne**, saules, fougères et bacs compris | PR 158 et 187, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
@@ -64,7 +64,7 @@ Les autres branches `claude/project-thread-…` sont déjà fusionnées ou ancie
 Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du compte. Tout ce qu'ils avaient poussé est en ligne (PR 193 et 194). Rien d'autre n'est à récupérer.
 
 **Reste à coder, dans cet ordre :**
-1. Arrivées (fil 7) : endurance et hypercars, puis les autres sports de `docs/ARRIVEES.md`.
+1. ~~Arrivées (fil 7)~~ : les 25 sports ont leur scène (30 décembre, branche `claude/arrivees-familles`). Reste à retirer `PodiumAncien`.
 2. Garage de qualifications, puis arrêts aux stands (fil 9).
 3. Discussions des autres sports, `storyChain` et la conférence de presse (fil 8, `docs/SCENES.md`).
 4. Contrôle final (fil 11).
@@ -192,7 +192,11 @@ En ligne depuis la reprise :
 - PR 188 : formule régionale, formule Espoirs et Grand Prix : chacun son lieu, sa scène, sa récompense et sa fin de course hors podium. Vus en Hyper Max : gagné, 2e, 3e, 9e, abandon, nuit, pluie, anglais, petit téléphone. Les sons (hymne) sont écrits mais n'ont pas pu être écoutés ici.
 - Formule électrique, monoplaces d'ovale et GT, vues dans les mêmes conditions.
 
-Reste : les 18 autres fiches, dans l'ordre du plan.
+- 30 décembre, branche `claude/arrivees-familles` : les 18 derniers sports, par famille (`15zfd` à `15zfg`). **Les 25 sports ont leur scène.** Vus en qualité 6 : gagné, 3e sous la pluie, 9e, abandon, nuit ; une image par famille en Hyper Max. Les coupes n'étaient pas dorées mais noires sous Hyper Max : réparé (`K.mat`). Au derby, une voiture détruite ne « rentre » plus en roulant.
+
+Reste : écouter les sons sur un vrai appareil ; voir une fin de course jouée en entier dans chaque sport (fait seulement par le banc, course raccourcie) ; un vrai téléphone.
+
+**Prochaine étape exacte** : retirer `PodiumAncien` de `js/15zf-extras.js` et ses appels dans `js/15zfa-podium.js` (`A0`, `ancienne`, `neuf`, `Podium.on`), puis lancer les bancs `arrivees` et `podium`, seuls.
 
 Ajouté dans un module du fil 1 : les dents gardent leur détail fin au niveau 1 (`js/06g-perso.js`), une bouche ouverte montrait des trous.
 
@@ -260,7 +264,7 @@ Codé et en ligne (PR 187). À contrôler, point par point :
 Le kart est fait (PR 161). Lot 16 : chaque autre sport a son lieu, ses gens et son histoire, un ou deux sports par pull request, dans l'ordre et avec les outils de `docs/SCENES.md`.
 
 ### Lots 9 et 10 : arrivées
-Le kart et le moteur sont faits (PR 159). Écrire les autres fiches, sport par sport, en suivant « Ajouter un sport » de `docs/ARRIVEES.md` ; quand les 25 en ont une, retirer `PodiumAncien` (`js/15zf-extras.js`).
+Les 25 fiches sont écrites. Il reste à retirer l'ancienne fête, `PodiumAncien` (`js/15zf-extras.js`), que plus aucun sport n'utilise, et à écouter les sons sur un vrai appareil.
 
 ### Lot 11 : avant le départ
 La grille est faite (`docs/GRILLE.md`). Reste le vrai garage en qualifications (`docs/QUALIFICATIONS.md`), puis les arrêts aux stands revus en images. Utiliser `Profils`. Peu de personnages détaillés : la marge de triangles est faible.

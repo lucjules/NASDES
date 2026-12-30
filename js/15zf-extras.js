@@ -127,7 +127,7 @@ const Backfire = (() => {
    étaient sur les marches, et il n'y avait personne.
    La scène est préparée pendant la course, en plusieurs images (construction, programmes, premier dessin) :
    plus d'image figée au moment où elle s'ouvre (avant : 270 ms environ). */
-/* ancienne fête d'arrivée : elle sert encore aux sports qui n'ont pas leur fiche (ARRIVEES, 15zfb-arrivees.js) ; à retirer quand les 25 l'ont */
+/* ancienne fête d'arrivée : plus aucun sport ne s'en sert, les 25 ont leur fiche (ARRIVEES, 15zfb-arrivees.js) ; à retirer (docs/reprise/REPRISE.md, fil 7) */
 const PODIUM_FAM = { stock: 'lane', truck: 'lane', late: 'lane', legends: 'lane', smod: 'lane', retro: 'lane', dirt: 'lane', sprint: 'lane', midget: 'lane', indy: 'bell', derby: 'wreck', mower: 'hay', monster: 'crush' };
 const PodiumAncien = (() => {
   let scene = null, cam = null, t = 0, on = false, G0 = null, style = 'podium', TT = 10, top = [], meIn = false, cls = null, clsI = -1, prep = 0, signLang = '';
