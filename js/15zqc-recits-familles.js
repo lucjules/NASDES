@@ -290,3 +290,118 @@ recitSport('retro', {
   win: gagneSport('lucien', 'main_coeur', HT('Elle a gagné. À son âge. Je vais pleurer un peu, et après je vérifie l\'huile.', 'It won. At its age. I\'m going to cry a little, then I\'ll check the oil.')),
   pod: podiumSport('lucien', HT('Un podium. On m\'a proposé une fortune pour elle, dans le paddock. J\'ai dit qu\'elle avait déjà rendez-vous dimanche prochain.', 'A podium. Someone in the paddock offered me a fortune for it. I said it already had plans next Sunday.'))
 });
+
+/* ---------- 3. RALLYCROSS ET DRIFT ---------- */
+Object.assign(HIST_AT, { clairiere: ['#93a4b0', '#d6dde0'], parking: ['#0a0a24', '#4a2a5c'], affiche: ['#4a86c4', '#f4e4c8'], arene: ['#060a18', '#4a3426'], kermesse: ['#4488cc', '#f2ecd8'], stade: ['#060a18', '#3a2048'] });
+Object.assign(HIST_PLACES, { clairiere: HT('Une clairière, dans la brume', 'A clearing, in the mist'), parking: HT('Un parking, la nuit', 'A car park, at night'), affiche: HT('Le mur du village', 'The village wall'), arene: HT('L\'arène du comté', 'The county arena'), kermesse: HT('La kermesse', 'The village fair'), stade: HT('Le stade', 'The stadium') });
+
+/* Rallycross : une clairière dans la brume, et l'invitation sur la glace */
+persoSport('aino', 'Aino Lehtola', HT('Cheffe d\'équipe, ancienne reine de la glace', 'Team boss, former ice queen'), { sexe: 'f', age: 49, taille: 1.73, cheveux: 'long', chev: 'blond', oeil: 1, visage: { fin: 0.3, pommettes: 0.4 }, tenue: { type: 'veste', c1: 0x5a8212, c2: 0x20242c, motif: 2, pant: 0x2a303c } }, { skin: '#f2d6c0', hair: '#e0c88a', hs: 'long', top: '#5a8212' });
+recitSport('rx', {
+  lieu: 'clairiere', chef: 'aino',
+  depart: [
+    { d: { cam: 'brume', avec: ['aino'] }, t: HT('Une clairière, sept heures. La brume est posée sur les sapins comme un drap. Quelque part dedans, un moteur se réveille mal.', 'A clearing, seven o\'clock. The mist lies on the fir trees like a sheet. Somewhere inside it, an engine is waking up in a bad mood.') },
+    { w: 'aino', d: { cam: 'deux', g: 'bras_croises', v: { sourire: 0.25 } }, t: HT('Aino Lehtola. Moitié terre, moitié asphalte. Tu ne seras jamais sur le bon pneu. Personne ne l\'est. C\'est très juste.', 'Aino Lehtola. Half dirt, half tarmac. You\'ll never be on the right tyre. Nobody is. It\'s very fair.') },
+    { d: { cam: 'feu', avec: ['aino'] }, t: HT('Autour du fût qui brûle, les mécanos se chauffent les mains. Ils ont trois minutes pour changer un train avant. Ils parlent de football.', 'Around the burning barrel, the mechanics warm their hands. They get three minutes to change a front end. They\'re talking about football.') },
+    { w: 'hero', ask: [
+      { t: HT('Et le tour joker, je le prends quand ?', 'When do I take the joker lap?'), fx: { rep: 1 }, then: [{ w: 'aino', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.4 } }, t: HT('Quand les autres ne s\'y attendent pas. Donc ne me le demande pas aussi fort.', 'When the others don\'t expect it. So don\'t ask me so loudly.') }] },
+      { t: HT('Vous courez encore, vous ?', 'Do you still race?'), fx: { rep: 1 }, then: [{ w: 'aino', d: { cam: 'gros', g: 'mains_dos', v: { sourire: 0.35 } }, t: HT('Seulement sur la glace, une fois par an. Sur invitation. On n\'invite que ceux qui n\'ont pas peur du silence.', 'Only on ice, once a year. By invitation. They only invite people who aren\'t afraid of silence.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'aino', d: { cam: 'deux', g: 'tient_devant', obj: 'papier', v: { sourire: 0.4 } }, t: HT('Une lettre pour toi. Le papier est froid, c\'est normal. Un lac gelé, douze pilotes, pas de public. Tu es sur la liste.', 'A letter for you. The paper\'s cold, that\'s normal. A frozen lake, twelve drivers, no crowd. You\'re on the list.') },
+    { w: 'aino', d: { cam: 'gros', g: 'pointe', v: { sourire: 0.55, haut: 0.3 } }, t: HT('J\'y serai aussi. À partir de là, je ne suis plus ta cheffe. Je suis la voiture devant toi.', 'I\'ll be there too. From then on, I\'m not your boss. I\'m the car in front of you.') }
+  ],
+  win: gagneSport('aino', 'poing', HT('Première victoire. Chez moi, on dit « pas mal ». C\'est le plus long discours que j\'aie jamais fait.', 'First win. Where I come from, we say "not bad". That\'s the longest speech I\'ve ever made.')),
+  pod: podiumSport('aino', HT('Un podium en bottes, de la boue jusqu\'aux sourcils. Voilà. Maintenant tu fais du rallycross.', 'A podium in wellies, mud up to your eyebrows. There. Now you\'re doing rallycross.'))
+});
+
+/* Drift : un parking la nuit, des notes au marqueur */
+persoSport('mika', 'Mika Toran', HT('Préparateur, à la lumière du téléphone', 'Tuner, by phone light'), { sexe: 'h', age: 29, taille: 1.77, peau: 'asie', cheveux: 'epais', chev: 'noir', visage: { fin: 0.3 }, tenue: { type: 'tshirt', c1: 0x15171c, c2: 0xf15bb5, motif: 1, pant: 0x2a2f3a }, coiffe: [{ type: 'casquette', c1: 0xf15bb5, c2: 0x15171c, envers: true }] }, { skin: '#e8c8a4', hair: '#15151a', hs: 'cap', top: '#15171c' });
+persoSport('selma', 'Selma Roque', HT('Juge', 'Judge'), { sexe: 'f', age: 52, taille: 1.69, cheveux: 'court', chev: 'gris', visage: { fin: 0.4, pommettes: 0.3, nezLong: 0.2 }, tenue: { type: 'polo', c1: 0x16181d, c2: 0xf15bb5, pant: 0x20242c }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0xf15bb5 }], acc: [{ type: 'badge', c1: 0xf15bb5 }] }, { hair: '#9a9a9a', hs: 'short', top: '#16181d', acc: 'glasses', age: 1 });
+recitSport('drift', {
+  lieu: 'parking', chef: 'mika',
+  depart: [
+    { d: { cam: 'cercle', avec: ['mika', 'selma'] }, t: HT('Minuit, le parking d\'un centre commercial. Les voitures forment un cercle. Il n\'y a pas de ligne d\'arrivée. Il y a une table.', 'Midnight, a shopping centre car park. The cars form a circle. There\'s no finish line. There\'s a table.') },
+    { w: 'mika', d: { cam: 'deux', g: 'telephone', v: { sourire: 0.5 } }, t: HT('Mika. J\'ai monté ta voiture ici, place quarante-deux, à la lumière de mon téléphone. Il reste six pour cent. Fais vite.', 'Mika. I built your car right here, bay forty-two, by the light of my phone. Six per cent left. Be quick.') },
+    { d: { cam: 'ardoises', avec: ['mika', 'selma'] }, t: HT('Trois ardoises blanches, trois marqueurs. Ici, le chrono ne sert à rien. On te note, comme à l\'école, mais avec de la fumée.', 'Three white boards, three markers. Lap times mean nothing here. You get graded, like at school, but with smoke.') },
+    { w: 'selma', d: { cam: 'epaule', g: 'bras_croises', v: { sourire: 0.1, haut: 0.3 } }, t: HT('Selma Roque. L\'angle, la vitesse, l\'enchaînement. Je n\'ai jamais mis cent. J\'ai mis quatre-vingt-dix-neuf une fois. Je le regrette encore.', 'Selma Roque. Angle, speed, linking the corners. I have never given a hundred. I gave a ninety-nine once. I still regret it.') },
+    { w: 'hero', ask: [
+      { t: HT('J\'aurai votre premier cent.', 'I\'ll get your first hundred.'), fx: { rep: 2 }, then: [{ w: 'selma', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.3 } }, t: HT('J\'ai acheté ce marqueur en 2011. Il est encore plein. Bonne chance.', 'I bought this marker in 2011. It\'s still full. Good luck.') }] },
+      { t: HT('Qu\'est-ce que vous regardez en premier ?', 'What do you look at first?'), fx: { rep: 1 }, then: [{ w: 'selma', d: { cam: 'gros', g: 'pointe', v: { sourire: 0.2 } }, t: HT('Tes mains. Si elles se battent avec le volant, je baisse mon marqueur.', 'Your hands. If they\'re fighting the wheel, I put my marker down.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'selma', d: { cam: 'deux', avec: ['mika'], g: 'tient_devant', obj: 'carnet', v: { sourire: 0.2 } }, t: HT('Je garde un carnet avec les pilotes dont je connais le style les yeux fermés. Il y a onze noms. J\'ai ajouté le tien ce soir.', 'I keep a notebook of drivers whose style I know with my eyes closed. There are eleven names. I added yours tonight.') },
+    { w: 'mika', d: { cam: 'gros', g: 'mains_tete', v: { sourire: 0.8, haut: 0.6 } }, t: HT('Tu te rends compte ? Le carnet ! Je croyais que c\'était une légende. Je l\'ai photographié. C\'est flou. Je m\'en fiche.', 'Do you realise? The notebook! I thought it was a legend. I took a photo. It\'s blurry. I don\'t care.') }
+  ],
+  win: gagneSport('mika', 'danse', HT('Première victoire ! Il ne reste rien des pneus arrière. Rien. J\'encadre ce rien.', 'First win! There\'s nothing left of the rear tyres. Nothing. I\'m framing that nothing.')),
+  pod: podiumSport('mika', HT('Dans les trois ! On voit ta fumée sur les photos de la ville voisine. Ils ont appelé les pompiers.', 'Top three! Your smoke shows up in photos from the next town. They called the fire brigade.'))
+});
+
+/* ---------- 4. LE SPECTACLE : une affiche collée sur un mur ---------- */
+
+/* Derby : le dernier qui roule gagne */
+persoSport('bebert', 'Bébert Moulinet', HT('Soudeur, trois fois champion du comté', 'Welder, three-time county champion'), { sexe: 'h', age: 48, taille: 1.72, corpulence: 0.7, muscle: 0.4, cheveux: 'court', chev: 'roux', barbe: 0.9, visage: { nezBosse: 0.6, joues: 0.4 }, tenue: { type: 'salopette', c1: 0x4a5a72, c2: 0xe8a21c, sale: 0.8 }, coiffe: [{ type: 'casquette', c1: 0x2a2c30, c2: 0xe8a21c, filet: true }] }, { hair: '#b0562a', hs: 'cap', top: '#4a5a72' });
+recitSport('derby', {
+  lieu: 'arene', chef: 'bebert',
+  depart: [
+    { at: 'affiche', d: { cam: 'affiche', avec: ['bebert'] }, t: HT('Une affiche encore mouillée de colle. Le dernier qui roule gagne. En bas, au stylo, quelqu\'un a écrit : « on prend les débutants ».', 'A poster still wet with glue. Last one running wins. At the bottom, in pen, someone has written: "beginners welcome".') },
+    { w: 'bebert', at: 'affiche', d: { cam: 'deux', g: 'pointe', v: { sourire: 0.6 } }, t: HT('C\'est moi qui ai écrit ça. Bébert Moulinet, soudeur. J\'ai une voiture sans vitres, sans phares et sans avenir. Elle est pour toi.', 'I wrote that. Bébert Moulinet, welder. I\'ve got a car with no windows, no lights and no future. It\'s yours.') },
+    { at: 'arene', d: { cam: 'epaves', avec: ['bebert'] }, t: HT('Samedi soir, l\'arène. Un tas d\'épaves fume encore de la manche d\'avant. {nk} voitures au départ. Une seule repartira.', 'Saturday night, the arena. A pile of wrecks is still smoking from the last heat. {nk} cars at the start. Only one will drive out.') },
+    { w: 'hero', at: 'arene', ask: [
+      { t: HT('Un conseil ?', 'Any advice?'), fx: { rep: 1 }, then: [{ w: 'bebert', at: 'arene', d: { cam: 'gros', g: 'parle', v: { sourire: 0.5 } }, t: HT('Tape avec l\'arrière. Devant, il y a le radiateur. Et tes genoux.', 'Hit with the back end. The radiator\'s at the front. So are your knees.') }] },
+      { t: HT('Et les freins ?', 'What about the brakes?'), fx: { rep: 1 }, then: [{ w: 'bebert', at: 'arene', d: { cam: 'gros', g: 'cornes', v: { sourire: 0.85, haut: 0.3 } }, t: HT('Les autres voitures. C\'est à ça qu\'elles servent.', 'The other cars. That\'s what they\'re for.') }] }
+    ] }
+  ],
+  avance: [
+    { at: 'affiche', d: { cam: 'affiche', avec: ['bebert'] }, t: HT('Lundi matin, le même mur. Une nouvelle affiche. Sous « grand derby », il y a maintenant ton nom, presque aussi gros.', 'Monday morning, the same wall. A new poster. Under "big derby", there\'s now your name, nearly as big.') },
+    { w: 'bebert', at: 'affiche', d: { cam: 'gros', g: 'main_coeur', v: { sourire: 0.6 } }, t: HT('La vedette du comté. J\'ai eu mon nom là-dessus trois ans. Fais attention, la boulangère va commencer à t\'offrir des croissants.', 'The star of the county. My name was up there for three years. Careful, the baker will start giving you free croissants.') }
+  ],
+  win: gagneSport('bebert', 'cornes', HT('Dernier debout ! Il te reste une portière et demie. C\'est une de plus que moi, à ma première.', 'Last one standing! You\'ve got a door and a half left. That\'s one more than I had, my first time.')),
+  pod: podiumSport('bebert', HT('Dans les trois ! La voiture est morte. Ne pleure pas, elle l\'était déjà quand je l\'ai achetée.', 'Top three! The car\'s dead. Don\'t cry, it was dead when I bought it.'))
+});
+
+/* Tondeuses : le maire, le jambon, le nain de jardin */
+persoSport('firmin', 'Firmin Lavigne', HT('Maire du village, et arbitre', 'Village mayor, and referee'), { sexe: 'h', age: 63, taille: 1.7, corpulence: 0.8, cheveux: 'peigne', chev: 'gris', visage: { rond: 0.4, joues: 0.5 }, tenue: { type: 'costume', c1: 0x23324a, c2: 0xa02030 }, acc: [{ type: 'medaille', c1: 0x1d4fd8 }] }, { hair: '#9a9a9a', hs: 'swept', top: '#23324a', age: 1 });
+persoSport('ginette', 'Ginette Roy', HT('Championne en titre, 69 ans', 'Reigning champion, aged 69'), { sexe: 'f', age: 69, taille: 1.58, corpulence: 0.3, cheveux: 'chignon', chev: 'blanc', visage: { rond: 0.3, joues: 0.4 }, tenue: { type: 'chemise', c1: 0xc8446a, pant: 0x4a6a3a }, coiffe: [{ type: 'chapeau', cow: false, c1: 0xe0c67e, c2: 0xc8446a }] }, { hair: '#f0f0ec', hs: 'bun', top: '#c8446a', age: 1 });
+recitSport('mower', {
+  lieu: 'kermesse', chef: 'firmin',
+  depart: [
+    { at: 'affiche', d: { cam: 'affiche', avec: ['firmin'] }, t: HT('Course de tondeuses. À gagner : un jambon. L\'affiche ne plaisante pas. Personne, dans ce village, ne plaisante avec ça.', 'Lawnmower race. First prize: a ham. The poster isn\'t joking. Nobody in this village jokes about this.') },
+    { w: 'firmin', at: 'affiche', d: { cam: 'deux', g: 'parle', v: { sourire: 0.45 } }, t: HT('Firmin Lavigne, maire. J\'ai été élu trois fois. Deux fois pour la route, une fois pour la course de tondeuses.', 'Firmin Lavigne, mayor. I\'ve been elected three times. Twice for the road, once for the lawnmower race.') },
+    { at: 'kermesse', d: { cam: 'prix', avec: ['firmin', 'ginette'] }, t: HT('La table des prix. Un nain de jardin doré, une coupe, et le jambon. Une nappe propre. Un gardien pour le jambon.', 'The prize table. A golden garden gnome, a cup, and the ham. A clean tablecloth. A guard for the ham.') },
+    { w: 'ginette', at: 'kermesse', d: { cam: 'epaule', g: 'hanches', v: { sourire: 0.5 } }, t: HT('Ginette. Le nain est chez moi depuis six ans. Il regarde la télé avec moi. Il n\'a pas envie de déménager.', 'Ginette. That gnome has lived at my place for six years. He watches telly with me. He doesn\'t want to move.') },
+    { w: 'hero', at: 'kermesse', ask: [
+      { t: HT('Il aura une belle vue chez moi.', 'He\'ll have a nice view at mine.'), fx: { rep: 2 }, then: [{ w: 'ginette', at: 'kermesse', d: { cam: 'gros', g: 'pointe', v: { sourire: 0.7, haut: 0.3 } }, t: HT('Oh, toi, je vais te tondre de près.', 'Oh, I\'m going to mow you nice and short.') }] },
+      { t: HT('Elle monte à combien, la vôtre ?', 'How fast does yours go?'), fx: { rep: 1 }, then: [{ w: 'ginette', at: 'kermesse', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.6 } }, t: HT('Le notaire m\'a conseillé de ne pas répondre à cette question.', 'My solicitor advised me not to answer that question.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'firmin', d: { cam: 'deux', avec: ['ginette'], g: 'tient_devant', obj: 'papier', v: { sourire: 0.5 } }, t: HT('J\'ai signé un arrêté. Le rond-point du village portera ton nom. Jusqu\'à dimanche prochain. Après, on verra le résultat.', 'I\'ve signed a decree. The village roundabout will bear your name. Until next Sunday. After that, we\'ll see how you do.') },
+    { w: 'ginette', d: { cam: 'gros', g: 'bras_croises', v: { sourire: 0.4 } }, t: HT('Un rond-point. Moi, j\'ai eu un banc. Bon. J\'ai mis le nain près de la porte. Au cas où.', 'A roundabout. I got a bench. Fine. I\'ve moved the gnome closer to the door. Just in case.') }
+  ],
+  win: gagneSport('firmin', 'applaudit', HT('Première victoire ! Au nom de la commune, je te remets ce jambon. Je l\'ai gardé moi-même. Il en manque une tranche.', 'First win! On behalf of the village, I hand you this ham. I guarded it myself. There\'s a slice missing.')),
+  pod: podiumSport('firmin', HT('Un podium ! La fanfare ne connaît qu\'un seul morceau. Tu vas l\'entendre trois fois.', 'A podium! The brass band only knows one tune. You\'re going to hear it three times.'))
+});
+
+/* Camions monstres : le stade, l'animatrice, les flammes */
+persoSport('roxane', 'Roxane Tonnerre', HT('Animatrice du stade', 'Stadium announcer'), { sexe: 'f', age: 38, taille: 1.74, cheveux: 'long', chev: 'noir', visage: { pommettes: 0.4, bouche: 0.2 }, tenue: { type: 'costume', c1: 0xe8b820, c2: 0x16181d, cravate: false } }, { hair: '#15151a', hs: 'long', top: '#e8b820' });
+recitSport('monster', {
+  lieu: 'stade', chef: 'roxane',
+  depart: [
+    { at: 'affiche', d: { cam: 'affiche', avec: ['roxane'] }, t: HT('Camions monstres. Ce soir, ça saute. L\'affiche fait deux mètres. Un enfant la regarde depuis ce matin.', 'Monster trucks. Jumping tonight. The poster is six feet tall. A child has been staring at it since this morning.') },
+    { w: 'roxane', at: 'affiche', d: { cam: 'deux', g: 'hanches', v: { sourire: 0.6 } }, t: HT('Roxane Tonnerre. C\'est mon vrai nom. Il me manque un pilote pour ce soir. Tu as le vertige ?', 'Roxane Tonnerre. It\'s my real name. I\'m one driver short tonight. Are you scared of heights?') },
+    { at: 'stade', d: { cam: 'camion', avec: ['roxane'] }, t: HT('Des roues plus hautes que toi. Il y a une échelle pour monter. Il n\'y en a pas pour descendre.', 'Wheels taller than you. There\'s a ladder to climb in. There isn\'t one to get out.') },
+    { w: 'hero', at: 'stade', ask: [
+      { t: HT('Je dois écraser tout ça ?', 'I have to crush all that?'), fx: { rep: 1 }, then: [{ w: 'roxane', at: 'stade', d: { cam: 'gros', g: 'acclame', v: { sourire: 0.9, haut: 0.4 } }, t: HT('Pas tout ! Laisse la mienne. Elle est garée au bout. La bleue. Enfin, je crois.', 'Not all of it! Leave mine. It\'s parked at the end. The blue one. I think.') }] },
+      { t: HT('Et si je me retourne ?', 'What if I roll over?'), fx: { rep: 1 }, then: [{ w: 'roxane', at: 'stade', d: { cam: 'gros', g: 'pouce', v: { sourire: 0.7 } }, t: HT('Tu fais un signe par la fenêtre. Le public adore. Ta mère, moins.', 'You wave through the window. The crowd loves it. Your mum, not so much.') }] }
+    ] }
+  ],
+  avance: [
+    { d: { cam: 'saut', avec: ['roxane'] }, t: HT('Le stade s\'est levé avant même que tu montes à l\'échelle. Ils crient un nom. Il te faut un moment pour comprendre que c\'est le tien.', 'The stadium stood up before you even climbed the ladder. They\'re shouting a name. It takes you a moment to realise it\'s yours.') },
+    { w: 'roxane', d: { cam: 'gros', g: 'parle', obj: 'micro', v: { sourire: 0.7, haut: 0.3 } }, t: HT('Tu entends ? C\'est ça, une vedette. Demain, ton visage sera sur l\'affiche. J\'ai demandé qu\'on garde le nez.', 'Hear that? That\'s what a star sounds like. Tomorrow your face is on the poster. I asked them to keep the nose.') }
+  ],
+  win: gagneSport('roxane', 'acclame', HT('PREMIÈRE VICTOIRE ! Pardon. Je n\'ai plus de micro et je continue quand même.', 'FIRST WIN! Sorry. I don\'t have the microphone any more and I can\'t stop.')),
+  pod: podiumSport('roxane', HT('Dans les trois ! Tu as écrasé onze voitures et une poubelle. La poubelle, c\'était de l\'improvisation. J\'ai adoré.', 'Top three! You crushed eleven cars and a bin. The bin was improvised. I loved it.'))
+});
