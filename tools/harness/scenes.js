@@ -9,8 +9,8 @@
 const L = require('./lib.js'), fs = require('fs'), path = require('path'), arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const ONLY = arg('only', 'A,B,C,D').split(','), LIEU = arg('lieu', ''), KEY = 'ovalia.save.v3', SAVE = (lang) => ({ [KEY]: JSON.stringify({ v: 3, opt: { quality: 5, qv: 4, lang, tvintro: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
 /* les plans propres aux lieux et les mots peints sur leurs panneaux, lus dans les fichiers des décors */
-const JS = path.join(__dirname, '../../js'), CAMS = [...new Set(fs.readdirSync(JS).filter((f) => /^06[no]/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(JS, f), 'utf8').matchAll(/S\.cams\.(\w+)/g)].map((m) => m[1])))];
-const MOTS = [...new Set(fs.readdirSync(JS).filter((f) => /^06[no]/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(JS, f), 'utf8').matchAll(/\bT_?\('((?:[^'\\]|\\.)+)'\)/g)].map((m) => m[1].replace(/\\'/g, "'"))))];
+const JS = path.join(__dirname, '../../js'), CAMS = [...new Set(fs.readdirSync(JS).filter((f) => /^06[nop]/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(JS, f), 'utf8').matchAll(/S\.cams\.(\w+)/g)].map((m) => m[1])))];
+const MOTS = [...new Set(fs.readdirSync(JS).filter((f) => /^06[nop]/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(JS, f), 'utf8').matchAll(/\bT_?\('((?:[^'\\]|\\.)+)'\)/g)].map((m) => m[1].replace(/\\'/g, "'"))))];
 let bad = 0; const ko = (m) => { bad++; console.log('ÉCHEC  ' + m); }, ok = (m) => console.log('OK     ' + m);
 const ST = `(cat, stage) => { const G = NASDES.Game, c = Career.start(1, 77, { cat: cat || 'kart', skill: 50, seasonLen: 0, raceLen: 0 }); c.age = cat && cat !== 'kart' ? 24 : 13; G.root.career = c; G.linkCareer(); G.setMode('career'); const s = c.rc || (c.rc = Object.assign(histDefaults(), { id: 'hbanc1' })); s.name = 'Alex'; s.stage = stage || 's1'; return s; }`;
 (async () => {
@@ -25,7 +25,7 @@ const ST = `(cat, stage) => { const G = NASDES.Game, c = Career.start(1, 77, { c
   if (ONLY.includes('B')) {
     const r = await page.evaluate(([ST, CAMS, MOTS]) => {
       const st = eval(ST)(), out = [], G = Perso.GESTES, PL = /^(large|deux|epaule|gros|moyen|pilote|reac:.+)$/, OB = Scene3D.objets, reste = new Set(); let n = 0; setLang('en'); I18N.missing.clear(); for (const m of MOTS) T(m);
-      const L = HIST_SCENES.concat(RECIT_SCENES, ...Object.keys(HIST_END).map((k) => Object.keys(HIST_END[k]).map((o) => ({ id: 'fin ' + k + ' ' + o, k, at: '@fin', cards: HIST_END[k][o] }))));
+      const L = HIST_SCENES.concat(RECIT_SCENES, Object.keys(RECIT_SPORT).map((k) => { const r = RECIT_SPORT[k]; return { id: 'sport ' + k, at: r.lieu, cards: [].concat(r.depart || [], r.avance || [], r.win || [], r.pod || []) }; }), ...Object.keys(HIST_END).map((k) => Object.keys(HIST_END[k]).map((o) => ({ id: 'fin ' + k + ' ' + o, k, at: '@fin', cards: HIST_END[k][o] }))));
       for (const s of L) {
         const c = Game.career; const see = (x, at) => {
           n++; const a = Hist.lieu((x.d && x.d.lieu) || x.at || at), d = x.d || {}, w = (m) => out.push(s.id + ' : ' + m), P = Plateau.LIEUX[a]; if (!P) { reste.add(a); return; }

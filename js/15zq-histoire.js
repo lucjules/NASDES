@@ -123,7 +123,8 @@ const Hist = (() => {
   const manche = (at) => { const c = Game.career; if (!c) return null; const V = CatCareer.venues(c); if (!V || !V.length) return null; const k = at === '@fin' || (at === '@ici' && !c.round) ? V.length - 1 : at === '@ici' ? c.round - 1 : c.round; return V[clamp(k, 0, V.length - 1)]; };
   const LIEU_ROUTE = { city: 'ville', urbain: 'ville', port: 'port', riviera: 'port', corniche: 'port' };          // circuits de route qui ont leur lieu (la ville est de nuit)
   const lieuSport = () => (typeof LIEU_SPORT !== 'undefined' && Game.career && LIEU_SPORT[Game.career.cat]) || 'tilleuls';
-  function lieu(at) { if (!at || at[0] !== '@') return at || 'tilleuls'; if (at === '@sport') return lieuSport(); const v = manche(at), k = v && LIEU_PISTE[v.track]; if (k) return k; const c = Game.career, r = v && LIEU_ROUTE[v.track]; return c && c.cat === 'kart' ? 'arena' : r && Plateau.LIEUX[r] && /^(freg|fesp|gp|fe|gt|tour|endu|hyper)$/.test(c && c.cat) && (r !== 'ville' || v.sky === 'night') ? r : lieuSport(); }
+  function lieu(at) { if (at === 'paddock' && Game.career && /^(gt|endu|hyper)$/.test(Game.career.cat)) return 'hospi';          // le paddock des GT, pas celui des formules
+    if (!at || at[0] !== '@') return at || 'tilleuls'; if (at === '@sport') return lieuSport(); const v = manche(at), k = v && LIEU_PISTE[v.track]; if (k) return k; const c = Game.career, r = v && LIEU_ROUTE[v.track]; return c && c.cat === 'kart' ? 'arena' : r && Plateau.LIEUX[r] && /^(freg|fesp|gp|fe|gt|tour|endu|hyper)$/.test(c && c.cat) && (r !== 'ville' || v.sky === 'night') ? r : lieuSport(); }
   const nomManche = (at) => { const v = manche(at), d = v && TRACKS[v.track]; return d ? T(d.name) : ''; };
   function params(st) {
     const g = goals(st), last = st.hist[st.hist.length - 1], S = HIST_SEASONS[st.stage], tm = typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team];
