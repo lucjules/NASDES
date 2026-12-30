@@ -121,6 +121,8 @@ Object.assign(I18N.en, {
   'Parti {g}, arrivé {r} : {d} places gagnées. Voilà une vraie course !': 'Started {g}, finished {r}: {d} places gained. Now that\'s a proper race!', '{r} ! Le podium n\'est plus loin.': '{r}! The podium isn\'t far now.',
   '{d} places perdues aujourd\'hui. On regarde ensemble où, et on revient plus fort.': '{d} places lost today. We\'ll look at where, together, and come back stronger.',
   '{r}, à {s} s de la place devant. Ça se joue à rien.': '{r}, {s}s off the next place. It comes down to nothing.', '{r}, et rien de cassé. On a de quoi travailler pour la prochaine.': '{r}, and nothing broken. Plenty to work on for next time.',
+  /* écrit sur les récompenses et les objets (06m) */
+  'DEUXIÈME': 'SECOND', 'TROISIÈME': 'THIRD', 'LEGENDS': 'LEGENDS', '{n}e PLACE': 'PLACE No. {n}', 'PRIME': 'PRIZE', 'CASSE-1': 'SCRAP-1',
   /* kart */
   'LE PODIUM DES CAISSES EN BOIS': 'THE WOODEN CRATE PODIUM', 'BUVETTE DU CLUB': 'CLUB SNACK BAR', 'BUVETTE': 'SNACK BAR', 'Crêpe 2 €': 'Crêpe €2', 'Chocolat 1 €': 'Cocoa €1', 'Soda 1,50 €': 'Soda €1.50', 'Le président du club': 'Club president',
   'Premier, {n} ! On l\'applaudit bien fort !': 'First place, {n}! Let\'s hear it!', 'Deuxième, {n} ! Quelle course !': 'Second, {n}! What a race!', 'Troisième, {n} ! Une belle place sur la caisse !': 'Third, {n}! A fine spot on the crate!',
