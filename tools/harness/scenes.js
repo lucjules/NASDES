@@ -5,9 +5,10 @@
    B. Toutes les cartes de l'histoire : le lieu, les plans, les gestes et les objets nommés existent ; aucun texte sans anglais, aucun paramètre oublié.
    C. Chaque lieu se bâtit ; à chaque plan, la tête de celui qui parle est dans l'image ; pieds au sol ; rien d'invalide ; tout est rendu à la fin.
    D. Passer une scène donne les mêmes effets que la lire ; un choix arrête « Passer ».
-   Usage : node tools/harness/scenes.js [--only=A,B,C,D] [--lieu=tilleuls,docks] */
+   E. Les moments de toute carrière (Game.storyChain) : le choix du sponsor paie ce qu'il dit, une seule scène pour une première victoire, le rival après l'arrivée.
+   Usage : node tools/harness/scenes.js [--only=A,B,C,D,E] [--lieu=tilleuls,docks] */
 const L = require('./lib.js'), fs = require('fs'), path = require('path'), arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const ONLY = arg('only', 'A,B,C,D').split(','), LIEU = arg('lieu', ''), KEY = 'ovalia.save.v3', SAVE = (lang) => ({ [KEY]: JSON.stringify({ v: 3, opt: { quality: 5, qv: 4, lang, tvintro: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
+const ONLY = arg('only', 'A,B,C,D,E').split(','), LIEU = arg('lieu', ''), KEY = 'ovalia.save.v3', SAVE = (lang) => ({ [KEY]: JSON.stringify({ v: 3, opt: { quality: 5, qv: 4, lang, tvintro: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
 /* les plans propres aux lieux et les mots peints sur leurs panneaux, lus dans les fichiers des décors */
 const JS = path.join(__dirname, '../../js'), CAMS = [...new Set(fs.readdirSync(JS).filter((f) => /^06[nop]/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(JS, f), 'utf8').matchAll(/S\.cams\.(\w+)/g)].map((m) => m[1])))];
 const MOTS = [...new Set(fs.readdirSync(JS).filter((f) => /^06[nop]/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(JS, f), 'utf8').matchAll(/\bT_?\('((?:[^'\\]|\\.)+)'\)/g)].map((m) => m[1].replace(/\\'/g, "'"))))];
@@ -21,18 +22,19 @@ const ST = `(cat, stage) => { const G = NASDES.Game, c = Career.start(1, 77, { c
     await page.waitForFunction(() => Scene3D.on && Scene3D.plan && Scene3D.plan.t > 0.3, null, { timeout: 90000 }).then(() => ok('A. la boucle dessine la scène' + (m ? ', un menu ouvert dessous' : ''))).catch(() => ko('A. la scène ne se dessine pas (menu ouvert dessous : ' + m + ')')); if (!m) ko('A. le menu de bienvenue n\'était pas ouvert : le cas d\'origine n\'est plus essayé'); if (errs.length) ko('A. ' + errs[0]); await ctx.close();
   }
   const { page, ctx, errs } = await L.open(br, 'fixedres=1', { storage: SAVE(2), viewport: { width: 1280, height: 720 }, locale: 'en-US' });
-  await page.evaluate(() => Perso.load());
+  await page.evaluate(() => Perso.load()); await page.evaluate(L.MOMENT);
   if (ONLY.includes('B')) {
     const r = await page.evaluate(([ST, CAMS, MOTS]) => {
       const st = eval(ST)(), out = [], G = Perso.GESTES, PL = /^(large|deux|epaule|gros|moyen|pilote|reac:.+)$/, OB = Scene3D.objets, reste = new Set(); let n = 0; setLang('en'); I18N.missing.clear(); for (const m of MOTS) T(m);
       const L = HIST_SCENES.concat(RECIT_SCENES, Object.keys(RECIT_SPORT).map((k) => { const r = RECIT_SPORT[k]; return { id: 'sport ' + k, at: r.lieu, cards: [].concat(r.depart || [], r.avance || [], r.win || [], r.pod || []) }; }), ...Object.keys(HIST_END).map((k) => Object.keys(HIST_END[k]).map((o) => ({ id: 'fin ' + k + ' ' + o, k, at: '@fin', cards: HIST_END[k][o] }))));
+      for (const cat of ['kart', 'gt', 'sprint', 'derby']) { eval(ST)(cat); for (const b of STORY) L.push(Object.assign(essaiMoment(Game.career, b.id), { id: cat + ' ' + b.id })); } eval(ST)();
       for (const s of L) {
         const c = Game.career; const see = (x, at) => {
           n++; const a = Hist.lieu((x.d && x.d.lieu) || x.at || at), d = x.d || {}, w = (m) => out.push(s.id + ' : ' + m), P = Plateau.LIEUX[a]; if (!P) { reste.add(a); return; }
           if (d.cam && !PL.test(d.cam) && !CAMS.includes(d.cam)) w('plan inconnu : ' + d.cam);
           for (const q of [d].concat(Object.values(d.qui || {}))) { if (q.g && !G[q.g]) w('geste inconnu : ' + q.g); if (q.obj && !OB.includes(q.obj)) w('objet inconnu : ' + q.obj); }
           for (const k of [x.w].concat(d.avec || [], Object.keys(d.qui || {}))) if (k && k !== 'hero' && k !== 'h' && !HIST_WHO[k]) w('personnage inconnu : ' + k);
-          if (x.t) { const t = T(x.t, Hist.params(Object.assign({}, st, { stage: HIST_SEASONS[s.k] ? s.k : 's1' }))); if (/\{\w+\}/.test(t)) w('paramètre oublié : ' + t.slice(0, 60)); }
+          if (x.t) { const t = T(x.t, Object.assign(Hist.params(Object.assign({}, st, { stage: HIST_SEASONS[s.k] ? s.k : 's1' })), x.p)); if (/\{\w+\}/.test(t)) w('paramètre oublié : ' + t.slice(0, 60)); }
           for (const q of x.ask || []) { T(q.t); for (const z of q.then || []) see(z, x.at || at); }
         }; for (const x of s.cards) see(x, s.at || 'tilleuls');
       }
@@ -64,6 +66,19 @@ const ST = `(cat, stage) => { const G = NASDES.Game, c = Career.start(1, 77, { c
       return { fin, choix, vues, rel: JSON.stringify(st.rel), flags: JSON.stringify(st.flags), seen: !!st.seen.s1_new, open: G.storyOpen };
     }, [ST, passe]);
     const a = await joue(false), b = await joue(true); if (!a.fin || !b.fin || a.open || b.open) ko('D. la scène ne finit pas'); else if (a.rel !== b.rel || a.flags !== b.flags || !b.seen) ko('D. passer change les effets : ' + a.flags + ' / ' + b.flags); else if (b.choix !== 1) ko('D. « Passer » a sauté le choix'); else if (b.vues >= a.vues) ko('D. « Passer » ne passe rien'); else ok('D. passer : mêmes effets, le choix reste au joueur (' + b.vues + ' cartes au lieu de ' + a.vues + ')');
+  }
+  if (ONLY.includes('E')) {
+    const r = await page.evaluate(async (ST) => {
+      const G = NASDES.Game, out = [], st = eval(ST)('gt'), c = G.career, w = (f) => new Promise((o) => { let n = 0; const t = setInterval(() => { if (f() || n++ > 200) { clearInterval(t); o(); } }, 15); }); c.started = true; const vu = (id) => !!c.story.seen[id], ouvert = () => { const x = G.histNow(); return x && (x.s.moment || (x.s.id || 'recit')); };
+      /* l'ordre d'une carrière neuve : l'ouverture, l'arrivée dans le sport, puis le rival */
+      const ordre = [ouvert()]; G.enterHub(); for (let n = 0; n < 60 && G.histNow(); n++) { const m = ouvert(); if (ordre[ordre.length - 1] !== m) ordre.push(m); const x = G.histNow(); await w(() => !G.histNow() || !G.histNow().wait); if (x.c.ask) x.choisir(0); else x.passer(); } out.push(['ordre', ordre.filter(Boolean).join(' > '), 'prologue > recit > rival_intro']);
+      /* le sponsor insistant : la somme annoncée, une seule fois, et le moment noté vu */
+      c.season = 2; c.round = 3; const m0 = c.money, prix = sponsorCash(c, 'risk'); let fin = 0; G.storyChain({}, () => { fin++; }); out.push(['sponsor', ouvert(), 'sponsor_choice']); G.histFinir(0); out.push(['argent', c.money - m0 + '/' + fin + '/' + vu('sponsor_choice'), prix + '/1/true']);
+      /* première victoire : le récit la raconte, storyChain se tait et la note vue */
+      c.totals.wins = 1; c.totals.races = 5; c.rc.q = ['m:m_win1']; fin = 0; G.storyChain({ last: { rank: 1, out: false, venue: 'Essai', wet: 0, sky: 'day' } }, () => { fin++; }); out.push(['victoire', (ouvert() || '-') + '/' + fin + '/' + vu('first_win'), '-/1/true']);
+      if (G.histNow()) G.histStop(); return out;
+    }, ST);
+    for (const [n, a, b] of r) if (String(a) === String(b)) ok('E. ' + n + ' : ' + a); else ko('E. ' + n + ' : ' + a + ' au lieu de ' + b);
   }
   if (errs.length) ko('erreur de page : ' + errs[0]); console.log(bad ? bad + ' ÉCHEC(S)' : 'TOUT PASSE'); await ctx.close(); await br.close(); L.close(); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

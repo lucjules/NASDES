@@ -4,6 +4,7 @@
    Un lieu, plan par plan  : node tools/scenes/planche.js dossier --lieu=tilleuls,aube [--plans=large,deux,epaule,gros,pilote,arrivee] [--qui=odile,sam]
    Une scène, carte à carte : node tools/scenes/planche.js dossier --scene=pro_a,s1_new [--choix=0,1] [--own] [--flags=p_beat,wash] [--cartes=1,3]
    Un sport                 : --cat=freg --scene=depart,avance,m_win1,m_pod1,m_slump,m_mate,m_move
+   Un moment de carrière    : --cat=gt --scene=prologue,rival_intro,sponsor_choice… (les identifiants de STORY, 13b-meta.js)
    Communs : [--lv=7] [--w=1280 --h=720] [--t=2.2 (secondes avant l'image)] [--lang=en] [--age=12] [--cat=kart] [--mobile]
    --mobile : téléphone (toucher, --w et --h à donner). Le temps est figé par Scene3D.horloge : une image ne dépend pas de la machine. */
 const L = require('../harness/lib.js'), fs = require('fs'), path = require('path');
@@ -20,6 +21,7 @@ const FIGE = '(() => { const R = window.requestAnimationFrame.bind(window); wind
     const c = Career.start(1, 77, { cat, skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c; G.linkCareer(); G.setMode('career'); if (age) c.age = age; c.driver = Object.assign({}, c.driver, { name: 'Alex', num: 24 });
     const st = window.__st = Object.assign(histDefaults(), { id: 'hessai1', name: 'Alex', num: 24, stage: 's1' }); st.own = own ? 1 : 0; if (cat !== 'kart') { c.rc = st; Recit.sync(c); } for (const f of flags) if (f) st.flags[f] = 1; c.rc = st; st.stage = cat === 'kart' ? 's1' : '';
   }, [LV, +arg('age', arg('cat', 'kart') === 'kart' ? 12 : 21), has('own'), arg('flags', '').split(','), arg('cat', 'kart')]);
+  await page.evaluate(L.MOMENT);
   /* avance la scène de t secondes, dessine une image */
   const image = (t) => page.evaluate((t) => { let h = window.__h || 100; const n = Math.max(1, Math.round(t / 0.05)); const R = NASDES.Game.renderer, r0 = R.render; R.render = () => {}; Scene3D.horloge = h; Scene3D.image(); for (let i = 0; i < n; i++) { h += 0.05; Scene3D.horloge = h; Scene3D.image(); } R.render = r0; h += 0.016; Scene3D.horloge = h; window.__h = h; R.info.autoReset = false; R.info.reset(); const t0 = performance.now(); Scene3D.image(); R.getContext().finish(); const i = R.info.render; R.info.autoReset = true; return i.triangles + ' triangles, ' + i.calls + ' dessins, ' + Math.round(performance.now() - t0) + ' ms'; }, t);
   const pret = () => page.waitForFunction(() => Scene3D.on && document.getElementById('hscene') && !document.getElementById('hscene').classList.contains('attend') && document.querySelector('#hsnoir').className === '', null, { timeout: 240000, polling: 100 });
@@ -37,7 +39,7 @@ const FIGE = '(() => { const R = window.requestAnimationFrame.bind(window); wind
   if (arg('fin', '')) await page.evaluate((L) => { for (const k of L) for (const o of ['ok', 'title', 'fail', 'forced']) if (HIST_END[k][o]) HIST_SCENES.push({ id: 'fin_' + k + '_' + o, k, on: 'go', at: '@fin', cards: HIST_END[k][o] }); }, arg('fin', '').split(','));
   const choix = arg('choix', '0').split(',').map(Number), seules = arg('cartes', '').split(',').filter(Boolean).map(Number);
   if (scenes) for (const id of scenes.split(',')) {
-    const ok = await page.evaluate((id) => { const c = NASDES.Game.career, R = RECIT_SPORT[c.cat], s = id === 'depart' || id === 'avance' ? { id: '', at: R.lieu, cards: R[id] } : Hist.scene(id) || Recit.moment(c, id); if (!s) return 0; if (s.k && HIST_SEASONS[s.k]) window.__st.stage = s.k; window.__fin = 0; NASDES.Game.histPlay(window.__st, s, () => { window.__fin = 1; }); return 1; }, id); if (!ok) { console.log('scène inconnue : ' + id); continue; }
+    const ok = await page.evaluate((id) => { const c = NASDES.Game.career, R = RECIT_SPORT[c.cat], s = R && (id === 'depart' || id === 'avance') ? { id: '', at: R.lieu, cards: R[id] } : STORY.some((b) => b.id === id) ? essaiMoment(c, id) : Hist.scene(id) || Recit.moment(c, id); if (!s) return 0; if (s.k && HIST_SEASONS[s.k]) window.__st.stage = s.k; window.__fin = 0; NASDES.Game.histPlay(window.__st, s, () => { window.__fin = 1; }); return 1; }, id); if (!ok) { console.log('scène inconnue : ' + id); continue; }
     for (let n = 1, q = 0; n < 40; n++) {
       if (await page.evaluate(() => window.__fin)) break; await pret().catch(() => {}); await page.waitForTimeout(80);
       const c = await page.evaluate(() => { const x = NASDES.Game.histNow(); if (!x) return null; x.finir(); return { ask: !!x.c.ask, w: x.c.w || '', plan: Scene3D.plan && Scene3D.plan.n, lieu: Scene3D.lieu, t: document.querySelector('#hscene .hstext').textContent.slice(0, 60) }; }); if (!c) break;

@@ -80,7 +80,7 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) bad+
     const E = await page.evaluate((lang) => {
       const G = NASDES.Game, c = Career.start(1, 4242, { cat: 'late', skill: 50, seasonLen: 1, raceLen: 1 }); c.round = CatCareer.venues(c).findIndex((v) => v.rdv); c.rc = null;
       G.root.career = c; G.linkCareer(); G.setMode('career'); Save.opt.lang = lang; G.enterHub(); G.applyOptions(); G.resize();
-      if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); }
+      if (G.histNow()) G.histStop();
       const v = Career.venue(c), nm = T(RDV[v.rdv].name), r = { nm }; I18N.missing.clear();
       for (const t of ['cal', 'next', 'home']) { G.hubGo(t === 'cal' ? 'season' : t, t === 'cal' ? 'cal' : ''); const e = [...document.querySelectorAll('#hub .rdv')].filter((x) => x.offsetParent && x.textContent === nm)[0], b = e && e.getBoundingClientRect(); r[t] = !!b && b.width > 0 && (t !== 'home' || (b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight)); }
       r.miss = lang === 2 ? [...I18N.missing].filter((k) => !CFG.career.venues.some((x) => x.name === k)) : []; return r;

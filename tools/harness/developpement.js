@@ -59,7 +59,7 @@ const FIX = path.join(__dirname, 'fixtures', 'saves-v4', 'carriere.json');
   /* 4 : la page Voiture */
   await page.evaluate(() => { const m = document.getElementById('m2'); if (m) m.classList.remove('on'); });
   await page.evaluate(() => document.getElementById('tCont').click());
-  for (let i = 0; i < 10 && !(await page.evaluate(() => NASDES.Game.hubOpen)); i++) { await page.waitForTimeout(400); await page.evaluate(() => { for (const b of document.querySelectorAll('#story button, #story .btn')) if (/CONTINUER/i.test(b.textContent)) b.click(); }); }
+  for (let i = 0; i < 10 && !(await page.evaluate(() => NASDES.Game.hubOpen)); i++) { await page.waitForTimeout(400); } await page.evaluate(() => { const G = NASDES.Game; if (G.histNow()) G.histStop(); });
   const tap = async (sel) => { const e = await page.$(sel); if (!e) return false; await e.scrollIntoViewIfNeeded(); const b = await e.boundingBox(); if (!b) return false; await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(120); return true; };
   const jobs = () => page.evaluate(() => NASDES.Game.career.rd.proj.map((p) => p.d).join());
   await page.evaluate(() => { const G = NASDES.Game, c = G.career; c.cat = 'stock'; c.deleg = 0; c.wk = null; c.rd.proj = []; c.rd.reg = null; c.up = { engine: 0, tires: 0, body: 0, crew: 0 }; c.t = { s: c.season, d: Temps.raceDay(c, c.round) - 14, a: 0 }; Pilote.dcOf(c).dev.pts = 100; G.hubGo('car', 'car'); });
