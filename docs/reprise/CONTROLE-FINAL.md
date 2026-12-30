@@ -99,7 +99,7 @@ Faites le 30 décembre 2026 au soir, par une autre session. Le joueur est condui
 | 5. Rallycross, saison courte | **Vu et bon** | 5 courses, la première et la dernière roulées, trois simulées |
 | 5. Grand Prix, saison courte | **Vu et bon** | 8 courses, la première et la dernière roulées, six simulées, titre forcé de la même façon. Sauvegarde reprise avant la finale, bilan, saison 2 |
 
-Bancs passés : `hiver`, `menu-carriere`, `save-migration`, `carriere-vraie` (A à F), `statique`.
+Bancs passés : `hiver`, `menu-carriere`, `save-migration`, `carriere-vraie`, `enchainements`, `statique`.
 
 Trouvés en route, **défauts corrigés** :
 
