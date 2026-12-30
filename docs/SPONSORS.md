@@ -10,7 +10,7 @@ Vingt-quatre marques inventées, avec un nom, une activité, des couleurs et un 
 | Grands panneaux et plaques sur les murs | `js/04c-scenery.js`, `js/15ze-editor2.js` (circuits du joueur) |
 | Combinaisons (dos et poitrine) | `js/06c-figures.js`, réglage `br` |
 | Garage : mur du fond, tenues des mécaniciens | `js/15zl-accueil.js` (`wallAds`), `js/06e-mecanos.js` (`cloth`) |
-| Podium et fêtes d'arrivée | `js/15zf-extras.js` |
+| Podium et fêtes d'arrivée | `js/06n-fete-lieux.js` (`K.fond`, `K.pub`) et les fiches `js/15zf*-arrivees-*.js` |
 | Cartes de contrat | `Marques.html(nom)` dans `15d`, `15j`, `15zzzc`, `15zzzd` |
 
 ## Qui porte quoi

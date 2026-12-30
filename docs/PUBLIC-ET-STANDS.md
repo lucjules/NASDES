@@ -45,11 +45,9 @@ Distance du public, rangs et ligne de départ selon le type de circuit : [LIEUX.
 - Les personnages à moins de 17 m de la caméra passent en version détaillée (18 au plus, à partir de Haut) ; les autres gardent une version légère. Le Grand Prix à 30 voitures reste dans le budget : 546 000 triangles en Haut, 1 082 000 en Hyper.
 - Poser une enseigne : `Enseignes.name(k, matrice, largeur, face)`, avec au moins 1 cm d'écart avec la paroi (sinon elle scintille ; `chevauchements.js` le vérifie).
 
-## Le podium (`js/15zf-extras.js`)
+## Le podium
 
-- Les pilotes sont sur les marches, lèvent leur coupe puis arrosent au champagne. Les mécaniciens applaudissent au pied.
-- Les voitures sont garées devant, vides (`CarLOD.park`), construites une par une après l'arrivée (`Podium.parkStep`).
-- Les autres fêtes (allée de la victoire, cloche, tas de ferraille, pelouse, camions monstres) ont aussi leur pilote avec sa coupe.
+Chaque sport a sa propre arrivée, sur le vrai circuit : `docs/ARRIVEES.md`.
 
 ## Le décor (lot 6)
 
