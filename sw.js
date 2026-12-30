@@ -92,6 +92,7 @@ const FILES = [
   'js/06m-plateau.js',
   'js/06n-lieux-kart.js',
   'js/06o-lieux-sports.js',
+  'js/06p-lieux-route.js',
   'js/06j-profils.js',
   'js/06l-proches.js',
   'js/06k-pilotes.js',

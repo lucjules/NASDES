@@ -225,7 +225,7 @@ const TABLE = [
   [/05[tuw]-|bodies|livery|cats|chassis|content|pieces|garage|vehicules|modeles/, ['numeros', 'silhouettes', 'garage', 'disciplines']],
   [/04b-phys|05-car|05b-mech|05c-bodies|cats2|15zd-modes|strategie/, ['glisse']],
   [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|jours|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
-  [/06[mno]-(plateau|lieux)|scenes3d|histoire|recit|voie-|embranchement|15zx-terre|06[ghij]-|16-main/, ['scenes']],
+  [/06[mnopq]-(plateau|lieux)|scenes3d|histoire|recit|voie-|embranchement|15zx-terre|06[ghij]-|16-main/, ['scenes']],
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/career|pilote|argent|patron|weekend|intersaison|13k|rules|15-game/, ['carriere-vraie']],
   [/epreuves|15zzzr-ambiances|13o-temps|15zz-endurance|modes4|careerlife/, ['epreuves']],

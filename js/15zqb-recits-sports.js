@@ -103,7 +103,7 @@ recitSport('fe', {
 /* ---------- Stock-car : le petit ovale de ta ville, ton nom peint à la main ---------- */
 Object.assign(HIST_AT, { ovalesoir: ['#2c4278', '#ffb070'] });
 Object.assign(HIST_PLACES, { ovalesoir: HT('L\'ovale, au crépuscule', 'The oval, at dusk') });
-persoSport('dolly', 'Dolly Carver', HT('Chef d\'équipe', 'Crew chief'), { sexe: 'f', age: 51, taille: 1.67, corpulence: 0.25, cheveux: 'long', chev: 'blond', visage: { joues: 0.2, pommettes: 0.3 }, tenue: { type: 'chemisette', motif: 1, c1: 0x7a4a2a, c2: 0xe8dcc0, pant: 0x33507a }, coiffe: [{ type: 'audio' }] }, { skin: '#e0b48c', hair: '#d8b45a', hs: 'long', top: '#7a4a2a', acc: 'headset' });
+persoSport('dolly', 'Dolly Carver', HT('Chef d\'équipe', 'Crew chief'), { sexe: 'f', age: 51, taille: 1.67, corpulence: 0.25, cheveux: 'queue', chev: 0x9a7a4a, visage: { joues: 0.2, pommettes: 0.3 }, tenue: { type: 'chemisette', motif: 1, c1: 0x7a4a2a, c2: 0xe8dcc0, pant: 0x33507a }, coiffe: [{ type: 'audio' }] }, { skin: '#e0b48c', hair: '#d8b45a', hs: 'long', top: '#7a4a2a', acc: 'headset' });
 recitSport('stock', {
   lieu: 'ovale', chef: 'marcel',
   depart: [
@@ -142,4 +142,49 @@ recitSport('truck', {
   ],
   win: { w: 'dolly', d: { cam: 'deux', avec: ['lou'], g: 'cornes', v: { sourire: 0.95, haut: 0.3 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { sourire: 0.95 } } } }, t: HT('Première victoire ! Ce soir, toute l\'équipe rentre dans la benne. Moi, je conduis. Doucement.', 'First win! Tonight the whole crew rides home in the bed. I\'m driving. Slowly.') },
   pod: [{ w: 'dolly', d: { cam: 'deux', g: 'applaudit', v: { sourire: 0.7 }, qui: { h: { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95 } } } }, t: HT('Un podium avec un camion que j\'ai fini de monter à midi. On va essayer de finir à onze heures, la prochaine fois.', 'A podium with a truck I finished building at noon. Next time, let\'s try for eleven.') }]
+});
+
+/* ---------- Late models : la petite ville, le vendredi soir ; ton frère de garage et les voisins ---------- */
+Object.assign(HIST_AT, { motel: ['#0a1030', '#5a3a5c'], ovaleville: ['#2c4278', '#ffb070'], ecole: ['#4a90d8', '#eaf0ee'] });
+Object.assign(HIST_PLACES, { motel: HT('Un motel, quelque part', 'A motel, somewhere'), ovaleville: HT('L\'ovale du vendredi', 'The Friday oval'), ecole: HT('La piste d\'école', 'The school track') });
+persoSport('jo', 'Jo Lacombe', HT('Mécano, et voisin de toujours', 'Mechanic, and lifelong neighbour'), { sexe: 'h', age: 32, taille: 1.77, corpulence: 0.35, cheveux: 'court', chev: 'roux', barbe: 0.8, visage: { rond: 0.3, joues: 0.3, nezLarge: 0.2 }, tenue: { type: 'tshirt', c1: 0x2f4a78, pant: 0x3a4458, sale: 0.6 }, coiffe: [{ type: 'casquette', c1: 0x1b2130, c2: 0xe8dcc0, filet: true }] }, { skin: '#e8b48c', hair: '#a8502a', hs: 'cap', top: '#2f4a78' });
+recitSport('late', {
+  lieu: 'ovaleville', chef: 'jo',
+  depart: [
+    { at: 'garage', d: { cam: 'baches', avec: ['jo'] }, t: HT('Le garage du bas de la rue. Trois voitures sous des bâches, et la tienne au milieu, avec des portières de trois couleurs différentes.', 'The garage at the bottom of the street. Three cars under covers, and yours in the middle, with doors in three different colours.') },
+    { w: 'jo', at: 'garage', d: { cam: 'deux', g: 'essuie', v: { sourire: 0.6 } }, t: HT('Jo Lacombe. On a grandi à deux maisons d\'ici. Maintenant je répare ce que tu casses. Comme quand on était petits, en plus cher.', 'Jo Lacombe. We grew up two houses apart. Now I fix what you break. Same as when we were kids, but pricier.') },
+    { at: 'ovaleville', d: { cam: 'tribunes', avec: ['jo'] }, t: HT('Vendredi soir. Toute la rue est dans les tribunes. Ta voisine a apporté des coussins et un drapeau avec ton prénom. Mal orthographié.', 'Friday night. The whole street is in the stands. Your neighbour brought cushions and a flag with your name on it. Misspelled.') },
+    { w: 'hero', at: 'ovaleville', ask: [
+      { t: HT('Et si je termine dernier ?', 'And if I finish last?'), fx: { rep: 1 }, then: [{ w: 'jo', at: 'ovaleville', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.6 } }, t: HT('Elle agitera le drapeau quand même. C\'est ça, le pire.', 'She\'ll wave the flag anyway. That\'s the worst part.') }] },
+      { t: HT('La voiture tiendra ?', 'Will the car hold?'), fx: { sam: 1 }, then: [{ w: 'jo', at: 'ovaleville', d: { cam: 'gros', g: 'main_coeur', v: { sourire: 0.4, haut: 0.4 } }, t: HT('Elle tiendra. Le pare-chocs arrière, je promets rien.', 'It\'ll hold. The rear bumper, I promise nothing.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'jo', d: { cam: 'deux', g: 'telephone', v: { sourire: 0.4, haut: 0.6 } }, t: HT('J\'ai eu un appel. Perrin Compétition. La grosse équipe, celle avec le camion qui brille. Ils te suivent depuis trois vendredis.', 'I got a call. Perrin Compétition. The big team, the one with the shiny truck. They\'ve followed you for three Fridays.') },
+    { d: { cam: 'tribunes', avec: ['jo'] }, t: HT('Tout en haut des tribunes, deux vestes propres au milieu des coussins. Ta voisine leur offre un gâteau.', 'At the top of the stands, two clean jackets among the cushions. Your neighbour is offering them cake.') }
+  ],
+  win: { w: 'jo', d: { cam: 'deux', avec: ['lou'], g: 'acclame', v: { sourire: 0.95, haut: 0.4 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { sourire: 0.95 } } } }, t: HT('Première victoire ! La rue entière est sur la piste. Quelqu\'un a amené un chien. Je crois que c\'est le tien.', 'First win! The whole street is on the track. Someone brought a dog. I think it\'s yours.') },
+  pod: [{ w: 'jo', d: { cam: 'deux', g: 'applaudit', v: { sourire: 0.8 }, qui: { h: { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95 } } } }, t: HT('Un podium ! Ta voisine pleure. Moi aussi, mais c\'est l\'essence.', 'A podium! Your neighbour is crying. So am I, but that\'s the petrol.') }]
+});
+
+/* ---------- Legends : la piste d'école, puis la route et un motel par soir ---------- */
+persoSport('rosa', 'Rosa Delgado', HT('Présidente du club, et chauffeur du car', 'Club president, and bus driver'), { sexe: 'f', age: 59, taille: 1.61, corpulence: 0.3, cheveux: 'chignon', chev: 'gris', visage: { rond: 0.4, joues: 0.3 }, tenue: { type: 'polo', c1: 0x1f4d8a, c2: 0xf0f2f5, pant: 0x3a4458 }, coiffe: [{ type: 'casquette', c1: 0x1f4d8a, c2: 0xf0f2f5 }] }, { skin: '#c99470', hair: '#a8a8a8', hs: 'cap', top: '#1f4d8a', age: 1 });
+recitSport('legends', {
+  lieu: 'ecole', chef: 'rosa',
+  depart: [
+    { d: { cam: 'bus', avec: ['rosa'] }, t: HT('Un car jaune, une piste d\'école, des petites voitures rondes comme dans un dessin animé. Le plus jeune a quatorze ans. Le plus vieux, soixante.', 'A yellow bus, a school track, little round cars straight out of a cartoon. The youngest is fourteen. The oldest, sixty.') },
+    { w: 'rosa', d: { cam: 'deux', g: 'salue', v: { sourire: 0.8 } }, t: HT('Rosa Delgado. Je préside le club, je conduis le car, je fais les crêpes. Ici, tout le monde se tutoie. Même après un accrochage.', 'Rosa Delgado. I run the club, I drive the bus, I make the pancakes. Everyone\'s on first-name terms here. Even after a crash.') },
+    { at: 'motel', d: { cam: 'enseigne', avec: ['rosa'] }, t: HT('Et le soir, la route. Une remorque, un motel, une piste. Le lendemain, on recommence. L\'enseigne grésille toute la nuit.', 'And in the evening, the road. A trailer, a motel, a track. The next day, we do it again. The sign buzzes all night long.') },
+    { w: 'rosa', at: 'motel', d: { cam: 'gros', g: 'parle', v: { sourire: 0.4 } }, t: HT('La prime de ce soir paie la chambre de demain. Tu gagnes, tu dors dans un lit. Tu perds, tu connais déjà la banquette du car.', 'Tonight\'s prize pays for tomorrow\'s room. Win, and you sleep in a bed. Lose, and you already know the back seat of the bus.') },
+    { w: 'hero', at: 'motel', ask: [
+      { t: HT('Je prends la chambre.', 'I\'ll take the room.'), fx: { rep: 1 }, then: [{ w: 'rosa', at: 'motel', d: { cam: 'epaule', g: 'pouce', v: { sourire: 0.7 } }, t: HT('La sept. L\'eau chaude marche une fois sur deux. Comme les freins des autres.', 'Number seven. The hot water works half the time. Like the other drivers\' brakes.') }] },
+      { t: HT('Elle est confortable, la banquette ?', 'Is the back seat comfortable?'), fx: { rep: 1 }, then: [{ w: 'rosa', at: 'motel', d: { cam: 'epaule', g: 'hausse', v: { sourire: 0.7 } }, t: HT('Non. C\'est fait exprès.', 'No. That\'s on purpose.') }] }
+    ] }
+  ],
+  avance: [
+    { at: 'motel', d: { cam: 'remorque', avec: ['rosa'] }, t: HT('Minuit. Tu comptes les billets sur le capot. La chambre, l\'essence, un train de pneus. Et il en reste.', 'Midnight. You count the notes on the bonnet. The room, the fuel, a set of tyres. And there\'s some left.') },
+    { w: 'rosa', at: 'motel', d: { cam: 'deux', g: 'bras_croises', v: { sourire: 0.6 } }, t: HT('Tu vis de tes courses, maintenant. Petit, mais tu en vis. La moitié du car n\'y est jamais arrivée.', 'You\'re living off your racing now. Small, but living. Half the bus never got there.') }
+  ],
+  win: { w: 'rosa', d: { cam: 'deux', avec: ['lou'], g: 'applaudit', v: { sourire: 0.95, haut: 0.3 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { sourire: 0.95 } } } }, t: HT('Première victoire ! Tu fais le tour d\'honneur avec le drapeau, et tu le rends. On n\'en a qu\'un.', 'First win! You do the lap of honour with the flag, and you give it back. We only have one.') },
+  pod: [{ w: 'rosa', d: { cam: 'deux', g: 'pouce', v: { sourire: 0.8 }, qui: { h: { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95 } } } }, t: HT('Premier podium. La plaque est en vrai bois. C\'est mon mari qui les fait.', 'First podium. The plaque is real wood. My husband makes them.') }]
 });
