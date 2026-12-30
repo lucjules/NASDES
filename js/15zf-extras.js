@@ -127,8 +127,9 @@ const Backfire = (() => {
    étaient sur les marches, et il n'y avait personne.
    La scène est préparée pendant la course, en plusieurs images (construction, programmes, premier dessin) :
    plus d'image figée au moment où elle s'ouvre (avant : 270 ms environ). */
+/* ancienne fête d'arrivée : plus aucun sport ne s'en sert, les 25 ont leur fiche (ARRIVEES, 15zfb-arrivees.js) ; à retirer (docs/reprise/REPRISE.md, fil 7) */
 const PODIUM_FAM = { stock: 'lane', truck: 'lane', late: 'lane', legends: 'lane', smod: 'lane', retro: 'lane', dirt: 'lane', sprint: 'lane', midget: 'lane', indy: 'bell', derby: 'wreck', mower: 'hay', monster: 'crush' };
-const Podium = (() => {
+const PodiumAncien = (() => {
   let scene = null, cam = null, t = 0, on = false, G0 = null, style = 'podium', TT = 10, top = [], meIn = false, cls = null, clsI = -1, prep = 0, signLang = '';
   const slots = [null, null, null], grp = {}, prepMs = [], SG = ['podium', 'lane', 'bell', 'wreck', 'hay', 'crush'];          // SG : un décor par style
   const BZ = 4.7, STG = 1.2, H = [0.85, 0.55, 0.35], X = [0, -1.8, 1.8], PZ = -4.2, COLS = ['#ffd23f', '#cfd6e0', '#d68b4f'], CUP = [0xf2c037, 0xd3dae4, 0xc98a4a];
@@ -488,28 +489,4 @@ const Podium = (() => {
   // traces et flammes : après la fumée de chaque image
   const es = G.emitSmoke; G.emitSmoke = function (dt) { const r = es.apply(this, arguments); Skid.update(this); Backfire.update(this, dt); return r; };
   /* R10 : la surcouche de openReplay (traces effacées) est absorbée par Game.openReplay */
-  /* R9 : nouvelle course (traces effacées, podium refermé) dans Game.startRace ; podium à l'arrivée dans Game.updateHud ; Entrée dans Game.onEnter */
-  G.extrasStart = function () { Podium.end(); Comptoir.end(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
-  const podOk = (g) => { const sp = g.special; return !Duo.on && !Soiree.now() && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= 3; };
-  /* podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) ; la scène se prépare pendant la course */
-  G.podiumPrepAll = function () { let n = 0; while (podOk(this) && Podium.pending(this) && n++ < 80) Podium.prepStep(this); };          // tout d'un coup, caché par l'écran de chargement (15zk-finitions.js)
-  G.podiumTick = function (dt) {
-    const R = this.race;
-    { const ro = $('results').classList.contains('on'); if (ro !== this._resOn) { this._resOn = ro; document.body.classList.toggle('resopen', ro); } }          // l'écran de résultats passe devant l'habillage (une classe : un sélecteur :has recalculait le style de toute la page à chaque image)
-    /* préparation : derrière l'écran de chargement quand il y en a un (podiumPrepAll), sinon sur la grille et pendant le décompte,
-       et pendant le tour de lancement, une étape par quart de seconde ; ce qui reste au départ se fait après les 4 premières secondes de course */
-    const pre = R.state === 'grid' || R.state === 'countdown' || (R.state === 'green' && (R.rolling || R.formation));
-    if ((pre || (R.state === 'green' && this.time - (R.greenTime || 0) > 4)) && !Replay.on.v && this.time - (this._podPrepT || 0) > 0.25) { this._podPrepT = this.time; if (podOk(this) && Podium.pending(this)) Podium.prepStep(this); }
-    if (R.state === 'finished' && !this._podDone && R.endT > 0.6 && podOk(this) && !Replay.on.v && this.time - (this._podPrepT || 0) > 0.5) { this._podPrepT = this.time; Podium.parkStep(this, this.order.filter((c) => !c.gone || c.finished).slice(0, 3)); }          // les voitures garées, une par demi-seconde
-    if (Soiree.now()) { Comptoir.arrivee(this); return; }          // soirée en salle : tout se fête au comptoir (15zzzl-comptoir.js)
-    if (R.state === 'finished' && R.endT > 2.6 && !this._podDone && !Replay.on.v) {
-      this._podDone = true;
-      if (podOk(this) && !(this.qm && (this.qm.id === 'inv' ? !this.qm.last : this.player.rank > 1))) { const top = this.order.filter((c) => !c.gone || c.finished || this.qm).slice(0, 3);          // élimination : le podium si tu gagnes, avec les deux derniers éliminés
-        if (top.length === 3) Podium.start(this, top, top.includes(this.player)); }
-    }
-    Podium.update(dt);
-  };
-  const rd = G.render; G.render = function () { if (Podium.on && !this.cedOpen) { Podium.render(this); return; } return rd.apply(this, arguments); };
-  window.addEventListener('keydown', (e) => { if (Podium.on && (e.code === 'Escape' || e.code === 'Space')) { e.preventDefault(); e.stopPropagation(); Podium.end(); } }, true);
-  const go = $('podGo'); if (go) go.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Podium.end(); });
 }

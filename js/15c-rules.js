@@ -186,7 +186,7 @@ const Rules = {
     G.flagBanner = { txt: one ? 'RELANCE EN FILE INDIENNE' : 'RELANCE EN DOUBLE FILE', cls: 'yel', until: G.time + 2.4 };
     const run = G.order.filter((c) => !c.gone && !c.out && !c.pit), k = run.indexOf(G.player);
     if (k >= 0 && one) G.toast(T('Relance en file indienne : P{r}', { r: k + 1 }), 2600);
-    else if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T((G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
+    else if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T(R.rolling && G.player.startLane === 2 ? 'du milieu' : (G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
   },
   /* audit 6 : Grand Prix, formule électrique, endurance et GT relancent en file indienne derrière la voiture de sécurité (le départ lancé reste en double file) */
   singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|fesp|freg|fe|proto|hyper|gt|tour|heavy)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },
@@ -550,16 +550,17 @@ const Qualy = {
   /* audit 8 (lot A4) : tour lancé d'une voiture seule sur la piste, avec son pilote (c.ai déjà posé), simulé (≈ 50 ms) : { t, sec }.
      Pneus neufs à leur température, demi-réservoir, sans erreur de pilotage ni tirage au sort (le hasard de la course reste intact).
      La voiture retrouve ensuite sa place, sa vitesse, son carburant et ses pneus */
-  simLap(G, c, comp = 1) {
+  simLap(G, c, comp = 1, hill) {          // hill : une montée chronométrée (départ arrêté à s0, arrivée à top, temps de passage à marks), épreuve sur invitation
     const pj0 = Object.assign({}, c.pj), keep = { gone: c.gone, visible: c.group.visible, fuel: c.fuel, tire: c.tire, comp: c.comp, tt: c.tt, capV: c.capV, x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, w: c.w, dist: c.dist, prevS: c.prevS, lapIdx: c.lapIdx, surface: c.surface };
     c.gone = false; c.capV = 0; c.resetDamage(); c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = comp; c.tt = COMP[comp].topt;
-    const s0 = Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {}); c.place(s0, 0); c.dist = s0 - Track.total; c.prevS = c.pj.s;
-    const v0 = c.P.vMax * 0.6; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
+    const s0 = hill ? Track.wrap(hill.s0) : Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {}), end = hill ? hill.top : Track.total; c.place(s0, 0); c.dist = hill ? hill.s0 : s0 - Track.total; c.prevS = c.pj.s;
+    const v0 = hill ? 0 : c.P.vMax * 0.6; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
     const R = G.race, st = R.state, rt = R.t, gt = R.goTime, gT = R.greenTime, rs = R.rsT, fl = R.flag; R.state = 'green'; R.t = 999; R.greenTime = G.time - 100; R.rsT = 0; if (fl === 'yellow') R.flag = 'green'; let t0 = -1, t = 0, h = 1 / 120; const sx = [];          // lot 7 : pas de « prudence du départ » pour ce tour lancé (sinon la ligne de course est ignorée)
     const others = G.cars.filter((o) => o !== c && !o.gone); for (const o of others) o.gone = true; const mist0 = Diff.mist; Diff.mist = 0;          // lot 7 : seule en piste (avant, les voitures de la grille lui barraient la route : en karting, 98 s pour un tour de 42 s)
-    for (let i = 0; i < 120 * 200 && c.dist < Track.total; i++) {
+    for (let i = 0; i < 120 * 200 && c.dist < end; i++) {
       if (i % 4 === 0) AI.control(c, h * 4, G);
       stepCar(c, h); c.dist += Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s; t += h;
+      if (hill) { t0 = 0; if (sx.length < hill.marks.length && c.dist >= hill.marks[sx.length]) sx.push(t); continue; }
       if (t0 < 0 && c.dist >= 0) t0 = t;
       if (t0 >= 0 && sx.length < 2 && c.dist >= (sx.length + 1) * Track.total / 3) sx.push(t - t0);          // passages aux secteurs 2 et 3
     }
@@ -567,6 +568,7 @@ const Qualy = {
     R.state = st; R.t = rt; R.goTime = gt; R.greenTime = gT; R.rsT = rs; R.flag = fl;
     const ref = t0 >= 0 ? t - t0 : Track.def.lapEst; c.resetDamage();
     Object.assign(c, keep); c.group.visible = keep.visible; Object.assign(c.pj, pj0); c.vf = c.vl = c.vs = 0; c.thr = c.brk = c.steer = 0;
+    if (hill) return { t: ref, sec: sx };
     const fr = ref > 0 && sx.length === 2 ? [sx[0] / ref, (sx[1] - sx[0]) / ref, (ref - sx[1]) / ref] : null;
     return { t: ref, sec: fr && fr.every((x) => x > 0.12 && x < 0.6) ? fr : [1 / 3, 1 / 3, 1 / 3] };
   },

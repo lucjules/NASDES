@@ -53,6 +53,8 @@ for (const id of ['riviera', 'ring', 'sarthe', 'brique', 'mont', 'kart2', 'rx2',
   if (d.mx) d.mixed = [[u(d.mx[0], 0), u(d.mx[1], 1)]];
   if (d.jk) d.joker = { u0: u(d.jk[0], d.jk[1]), u1: u(d.jk[0], d.jk[2]) };
 }
+/* la même arène en plein hiver, pour le Derby d'Hiver seulement (13p-epreuves.js) : ni dans TRACK_ORDER, ni dans les listes des catégories */
+TRACKS.derbyneige = Object.assign({}, TRACKS.derbyarena, { id: 'derbyneige', name: 'Arène de la Ferraille', temp: 10, pal: { grass: [0xeef3f8, 0xe5ecf3], apron: 0xb9b2a8, talus: 0xdfe8f0, ground: 0xe6edf4, hills: [0xdfe7ef, 0xcfd9e3, 0xe8eef4, 0xc5d0dc], peaks: 1.2, snow: true, trees: 'snow' } });
 TRACK_ORDER.push('riviera', 'ring', 'sarthe', 'brique', 'mont', 'kart2', 'rx2', 'drift', 'derbyarena', 'stadium');
 for (const [d, ts] of [['stock', ['brique', 'mont']], ['truck', ['brique']], ['retro', ['brique', 'ring']], ['indy', ['brique', 'riviera']], ['gt', ['ring', 'sarthe', 'mont', 'riviera']],
   ['gp', ['riviera', 'ring', 'mont']], ['proto', ['sarthe', 'ring', 'mont']], ['hyper', ['sarthe', 'ring', 'mont']], ['fe', ['riviera']], ['kart', ['kart2']], ['mower', ['kart2']],
@@ -133,7 +135,7 @@ Object.assign(THEMES3, {
     const { N, LV, MAX, rnd, put, outer, inner, free, clear, BOX, CYL, SPH, CONE, yaw, ds, parent, B2, S } = c, SEA = Feat4.sea;
     const WALL = [0xf3e6cf, 0xe8c9a0, 0xf2d4c2, 0xdfe7ea, 0xf5efe3, 0xe9b98f, 0xf0dcb4].map(rgb), ROOF = [rgb(0xb5562e), rgb(0xa84d2a)], WIN = rgb(0x2f3a48), SHUT = [0x2f7a5a, 0x2a5f8f, 0x8f3a2a].map(rgb);
     const land = (p, m) => seaDist(p[0], p[2]) < SEA.d0 - (m || 6);
-    { const g = new THREE.PlaneGeometry(4000, 4000, 8, 8), sea = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2b7ea6, roughness: 0.16, metalness: 0.08 }));          // la mer
+    { const g = new THREE.PlaneGeometry(4000, 4000, 8, 8), sea = new THREE.Mesh(g, Decors.eau(0x24708f));          // la mer
       sea.rotation.x = -Math.PI / 2; sea.position.set(SEA.x + SEA.nx * (SEA.d0 + 1998), -0.55, SEA.z + SEA.nz * (SEA.d0 + 1998)); sea.rotation.z = Math.atan2(-SEA.nz, SEA.nx); sea.userData.noLift = true; parent.add(sea); }
     const tx = -SEA.nz, tz = SEA.nx, ry = Math.atan2(SEA.nx, SEA.nz), qx = SEA.x + SEA.nx * (SEA.d0 + 1), qz = SEA.z + SEA.nz * (SEA.d0 + 1);
     put(BOX, qx, -0.2, qz, 900, 1.7, 3, ry, rgb(0xd8cfbf), B2);          // quai
@@ -179,6 +181,7 @@ Object.assign(THEMES3, {
         else put(PYR, x, 0.8, z, 2.6, 1.6, 2.6, r + a, [rgb(0xd62839), rgb(0xf2b134), rgb(0x2a9d8f), rgb(0x8338ec)][(n + k) % 4]); }
       if (LV >= 2) { put(CYL6, base[0], 3, base[2], 0.08, 6, 0.08, 0, rgb(0xcccccc)); put(BOX, base[0] + 0.7, 5.4, base[2], 1.4, 0.9, 0.05, r, [rgb(0xd62839), rgb(0xf2b134), rgb(0x2f6fd6)][k % 3]); }
     }
+    fougeres(c, [0, 80, 220, 460][LV], 2, 18, 31);
     for (let k = 0; k < 24; k++) { const i = (k * 83 + 5) % N, p = (k & 1 ? inner : outer)(i, 3 + rnd(k, 13) * 10), s = 1 + rnd(k, 15) * 2.5; if (clear(p[0], p[2], 3)) put(DODE, p[0], s * 0.3, p[2], s, s * 0.7, s * 1.1, rnd(k, 17) * 6, (cx, cy, cz, nx, ny) => (ny > 0.4 ? rgb(0x4f7a3a) : rgb(0x6d7466))); }
     if (LV >= 2) { const f = Track.frame(segS(Track.def, 16, 0.5), {}), lat = Track.infLat + 90, x = f.x + f.lx * lat, z = f.z + f.lz * lat, ST = rgb(0x8f8a80);          // ruine de château
       if (clear(x, z, 30)) { put(CYL, x, 11, z, 9, 22, 9, 0, ST); for (let k = 0; k < 8; k++) if (k % 2 || MAX) put(BOX, x + Math.sin(k * 0.785) * 4.2, 22.8, z + Math.cos(k * 0.785) * 4.2, 1.6, 1.8, 1.2, k * 0.785, ST);
@@ -307,11 +310,13 @@ Object.assign(THEMES3, {
   },
   /* Stade des Titans : tribunes tout autour, toit, pylônes d'éclairage, écran géant, carcasses écrasées près des sauts */
   stadium(c) {
-    const { N, LV, MAX, rnd, put, inner, outer, clear, free, standTiers, BOX, CYL, yaw, ds, S } = c, CROWD = [0xd62839, 0x2f6fd6, 0xf2b134, 0x2a9d8f, 0xeeeeee, 0x8338ec, 0x1a1c20].map(rgb), tiers = [3, 4, 6, 7][LV];
+    const { N, LV, MAX, rnd, put, inner, outer, clear, free, standTiers, BOX, CYL, yaw, ds, S } = c, CROWD = [0xd62839, 0x2f6fd6, 0xf2b134, 0x2a9d8f, 0xeeeeee, 0x8338ec, 0x1a1c20].map(rgb), tiers = [3, 4, 6, 7][LV], gens = [];
     for (let i = 0; i < N; i += Math.max(1, Math.round(6 / ds))) { if (standTiers(i * ds)) continue; const r = yaw(i);          // tribunes continues
       for (let t = 0; t < tiers; t++) { const p = outer(i, 3 + t * 2.4); put(BOX, p[0], 0.6 + t * 1.1, p[2], 6.3, 1.2 + t * 2.2, 2.45, r, t & 1 ? rgb(0x8a929c) : rgb(0x9aa3ad));
-        if (LV >= 2) for (let k = 0; k < 3; k++) if (rnd(i * 9 + t, k) < 0.75) put(BOX, p[0] + Math.cos(r) * (k - 1) * 2, 1.65 + t * 2.2, p[2] - Math.sin(r) * (k - 1) * 2, 0.55, 0.9, 0.45, r, CROWD[((rnd(i + t * 31, k + 5) * CROWD.length) | 0)]); }
+        if (LV >= 3) { for (let k = 0; k < 5; k++) { const u = (k - 2) * 1.22 + (rnd(i * 5 + t, k + 40) - 0.5) * 0.5; if (rnd(i * 9 + t, k) < 0.82) gens.push(p[0] + Math.cos(r) * u, 1.54 + t * 2.2, p[2] - Math.sin(r) * u, r, rnd(i * 7 + t * 13, k + 60)); } }          // de vrais spectateurs (06d-public.js) ; avant, des boîtes de couleur
+        else if (LV >= 2) for (let k = 0; k < 3; k++) if (rnd(i * 9 + t, k) < 0.75) put(BOX, p[0] + Math.cos(r) * (k - 1) * 2, 1.65 + t * 2.2, p[2] - Math.sin(r) * (k - 1) * 2, 0.55, 0.9, 0.45, r, CROWD[((rnd(i + t * 31, k + 5) * CROWD.length) | 0)]); }
       if (LV >= 1) { const p = outer(i, 3 + tiers * 2.4); put(BOX, p[0], 3 + tiers * 2.2, p[2], 6.3, 0.5, tiers * 2.4 + 2, r, rgb(0x3a4048)); } }
+    if (gens.length) { const g0 = CROWD_GRP; c.parent.add(Foule.build3D(gens)); CROWD_GRP = g0 || CROWD_GRP; }
     const o = {}; for (const u of [0.125, 0.375, 0.625, 0.875]) { Track.frame(Track.total * u, o); const lat = Track.wallLat - 4 - tiers * 2.4 - 6, x = o.x + o.lx * lat, z = o.z + o.lz * lat;          // pylônes d'éclairage
       put(CYL6, x, 20, z, 0.8, 40, 0.8, 0, rgb(0x8c939e)); put(BOX, x, 40.5, z, 6, 3, 1.2, Math.atan2(o.lx, o.lz) + Math.PI / 2, rgb(0xf6f3dc)); }
     { Track.frame(Track.total * 0.5, o); const lat = Track.wallLat - 4 - tiers * 2.4 - 2, x = o.x + o.lx * lat, z = o.z + o.lz * lat, r = Math.atan2(o.lx, o.lz);          // écran géant au bout du stade

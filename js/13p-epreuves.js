@@ -12,11 +12,13 @@
    cats    catégories prêtées, au choix du joueur s'il y en a plusieurs : 'kart', ou ['gp', 'gp70'] avec une époque
    tracks  circuit de l'épreuve, puis ceux du mini-championnat (trois en tout) ; skies : le ciel de chacun
    mini    { name, span } : 'days' trois manches le même week-end ; 'weeks' trois dimanches libres de suite. Absent : pas de mini-championnat
-   lv      niveau de carrière demandé (CAT_LV, 15k) ; conf : ou cette confiance de l'écurie (cote des fans pour un patron, docs/POINTS.md) ; mo : mois possibles (0 janvier) ; kart : invitation envoyée d'abord aux karts
-   kind    'race' (défaut), 'heats' (manche, repêchage, finale)…
-   field   nombre de voitures ; start : 'roll' (lancé) ou 'grid' (arrêté) ; weather : 0 sec, 1 variable, 2 pluie ; dur : false si la durée ne se choisit pas
+   lv      niveau de carrière demandé (CAT_LV, 15k) ; conf : ou cette confiance de l'écurie (cote des fans pour un patron, docs/POINTS.md) ; mo : mois possibles (0 janvier ; une saison va de mars, 2, à octobre, 9) ; kart : invitation envoyée d'abord aux karts
+   kind    'race' (défaut), 'heats' (manche, repêchage, finale), 'climb' (seul contre la montre, deux montées ; top : l'arrivée, en mètres depuis la ligne), 'duels' (poursuite, trois duels de suite)
+   field   nombre de voitures ; start : 'roll' (lancé), 'grid' (arrêté, aux feux) ou 'sport' (comme la catégorie : drapeau du starter pour les tondeuses) ; weather : 0 sec, 1 variable, 2 pluie ; dur : false si la durée ne se choisit pas
+   rows    3 : grille et tour de lancement par rangs de trois (Starts.wide, 15n-race.js) ; deco : ce qu'on voit et entend en plus autour de la piste (js/15zzzr-ambiances.js)
    laps    nombre de tours imposé ; teo : Téo est sur la grille
    endu    relais, classes et heures (15zz-endurance.js), selon la catégorie ; ct : catégorie dont les patrons te remarquent
+   old     1 : image, sons et gens d'époque ; ni radio ni place à l'écran, le panneau des stands seulement. show : prix du public, pour chaque virage passé en fumée
    cup     nom de la coupe ; gift : ce que donne la victoire, { k: 'helm' | 'liv', name } (dessins : 05d-livery.js) */
 const EPREUVES = [
   { id: 'peupliers', name: 'Les 24 Heures des Peupliers', when: 'Le jour, la nuit, l\'aube', col: '#ffb020', ico: 'moon', cats: ['hyper', 'gt'], tracks: ['sarthe', 'ring', 'foret'], skies: ['day', 'day', 'day'],
@@ -29,6 +31,28 @@ const EPREUVES = [
   { id: 'terre', name: 'La Nuit de la Terre', when: 'La finale part à minuit', col: '#ff7a3c', ico: 'flame', cats: ['sprint'], tracks: ['dirt', 'dirt4', 'vieuxchene'], skies: ['night', 'night', 'night'], kind: 'heats',
     txt: 'Vingt voitures, une piste de terre et des gradins pleins jusqu\'au dernier rang. Personne ne dort avant la finale.', rule: 'Une manche courte : les quatre premiers vont en finale. Raté ? Il reste le repêchage, deux places à prendre.',
     mini: { name: 'Les trois soirs', span: 'days' }, lv: 1, mo: [4, 5, 6, 7, 8], start: 'roll', field: 10, weather: 0, ct: 'sprint', cup: 'Coupe de Minuit', gift: { k: 'helm', name: 'Braises' } },
+  { id: 'ovale', name: 'Les 500 du Grand Ovale', when: 'Dix rangs de trois, départ lancé', col: '#ff5a4a', ico: 'ovale', cats: ['indy'], tracks: ['giant'], skies: ['golden'], rows: 3, deco: ['ballons', 'plein'],
+    txt: 'Trente monoplaces, des tribunes pleines depuis l\'aube et une voiture sans pilote : la nôtre. Le volant est à toi, si tu n\'as pas peur des murs.', rule: 'Dix rangs de trois au départ lancé, et presque tout le tour à fond. Seul, tu perds de la vitesse ; dans l\'aspiration, tu passes.',
+    lv: 2, conf: 65, mo: [4, 5, 6], start: 'roll', field: 30, weather: 0, ct: 'indy', cup: 'Coupe du Grand Ovale', gift: { k: 'liv', name: 'Grand Ovale' } },
+  { id: 'tondeuses', name: 'Les 6 Heures des Tondeuses', when: 'De 14 h au coucher du soleil', col: '#8bd450', ico: 'herbe', cats: ['mower'], tracks: ['lawn'], skies: ['day'], deco: ['fanfare', 'plein'],
+    txt: 'Il manque un pilote à l\'équipe du village. Le règlement tient sur une nappe : six heures, deux pilotes, une tondeuse. La fanfare joue de toute façon.', rule: 'Six heures en accéléré, à deux sur la même tondeuse : tu pars, ta coéquipière prend le relais, tu finis au coucher du soleil.',
+    lv: 0, mo: [5, 6, 7, 8], kart: 1, start: 'sport', weather: 0, cup: 'Tondeuse d\'or', gift: { k: 'helm', name: 'Gazon' },
+    endu: () => ({ st: ['me', 'mate', 'me'], who: [null, 'Odette Gazon', null], start: 14, hours: 6, mk: 0.86 }) },
+  { id: 'belvedere', name: 'La Montée du Belvédère', when: 'Au lever du jour, un par un', col: '#9fd0ff', ico: 'mont', cats: ['gt', 'tour', 'rx', 'kart', 'stock', 'endu', 'gp'], tracks: ['mont'], skies: ['dawn'], kind: 'climb', top: 1790, dur: false, deco: ['sommet', 'talus'],
+    txt: 'La route du Belvédère est fermée depuis hier soir. Chacun monte seul, avec la voiture qu\'il veut. En haut : une table, du café et un chronomètre.', rule: 'Seul contre la montre, de la barrière au sommet. Deux montées, la meilleure compte.',
+    tryTxt: 'Reconnaître la route : une montée libre', lv: 0, mo: [4, 5, 6, 7, 8], start: 'grid', field: 6, weather: 0, ct: 'cat', cup: 'Coupe du Belvédère', gift: { k: 'helm', name: 'Sommets' } },
+  { id: 'as', name: 'Le Duel des As', when: 'Un soir, dans un stade', col: '#ffd23f', ico: 'as', cats: ['legends'], tracks: ['stadium'], skies: ['night'], kind: 'duels', dur: false, same: 1, deco: ['flammes', 'plein'],
+    txt: 'Huit pilotes, un par sport, et huit voitures identiques. Il manquait quelqu\'un pour le tien. Viens prouver que ce n\'était pas la voiture.', rule: 'Une poursuite : vous partez chacun d\'un côté du stade. Le premier qui boucle ses tours passe, l\'autre rentre chez lui.',
+    lv: 1, conf: 60, mo: [3, 6, 7, 8, 9], start: 'grid', field: 2, weather: 0, cup: 'Coupe des As', gift: { k: 'helm', name: 'Quatre as' } },
+  { id: 'anciennes', name: 'La Ronde des Anciennes', when: 'Comme en 1970', col: '#d9a066', ico: 'chrono', cats: [['gp', 'gp70'], ['stock', 'sk70'], ['hyper', 'en70']], tracks: ['cypres', 'parc', 'ring'], skies: ['golden', 'day', 'dusk'], old: 1, deco: ['pellicule', 'paille', 'banderole'],
+    txt: 'Un collectionneur ouvre son garage une fois par an. Il cherche des mains sûres pour ses voitures des années 70, et il t\'a noté sur son carnet.', rule: 'Ni radio, ni classement à l\'écran : ton stand te montre un panneau à chaque passage. Le reste, tu le sens dans le volant.',
+    mini: { name: 'Les trois rondes', span: 'weeks' }, lv: 1, conf: 55, mo: [2, 3, 4, 8, 9], start: 'sport', field: 18, weather: 0, ct: 'retro', cup: 'Coupe des Anciennes', gift: { k: 'liv', name: 'Années 70' } },
+  { id: 'geants', name: 'Le Tour des Géants', when: 'La nuit, entre les fumigènes', col: '#c08bff', ico: 'camion', cats: ['heavy'], tracks: ['port', 'city', 'urbain'], skies: ['night', 'night', 'night'], show: 1, deco: ['talus', 'fumigenes', 'plein'],
+    txt: 'Seize camions de cinq tonnes, la nuit, et des milliers de gens dans les virages. Ils ne viennent pas pour les chronos. Ils viennent pour la fumée.', rule: 'Chaque virage passé en fumée lève le public et rapporte une prime. Freine tard, fais glisser, mais reste devant.',
+    mini: { name: 'Les trois circuits', span: 'weeks' }, lv: 1, mo: [5, 6, 7, 8, 9], start: 'roll', field: 16, weather: 0, ct: 'heavy', cup: 'Coupe des Géants', gift: { k: 'liv', name: 'Grand routier' } },
+  { id: 'derby', name: 'Le Derby d\'Hiver', when: 'Dans la boue, sous la neige', col: '#ff8fb0', ico: 'sapin', cats: ['derby'], tracks: ['derbyneige'], skies: ['dusk'], dur: false, deco: ['neige', 'epaves', 'grandsapin', 'plein'],
+    txt: 'Il a neigé cette nuit, alors la casse a ressorti ses guirlandes. Choisis une épave, accroche-lui un sapin sur le toit, et n\'espère pas la ramener entière.', rule: 'Vingt épaves décorées, une arène de boue, trois minutes. Frappe avec l\'arrière, protège ton capot : le dernier qui roule gagne.',
+    tryTxt: 'S\'essayer : seul dans l\'arène', lv: 0, mo: [2, 3, 9], start: 'sport', field: 20, weather: 2, cup: 'Coupe de la Casse', gift: { k: 'liv', name: 'Rafistolée' } },
   { id: 'etages', name: 'La Nuit des Deux Étages', when: 'Deux heures, en équipe de trois', col: '#3dffc0', ico: 'floors', cats: [['kart', 'kendu']], tracks: ['parking', 'usine', 'hangar'], skies: ['night', 'night', 'night'],
     txt: 'Le parking ferme à neuf heures. À neuf heures cinq, on débâche les karts. Il nous manque un troisième pilote, et tu sais tourner à plat comme en pente.', rule: 'Deux heures en accéléré, quatre relais lancés : tu pars, tes deux coéquipiers tiennent le milieu, tu finis. Regarde au-dessus de toi : c\'est peut-être le premier.',
     mini: { name: 'Les trois salles de nuit', span: 'days' }, lv: 0, mo: [2, 3, 9, 10], kart: 1, start: 'grid', field: 9, weather: 0, ct: 'endu', cup: 'Coupe des Deux Étages', gift: { k: 'helm', name: 'Deux étages' },
@@ -37,6 +61,12 @@ const EPREUVES = [
 const EPREUVE = {}; for (const e of EPREUVES) EPREUVE[e.id] = e;
 /* ce que le gagnant porte : casques (numéro du décor, CUSTOM.HPAT) et livrées (LIVERY.PATTERNS), ouverts par meta.kit['ep_' + id] */
 const EV_HEATS = [{ k: 'heat', name: 'Manche', sh: 0.22, n: 10, out: 4 }, { k: 'rep', name: 'Repêchage', sh: 0.18, n: 10, out: 2 }, { k: 'final', name: 'Finale', sh: 0.6, n: 14 }];          // sh : part de la durée ; out : places pour la finale
+
+/* la Montée du Belvédère : deux essais. Le Duel des As : lvl, le talent de l'adversaire à chaque tour ; place, celle du vaincu */
+const EV_RUNS = [{ k: 'run', name: 'Première montée', n: 6 }, { k: 'run', name: 'Deuxième montée', n: 6 }];
+const EV_DUELS = [{ k: 'duel', name: 'Quart de finale', n: 2, lvl: 0.4, place: 5 }, { k: 'duel', name: 'Demi-finale', n: 2, lvl: 0.62, place: 3 }, { k: 'duel', name: 'Finale', n: 2, lvl: 0.85, place: 2 }], EV_DUEL_LAPS = 3;
+/* les sept autres as (numéro = place dans la liste) : inventés, un par sport */
+const EV_AS = [null, { name: 'Inès Arrieta', of: 'Grand Prix', k: 0.8 }, { name: 'Marek Dolan', of: 'Stock-car', k: 0.72 }, { name: 'Kai Lindholm', of: 'Rallycross', k: 0.75 }, { name: 'Bruna Salto', of: 'Sprint cars', k: 0.68 }, { name: 'Oskar Welt', of: 'Endurance', k: 0.6 }, { name: 'Yumi Tadano', of: 'Drift', k: 0.55 }, { name: 'Gus Ferrel', of: 'Poids lourds', k: 0.45 }];
 
 const Epreuves = (() => {
   const DUR = [10, 20, 30], QN = [0, 2, 4], PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], DAYS = 7;          // DAYS : l'épreuve a lieu le dimanche d'avant la course suivante
@@ -74,7 +104,7 @@ const Epreuves = (() => {
   function answer(c, e, how) {          // 'no', 'one' (juste cette course), 'mini'
     if (e.st !== 'ask') return false; get(c).seen[e.id] = c.season;
     if (how === 'no') { e.st = 'no'; return true; }
-    e.st = 'yes'; e.mini = how === 'mini' && miniOk(c, e) ? 1 : 0; e.k = e.p = e.g = 0; e.pts = {}; e.res = [];
+    e.st = 'yes'; e.mini = how === 'mini' && miniOk(c, e) ? 1 : 0; e.k = e.p = e.g = 0; delete e.t; e.pts = {}; e.res = [];
     if (weeks(e)) { e.rs = [0, 1, 2].map((i) => e.rs[0] + i); for (const x of get(c).L) if (x !== e && (x.st === 'plan' || x.st === 'ask') && x.rs.some((r) => e.rs.includes(r))) x.st = 'no'; }          // une autre invitation tombait un de ces dimanches : elle n'est pas envoyée
     return true;
   }
@@ -100,15 +130,15 @@ const Epreuves = (() => {
 
   /* ---------- la course à courir ---------- */
   const track = (e) => { const ev = EPREUVE[e.id]; return ev.tracks[e.mini ? e.k % ev.tracks.length : 0]; }, sky = (e) => { const ev = EPREUVE[e.id]; return (ev.skies || [])[e.mini ? e.k % ev.tracks.length : 0] || 'day'; };
-  const heats = (e) => EPREUVE[e.id].kind === 'heats', part = (e) => (heats(e) ? EV_HEATS[e.p] : null);
+  const kind = (e) => EPREUVE[e.id].kind || 'race', heats = (e) => kind(e) === 'heats', PARTS = { heats: EV_HEATS, climb: EV_RUNS, duels: EV_DUELS }, part = (e) => (PARTS[kind(e)] || [])[e.p] || null;          // la partie en cours : manche, montée ou duel
   /* ce que rapporte une place, en argent : une victoire vaut un sixième d'une saison ordinaire ; le mini-championnat ajoute une prime au classement final */
   const base = (c) => (Patron.on(c) ? Patron.W(c) * 0.45 : Argent.ref(c) * 0.16), PAY = [0, 1, 0.65, 0.45, 0.3, 0.25, 0.2, 0.18, 0.16, 0.14, 0.12];
   const prize = (c, r, mini) => Argent.round(base(c) * (r > 0 ? PAY[r] || 0.1 : 0.05) * (mini ? 1.2 : 1));
   /* résultat d'une manche ; order : les numéros des voitures dans l'ordre d'arrivée (0 : le joueur). Rend ce qui a été gagné */
-  function score(c, e, rank, order) {
+  function score(c, e, rank, order, show) {          // show : virages applaudis (prix du public : 4 % d'une victoire chacun, dix au plus)
     const ev = EPREUVE[e.id], I = get(c), r = { id: e.id, rank, k: e.k, n: rounds(e), money: 0, done: false, champ: 0, cup: 0, gift: false, ct: '' };
-    e.res.push(rank); e.p = 0; e.g = 0;
-    if (order.length) { r.money += prize(c, rank); }
+    e.res.push(rank); e.p = 0; e.g = 0; delete e.t;
+    if (order.length) { r.money += prize(c, rank); if (show > 0) { r.show = Argent.round(prize(c, 1) * 0.04 * Math.min(10, show)); r.money += r.show; } }
     if (e.mini) order.forEach((id, i) => { if (PTS[i]) e.pts[id] = (e.pts[id] || 0) + PTS[i]; });
     const pay = () => { Inter.book(c, 'inv', r.money); c.money += r.money; return r; };          // sa ligne dans « Mon compte » et dans le bilan de la saison
     if (e.mini && e.k < 2) { e.k++; return pay(); }
@@ -118,7 +148,7 @@ const Epreuves = (() => {
     if (ran) {
       I.h.unshift({ s: c.season, id: e.id, r: best > 98 ? 0 : best, m: r.champ }); I.h = I.h.slice(0, 40);
       if (R >= 1 && R <= 3) r.cup = R; r.gift = best === 1 && !!ev.gift;
-      if (best <= 5 && ev.ct && ev.ct !== c.cat) { I.ct[ev.ct] = c.season; r.ct = ev.ct; }
+      const ct = ev.ct === 'cat' ? catId(ev.cats[e.cat]) : ev.ct; if (best <= 5 && ct && ct !== c.cat) { I.ct[ct] = c.season; r.ct = ct; }          // 'cat' : la catégorie choisie
       if (r.champ === 1) c.parTitles++;
       Career2.addFans(c, { pct: R === 1 ? 0.04 : R <= 3 ? 0.02 : 0.01, add: R === 1 ? 400 : 120 });
     }
@@ -128,14 +158,28 @@ const Epreuves = (() => {
   /* une manche qualificative : renvoie la suite, 'final', 'rep', ou '' si c'est fini pour ce soir */
   function heat(e, rank) { const H = part(e); if (rank > 0 && rank <= H.out) { e.g = e.p === 0 ? rank * 2 - 1 : 8 + rank * 2; e.p = 2; return 'final'; } if (e.p === 0) { e.p = 1; return 'rep'; } return ''; }
 
-  /* ---------- sauvegarde ; mini, hv : la mini-course et les soirées d'hiver (15zzzq-hiver.js) ---------- */
+  /* la montée : temps des onze autres, tirés du temps d'un pilote parfait (T0) ; les mêmes si on recharge. runs : 1 ou 2 essais comptés. mine : tes temps (0 : pas d'arrivée) */
+  function climb(e, T0, runs, mine) {
+    const L = []; for (let id = 1; id <= 11; id++) { const r = mulberry32(e.seed * 13 + id * 101), k = 1.012 + 0.07 * Math.pow(r(), 1.3), t = [k + 0.012 * r(), k + 0.012 * r() - 0.004]; L.push({ id, t: T0 * Math.min(...t.slice(0, runs)) }); }
+    const m = (mine || []).slice(0, runs).filter((t) => t > 0); L.push({ id: 0, t: m.length ? Math.min(...m) : 0 }); return L.sort((a, b) => (a.t || 1e9) - (b.t || 1e9));
+  }
+  /* le tableau des as : w[tour] = les pilotes encore là, deux par deux (0 : toi). Tu as gagné tous les tours avant r ; won : et celui-là aussi (indéfini : pas encore couru) */
+  function bracket(e, r, won) {
+    const R = mulberry32(e.seed * 7 + 3), L = [0, 1, 2, 3, 4, 5, 6, 7]; for (let i = 7; i > 0; i--) { const j = Math.floor(R() * (i + 1)), t = L[i]; L[i] = L[j]; L[j] = t; }
+    const w = [L]; for (let k = 0; k < 3; k++) { if (k >= r && won === undefined) break; const o = [], q = mulberry32(e.seed * 31 + k * 977); for (let i = 0; i < w[k].length; i += 2) { const [a, b] = w[k].slice(i, i + 2), u = q(); o.push(a && b ? (u < 1 / (1 + Math.exp(5 * (EV_AS[b].k - EV_AS[a].k))) ? a : b) : k < r || (k === r && won) ? 0 : a || b); } w.push(o); if (k === r && won && r < 2) break; }
+    return w;
+  }
+  const foe = (e) => { const L = bracket(e, e.p)[e.p], i = L.indexOf(0); return L[i ^ 1]; };
+
+  /* ---------- sauvegarde ---------- */
   function san(x, o) {
     if (!x || typeof x !== 'object') return null; const N = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.round(clamp(v, a, b)) : d), I = { q: QN.includes(x.q) ? x.q : 2, s: N(x.s, 0, 999, 0), L: [], h: [], ct: {}, seen: {} };
     if (Array.isArray(x.L)) for (const e of x.L.slice(0, 6)) {
       const ev = e && EPREUVE[e.id]; if (!ev || !Array.isArray(e.rs) || !e.rs.length) continue;
-      const mini = e.mini && ev.mini ? 1 : 0, q = { id: e.id, rs: e.rs.slice(0, mini && ev.mini.span === 'weeks' ? 3 : 1).map((r) => N(r, 1, 39, 1)), st: ['plan', 'ask', 'yes', 'done', 'no'].includes(e.st) ? e.st : 'no', cat: N(e.cat, 0, ev.cats.length - 1, 0), min: DUR.includes(e.min) ? e.min : 10, mini, k: N(e.k, 0, 2, 0), p: N(e.p, 0, ev.kind === 'heats' ? 2 : 9, 0), g: N(e.g, 0, 40, 0), pts: {}, res: Array.isArray(e.res) ? e.res.slice(0, 3).map((r) => N(r, 0, 99, 0)) : [], seed: N(e.seed, 1, 1e6, 1) };
+      const mini = e.mini && ev.mini ? 1 : 0, q = { id: e.id, rs: e.rs.slice(0, mini && ev.mini.span === 'weeks' ? 3 : 1).map((r) => N(r, 1, 39, 1)), st: ['plan', 'ask', 'yes', 'done', 'no'].includes(e.st) ? e.st : 'no', cat: N(e.cat, 0, ev.cats.length - 1, 0), min: DUR.includes(e.min) ? e.min : 10, mini, k: N(e.k, 0, 2, 0), p: N(e.p, 0, ev.kind === 'climb' ? 1 : PARTS[ev.kind] ? 2 : 0, 0), g: N(e.g, 0, 40, 0), pts: {}, res: Array.isArray(e.res) ? e.res.slice(0, 3).map((r) => N(r, 0, 99, 0)) : [], seed: N(e.seed, 1, 1e6, 1) };
       if (!mini) q.k = 0; else if (ev.mini.span === 'weeks' && q.rs.length < 3) continue;
       if (e.pts && typeof e.pts === 'object') for (const id in e.pts) if (/^\d{1,2}$/.test(id) && +id < 40) q.pts[id] = N(e.pts[id], 0, 999, 0);
+      if (ev.kind === 'climb' && Array.isArray(e.t)) q.t = e.t.slice(0, 2).map((t) => (typeof t === 'number' && t > 0 && t < 999 ? Math.round(t * 1000) / 1000 : 0));          // les temps des montées déjà faites
       I.L.push(q);
     }
     if (Array.isArray(x.h)) I.h = x.h.slice(0, 40).filter((h) => h && EPREUVE[h.id]).map((h) => ({ s: N(h.s, 1, 999, 1), id: h.id, r: N(h.r, 0, 99, 0), m: N(h.m, 0, 99, 0) }));
@@ -147,5 +191,5 @@ const Epreuves = (() => {
   /* catégories dont un patron t'a remarqué cette saison (offres de fin de saison : CareerLife.crossOffers) */
   const contacts = (c, s) => (c.inv ? Object.keys(c.inv.ct).filter((k) => c.inv.ct[k] === (s || c.season) && CAT[k] && !CAT[k].fun && k !== c.cat) : []);
   const giftId = (ev) => 'ep_' + ev.id;
-  return { DUR, QN, PTS, catId, eraOf, can, get, list, day, letter, slots, rounds, weeks, over, miniOk, answer, asked, next, today, step, drop, setQ, track, sky, heats, part, prize, score, table, heat, san, contacts, giftId };
+  return { DUR, QN, PTS, catId, eraOf, can, get, list, day, letter, slots, rounds, weeks, over, miniOk, answer, asked, next, today, step, drop, setQ, track, sky, kind, heats, part, climb, bracket, foe, prize, score, table, heat, san, contacts, giftId };
 })();

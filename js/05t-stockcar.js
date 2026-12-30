@@ -194,8 +194,9 @@ const StockCar = (() => {
 
     /* ---------- détails de la tôle ---------- */
     if (!S.bare) for (const s of [1, -1]) {          // rétroviseurs sur leur pied
-      const zm = cf - (S.zm || 0.16), xm = S.xm || 0.965, ym = belt(zm) + (S.ym || 0.09), g = new THREE.SphereGeometry(0.1, L >= 3 ? 14 : 6, L >= 3 ? 10 : 4).scale(1, 0.66, 0.62);
-      B.addGeo(g, M.makeTranslation(s * xm, ym, zm), () => body, 0, s > 0 ? 3 : 4); CarFinish.bar(B, [s * (XB(zm) + 0.01), belt(zm) - 0.02, zm + 0.02], [s * (xm - 0.035), ym - 0.03, zm], 0.03, DARK, s > 0 ? 3 : 4); if (L >= 2) box(0.13, 0.085, 0.01, s * xm, ym, zm - 0.06, CHROME, s > 0 ? 3 : 4);
+      const zm = cf - (S.zm || 0.16), xm = S.xm || 0.965, ym = belt(zm) + (S.ym || 0.09), g = new THREE.SphereGeometry(0.1, L >= 3 ? 14 : 6, L >= 3 ? 10 : 4).scale(1, 0.66, 0.62), q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) if (q.getZ(i) < -0.03) q.setZ(i, -0.03); g.computeVertexNormals();          // coque plate derrière : la glace est posée dessus (avant : une plaque grise dans le vide, 3 cm derrière)
+      B.addGeo(g, M.makeTranslation(s * xm, ym, zm), () => body, 0, s > 0 ? 3 : 4); CarFinish.bar(B, [s * (XB(zm) + 0.01), belt(zm) - 0.02, zm + 0.02], [s * (xm - 0.035), ym - 0.03, zm], 0.03, DARK, s > 0 ? 3 : 4); if (L >= 2) box(0.125, 0.078, 0.008, s * xm, ym, zm - 0.031, CHROME, s > 0 ? 3 : 4);
     }
     if (L >= 2) {
       const w = L >= 3 ? 0.009 : 0.013, on = (z, y) => side(z, y) + 0.002;
@@ -236,39 +237,46 @@ const StockCar = (() => {
     }
 
     if (L >= 3) CABIN_LOG = { cf, rf, xb, xr, yA, yr, z1 };
-    const hs = S.head || [0.34, 1.05, -0.35];          // casque du pilote
+    const hs = S.head || [0.34, 1.05, -0.35]; let vif = false;          // casque du pilote ; vif : le vrai corps est assis
     /* ---------- habitacle (visible à travers les vitres transparentes) ---------- */
     if (open) {
       /* repères : hs, casque ; ys, assise ; Y : hauteurs du siège et du pilote, étirées entre l'assise et le casque ; J : du plancher à la ceinture de vitres */
-      const px = hs[0], pz = hs[2] - 0.07, J = (y) => sp(y0 + 0.04, yA, (y - 0.24) / 0.7), ys = S.seat || J(0.36), kY = (hs[1] - ys) / 0.69, Y = (y) => ys + (y - 0.36) * kY, zw = pz + (S.reach || 0.68), yw = Math.min(Y(0.86), yA + 0.02), yd = yA - 0.075, xd = 2 * XB(cf - 0.2) - 0.08, hp = yA - y0 - 0.12;
-      box(xb * 2 - 0.02, hp, 0.02, 0, y0 + 0.04 + hp / 2, cf - 0.02, INNER); box(xbR * 2 - 0.02, hp, 0.02, 0, y0 + 0.08 + hp / 2, Math.max(cb + 0.06, S.wall || -9), INNER); box(0.26, 0.2 * hp / 0.62, cf - cb - 0.2, 0, y0 + 0.13, (cf + cb) / 2, INNER);
-      if (ys > J(0.36) + 0.1) box(0.44, ys - y0 - 0.06, 0.4, px, (ys + y0) / 2, pz + 0.12, INNER);
+      const px = hs[0], pz = hs[2] - 0.07, J = (y) => sp(y0 + 0.04, yA, (y - 0.24) / 0.7), low = hs[1] < 0.9, ys = low ? y0 + 0.04 : Math.max(S.seat || J(0.36), hs[1] - 0.82), kY = (hs[1] - ys) / 0.69, Y = (y) => ys + (y - 0.36) * kY, yw = Math.max(Math.min(Y(0.86), yA + 0.02), ys + 0.455), yd = yA - 0.075, xd = 2 * XB(cf - 0.2) - 0.08, hp = yA - y0 - 0.12, yj = ys + 0.155, dz0 = Math.max(0.09, Math.sqrt(Math.max(0, 0.667 ** 2 - (hs[1] - yj) ** 2))), zh0 = hs[2] + dz0, yh0 = hs[1] - Math.sqrt(0.68 ** 2 - Math.min(0.6, dz0) ** 2), al = Math.atan2(dz0, hs[1] - yj), yf = low ? y0 + 0.08 : Math.max(y0 + 0.14, ys - 0.3), zw = low ? Math.min(Math.max(pz + (S.reach || 0.68), zh0 + 0.05), cf - 0.32) : Math.max(pz + (S.reach || 0.68), zh0 + 0.16);          // yj, zh0 : le bassin ; al : plus la voiture est basse, plus le pilote et son dossier sont couchés ; yf, zf : les pieds, sous le capot ; low : prototype, assis sur le plancher ; S.nez : nez séparé et relevé, les pieds y tiennent
+      let zf = zh0 + Math.sqrt(Math.max(0.36, 0.79 ** 2 - (yj - yf) ** 2)); while (!S.nez && zf > zh0 + 0.5 && deckY(px + (low ? 0.05 : 0.12), zf + 0.12) < yf + (low ? 0.17 : 0.25)) zf -= 0.03;
+      box(xb * 2 - 0.02, hp, 0.02, 0, y0 + 0.04 + hp / 2, cf - 0.02, INNER); box(xbR * 2 - 0.02, hp, 0.02, 0, y0 + 0.08 + hp / 2, Math.max(cb + 0.06, S.wall || -9), INNER); box(0.26, 0.2 * hp / 0.62, cf - cb - 0.2, Math.min(0, px - 0.31), y0 + 0.13, (cf + cb) / 2, INNER);
+      grid([[[-xb, y0 + 0.05, cb + 0.05], [xb, y0 + 0.05, cb + 0.05]], [[-xb, y0 + 0.05, cf - 0.02], [xb, y0 + 0.05, cf - 0.02]]], INNER, () => [0, 1, 0], 0);          // le plancher
+      { const z0c = Math.max(cb + 0.07, S.wall || -9), z1c = ZR + AR.ra + 0.02, xo = XB(z0c) - 0.02, xn = AR.x - AR.w / 2 - 0.05, h = Math.min(AR.r + AR.ra + 0.02, yC - 0.02) - y0 - 0.05; if (z1c > z0c && xo > xn && AR.r > 0.2) for (const s of [1, -1]) box(xo - xn, h, z1c - z0c, s * (xo + xn) / 2, y0 + 0.05 + h / 2, (z0c + z1c) / 2, INNER); }          // les roues arrière restent hors de l'habitacle
+      /* caisson des jambes : deux flancs depuis le siège, un dessus sous la planche de bord, un fond ; sans lui, on les verrait par les passages de roues */
+      const caisson = (zd) => { const zp = zf + 0.16, zs = zh0 + 0.12, yb = y0 + 0.05, ya = low ? yj + 0.18 : ys + 0.19, yh = Math.max(yb + 0.1, Math.min(yf + 0.32, zp > cf && !S.nez ? deckY(px + 0.2, zp) - 0.02 : 9)), zm = zf - 0.1, ym = zm > cf && !S.nez ? Math.min(ya, deckY(px + 0.2, zm) - 0.02) : ya, h = (z) => (z < zm ? sp(ya, ym, clamp((z - zs) / (zm - zs), 0, 1)) : sp(ym, yh, (z - zm) / (zp - zm))), w = 0.25;
+        for (const s of [1, -1]) grid([zs, zm, zp].map((z) => [[px + s * w, yb, z], [px + s * w, h(z), z]]), INNER, () => [s, 0, 0], 0); { const Z = [zd, zm, zp].filter((z, i) => i ? z > zd : z < zp); if (Z.length > 1) grid(Z.map((z) => [[px - w, h(z), z], [px + w, h(z), z]]), INNER, () => [0, 1, 0], 0); } grid([[[px - w, yb, zp], [px + w, yb, zp]], [[px - w, yh, zp], [px + w, yh, zp]]], INNER, () => [0, 0, 1], 0); };
+      if (ys > J(0.36) + 0.1) box(0.44, ys - y0 - 0.06, 0.4, px, (ys + y0) / 2, zh0 - 0.04, INNER);
       /* planche de bord, écran, volant */
-      const dl = Math.max(0.28, cf - 0.06 - (zw + 0.2)); box(xd, 0.12, dl, 0, yd, cf - 0.06 - dl / 2, SEAT); const zd = cf - 0.06 - dl; box(0.46, 0.14, 0.1, px, yd + 0.04, zd + 0.01, BLACK); box(0.3, 0.1, 0.01, px, yd + 0.045, zd - 0.045, SCREEN); box(0.24, 0.16, 0.04, px - 0.42, yd - 0.1, zd - 0.01, BLACK); for (let i = 0; i < 6; i++) box(0.018, 0.018, 0.03, px - 0.49 + (i % 3) * 0.07, yd - 0.07 - (i > 2 ? 0.06 : 0), zd - 0.04, i & 1 ? TAIL : CHROME);
+      const dl = Math.max(low ? 0.16 : 0.28, cf - 0.06 - (zw + 0.2)); box(xd, 0.12, dl + 0.065, 0, yd, cf + 0.005 - (dl + 0.065) / 2, SEAT); const zd = cf - 0.06 - dl; caisson(zd); box(0.46, 0.14, 0.1, px, yd + 0.04, zd + 0.01, BLACK); box(0.3, 0.1, 0.01, px, yd + 0.045, zd - 0.045, SCREEN); box(0.24, 0.16, 0.04, px - 0.42, yd - 0.1, zd - 0.01, BLACK); for (let i = 0; i < 6; i++) box(0.018, 0.018, 0.03, px - 0.49 + (i % 3) * 0.07, yd - 0.07 - (i > 2 ? 0.06 : 0), zd - 0.04, i & 1 ? TAIL : CHROME);
       { const V = new THREE.Matrix4().makeRotationX(0.32).premultiply(M.makeTranslation(px, yw, zw)), ad = (g, col) => B.addGeo(g, V, () => col, 0); ad(new THREE.TorusGeometry(0.17, 0.017, 8, 28), SEAT); ad(new THREE.BoxGeometry(0.31, 0.03, 0.012), GUN); ad(new THREE.BoxGeometry(0.03, 0.16, 0.012).translate(0, -0.08, 0), GUN); ad(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12).rotateX(Math.PI / 2), YEL); ad(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 8).rotateX(Math.PI / 2).translate(0, 0, 0.13), GUN); }
       /* baquet et harnais */
-      box(0.46, 0.09, 0.46, px, ys, pz + 0.14, SEAT); box(0.5, 0.68 * kY, 0.08, px, Y(0.68), pz - 0.14, SEAT, 0, -0.2); for (const s of [1, -1]) { box(0.05, 0.2 * kY, 0.42, px + s * 0.25, Y(0.44), pz + 0.12, SEAT); box(0.05, 0.36 * kY, 0.2, px + s * 0.25, Y(0.72), pz - 0.04, SEAT, 0, -0.2); box(0.05, 0.2, 0.2, px + s * 0.17, Y(1.08), pz - 0.14, SEAT, 0, -0.1); if (CarLOD.park) box(0.05, 0.56 * kY, 0.01, px + s * 0.08, Y(0.68), pz - 0.085, BELT, 0, -0.2); }
+      const bx = 0.285; box(0.46, 0.08, 0.36, px, ys, zh0 - 0.07, SEAT); box(0.5, 0.6, 0.07, px, sp(yj, hs[1], 0.38) - 0.17 * Math.sin(al), sp(zh0, hs[2], 0.38) - 0.17 * Math.cos(al), SEAT, 0, -al); for (const s of [1, -1]) { box(0.05, 0.2 * kY, 0.42, px + s * bx, Y(0.44), zh0 - 0.04, SEAT); box(0.05, 0.22, 0.17, px + s * bx, sp(yj, hs[1], 0.13) - 0.09 * Math.sin(al), sp(zh0, hs[2], 0.13) - 0.09 * Math.cos(al), SEAT, 0, -al); box(0.05, 0.2, 0.2, px + s * 0.17, Y(1.08), pz - 0.14, SEAT, 0, -0.1); if (CarLOD.park) box(0.05, 0.56 * kY, 0.01, px + s * 0.08, Y(0.68), pz - 0.085, BELT, 0, -0.2); }
       if (CarLOD.park) box(0.4, 0.05, 0.02, px, Y(0.44), pz + 0.05, BELT); box(0.5, 0.22, 0.09, px, Y(1.05), pz - 0.23, SEAT);
       /* arceau : deux arceaux, longerons de toit, croix de portière et diagonale */
-      const t = 0.02, xi = XB(mB) - 0.06, xj = xb - 0.06, xt = xr - 0.05, xu = XR(mB) - 0.05, yt2 = yr - 0.035, yu = YR(mB) - 0.035;
+      const t = 0.02, mc = Math.min(mB, hs[2] - 0.22), xi = XB(mc) - 0.06, xj = xb - 0.06, xt = xr - 0.05, xu = XR(mc) - 0.05, yt2 = yr - 0.035, yu = YR(mc) - 0.035;
       if (spy) {          // barquette : un arceau derrière le casque, ses deux jambes de force, un appui-tête
         const zr = pz - 0.3, yh = hs[1] + 0.2, w = 0.19; tube([[px - w, yC - 0.06, zr], [px - w, yh - 0.1, zr], [px - w + 0.08, yh, zr], [px + w - 0.08, yh, zr], [px + w, yh - 0.1, zr], [px + w, yC - 0.06, zr]], 0.024, CAGE, 8);
         for (const s of [1, -1]) tube([[px + s * (w - 0.03), yh - 0.06, zr], [px + s * w, yC - 0.02, zr - 0.42]], 0.018, CAGE, 0, 1);
       } else { for (const s of [1, -1]) {
-        tube([[s * xi, y0 + 0.04, mB], [s * xi, J(0.92), mB], [s * xu, yu, mB]], t, CAGE); tube([[s * xj, J(0.3), cf - 0.06], [s * xj, J(0.93), cf - 0.09], [s * xt, yt2, rf - 0.02], [s * xu, yu, mB]], t, CAGE); tube([[s * xu, yu, mB], [s * (xbR - 0.16), J(0.6), cb + 0.1]], t, CAGE, 0, 1);
-        for (const y of s > 0 ? [0.42, 0.56, 0.7] : [0.42, 0.66]) tube([[s * xi, J(y), mB], [s * (xj + 0.02), J(y), sp(mB, cf, 0.42)], [s * xj, J(y - 0.02), cf - 0.08]], 0.017, CAGE);
+        tube([[s * xi, y0 + 0.04, mc], [s * xi, J(0.92), mc], [s * xu, yu, mc]], t, CAGE); tube([[s * xj, J(0.3), cf - 0.06], [s * xj, J(0.93), cf - 0.09], [s * xt, yt2, rf - 0.02], [s * xu, yu, mc]], t, CAGE); tube([[s * xu, yu, mc], [s * (xbR - 0.16), J(0.6), cb + 0.1]], t, CAGE, 0, 1);
+        for (const y of s > 0 ? [0.42, 0.56, 0.7] : [0.42, 0.66]) tube([[s * xi, J(y), mc], [s * (xj + 0.02), J(y), sp(mc, cf, 0.42)], [s * xj, J(y - 0.02), cf - 0.08]], 0.017, CAGE);
       }
-      tube([[-xu, yu, mB], [xu, yu, mB]], t, CAGE, 0, 1); tube([[-xu, yu, mB - 0.01], [xi, J(0.45), mB - 0.01]], 0.017, CAGE, 0, 1); tube([[-xi, J(0.86), mB], [xi, J(0.86), mB]], 0.017, CAGE, 0, 1); tube([[-xt, yt2, rf - 0.02], [xt, yt2, rf - 0.02]], t, CAGE, 0, 1); }
+      tube([[-xu, yu, mc], [xu, yu, mc]], t, CAGE, 0, 1); tube([[-xu, yu, mc - 0.01], [xi, J(0.45), mc - 0.01]], 0.017, CAGE, 0, 1); tube([[-xi, J(0.86), mc], [xi, J(0.86), mc]], 0.017, CAGE, 0, 1); tube([[-xt, yt2, rf - 0.02], [xt, yt2, rf - 0.02]], t, CAGE, 0, 1); }
       tube([[px - 0.44, ys + 0.04, pz + 0.52], [px - 0.41, ys + 0.26, pz + 0.48]], 0.013, GUN, 0, 1); B.addGeo(new THREE.SphereGeometry(0.032, 10, 8), M.makeTranslation(px - 0.41, ys + 0.28, pz + 0.48), () => BLACK, 0);          // levier de vitesses
       B.addGeo(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 14).rotateX(Math.PI / 2), M.makeTranslation(-0.42, J(0.33), pz + 0.12), () => BELT, 0);          // extincteur
       /* pilote : combinaison, bras au volant */
       if (!CarLOD.park) {
         const suit = suitCol(acc), glove = CUR_LV && CUR_LV.glv >= 0 ? rgb(CUR_LV.glv) : BLACK; B.arms = true;
-        B.addGeo(new THREE.CapsuleGeometry(0.17, 0.26 * kY, 4, 10).scale(1.15, 1, 0.75), M.makeTranslation(px, Y(0.68), pz + 0.02), () => suit, 0);
-        for (const s of [1, -1]) { tube([[px + s * 0.2, Y(0.84), pz + 0.02], [px + s * 0.27, Y(0.68), pz + 0.22], [px + s * 0.15, yw, zw - 0.02]], 0.048, suit, 8); B.addGeo(new THREE.SphereGeometry(0.05, 8, 6), M.makeTranslation(px + s * 0.155, yw + 0.01, zw - 0.01), () => glove, 0); box(0.05, 0.34 * kY, 0.01, px + s * 0.08, Y(0.72), pz + 0.155, BELT); }
+        vif = Pilotes.prend(L, Object.assign({ hip: [px, yh0, zh0], wheel: [px, yw, zw, 0.17, 0.32], feet: [low ? 0.07 : 0.1, yf, zf], coude: low ? [0.15, -0.98, 0.1] : [0.5, -0.86, 0.1], genoux: 0.1, cheville: low ? -0.3 : null, head: hs, suit, trim: acc, glove, ferme: 1 }, S.pil));          // le vrai corps (06k-pilotes.js)
+        if (!vif) { B.addGeo(new THREE.CapsuleGeometry(0.17, 0.26 * kY, 4, 10).scale(1.15, 1, 0.75), M.makeTranslation(px, Y(0.68), pz + 0.02), () => suit, 0);
+        for (const s of [1, -1]) { tube([[px + s * 0.2, Y(0.84), pz + 0.02], [px + s * 0.27, Y(0.68), pz + 0.22], [px + s * 0.15, yw, zw - 0.02]], 0.048, suit, 8); B.addGeo(new THREE.SphereGeometry(0.05, 8, 6), M.makeTranslation(px + s * 0.155, yw + 0.01, zw - 0.01), () => glove, 0); box(0.05, 0.34 * kY, 0.01, px + s * 0.08, Y(0.72), pz + 0.155, BELT); } }
       }
     }
-    if (CarLOD.park) HEAD_LOG = hs.slice(); else helmet(B, hs[0], hs[1], hs[2], S.hs || 1, acc);
+    if (CarLOD.park) HEAD_LOG = hs.slice(); else helmet(B, hs[0], hs[1], hs[2], vif ? 0.88 : S.hs || 1, acc);
     /* nez et poupe arrondis vus du dessus : tout ce qui dépasse des roues avance au milieu de la voiture (bow : avant, arrière, en m) */
     if (S.bow) { const zf = ZF + AF.ra + 0.02, zr = ZR - AR.ra - 0.02, P = B.p; for (let i = 0; i < P.length; i += 3) { const z = P[i + 2], f = z > zf, t = f ? (z - zf) / (z1 - zf) : (zr - z) / (zr - z0); if (t <= 0) continue; const x = P[i] / 0.95; P[i + 2] += (f ? S.bow[0] : -S.bow[1]) * (1 - x * x) * Math.min(t, 1.1) ** 1.5; } }
     if (S.after) S.after(K);

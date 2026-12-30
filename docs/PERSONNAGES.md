@@ -18,7 +18,7 @@ if (await Perso.load()) {                 // vrai si le corps est arrivé ; faux
 
 **Fiche** (tout est facultatif) : `sexe` 'h' ou 'f', `age` (4 à 85), `taille` en mètres, `corpulence` −1 à 1, `muscle` 0 à 1, `epaules`, `ample` (tenue large, 0 à 1), `peau` clair, claire, noir, noire, asie, asief, age, agee (le e final : visage de femme ; après 50 ans la peau claire devient « age » toute seule), `teint` (couleur qui nuance), `oeil` 0 brun, 1 bleu, 2 vert, 3 noir, `cheveux` court, epais, ras, afro, peigne, queue, chignon, long ou '' (chauve), `chev` brun, noir, chatain, blond, roux, gris, blanc ou une couleur, `barbe` 0 à 1, `visage` : rond, carre, fin, joues, nezLarge, nezLong, nezBosse, nezPointe, menton, machoire, bouche, levres, yeux, sourcils, oreilles, pommettes, cou, de −1 à 1. C'est ce que règle l'écran de création du pilote.
 
-**Tenues** (`tenue.type`) : pilote (`motif` 0 à 5), pilote_ouverte (haut ouvert, sous-vêtement), meca, meca_course, polo, tshirt (`motif: 1` rayé), chemise et chemisette (à carreaux, unies avec `motif: 1`), veste (`motif` 1 bicolore, 2 matelassée), costume, salopette. Réglages : `c1`, `c2`, `c3`, `pant` (pantalon), `gants` (couleur), `pieds` (couleur), `chaussure` 'bottine' ou 'godillot', `logos` (numéros de `Marques`), `num`, `nom`, `sale` 0 à 1.
+**Tenues** (`tenue.type`) : pilote (`motif` 0 à 5), pilote_ouverte (haut ouvert, sous-vêtement), meca, meca_course, polo, tshirt (`motif: 1` rayé), chemise et chemisette (à carreaux, unies avec `motif: 1`), veste (`motif` 1 bicolore, 2 matelassée), costume, salopette. Réglages : `c1`, `c2`, `c3`, `pant` (pantalon), `gants` (couleur), `pieds` (couleur), `chaussure` 'bottine' ou 'godillot', `logos` (numéros de `Marques`), `num`, `nom`, `sale` 0 à 1, `harnais` (couleur des sangles, au volant).
 
 **Coiffes** (une, ou un tableau) : casquette (`c1`, `c2`, `vis`, `logo`, `envers`, `filet`), integral (`c1`, `c2`, `c3`, `motif` 0 à 5, `leve` : visière levée 0 à 1, `visiere` : teinte ; ensuite `p.coiffe.userData.visiere(k)`), ouvert (lunettes d'aviateur), audio, bonnet, chapeau (`cow: false` : bord plat), lunettes (soleil), chantier (casque d'ouvrier). `p.head` accepte tout autre objet, en mètres dans le repère du corps debout.
 
@@ -39,24 +39,27 @@ Profils.equipe('stock', n, { c1, c2, logos });                                  
 Profils.autour('kart', n);                                                                  // mère, père, petite sœur, papi…
 ```
 
-`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le visage et le corps du joueur, réglés à la création de l'écurie, sont dans `carriere.driver.look` ; `Toi.fiche` (`js/13q-toi.js`) les traduit en fiche, et `Profils.joueur` passe par elle : il n'y a qu'un seul visage du joueur.
+`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le visage et le corps du joueur, réglés à la création de l'écurie, sont dans `carriere.driver.look` ; `Toi.fiche` (`js/13q-toi.js`) les traduit en fiche, et `Profils.joueur` passe par elle : il n'y a qu'un seul visage du joueur. Il se retouche au garage, onglet Pilote, « Visage et corps » (`Game.visageGo`, `js/15zzzo-creation.js`) : la même étape que la création, sans le nom ni l'âge ; rien n'est changé avant ENREGISTRER.
 
 **Accessoires** (`acc`, liste) : minerve, cotes (protège-côtes), gilet (presse), echarpe, cape, badge, medaille, sangles (retenue des bras). Chacun accepte `{ type, c1, c2 }` et épouse la carrure.
 
 ## Pilotes : le corps au volant
 
-`js/06k-pilotes.js` assied le même corps dans les voitures, en course, au replay, en écran partagé et au garage (vue casque). Rien à appeler : la carrosserie dit où sont le siège, le volant et les pieds, et dessine seulement le casque.
+`js/06k-pilotes.js` assied le même corps dans **toutes** les voitures (ouvertes, fermées, monoplaces, voitures d'époque), en course, au replay, en écran partagé et au garage (vue casque). Rien à appeler : la carrosserie dit où sont le siège, le volant et les pieds, et dessine seulement le casque.
 
 ```js
 if (Pilotes.prend(L, { hip: [x, y, z], wheel: [x, y, z, rayon, inclinaison], feet: [écart, hauteur, devant], head: HEAD, suit, trim, glove })) helmet(…); else { /* anciennes formes : qualité basse, ou corps pas encore chargé */ }
 ```
 
 - **Le joueur** : son personnage (`Profils.joueur`), vivant : ses mains suivent le volant, son buste se penche. **Les adversaires** : une pose figée par sport, partagée, un dessin par voiture.
-- Réglages facultatifs de la pose : `coude` (vers où ils pointent), `genoux` (écart), `cheville`, `prise`, `gros` (corpulence la plus forte qui tient dans la caisse).
+- Réglages facultatifs de la pose : `coude` (vers où ils pointent), `genoux` (écart), `cheville`, `prise`, `tour` (part du braquage que suivent les mains : 0,3 sur un volant plat), `gros` et `epaules` (la carrure la plus forte qui tient dans la caisse), `ferme` (tibias cachés : retirés chez les adversaires).
+- **Voitures fermées** (`shell`, `js/05t-stockcar.js`) : la place du casque (`head`) décide de tout. Plus la voiture est basse, plus le pilote et son dossier sont couchés ; sous 0,90 m (prototypes), il est assis sur le plancher. Un caisson cache ses jambes et le volant reste au-dessus des genoux. Rien à régler pour un nouveau modèle ; au besoin `seat`, `reach`, `nez: 1` (nez séparé et relevé) ou `pil: { … }`.
+- **Monoplaces** (`driver`, `js/05u-monoplaces.js`) : même règle. La paroi du cockpit s'évase sous le rebord et un tunnel reçoit les jambes.
+- Le harnais est peint sur la tenue (`tenue.harnais`, une couleur). Derrière une vitre, un adversaire n'est plus dessiné au-delà de 50 m.
 - À partir du niveau Haut pour le joueur, Très haut pour les autres ; dessous, et de loin, les formes simples restent.
 - Le casque (`helmet`, `casqueForme`, 15l-ambiance.js) a une vraie forme : visière en retrait, mentonnière, décor aux bords nets.
 
-Régler une pose : `node tools/perso/studio.js dossier --disc=sprint` donne une planche de près et mesure ce qui traverse la tôle (points roses). `node tools/perso/en-course.js` montre la même chose en course, avec le coût. Banc : `node tools/harness/pilotes.js` (tous les modèles, trois carrures, volant droit et braqué).
+Régler une pose : `node tools/perso/studio.js dossier --disc=sprint` donne une planche de près et mesure ce qui traverse la tôle (points roses). `node tools/perso/en-course.js` montre la même chose en course, avec le coût. Banc : `node tools/harness/pilotes.js` (tous les modèles et toutes les époques, trois carrures, volant droit et braqué).
 
 **Piège** : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html` ; il entoure `rebuildCar` et `Game.render`, donc après tous ceux qui les changent.
 
@@ -67,9 +70,13 @@ Rien à appeler non plus. Les mécaniciens, les gens des garages et les commissa
 - **Près de la caméra** (16 m, niveau Très haut et plus) : `js/06l-proches.js` joue la même pose avec le vrai corps. `Fig.set`, `Fig.hand`, `Fig.at` et `Fig.low` s'utilisent comme avant. Une réserve de douze corps, faite une fois pendant un chargement, sert à tous ; une nouvelle tenue se peint en 1,5 ms, une à la fois. L'arrêt au stand passe avant les garages.
 - **Au garage des menus** (`js/06e-mecanos.js`, dès le niveau Moyen) : `Mecanos.habille(m, Mecanos.fiche(sport, 0 à 2, c1, c2, logos))`. Les poses (`kneel`, `stand`, `engineer`, `wheelJob`, `polish`) mènent le corps par les mains, les pieds et le bassin : trop loin de l'objet il se penche, trop près il recule, et le genou d'appui se pose au sol.
 - **Qui ?** L'équipe de chaque sport vient de `Profils.E` : combinaison et casque en Grand Prix, polo et jean au kart, chemise à carreaux en late model. `Proches.helm()` dit s'ils portent un casque.
+- **Sur la grille** (`docs/GRILLE.md`) : `o.hab` donne la tenue d'une silhouette, `o.loin` lui refuse un vrai corps, `o.fin` limite son détail, `Proches.prepare` peint sa tenue d'avance.
 - Banc : `node tools/harness/mecanos.js` (garage, puis arrêt aux stands de loin et de tout près : main sur le pistolet, douille sur l'écrou, personne sous la piste).
 
 ## Coût
+
+**Au volant**, mesuré le 29 décembre 2026 en Hyper Max, sans carte graphique (22 voitures) : environ +4 % de triangles et 20 dessins de plus, 0,05 ms de calcul par image, aucun temps de chargement en plus. Un adversaire : 5 400 triangles à moins de 12 m, 1 650 au-delà. Une pose figée pèse 0,35 Mo, et 24 au plus sont gardées.
+
 
 | Niveau (`p.lod(n)`) | Triangles | Usage |
 |---|---|---|

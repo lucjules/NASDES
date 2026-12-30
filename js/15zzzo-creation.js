@@ -73,6 +73,7 @@ const Passe = {
     ['Ton moteur', 'Il signe avec toi pour une ou deux saisons.'], ['Ton châssis', 'Ne signe pas à l\'aveugle : prends le volant et compare.'],
     ['Ton premier partenaire', 'Son autocollant va sur le kart. Plus il paie à la fin, plus il en demande.'], ['La présentation', 'Ta famille et ton mécano attendent devant la bâche.']
   ];
+  const RETOUCHE = ['Ton pilote', 'Son visage et son corps. On te verra partout avec.'];
   const TRY_TRACK = 'kart2', PATS = [0, 1, 2, 9, 10, 11];          // motifs libres dès le départ (LIVERY.PATTERNS)
   const COLS = [0xd62828, 0xf97316, 0xffc400, 0x84cc16, 0x0f9d58, 0x06b6d4, 0x1d4ed8, 0x7c3aed, 0xec4899, 0xffffff, 0x9ca3af, 0x111827];
   const btn = (act, t, on, cls) => '<div class="chip' + (on ? ' on' : '') + (cls ? ' ' + cls : '') + '" data-nc="' + act + '" role="button" tabindex="0">' + t + '</div>';
@@ -107,21 +108,21 @@ const Passe = {
 
     /* ---------- l'écran ---------- */
     renderNewc() {
-      const n = this.nc || (this.nc = this.ncNew()), k = n.step, S = STEPS[k], el = $('newc'); this.ncRead();
+      const n = this.nc || (this.nc = this.ncNew()), k = n.step, S = n.edit ? RETOUCHE : STEPS[k], el = $('newc'); this.ncRead();
       el.classList.toggle('show8', k === 7); el.classList.toggle('done8', !!n.shown);
-      $('ncSteps').innerHTML = STEPS.map((s, i) => '<div class="ncst' + (i === k ? ' on' : i < k ? ' ok' : '') + '" data-nc="go:' + i + '" role="button" aria-label="' + T(s[0]) + '"' + (i === k ? ' aria-current="step"' : '') + '><i>' + (i + 1) + '</i><span>' + T(s[0]) + '</span></div>').join('');
+      $('ncSteps').innerHTML = n.edit ? '' : STEPS.map((s, i) => '<div class="ncst' + (i === k ? ' on' : i < k ? ' ok' : '') + '" data-nc="go:' + i + '" role="button" aria-label="' + T(s[0]) + '"' + (i === k ? ' aria-current="step"' : '') + '><i>' + (i + 1) + '</i><span>' + T(s[0]) + '</span></div>').join('');
       $('ncTitle').textContent = T(S[0]); $('ncSub').textContent = T(S[1]);
       const b = $('ncBody'), y = this._ncK === k ? b.scrollTop : 0; b.innerHTML = this['ncStep' + k](n); b.scrollTop = y; this._ncK = k;
-      $('ncPrev').style.display = k ? '' : 'none';
+      $('ncPrev').style.display = k ? '' : 'none'; if (n.edit) { $('ncGo').textContent = T('ENREGISTRER'); $('ncGo').classList.remove('wait'); $('ncNote').textContent = ''; return; }
       $('ncGo').textContent = T(k < 7 ? 'CONTINUER' : n.shown ? 'COMMENCER LA SAISON' : 'TIRER LA BÂCHE'); $('ncGo').classList.toggle('wait', !!n.pull && !n.shown);
       const c = k >= 1 ? this.ncDraft(n) : null; $('ncNote').textContent = k < 7 ? T('Étape {a} sur {b}', { a: k + 1, b: 8 }) + (c ? ' · ' + T('argent : {m}', { m: fmtMoney(c.money) }) : '') : n.shown ? T('« Alors, il te plaît ? On charge la camionnette à six heures. »') : '';
     },
     ncStep0(n) {
-      const d = n.drv, l = n.look, tab = n.tab, tabs = '<div class="qchips nctabs">' + [['face', 'Visage'], ['body', 'Corps'], ['kit', 'Casque et combinaison']].map(([k, t]) => btn('tab:' + k, T(t), tab === k)).join('') + '</div>';
+      const d = n.drv, l = n.look, tab = n.tab, tabs = '<div class="qchips nctabs">' + [['face', 'Visage'], ['body', 'Corps'], ['kit', 'Casque et combinaison']].slice(0, n.edit ? 2 : 3).map(([k, t]) => btn('tab:' + k, T(t), tab === k)).join('') + '</div>';
       const rg = (k, v, t, a, b) => '<label class="ncrg"><span>' + T(t) + '</span><input type="range" data-ncr="' + k + '" min="-1" max="1" step="0.1" value="' + v + '" aria-label="' + T(t) + '"><small>' + (a ? T(a) : '−') + '</small><small>' + (b ? T(b) : '+') + '</small></label>', L = (k, A, cur) => chips(A.map((x, i) => btn(k + ':' + i, T(typeof x === 'string' ? x : x[0]), cur === i)));
-      if (tab === 'face') return tabs + '<div class="dform"><label>' + T('Nom du pilote') + '<input id="ncName" maxlength="20" autocomplete="off" value="' + escH(d.name) + '" placeholder="' + T('Ton nom') + '"></label><label>' + T('Nationalité') + '<select id="ncNat">' + NATS.map((x) => '<option value="' + x[0] + '"' + (x[0] === d.nat ? ' selected' : '') + '>' + T(x[1]) + '</option>').join('') + '</select></label><label>' + T('Numéro') + '<input id="ncNum" type="number" min="0" max="99" value="' + d.num + '"></label></div>' + h('Visage') + chips(Toi.VISAGES.map((x, i) => btn('lkv:' + i, String(i + 1), l.v === i)).concat([btn('lkr:1', T('Au hasard'))])) + h('Peau') + L('lkpeau', Toi.PEAUX, l.peau) + h('Cheveux') + L('lkcoupe', Toi.COUPES, l.coupe) + L('lkteinte', Toi.TEINTES, l.teinte) + h('Yeux') + L('lkoeil', Toi.YEUX, l.oeil) +
+      if (tab === 'face') return tabs + (n.edit ? '' : '<div class="dform"><label>' + T('Nom du pilote') + '<input id="ncName" maxlength="20" autocomplete="off" value="' + escH(d.name) + '" placeholder="' + T('Ton nom') + '"></label><label>' + T('Nationalité') + '<select id="ncNat">' + NATS.map((x) => '<option value="' + x[0] + '"' + (x[0] === d.nat ? ' selected' : '') + '>' + T(x[1]) + '</option>').join('') + '</select></label><label>' + T('Numéro') + '<input id="ncNum" type="number" min="0" max="99" value="' + d.num + '"></label></div>') + h('Visage') + chips(Toi.VISAGES.map((x, i) => btn('lkv:' + i, String(i + 1), l.v === i)).concat([btn('lkr:1', T('Au hasard'))])) + h('Peau') + L('lkpeau', Toi.PEAUX, l.peau) + h('Cheveux') + L('lkcoupe', Toi.COUPES, l.coupe) + L('lkteinte', Toi.TEINTES, l.teinte) + h('Yeux') + L('lkoeil', Toi.YEUX, l.oeil) +
         '<div class="ncfold" data-nc="fine:1" role="button" tabindex="0" aria-expanded="' + !!n.fine + '"><b>' + T('Affiner les traits') + '</b><span></span><i>' + (n.fine ? '▴' : '▾') + '</i></div>' + (n.fine ? '<div class="ncrgs">' + Toi.TRAITS.map(([k, t]) => rg('t.' + k, l.t[k] || 0, t)).join('') + '</div>' : '');
-      if (tab === 'body') return tabs + h('Silhouette') + chips([btn('lksexe:h', T('Garçon'), l.sexe === 'h'), btn('lksexe:f', T('Fille'), l.sexe === 'f')]) + h('Carrure') + L('lkcorps', Toi.CORPS, l.corps) + rg('taille', l.taille, 'Taille', 'petit gabarit', 'grand gabarit') + h('Âge au départ') + chips([10, 12, 14, 16, 18, 20].map((a) => btn('age:' + a, T('{n} ans', { n: a }), n.age === a))) + '<div class="qnote">' + T('Tu grandis à chaque saison. Ni la taille ni la carrure ne changent la vitesse du kart.') + '</div>';
+      if (tab === 'body') return tabs + h('Silhouette') + chips([btn('lksexe:h', T(n.age < 18 ? 'Garçon' : 'Homme'), l.sexe === 'h'), btn('lksexe:f', T(n.age < 18 ? 'Fille' : 'Femme'), l.sexe === 'f')]) + h('Carrure') + L('lkcorps', Toi.CORPS, l.corps) + rg('taille', l.taille, 'Taille', 'petit gabarit', 'grand gabarit') + (n.edit ? '' : h('Âge au départ') + chips([10, 12, 14, 16, 18, 20].map((a) => btn('age:' + a, T('{n} ans', { n: a }), n.age === a)))) + '<div class="qnote">' + T(n.edit ? 'Ni la taille ni la carrure ne changent ta vitesse.' : 'Tu grandis à chaque saison. Ni la taille ni la carrure ne changent la vitesse du kart.') + '</div>';
       return tabs + h('Casque') + sw('hc1', n.hc1) + chips([0, 1, 2, 3].map((i) => btn('hpat:' + i, T(CUSTOM.HPAT[i]), n.hpat === i))) + (n.hpat ? h('Décor du casque') + sw('hc2', n.hc2) : '') + h('Combinaison') + sw('suit', n.suit);
     },
     ncStep1(n) { return Object.keys(PASTS).map((id) => '<div class="ncpast' + (n.past === id ? ' on' : '') + '" data-nc="past:' + id + '" role="button" tabindex="0"><b>' + T(PASTS[id].n) + '</b><p>' + T(PASTS[id].d) + '</p><em>' + T(PASTS[id].f) + '</em></div>').join('') +
@@ -166,6 +167,7 @@ const Passe = {
     },
     newcAct(a) {
       const n = this.nc, [k, v] = a.split(/:(.*)/); if (!n || (n.pull && !n.shown)) return; this.ncRead();
+      if (n.edit && !/^(tab|fine|lk\w+)$/.test(k)) return;
       if (k === 'go') { this.ncGo(+v); return; }
       if (k === 'try') { this.essaiGo(); return; }
       if (k === 'tab') { n.tab = v; this._ncK = -1; } else if (k === 'fine') n.fine = !n.fine; else if (k === 'age') n.age = +v; else if (k === 'lksexe') { n.look.sexe = v; if (v === 'f' && n.look.coupe < 3) n.look.coupe = 5; } else if (k === 'lkv') { n.look.v = +v; n.look.t = {}; }
@@ -183,11 +185,22 @@ const Passe = {
     /* le grand bouton : étape suivante, puis la bâche, puis la première saison */
     ncNext() {
       const n = this.nc; if (!n) return;
+      if (n.edit) { this.visageFin(true); return; }
       if (n.step < 7) { this.ncGo(n.step + 1); return; }
       if (n.shown) { this.startNewCareer(); return; }
       if (!n.pull) { n.pull = 1; if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui('ok'); this.renderNewc(); }
     },
-    ncBackStep() { const n = this.nc; if (n && n.pull && !n.shown) return; if (n && n.step > 0) { n.pull = n.shown = 0; this.ncRead(); n.step--; this.renderNewc(); return; } this.hideNewc(); this.showCareers(); },
+    ncBackStep() { const n = this.nc; if (n && n.edit) { this.visageFin(false); return; } if (n && n.pull && !n.shown) return; if (n && n.step > 0) { n.pull = n.shown = 0; this.ncRead(); n.step--; this.renderNewc(); return; } this.hideNewc(); this.showCareers(); },
+    /* ---------- retoucher son visage plus tard (Garage › Pilote) : la même étape « Toi », sur la carrière en cours ; rien ne change avant ENREGISTRER ---------- */
+    visageGo() {
+      const c = this.career, P = this.root.meta.paint; if (!c || !c.driver) return; const b = c.boss, c1 = P.suit >= 0 ? P.suit : b ? b.col : 0x1d4ed8, then = this.panelOpen ? this.panelThen : null, was = { hub: this.hubOpen, title: this.titleOpen, then };
+      this.panelThen = null; if (this.panelOpen) this.closePanel(); $('hub').classList.remove('on');
+      this.nc = Object.assign(this.ncNew(), { edit: was, look: Toi.san(Toi.look(c)), age: c.age, suit: c1, c2: b ? b.c2 : 0xffffff }); this.showNewc();
+    },
+    visageFin(ok) {
+      const n = this.nc, w = n.edit, c = this.career; if (ok && c && c.driver) { c.driver.look = Toi.san(n.look); this.persist(); if (this.player) this.player._paintSig = null; this.toast(T('Ton pilote est à jour'), 1800); }
+      this.nc = null; this.hideNewc(); if (w.hub) $('hub').classList.add('on'); if (w.title) this.showTitle(); this.openPanel('paint', w.then); Garage.act(this, 'g3.tab:pilot');
+    },
     /* la bâche est tombée (Showroom) */
     ncShown() { const n = this.nc; if (!n || n.shown) return; n.shown = 1; if (this.newcOpen) this.renderNewc(); },
 

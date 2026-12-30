@@ -76,7 +76,7 @@ const PitMarker = (() => {
   function update(G, dt) {
     if (!g || !G.player) return;
     const PT = CFG.pit, p = G.player, R = G.race, st = R && R.state;
-    if (PT.none || !PT.K || p.absent || p.gone || !st || st === 'menu' || st === 'finished' || (G.special && G.special.id === 'ta')) { g.visible = false; return; }
+    if (PT.none || !PT.K || p.absent || p.gone || BoxQ.la || !st || st === 'menu' || st === 'finished' || (G.special && G.special.id === 'ta')) { g.visible = false; return; }
     t += dt;
     const k = spotFor(G, p), wait = k < 0, s = wait ? G.pitHoldS(p) : PT.stall0 + PT.gap * k, lat = wait ? PT.lat : (PT.boxIn + PT.boxOut) / 2;
     Track.frame(s, fr); g.position.set(fr.x + fr.lx * lat, Track.elevAt ? Track.elevAt(s) : 0, fr.z + fr.lz * lat); g.rotation.y = Math.atan2(fr.lx, fr.lz);

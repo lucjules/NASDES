@@ -27,7 +27,7 @@ async function open(br, storage, viewport) {
   await home(o.page); return o;
 }
 /* ferme une scène du récit ouverte par-dessus, et revient à l'écran principal */
-const home = (page) => page.evaluate(() => { const G = NASDES.Game; if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); } G.hubGo('home'); G.render(); });
+const home = (page) => page.evaluate(() => { const G = NASDES.Game; if (G.histNow()) G.histStop(); if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); } G.hubGo('home'); G.render(); });
 const click = async (page, sel) => { const b = await (await page.$(sel)).boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(150); };
 /* boutons coupés, recouverts, ou dont le texte dépasse */
 const layout = (page) => page.evaluate(() => {

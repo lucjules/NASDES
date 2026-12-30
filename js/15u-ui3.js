@@ -37,14 +37,14 @@ const LAY_SZ = [0.8, 1, 1.25, 1.5], LAY_SZN = ['S', 'M', 'L', 'XL'];
 const HUD_W = [
   { id: 'spdBox', name: 'Vitesse et jauges', box: 1, hs: 1 }, { id: 'tower', name: 'Classement', box: 1, hs: 1 }, { id: 'lapBox', name: 'Tours et chronos', box: 1, hs: 1 },
   { id: 'chrono', name: 'Meilleurs secteurs', box: 1, hs: 1, opt: 'chrono' }, { id: 'wx', name: 'Météo', box: 1, hs: 1 }, { id: 'minimap', name: 'Mini-carte', box: 1, hs: 1, opt: 'map' },
-  { id: 'delta', name: 'Delta au meilleur tour', opt: 'delta' }, { id: 'tyres', name: 'État des 4 pneus', opt: 'tyres' }, { id: 'carMap', name: 'Schéma de la voiture', opt: 'carmap' }, { id: 'relative', name: 'Classement relatif', opt: 'relative' },
+  { id: 'delta', name: 'Delta au meilleur tour', box: 1, hs: 1, opt: 'delta' }, { id: 'tyres', name: 'État des 4 pneus', opt: 'tyres' }, { id: 'carMap', name: 'Schéma de la voiture', opt: 'carmap' }, { id: 'relative', name: 'Classement relatif', opt: 'relative' },
   { id: 'mirror', name: 'Rétroviseur' }, { id: 'radio', name: 'Radio d\'équipe' }, { id: 'cast', name: 'Commentateurs' }, { id: 'nowPlay', name: 'Radio musicale' }
 ];
 const TOUCH_W = [{ id: 'steerZone', name: 'Direction' }, { id: 'btnPit', name: 'Menu rapide', box: 1 }, { id: 'gearBtns', name: 'Rapports + / −', box: 1 }, { id: 'btnBrake', name: 'Frein', box: 1 }, { id: 'btnGas', name: 'Gaz', box: 1 }];
 const HUD_PRESETS = [          // refonte R1 : chaque préréglage règle aussi la tour de classement (tower : 0 complète, 1 compacte ; twGap : 0 écart au leader, 1 intervalle)
-  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, chrono: 0 }, pos: {} },
+  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 0, chrono: 0 }, pos: {} },
   { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 1, twGap: 0, chrono: 0 }, pos: {} },
-  { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 1, tower: 1, twGap: 0, chrono: 0 }, pos: {} },
+  { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 0, tower: 1, twGap: 0, chrono: 0 }, pos: {} },
   { id: 'tv', name: 'Télé', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 1, chrono: 1 }, pos: { tower: [0.008, 0.02], spdBox: [0.5, 0.985], radio: [0.5, 0.02], cast: [0.5, 0.11] } },
   { id: 'oval', name: 'Ovale', hide: ['wx'], opt: { map: 1, delta: 0, tyres: 0, relative: 1, tower: 0, twGap: 0, chrono: 0 }, pos: {} },
   { id: 'full', name: 'Complet', hide: [], opt: { map: 1, delta: 1, tyres: 1, relative: 1, tower: 0, twGap: 0, chrono: 1 }, pos: {} }

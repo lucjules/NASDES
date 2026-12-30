@@ -8,19 +8,21 @@
    C. adversaires : une voiture qui te double, puis quatre voitures autour
    D. tout à la fois : crête et coût
    E. boîte : nombre de rapports de chaque catégorie, régime au passage, temps perdu en manuel
+   G. vent : chaque vue, voiture ouverte ou fermée, vitesse, vent de face, aspiration, réglage, qualifications
    F. en vrai (contexte audio du navigateur) : course, caméra de télévision, replay, ralenti, pause, garage
-   Usage : node tools/audit/son.js [--parts=A,B,C,D,E,F] [--wav=dossier (écoute)] [--root=.] [--v=1]   Code de sortie 1 au premier échec. */
+   Usage : node tools/audit/son.js [--parts=A,B,C,D,E,F,G] [--wav=dossier (écoute)] [--root=.] [--v=1]   Code de sortie 1 au premier échec. */
 const path = require('path'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const root = path.resolve(arg('root', path.join(__dirname, '../..'))), L = require(path.join(root, 'tools/harness/lib.js'));
-const PARTS = arg('parts', 'A,B,C,D,E,F').split(','), WAV = arg('wav', ''), V = arg('v', '') === '1';
+const PARTS = arg('parts', 'A,B,C,D,E,F,G').split(','), WAV = arg('wav', ''), V = arg('v', '') === '1';
 const KINDS = ['stock', 'truck', 'late', 'mod', 'vintage', 'sprint', 'midget', 'legends', 'smod', 'gt', 'proto', 'hyper', 'indy', 'f1', 'fs', 'fr', 'kart', 'rx', 'fe', 'drift', 'derby', 'mower', 'monster', 'tour', 'heavy', 'tour1', 'tour2', 'gt1', 'gt2', 'gt3', 'hyper1', 'hyper2', 'drift1', 'drift2', 'f11', 'f12', 'f13', 'f14', 'f15', 'f16', 'f17', 'sk70', 'sk87', 'sk03', 'en70', 'en88', 'en14', 'rx86', 'rxe'];
 let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
 const f1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
 
 /* ---------- dans la page ---------- */
 function inPage() {
-  const SR = 44100, G = window.NASDES.Game; G.update = () => {}; G.render = () => {}; G.simStep = () => {};
+  const SR = 44100, G = window.NASDES.Game; running = false;          // la boucle du jeu (16-main.js) s'arrête : remplacer G.update ne suffit pas, l'anti-triche le remettait en place et l'ovation du départ tombait au milieu d'une mesure
+  G.update = () => {}; G.render = () => {}; G.simStep = () => {};
   const SU = Sound.update, SF = Sfx.update; Sound.update = () => {}; Sfx.update = () => {}; Sound.chime = Sound.horn = () => {}; window.__su = SU; window.__sf = SF;          // la boucle du jeu ne touche plus au son : seul le banc le pilote, et le carillon d'un menu ne tombe plus au milieu d'une mesure
   window.__son = {
     SR,
@@ -94,6 +96,17 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
         Weather.wet = W; Track.dirt = D; return { err: r.err, S: SEG.map(([n], i) => ({ n, on: S.look(r.L, i * T + 0.0, i * T + 0.45), st: S.look(r.L, i * T + 0.7, i * T + 1.45) })) };
       }, SEG); await wav(page, 'effets'); await ctx.close();
     },
+    async G() {
+      const { page, ctx } = await open(), T = 3.5;
+      const SEG = [['mise en route', { m: 0 }], ['Poursuite proche', { m: 0 }], ['Poursuite loin', { m: 1 }], ['Capot', { m: 2 }], ['Cockpit fermé', { m: 3 }], ['Cockpit ouvert', { m: 3, kind: 'f1' }], ['Nez', { m: 4 }], ['Embarquée', { m: 5 }], ['Embarquée décalée', { m: 6 }],
+        ['nez 25 m/s', { m: 4, v: 25 }], ['nez 50 m/s', { m: 4, v: 50 }], ['nez 85 m/s', { m: 4, v: 85 }], ['à l\'arrêt', { m: 4, v: 0 }], ['vent de face', { m: 4, wz: -12 }], ['vent de dos', { m: 4, wz: 12 }], ['vent de côté', { m: 4, v: 40, wx: 15 }], ['aspiration', { m: 4, draft: 1 }], ['réglage à 0', { m: 4, vol: 0 }], ['réglage à 50', { m: 4, vol: 50 }], ['qualifications', { m: 4, st: 'qualy' }], ['moteur seul', { m: 4, eng: 1 }]];
+      out.G = await page.evaluate(async ([SEG, T, GR]) => {
+        const S = window.__son, G = window.NASDES.Game, p = S.car({}), o = G.profile.opt; G.cars.forEach((c) => { if (c !== p) c.gone = true; }); Sound.setMix({ eng: 1, fx: 1, mus: 0 }); Weather.rain = 0; Track.stands = [];
+        let h = GR; Math.random = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };          // les mêmes rafales à chaque passage : on compare des vues, pas des coups de vent
+        const r = window.__last = await S.run(SEG.length * T, (t) => { const q = SEG[Math.min(SEG.length - 1, Math.floor(t / T))][1]; S.car({ kind: q.kind || 'gt', v: q.v == null ? 70 : q.v, rpm: 0.9, thr: 1 }); p.draft = q.draft || 0; Weather.windX = q.wx || 0; Weather.windZ = q.wz || 0; ChaseCam.mode = q.m; o.vvent = q.vol == null ? 100 : q.vol; G.race.state = q.st || 'green'; if (q.eng) { o.vvent = 0; __su(p, [p], true, false); } __sf(G, 1 / 60); });
+        ChaseCam.mode = 0; o.vvent = 100; Weather.windX = Weather.windZ = 0; return { err: r.err, S: SEG.map(([n], i) => ({ n, l: S.look(r.L, i * T + 1.4, i * T + T - 0.05), r: S.look(r.R, i * T + 1.4, i * T + T - 0.05) })) };
+      }, [SEG, T, +arg('rafales', 1)]); await wav(page, 'vent'); await ctx.close();
+    },
     async C() {
       const { page, ctx } = await open();
       out.C = await page.evaluate(async () => {
@@ -133,7 +146,7 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
           for (const t0 = performance.now(); G._loadHold && performance.now() - t0 < 60000;) await wait(50);          /* tant qu'il est là, les feux attendent : on compte en vraies secondes, pas en pas de jeu */
           for (let i = 0; G.race.state !== 'green'; i++) { G.update(1 / 30); if (i % 60 === 59) await wait(0); if (i > 60000) return { err: 'pas de feu vert (' + G.race.state + ')' }; } AI.make(p, G.rng, p.pj.lat, false); p.ctrl = (c, dt) => AI.control(c, dt, G); for (let i = 0; i < 900; i++) G.update(1 / 60);
           o.course = await run(1.2); ChaseCam.mode = 4; o.tele = await run(1.2); ChaseCam.mode = 0;
-          if (G.openReplay()) { Replay.seek(8, G); o.replay = await run(1.5); Replay.P.speed = 0.25; o.ralenti = await run(1); G.replayPlay(); await run(0.6); o.arret = lv(); G.closeReplay(true); }
+          if (G.openReplay()) { Replay.seek(8, G); o.replay = await run(1.5); Replay.P.cam = 4; await run(0.4); o.vent4 = Sfx.stat.vent; Replay.P.cam = 2; await run(0.4); o.vent2 = Sfx.stat.vent; Replay.P.speed = 0.25; o.ralenti = await run(1); G.replayPlay(); await run(0.6); o.arret = lv(); G.closeReplay(true); }
           Sound.rev('f1', 0); await wait(1000); o.garage = lv(); G.setPause(true); await wait(300); o.pause = Sound.state; return o;
         }, [t, d]).catch((e) => ({ err: String(e) })); await ctx.close(); return Object.assign(r, { n: d + ' à ' + t, errs });
       };
@@ -189,6 +202,15 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
     ok(g('crevé') > g('droit') + 10, 'le pneu crevé s\'entend');
     ok(df('drift b25', 'f1 b7') > 3 && df('kart b7', 'f1 b7') > 3, 'les pneus d\'un drift, d\'un kart et d\'une monoplace n\'ont pas la même voix');
   }
+  if (out.G) {
+    const S = Object.fromEntries(out.G.S.map((s) => [s.n, s])), g = (n) => S[n].l.dBA, e = g('moteur seul'); console.log('\nG. vent (moteur coupé ; à fond, il fait ' + f1(e) + ' dBA)');
+    for (const s of out.G.S) console.log('  ' + s.n.padEnd(18) + f1(s.l.dBA).padStart(7) + ' dBA, brillance ' + String(Math.round(s.l.cen)).padStart(5) + ' Hz, ' + f1(s.l.dBA - e) + ' dB par rapport au moteur');
+    ok(g('Nez') > g('Capot') + 1 && g('Embarquée') > g('Poursuite proche') + 4 && g('Capot') > g('Poursuite proche') + 2 && g('Poursuite proche') > g('Poursuite loin') + 1, 'plus fort au nez et sur la voiture que derrière elle');
+    ok(g('Cockpit fermé') < g('Cockpit ouvert') - 6 && S['Cockpit fermé'].l.cen < S['Cockpit ouvert'].l.cen * 0.7, 'étouffé dans une voiture fermée (' + f1(g('Cockpit fermé') - g('Cockpit ouvert')) + ' dB, et plus sourd)');
+    ok(g('nez 25 m/s') < g('nez 50 m/s') - 5 && g('nez 50 m/s') < g('nez 85 m/s') - 5 && g('à l\'arrêt') < g('nez 25 m/s') - 10, 'il grossit avec la vitesse, et se tait à l\'arrêt'); ok(g('vent de face') > g('Nez') + 1.2 && g('vent de dos') < g('Nez') - 1.2, 'vent de face plus fort, vent de dos plus faible');
+    ok(g('aspiration') < g('Nez') - 3, 'plus faible dans l\'aspiration (' + f1(g('aspiration') - g('Nez')) + ' dB)'); ok(g('réglage à 0') < g('à l\'arrêt') + 1 && Math.abs(g('réglage à 50') - g('Nez') + 6) < 1.5, 'le réglage le coupe, ou le baisse de moitié'); ok(Math.abs(g('qualifications') - g('Nez')) < 1.5, 'il s\'entend aussi en qualifications');
+    ok(Math.abs(S['vent de côté'].l.dBA - S['vent de côté'].r.dBA) > 1.5 && Math.abs(S.Nez.l.dBA - S.Nez.r.dBA) < 1, 'il arrive un peu du côté d\'où il souffle'); ok(out.G.S.slice(1, 12).every((s) => s.l.dBA < e - 3), 'jamais plus fort que le moteur');
+  }
   if (out.C) {
     const c = out.C, st = 12 * Math.log2(c.before.f / c.after.f); console.log('\nC. adversaires');
     ok(Math.abs(c.L - c.R) > 5 && c.L > c.R, 'la voiture qui double par la gauche s\'entend à gauche (' + f1(c.L - c.R) + ' dB)');
@@ -211,6 +233,7 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
   if (out.F) {
     console.log('\nF. en vrai'); for (const r of out.F.R) console.log('  ' + r.n.padEnd(16) + ' course ' + f1(r.course) + ' dB · télévision ' + f1(r.tele) + ' · replay ' + f1(r.replay) + ' · ralenti ' + f1(r.ralenti) + ' · replay arrêté ' + f1(r.arret) + ' · garage ' + f1(r.garage) + ' · pause : ' + r.pause);
     ok(out.F.R.every((r) => r.course > -45 && r.tele > -52), 'la course s\'entend, au volant comme à la télévision'); ok(out.F.R.every((r) => r.replay > -52 && r.ralenti > -55 && r.arret < r.replay - 6), 'le replay et le ralenti ont le son, l\'arrêt sur image se tait');
+    ok(out.F.R.every((r) => r.vent4 > 3 && r.vent2 === 0), 'replay : le vent s\'entend de la caméra embarquée, pas du bord de la piste (' + out.F.R.map((r) => f1(r.vent4)).join(' · ') + ' m/s)');
     ok(out.F.R.every((r) => r.garage > -45), 'le moteur s\'écoute au garage'); ok(out.F.R.every((r) => r.pause === 'suspended'), 'en pause, plus aucun son');
   }
   console.log('\n' + (fails ? fails + ' échec(s)' : 'TOUT PASSE')); process.exit(fails ? 1 : 0);

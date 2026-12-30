@@ -94,6 +94,7 @@ const Night = (() => {
   }
   function update(cars, player) {
     if (!on || !cones) return;
+    if (Podium.scene) { cones.count = 0; if (halos) halos.count = 0; Podium.lamps([spot].concat(pool).filter((s) => s && s.visible)); return; }          // scène d'arrivée : les phares l'éclairent
     let k = 0;
     if (!lite) for (const c of cars) {
       if (c.gone || k >= nCones || !LAMPS[c.kind || 'stock']) continue;
@@ -120,6 +121,7 @@ const Night = (() => {
       spot.color.setHex(player.lampCol || 0xfff2d0);          // couleur des phares choisie dans la personnalisation
       spot.position.set(player.x + sn * 1.5, player.y + 2.2, player.z + cs * 1.5); spotTarget.position.set(player.x + sn * 40, surfY(player.x + sn * 40, player.z + cs * 40, player.pj.s), player.z + cs * 40); spotTarget.updateMatrixWorld();          // vise la route, même en pente
     }
+    Grille.eclaire(spot, act);          // présentation de nuit : les mêmes projecteurs éclairent ce que la caméra regarde (15zzha-grille.js)
   }
   /* Ultra bas (15zzq-ultrabas.js) : ni taches de lumière sur la piste ni faisceaux des phares (des surfaces additives qui se superposent) ;
      une lumière constante les remplace. Les mâts et leurs lampes restent */

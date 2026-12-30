@@ -21,7 +21,7 @@ Object.assign(Rules, {
   inqDelay(G, q) { const E = this.era(G); return E && E.pen && q.J.sev ? 10 + (Math.floor(q.vn * 10) % 9) : 0; },
   /* une époque sans radio : le panneau des stands, montré à chaque passage sur la ligne */
   board(G) {
-    const E = this.era(G), p = G.player, R = G.race; if (!E || E.radio || p.finished || R.state !== 'green') return;
+    const E = this.era(G), p = G.player, R = G.race, old = !!(G.qm && G.qm.old); if ((!old && (!E || E.radio)) || p.finished || R.state !== 'green') return;
     let el = $('pitBoard'); if (!el) { el = document.createElement('div'); el.id = 'pitBoard'; document.body.appendChild(el); }
     const a = G.order[p.rank - 2], b = G.order[p.rank], v = Track.total / (p.bestLap > 0 ? p.bestLap : lapRace(Track.def, G.curDisc)), left = R.laps - p.lapNo + 1;
     const gap = (c, s) => c && !c.gone && !c.out ? '<span>' + s + Math.min(99, Math.abs(c.dist - p.dist) / v).toFixed(1) + ' <small>' + escH(c.tag || c.name) + '</small></span>' : '';

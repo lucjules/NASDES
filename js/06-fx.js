@@ -172,6 +172,7 @@ const FX = (() => {
   function clearSmoke() { for (const s of SM) s.life = 0; load = 1; }
   function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; P[i].hold = false; P[i].push = 0; mesh.setMatrixAt(i, ZERO); } clearSmoke(); boxes = 0; di = 0; si = ND; mesh.instanceMatrix.needsUpdate = true; }
   function add(scene) { scene.add(mesh); scene.add(points); }
+  function show(v) { mesh.visible = points.visible = v; }          // scène d'arrivée (15zfa-podium.js) : ni débris ni fumée de la course
   /* audit 7 : débris restés sur la piste (pour les commissaires, 15z-incidents.js) et coup de balai vers le bord le plus proche */
   function litter() { const out = []; for (let i = 0; i < ND; i++) { const p = P[i]; if (p.life > 0 && p.hold) out.push(p); } return out; }
   function sweep(x, z, r, dt) {
@@ -199,7 +200,7 @@ const FX = (() => {
     boxes = 1; clearSmoke();          // la fumée d'avant le retour en arrière n'a plus lieu d'être
     di = s.di | 0; si = ND; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
-  const FXS = { add, update, clear, debris, sparks, smoke, shards, KIND, litter, sweep, keep: false, seed(s) { drnd = s ? mulberry32(s) : rnd; }, rand() { return drnd(); }, fbSnap, fbLoad, piece: (i) => P[i],
+  const FXS = { add, show, update, clear, debris, sparks, smoke, shards, KIND, litter, sweep, keep: false, seed(s) { drnd = s ? mulberry32(s) : rnd; }, rand() { return drnd(); }, fbSnap, fbLoad, piece: (i) => P[i],
     get dens() { return DENS[lvl] * load; }, get level() { return lvl; }, get load() { return load; }, get cover() { return cover; }, get alive() { return alive; } };
   return FXS;
 })();
@@ -217,7 +218,7 @@ const CarFx = (() => {
   function soils() {
     const d = Track.def; if (key === d) return SOIL; key = d;
     const P = d.pal || {}, g = rgb(P.grass ? P.grass[0] : 0x3aa25b), green = g[1] > g[0] * 1.08 && g[1] > g[2] * 1.08, white = Math.min(g[0], g[1], g[2]) > 0.85, tan = [0.93, 0.79, 0.6];
-    const base = rgb(Track.dirt && d.asph ? d.asph[0] : 0x7a5333), ice = d.surface === 'ice';
+    const base = rgb(Track.dirt && d.asph ? d.asph[0] : 0x86664a), ice = d.surface === 'ice';
     SOIL = {
       dirt: { c: mix(base, tan, 0.72), m: mix(base, [0.2, 0.12, 0.07], 0.35), dust: 1.3, grit: 1.3, a: 0.6, sz: 1.35 },
       grass: green ? { c: [0.7, 0.62, 0.44], m: mix(g, [0.26, 0.17, 0.09], 0.6), dust: 1.2, grit: 2, a: 0.55, sz: 1.3 } : white ? { c: [0.94, 0.96, 1], m: [0.9, 0.94, 1], dust: 1.3, grit: 1, a: 0.42 } : { c: mix(g, [0.95, 0.85, 0.68], 0.3), m: mix(g, [0.3, 0.24, 0.18], 0.4), dust: 1.3, grit: 0.8, a: 0.38 },
@@ -247,8 +248,8 @@ const CarFx = (() => {
     const th = c.th, sn = Math.sin(th), cs = Math.cos(th), W = axles(c), sm = SMALL.has(c.kind) ? 0.6 : 1, dn = FX.dens;
     const n = flow(c, front ? '_fxF' : '_fxT', (16 + 60 * p) * dt * dn * (dc > 60 ? 0.55 : 1)), S = 0.62 * sm * (dc > 60 ? 1.35 : 1) * (dn < 0.7 ? 1.25 : 1);
     for (let i = 0; i < n; i++) {
-      const sd = rnd() < 0.5 ? 1 : -1, q = at(c, sd * (front ? W.fx : W.rx) + (rnd() - 0.5) * 0.25, (front ? W.fz : W.rz) - rnd() * 0.5, sn, cs), g = 0.86 + rnd() * 0.1, u = rnd() * dt;
-      FX.smoke(q[0] - c.vx * u, c.y + 0.22, q[1] - c.vz * u, c.vx * 0.55 + (rnd() - 0.5) * 1.8, 0.35 + rnd() * 0.8, c.vz * 0.55 + (rnd() - 0.5) * 1.8, S * (0.8 + rnd() * 0.5), 1.5 + rnd() * 1.3 * (0.5 + p * 0.5), g, g, g + 0.02, 0.36 + 0.26 * p);
+      const sd = rnd() < 0.5 ? 1 : -1, q = at(c, sd * (front ? W.fx : W.rx) + (rnd() - 0.5) * 0.25, (front ? W.fz : W.rz) - rnd() * 0.5, sn, cs), g = 0.86 + rnd() * 0.1, u = rnd() * dt, C = Game.qm && Game.qm.show !== undefined && Game.qm.show ? mix([1, 1, 1], rgb(c.color == null ? 0xffffff : c.color), 0.72) : null;          // Tour des Géants : la fumée prend la couleur du camion
+      FX.smoke(q[0] - c.vx * u, c.y + 0.22, q[1] - c.vz * u, c.vx * 0.55 + (rnd() - 0.5) * 1.8, 0.35 + rnd() * 0.8, c.vz * 0.55 + (rnd() - 0.5) * 1.8, S * (C ? 1.5 : 1) * (0.8 + rnd() * 0.5), (C ? 2 : 1.5) + rnd() * 1.3 * (0.5 + p * 0.5), C ? g * C[0] : g, C ? g * C[1] : g, C ? g * C[2] : g + 0.02, 0.36 + 0.26 * p);
     }
   }
   /* poussière, mottes et cailloux arrachés par les roues */
@@ -302,6 +303,7 @@ const CarFx = (() => {
       const dry = 1 - 0.85 * wet;
       if (spd > 9 && slip > 4) tyre(c, dt * dry, clamp((slip - 4) / 9, 0, 1), dc);                          // glissade
       else if (spd < 24 && c.thr > 0.7 && !c.out && G.race.state === 'green' && G.time - G.race.greenTime < 4 && !ELEC.has(c.kind) && !Salles.on()) tyre(c, dt * dry * 0.8, 0.75 * (1 - spd / 24), dc);          // patinage au départ
+      if (Game.qm && Game.qm.show && spd > 9 && (slip > 2 || c.brk > 0.5)) tyre(c, dt * dry, clamp(0.35 + slip / 9, 0, 1), dc, slip <= 2);          // Tour des Géants : pneus tendres et colorés, ils fument au moindre freinage
       if (c.spinK > 0.12 && spd > 2) tyre(c, dt * dry, clamp(c.spinK * 1.6, 0, 0.8), dc);          // sans antipatinage
       if ((c.lockT > 0 || c.lockK > 0.3) && spd > 9) tyre(c, dt * dry, 0.55, dc, true);                                         // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
     }

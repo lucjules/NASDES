@@ -114,10 +114,21 @@ const Hist = (() => {
   const seenKey = (st, s) => (s.again ? s.id + ':' + st.stage + ':' + st.att : s.id);
   const scene = (id) => HIST_SCENES.find((s) => s.id === id) || null;
   const stageOk = (s, st) => s.k === st.stage || (s.k === '*' && /^s[123]$/.test(st.stage)) || (s.k.length === 2 && s.k[0] === '*' && !!HIST_SEASONS[st.stage] && HIST_SEASONS[st.stage].path === s.k[1].toUpperCase());          // '*' : saisons de karting ; '*o', '*v' : saisons de la voie Ovale, Vitesse
-  const due = (st, on, r) => HIST_SCENES.filter((s) => stageOk(s, st) && s.on === on && (s.r == null || s.r === r) && !st.seen[seenKey(st, s)] && (!s.if || s.if(st)));
+  /* tr : la scène attend une piste précise (et la nuit si nuit : 1) */
+  const pisteOk = (s) => { const v = manche(s.on === 'post' ? '@ici' : '@next'); return !!v && s.tr.split('|').includes(v.track) && (!s.nuit || v.sky === 'night'); };
+  const due = (st, on, r) => HIST_SCENES.filter((s) => stageOk(s, st) && s.on === on && (s.r == null || s.r === r || !!s.tr) && !st.seen[seenKey(st, s)] && (!s.tr || pisteOk(s)) && (!s.if || s.if(st)));
+  /* le vrai lieu d'une scène : '@next' (la manche qui vient), '@ici' (celle qui vient de finir), '@fin' (la finale de la saison). Le calendrier d'une
+     carrière est tiré au sort : une scène ne peut pas promettre Valmont si la course est ailleurs */
+  const LIEU_PISTE = { kart1: 'arena', kart2: 'tilleuls', kart3: 'vignes', kart4: 'plage', kart5: 'docks', kart6: 'valmont', kart7: 'lac' };
+  const manche = (at) => { const c = Game.career; if (!c) return null; const V = CatCareer.venues(c); if (!V || !V.length) return null; const k = at === '@fin' || (at === '@ici' && !c.round) ? V.length - 1 : at === '@ici' ? c.round - 1 : c.round; return V[clamp(k, 0, V.length - 1)]; };
+  const LIEU_ROUTE = { city: 'ville', urbain: 'ville', port: 'port', riviera: 'port', corniche: 'port' };          // circuits de route qui ont leur lieu (la ville est de nuit)
+  const lieuSport = () => (typeof LIEU_SPORT !== 'undefined' && Game.career && LIEU_SPORT[Game.career.cat]) || 'tilleuls';
+  function lieu(at) { if (at === 'paddock' && Game.career && /^(gt|endu|hyper)$/.test(Game.career.cat)) return 'hospi';          // le paddock des GT, pas celui des formules
+    if (!at || at[0] !== '@') return at || 'tilleuls'; if (at === '@sport') return lieuSport(); const v = manche(at), k = v && LIEU_PISTE[v.track]; if (k) return k; const c = Game.career, r = v && LIEU_ROUTE[v.track]; return c && c.cat === 'kart' ? 'arena' : r && Plateau.LIEUX[r] && /^(freg|fesp|gp|fe|gt|tour|endu|hyper)$/.test(c && c.cat) && (r !== 'ville' || v.sky === 'night') ? r : lieuSport(); }
+  const nomManche = (at) => { const v = manche(at), d = v && TRACKS[v.track]; return d ? T(d.name) : ''; };
   function params(st) {
     const g = goals(st), last = st.hist[st.hist.length - 1], S = HIST_SEASONS[st.stage], tm = typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team];
-    const cr = careerOf(st) || (Game.career && Game.career.rc === st ? Game.career : null); return { name: st.name, age: cr ? cr.age : 12, nr: cr ? Career.races(cr) : S && S.cal ? S.cal.length : 0, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
+    const cr = careerOf(st) || (Game.career && Game.career.rc === st ? Game.career : null); return { name: st.name, nk: Game.career && Game.mode === 'career' ? Rules.fieldSize(Game) : S ? S.field : 12, rest: cr ? Math.max(1, Career.races(cr) - cr.round) : '', next: nomManche('@next'), fin: nomManche('@fin'), age: cr ? cr.age : 12, nr: cr ? Career.races(cr) : S && S.cal ? S.cal.length : 0, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
   }
   function award(id) {
     const m = Game.root && Game.root.meta; if (!m) return; m.sflags = m.sflags || {}; if (m.sflags[id]) return;
@@ -229,7 +240,7 @@ const Hist = (() => {
     if (S && cr) return T(S.t) + (st.att ? ' · ' + T('saison de rebond') : '') + ' · ' + T('manche {a}/{b}', { a: Math.min(cr.round + 1, S.cal.length), b: S.cal.length });
     return T(HIST_STAGES[st.stage] || '');
   }
-  return { list, get, ofCareer, season, careerOf, create, remove, goals, goalsText, check, live, scene, due, params, award, applyFx, commit, autoPlay, venue, makeCareer, bonus, afterRace, endOf, commitEnd, where, hashStr, rivalOf, rivalName, setCar,
+  return { lieu, manche, list, get, ofCareer, season, careerOf, create, remove, goals, goalsText, check, live, scene, due, params, award, applyFx, commit, autoPlay, venue, makeCareer, bonus, afterRace, endOf, commitEnd, where, hashStr, rivalOf, rivalName, setCar,
     get auto() { return auto; }, set auto(v) { auto = v; } };
 })();
 
@@ -324,17 +335,18 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   function ensureDom() {
     if ($('hscene')) return;
     document.body.insertAdjacentHTML('beforeend',
-      '<div id="hscene" role="dialog" aria-modal="true" aria-label="' + T('Histoire') + '"><div class="hsdec"></div><div class="hsat"></div><div class="hsbox"><div class="hspor"></div><div class="hsmain"><div class="hswho"><b></b><small></small></div><div class="hstext" aria-live="polite"></div><div class="hsask"></div>' +
+      '<div id="hsnoir"></div><div id="hscene" role="dialog" aria-modal="true" aria-label="' + T('Histoire') + '"><div class="hsdec"></div><div class="hsat"></div><div class="hspass" role="button">' + T('Passer') + ' ▸▸</div><div class="hsbox"><div class="hspor"></div><div class="hsmain"><div class="hswho"><b></b><small></small></div><div class="hstext" aria-live="polite"></div><div class="hsask"></div>' +
       '<div class="hsfoot"><span class="hsdots"></span><span class="hsnext"></span></div><div class="hstimer"><i></i></div></div></div></div>' +
       '<div id="hradio" aria-live="polite"><div class="hrpor"></div><div><b></b><span></span></div></div>');
     const box = $('hscene');
     box.addEventListener('pointerdown', (e) => {
-      const b = e.target.closest ? e.target.closest('[data-hc]') : null; e.preventDefault(); e.stopPropagation();
+      const b = e.target.closest ? e.target.closest('[data-hc]') : null; e.preventDefault(); e.stopPropagation(); if (e.target.closest && e.target.closest('.hspass')) return skip();
       if (b) pick(+b.dataset.hc); else next();
     });
     document.addEventListener('keydown', (e) => {
       if (!SC) return;
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); next(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); skip(); }
       else if (/^[1-4]$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); pick(+e.key - 1); }
     }, true);
   }
@@ -342,27 +354,35 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   function typeText(el, txt) {
     clearInterval(SC.ti); SC.full = true; el.textContent = txt;
     if (reduce() || txt.length < 4) return;
-    el.textContent = ''; SC.full = false; let n = 0;
-    SC.ti = setInterval(() => { n = Math.min(txt.length, n + 2); el.textContent = txt.slice(0, n); if (n >= txt.length) { clearInterval(SC.ti); SC.full = true; } }, 28);
+    el.textContent = ''; SC.full = false; let n = 0; Scene3D.parle(1);
+    SC.ti = setInterval(() => { n = Math.min(txt.length, n + 2); el.textContent = txt.slice(0, n); if (n >= txt.length) { clearInterval(SC.ti); SC.full = true; Scene3D.parle(0); } }, 28);
     SC.txt = txt; SC.el = el;
   }
-  function show() {
-    const c = SC.cards[SC.i], at = c.at || SC.s.at || 'tilleuls', A = HIST_AT[at] || HIST_AT.tilleuls, box = $('hscene');
-    box.style.background = 'linear-gradient(180deg,' + A[0] + ' 0%,' + A[1] + ' 140%)';
-    if (box._at !== at) { box._at = at; box.querySelector('.hsdec').innerHTML = decor(at); }
+  /* une carte : le lieu en 3D se prépare (Scene3D), puis le texte s'écrit ; sans la 3D, les portraits dessinés */
+  function show(again) {
+    const me = SC, c = SC.cards[SC.i], box = $('hscene'); clearInterval(SC.ti); clearInterval(SC.tt);
+    if (c.fx && !again) SC.fxs.push(c.fx);
+    if (again) return write(c);
+    SC.wait = true; box.classList.toggle('attend', !Scene3D.on || Scene3D.lieu !== Scene3D.lieuDe(SC.s, c));
+    const go = () => { if (SC !== me || me.cards[me.i] !== c) return; SC.wait = false; box.classList.remove('attend'); write(c); };
+    if (SC.sans3d || !Scene3D.carte(SC, c, go)) go();
+  }
+  function write(c) {
+    const at = Scene3D.lieuDe(SC.s, c), A = HIST_AT[at] || HIST_AT.tilleuls, box = $('hscene'), d3 = Scene3D.on;
+    box.classList.toggle('d3', d3); box.style.background = d3 ? 'none' : 'linear-gradient(180deg,' + A[0] + ' 0%,' + A[1] + ' 140%)';
+    if (!d3 && box._at !== at) { box._at = at; box.querySelector('.hsdec').innerHTML = decor(at); }
     box.querySelector('.hsat').textContent = T(place(at));
-    if (c.fx) SC.fxs.push(c.fx);
     const who = c.w ? (c.w === 'hero' ? { n: SC.st.name, r: '' } : W(c.w)) : null;
     box.classList.toggle('narr', !who); box.classList.toggle('bilan', !!c.bilan); box.classList.toggle('asking', !!c.ask);
-    box.querySelector('.hspor').innerHTML = who ? portrait(c.w) : '';
+    box.querySelector('.hspor').innerHTML = who && !d3 ? portrait(c.w) : '';
     box.querySelector('.hswho b').textContent = who ? T(who.n) : '';
-    box.querySelector('.hswho small').textContent = who && who.r ? T(who.r) : '';
+    box.querySelector('.hswho small').textContent = Scene3D.auTel(SC.s, c) ? T('au téléphone') : who && who.r ? T(who.r) : '';
     const te = box.querySelector('.hstext'), ask = box.querySelector('.hsask');
     clearInterval(SC.ti); clearInterval(SC.tt); box.querySelector('.hstimer').style.display = 'none';
     if (c.bilan) { te.innerHTML = c.bilan; SC.full = true; }
     else if (c.ask) te.textContent = '';
-    else typeText(te, T(c.t, Hist.params(SC.st)));
-    ask.innerHTML = c.ask ? c.ask.map((a, i) => '<div class="btn alt" data-hc="' + i + '" role="button"><kbd>' + (i + 1) + '</kbd>' + escH(T(a.t)) + '</div>').join('') : '';
+    else typeText(te, T(c.t, Object.assign(Hist.params(SC.st), c.p)));
+    ask.innerHTML = c.ask ? c.ask.map((a, i) => '<div class="btn alt" data-hc="' + i + '" role="button"><kbd>' + (i + 1) + '</kbd>' + (a.ton ? '<small>' + escH(T(a.ton)) + ' · </small>' : '') + escH(T(a.t, c.p)) + '</div>').join('') : '';
     box.querySelector('.hsnext').textContent = c.ask ? '' : T('Toucher pour continuer ▸');
     box.querySelector('.hsdots').textContent = (SC.i + 1) + ' / ' + SC.cards.length;
     if (c.ask && c.timer) {
@@ -371,15 +391,21 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     }
   }
   function next() {
-    if (!SC) return; const c = SC.cards[SC.i];
+    if (!SC || SC.wait) return; const c = SC.cards[SC.i];
     if (c.ask) return;
-    if (!SC.full) { clearInterval(SC.ti); SC.full = true; if (SC.el) SC.el.textContent = SC.txt; return; }
+    if (!SC.full) { clearInterval(SC.ti); SC.full = true; Scene3D.parle(0); if (SC.el) SC.el.textContent = SC.txt; return; }
     advance();
   }
   function pick(i) {
-    if (!SC) return; const c = SC.cards[SC.i]; if (!c.ask || !c.ask[i]) return;
-    clearInterval(SC.tt); const a = c.ask[i]; if (a.fx) SC.fxs.push(a.fx);
+    if (!SC || SC.wait) return; const c = SC.cards[SC.i]; if (!c.ask || !c.ask[i]) return;
+    clearInterval(SC.tt); const a = c.ask[i]; if (a.fx) SC.fxs.push(a.fx); if (a.fait) a.fait();          // fait : ce que la réponse change hors du récit (conférence de presse)
     if (a.then) SC.cards.splice(SC.i + 1, 0, ...a.then.filter((x) => !x.if || x.if(SC.st)));
+    advance();
+  }
+  /* passer : jusqu'au prochain choix (une réponse change la suite : elle reste au joueur) ou jusqu'à la fin de la scène */
+  function skip() {
+    if (!SC || SC.cards[SC.i].ask) return; clearInterval(SC.ti);
+    while (SC.i + 1 < SC.cards.length && !SC.cards[SC.i + 1].ask) { SC.i++; const c = SC.cards[SC.i]; if (c.if && !c.if(SC.st)) { SC.cards.splice(SC.i--, 1); continue; } if (c.fx) SC.fxs.push(c.fx); if (c.bilan && !SC.vuB) { SC.vuB = 1; SC.fxs.splice(c.fx ? -1 : SC.fxs.length, 1); SC.i--; break; } }
     advance();
   }
   function advance() {
@@ -388,6 +414,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (SC.i < SC.cards.length) { show(); return; }
     const x = SC; SC = null; clearInterval(x.ti); clearInterval(x.tt); $('hscene').classList.remove('on'); G.storyOpen = false; G.syncMenu();
     Hist.commit(x.st, x.s, x.fxs); G.persist(); if (x.done) x.done();
+    if (!SC) Scene3D.ferme();          // une autre scène suit : le lieu reste à l'écran jusqu'à elle
   }
   /* joue une scène (ou une suite de cartes) ; le pilote simulé répond sans écran */
   G.histPlay = function (st, s, done) {
@@ -395,8 +422,11 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (Hist.auto) { Hist.autoPlay(st, s, Hist.auto); this.persist(); if (done) done(); return; }
     ensureDom(); const cards = s.cards.filter((c) => !c.if || c.if(st));
     if (!cards.length) { Hist.commit(st, s, []); this.persist(); if (done) done(); return; }
-    SC = { st, s, cards, i: 0, fxs: [], done }; this.storyOpen = true; $('hscene').classList.add('on'); this.syncMenu(); show();
+    SC = { st, s, cards, i: 0, fxs: [], done, sans3d: this._sans3d }; this.storyOpen = true; $('hscene').classList.add('on'); this.syncMenu(); show();
   };
+  /* outils d'images et banc (tools/scenes/planche.js, tools/harness/scenes.js) : la carte affichée, et de quoi avancer */
+  G.histNow = function () { return SC && { c: SC.cards[SC.i], i: SC.i, n: SC.cards.length, s: SC.s, wait: !!SC.wait, sans3d: !!SC.sans3d, finir() { if (!SC.full) next(); }, suite() { next(); }, passer() { skip(); }, choisir(i) { pick(i); } }; };
+  G.histStop = function () { if (!SC) return; clearInterval(SC.ti); clearInterval(SC.tt); SC = null; $('hscene').classList.remove('on'); this.storyOpen = false; this.syncMenu(); Scene3D.ferme(); };
   /* scènes dues l'une après l'autre (une scène peut en rendre une autre possible) */
   G.histPlayDue = function (st, on, r, done) {
     const d = Hist.due(st, on, r)[0];
@@ -408,7 +438,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   let rT = 0;
   G.histRadio = function (who, text) {
     if (Hist.auto) return; ensureDom(); const el = $('hradio'), w = W(who);
-    el.querySelector('.hrpor').innerHTML = portrait(who); el.querySelector('b').textContent = w ? T(w.n) : ''; el.querySelector('span').textContent = T(text);
+    const po = el.querySelector('.hrpor'); po.innerHTML = portrait(who); Scene3D.portrait(who, Hist.ofCareer(this.career) || (this.career && this.career.rc)).then((u) => { if (u && el._who === who) po.innerHTML = '<img alt="" src="' + u + '">'; }); el._who = who; el.querySelector('b').textContent = w ? T(w.n) : ''; el.querySelector('span').textContent = T(text);
     el.classList.add('on'); clearTimeout(rT); rT = setTimeout(() => el.classList.remove('on'), 5200);
   };
 
@@ -701,5 +731,5 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (n === 'pause') { const f0 = f; f = () => { if (SC) return; return f0(); }; }
     return inOn.call(this, n, f);
   };
-  const rl = G.relang; G.relang = function () { rl.call(this); if (SC) show(); };
+  const rl = G.relang; G.relang = function () { rl.call(this); if (SC && !SC.wait) show(true); };
 })();

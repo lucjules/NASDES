@@ -5,6 +5,7 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 
 - Données et calendrier, sans écran : `js/13p-epreuves.js`
 - Lettre, page « Invitations » (Saison), course et retour au QG : `js/15zzzn-epreuves.js`
+- Ambiance autour de la piste (ballons, fanfare, foule au complet…) : `js/15zzzr-ambiances.js`, un morceau par nom du champ `deco`
 - Banc : `node tools/harness/epreuves.js` (40 s en mode rapide), avec la preuve que la carrière est intacte : la même saison courue deux fois, sans puis avec l'épreuve (`--ids=temoin`) ; une seule épreuve : `--ids=glaces` ou `--ids=glaces:1` (deuxième voiture prêtée)
 
 ## Les règles
@@ -25,6 +26,14 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 | Les 24 Heures des Peupliers | Hypercar ou GT | trois pilotes, quatre relais, trois classes, vingt-quatre heures en accéléré | La Coupe d'endurance (trois dimanches) |
 | Le Trophée des Glaces | kart ou rallycross | lac gelé, projecteurs, pneus à clous | Les trois lacs (même week-end) |
 | La Nuit de la Terre | sprint car | manche courte, repêchage, finale | Les trois soirs (même week-end) |
+| Les 500 du Grand Ovale | monoplace d'ovale | 30 voitures en dix rangs de trois, départ lancé ; lâcher de ballons | non |
+| Les 6 Heures des Tondeuses | tondeuse | trois relais à deux pilotes, de 14 h au coucher du soleil ; fanfare au bord de la piste | non |
+| La Montée du Belvédère | au choix : sept catégories | seul contre la montre, deux montées, la meilleure compte ; arrivée au sommet, trois temps de passage | non |
+| Le Duel des As | huit Legends identiques | poursuite à deux, chacun d'un côté du stade ; quart, demi, finale contre sept as inventés | non |
+| La Ronde des Anciennes | Grand Prix, stock-car ou hypercar des années 70 | ni radio ni place à l'écran, un panneau du stand à chaque passage ; image passée et grain du film, départ au drapeau, bottes de paille, mécanos en blouse | Les trois rondes (trois dimanches) |
+| Le Tour des Géants | poids lourd | de nuit, dans les rues : fumée de couleur, fumigènes, gradins dans les virages ; chaque virage passé en fumée rapporte (prix du public, dix au plus) | Les trois circuits (trois dimanches) |
+| Le Derby d'Hiver | épave décorée | vingt épaves dans l'arène de la Ferraille sous la neige (`derbyneige`), boue, trois minutes, le dernier qui roule gagne | non |
+| La Nuit des Deux Étages (en plus du plan, avec le kart en salle) | kart d'endurance | deux heures en accéléré, trois pilotes, quatre relais, dans des salles à étages | Les trois salles de nuit (même week-end) |
 
 ## Ajouter une épreuve
 
@@ -32,26 +41,22 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 2. Les textes en anglais, dans le bloc `I18N.en` au bas de `js/15zzzn-epreuves.js` (le banc signale ceux qui manquent).
 3. Un dessin de plus dans `EV_ICO` si aucun ne convient.
 4. Un casque (`gift: { k: 'helm' }`) : un nom dans `CUSTOM.HPAT`, `kit_ep_<id>` au même rang dans `CUSTOM.NEED.hpat`, la borne de `CUSTOM.FIELDS.hpat` (`js/15q-custom.js`) et le dessin dans `helmTone` (`js/05d-livery.js`). Une livrée (`k: 'liv'`) : une ligne dans `LIVERY.PATTERNS` avec `need: 'kit_ep_<id>'` et son dessin dans `bodyColorFn`.
-5. Une vraie règle à part : un nouveau `kind`. `'heats'` (manches) sert d'exemple : `Epreuves.heat` décide de la suite, `Game.invSettle` range le résultat, `Game.invLaps` donne la longueur.
+5. Une vraie règle à part : un nouveau `kind`. `'heats'` (manches), `'climb'` (course de côte) et `'duels'` (poursuite) servent d'exemples : `EV_RUNS` ou `EV_DUELS` décrit les parties, `Game.invStart` prépare, `Game.invTick` suit, `Game.invStep` range le résultat, `Game.invLaps` donne la longueur.
 6. `node tools/harness/epreuves.js --ids=<id>`.
 
 `kart: 1` envoie l'invitation d'abord à un pilote de kart. Un circuit qui n'existe que pour une épreuve n'entre ni dans `TRACK_ORDER` ni dans les listes des catégories (sinon il lui faudrait un classement mondial) : voir l'Étang des Sapins, `js/05h-tracks3.js`.
 
 ## Ce qui reste
 
-But final : les dix épreuves du plan, chacune avec sa règle et son ambiance ; on part, on court, la carrière est intacte au retour. Le lot 13 (le système et les trois premières épreuves) est fait. Reste le lot 14, les sept autres :
+Les dix épreuves du plan sont faites, chacune avec sa règle et son ambiance. Le banc les court toutes du début à la fin, et `--ids=temoin:as+derby+belvedere+…` prouve pour chacune que la carrière est intacte au retour.
 
-| Épreuve | Réglages prévus | Ce qui manque au code |
-|---|---|---|
-| Les 500 du Grand Ovale | `indy`, circuit `giant`, 30 voitures, départ lancé, sans mini-championnat | rangs de trois : `Starts.slot` et les files du lancement (`js/15n-race.js`) ne connaissent que deux files |
-| La Montée du Belvédère | circuit `mont`, voiture au choix, seul contre la montre, `dur: false` | arrivée au sommet (vers 1 923 m du départ), avant la ligne ; deux montées, la meilleure compte ; temps des rivaux avec `Qualy.simLap` limité à ce morceau |
-| Le Duel des As | huit as inventés, un par sport, `legends` identiques dans `stadium`, deux par deux | trois duels à la suite (quart, demi, finale), comme `heats` |
-| La Ronde des Anciennes | époques `gp70`, `sk70`, `en70` ; trois rallyes | image d'époque (filtre sur l'écran, comme `body.flashback`), pas de radio, tenues d'époque |
-| Les 6 Heures des Tondeuses | `mower` sur `lawn`, `endu` de six heures, `kart: 1`, sans mini-championnat | vérifier les relais (la tondeuse n'a pas d'arrêt : `stops: 'none'`) ; fanfare |
-| Le Tour des Géants | `heavy`, 16 camions, nuit, `clairvent`, `pont`, `plateau` | fumée de couleur dans les virages (`FX.smoke`), public dans les virages |
-| Le Derby d'Hiver | `derby` sur `derbyarena`, pluie et boue, `dur: false`, sans mini-championnat | places d'un derby dans `Game.invSettle`, épaves décorées |
+- Jamais essayé : écouter la fanfare et la foule (les machines de travail n'ont pas de son), un vrai téléphone.
 
-1. Après le lot 14 : revoir les mois (`mo`) pour qu'un pilote de kart reçoive d'abord les Glaces et les Tondeuses, et que « quatre par saison » en donne quatre quand les dimanches libres suffisent (deux à trois aujourd'hui).
-2. La Nuit des Deux Étages et les soirées d'hiver en kart sont prévues avec le kart en salle : suivre « Ajouter une épreuve » plus haut.
+Calendrier : une saison va de mars à octobre ; `mo` doit donc contenir au moins un mois entre 2 et 9. Un pilote de kart reçoit d'abord les Tondeuses, les Glaces et les Deux Étages (`kart: 1`) ; « quatre par saison » en donne quatre, trois au pire en première saison de kart. Le banc le vérifie.
 
-Pièges : `sanQCfg` refuse un circuit absent de `TRACK_ORDER`, d'où `Game.qm.trk` ; dans un banc, `c.rules.rules = 'custom'` et `c.rules.pitmode = 0` pour que le pilote automatique fasse ses relais ; la place se lit avec `finishPos` (pénalités comprises), pas `rank`.
+Pièges :
+- `sanQCfg` refuse un circuit absent de `TRACK_ORDER`, d'où `Game.qm.trk`.
+- Dans un banc, `c.rules.rules = 'custom'` et `c.rules.pitmode = 0` pour que le pilote automatique fasse ses relais.
+- La place se lit avec `finishPos` (pénalités comprises), pas `rank`. En course de côte et en duel, c'est `Game.invStep` qui la calcule.
+- Une ambiance ne touche jamais à la course : ni obstacle, ni hasard à graine. Elle est retirée au départ suivant et au retour au QG ; tout ce qu'elle ajoute hors de son groupe (sur les voitures, dans la page) se retire dans son `stop()`.
+- Le public d'une ambiance se place derrière la barrière avec `derriere(s, côté, distance)` : sur les circuits à grands dégagements, il est loin ; choisir un circuit aux murs proches si le public compte.

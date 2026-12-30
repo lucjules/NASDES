@@ -45,8 +45,9 @@ const Tele = (() => {
     /* Grand Prix : les premières lignes en grand, une par une, puis toute la grille ; et la stratégie conseillée (docs/PRESENTATION.md) */
     const gp = D.id === 'gp', rows = gp ? (full ? 5 : 3) : 0, st = gp && !G.prepDone && stratOf(G);          // prepDone : ciel et plans déjà vus sur l'écran d'avant-course (15zzzn-avant.js)
     if (full) add('fly', 6); if (!G.prepDone) add('wx', full ? 4 : gp ? 3 : 3.5);
+    if (Grille.veut(G)) add('cout', full ? 6.5 : 5.4);          // la coutume du sport : prégrille, hymne, tirage au sort… (15zzhb-grilles.js)
     if (rows) add('rows', rows * (full ? 1.7 : 1.4));
-    add('grid', gp ? (full ? 5 : 3.5) : full ? 8 : 5);
+    add('grid', gp ? (full ? 5 : 3.5) : full ? 7 : 4.5);
     if (st) add('strat', full ? 4 : 3);
     if (oval) add('eng', full ? 3.5 : 2.5); else add('me', full ? 2.5 : 1.5);
     return { S, T: t, oval, rows, st };
@@ -75,11 +76,11 @@ const Tele = (() => {
     I = { t: 0, S: P.S, T: P.T, oval: P.oval, rows: P.rows, st: P.st, row: -1, k: '', grid: G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), s0: Track.wrap(G.player.pj.s + 60), cam0: ChaseCam.mode };
     G.intro = I;
     if (!ov) { ov = document.createElement('div'); ov.id = 'tvIntro'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', T('Avant-course')); document.body.appendChild(ov); ov.addEventListener('pointerdown', (e) => { if (!I) return; e.preventDefault(); e.stopPropagation(); skip(G); }); }
-    ov.innerHTML = '<div class="tvcard" id="tvCard"></div><div class="tvrow" id="tvRow"></div><div class="tvgrid" id="tvGrid"></div><div class="tvskip" id="tvSkip"></div>';
+    ov.innerHTML = '<div class="tvcard" id="tvCard"></div><div class="tvrow" id="tvRow"></div><div class="tvgrid" id="tvGrid"></div><div class="tvcompte" id="tvCompte" aria-hidden="true"></div><button type="button" class="tvskip" id="tvSkip"></button>';
     ov.classList.add('on'); document.body.classList.add('tvintro');
     skipHint(); return true;
   }
-  function skipHint() { const e = $id('tvSkip'); if (e) e.innerHTML = (document.body.classList.contains('dev-pad') ? '<i class="pb pb-a">A</i>' : '<kbd>' + T('Entrée') + '</kbd>') + ' ' + T('Passer'); }
+  function skipHint() { const e = $id('tvSkip'); if (e) e.innerHTML = (document.body.classList.contains('dev-pad') ? '<i class="pb pb-a">A</i>' : '<kbd>' + T('Entrée') + '</kbd>') + ' ' + T('Passer, au départ !'); }
   function end(G) {
     if (!I) return; const c0 = I.cam0; I = null; G.intro = null;
     if (ov) { ov.classList.remove('on'); ov.innerHTML = ''; }
@@ -106,6 +107,7 @@ const Tele = (() => {
         '<div><span>' + T('Vent') + '</span><em>' + Math.round(W.windSpd * 3.6) + ' km/h</em></div><div><span>' + T('État') + '</span><em>' + T(st) + '</em></div><div><span>' + T('Prévision') + '</span><em>' + fc + '</em></div></div>';
     } else if (k === 'grid') h = I.rows ? '' : '<i class="tvwx">' + T('LA GRILLE') + '</i>';
     else if (k === 'strat') h = '<i class="tvwx">' + T('STRATÉGIE CONSEILLÉE') + '</i>' + I.st.map((p, i) => '<div class="tvst' + (i ? ' alt' : '') + '"><u>' + T('Plan {p}', { p: 'AB'[i] }) + '</u>' + tyre(G.player.comp) + (p.n ? p.laps.map((l, j) => '<s>' + T('tour {n}', { n: l }) + '</s>' + tyre(p.comps[j])).join('') : '<s>' + T('Sans arrêt') + '</s>') + '</div>').join('');
+    else if (k === 'cout') h = Grille.carte(G);
     else if (k === 'eng') h = '<b class="tveng">' + T('Pilotes, démarrez vos moteurs !') + '</b>';
     else if (k === 'me') { const p = G.player; h = '<i class="tvwx">' + T('TON DÉPART') + '</i><b>' + T('{r} sur la grille', { r: ord(p.rank) }) + '</b><span>#' + p.num + ' ' + esc(p.name) + '</span>'; }
     c.innerHTML = h; c.className = 'tvcard k-' + k + (h ? '' : ' vide'); { const r = $id('tvRow'); if (r && k !== 'rows') { r.className = 'tvrow'; r.innerHTML = ''; } }
@@ -132,12 +134,13 @@ const Tele = (() => {
       const n = Math.min(I.rows - 1, Math.floor(u / d * I.rows)), f1 = clamp(u / d * I.rows - n, 0, 1), a = I.grid[n * 2] || lead, s = a.dist + 9.5 - 1.6 * f1, f = Track.frame(s, _f), b = Track.frame(a.dist - 5, {});
       const y0 = (p.y || 0) + Track.elevAt(s), l = 0.5 - f1; cam.position.set(f.x + f.lx * l, y0 + 1.35, f.z + f.lz * l); cam.lookAt(b.x, y0 + 0.55, b.z); fov(46);
       if (n !== I.row) { I.row = n; I.k = k; card(G, k); rowCard(G, n); }
-    } else if (k === 'strat') BCam.heli(p, cam, 4 + u * 0.5, BCam.WIDE);
-    else if (k === 'grid') {          // travelling le long de la grille, de la pole au fond
-      const back = I.grid[I.grid.length - 1] || p, sA = lead.dist + 6, sB = back.dist - 4, s = sA + (sB - sA) * clamp(u / d, 0, 1), f = Track.frame(s, _f), b = Track.frame(s - 10, {});
-      cam.position.set(f.x + f.lx * (Track.HW + 3), (p.y || 0) + 2.4 + Track.elevAt(s), f.z + f.lz * (Track.HW + 3)); cam.lookAt(b.x, (p.y || 0) + 0.8 + Track.elevAt(s - 10), b.z); fov(48);
+    } else if (k === 'cout') Grille.tourne(G, u, d, cam, fov);          // la coutume du sport
+    else if (k === 'strat') BCam.heli(p, cam, 4 + u * 0.5, BCam.WIDE);
+    else if (k === 'grid') {          // à pied dans l'allée, entre les deux files, à hauteur d'homme : on passe au milieu des équipes
+      const kart = Track.HW < 7, back = I.grid[I.grid.length - 1] || p, sA = lead.dist + (kart ? 5 : 9), sB = Math.max(back.dist - 2, sA - (kart ? 14 : 30)), s = sA + (sB - sA) * clamp(u / d, 0, 1), l = kart ? -Track.HW + 0.4 : 0.35 * Math.sin(u * 0.7), f = Track.frame(s, _f), b = Track.frame(s - 9, {}), y = (p.y || 0);
+      cam.position.set(f.x + f.lx * l, y + 1.72 + Track.elevAt(s) + 0.02 * Math.sin(u * 7), f.z + f.lz * l); cam.lookAt(b.x + b.lx * l * 0.3, y + 1.0 + Track.elevAt(s - 9), b.z + b.lz * l * 0.3); fov(54);
     } else {          // moteurs / ton départ : devant ta voiture, au ras du capot
-      const fx = Math.sin(p.th), fz = Math.cos(p.th), sx = Math.cos(p.th), sz = -Math.sin(p.th), r = 7 - u * 0.6;
+      const fx = Math.sin(p.th), fz = Math.cos(p.th), sx = Math.cos(p.th), sz = -Math.sin(p.th), r = Math.min(7, p.hl + (Track.HW < 7 ? 2.7 : 4.4)) - u * 0.4;
       cam.position.set(p.x + fx * r + sx * 2.2, p.y + 1.2, p.z + fz * r + sz * 2.2); cam.lookAt(p.x, p.y + 0.8, p.z); fov(55);
     }
     if (k !== I.k) { I.k = k; card(G, k); if (k === 'eng' && typeof Sound !== 'undefined' && Sound.beep) Sound.beep(110, 0.6, 0.18); }
@@ -231,7 +234,7 @@ const Tele = (() => {
     padPrev = any;
   }
   /* ===================== BRANCHEMENTS (appelés par le cœur) ===================== */
-  function tick(G, dt) { padTick(G); introTick(G, dt); gfxTick(G, dt); }
+  function tick(G, dt) { padTick(G); introTick(G, dt); Grille.tick(G, dt); BoxQ.tick(G, dt); gfxTick(G, dt); }
   function init() { window.addEventListener('keydown', onKey, true); }
   /* une grille de course est prête (Game.beginRace, Qualy.go) : l'avant-course si le réglage le veut */
   function want(G) { return start(G); }

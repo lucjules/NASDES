@@ -11,17 +11,17 @@ const CUSTOM = {
   TYRE: ['Pneus noirs', 'Lettres blanches', 'Lettres jaunes', 'Flanc blanc'],
   NEON: [0x22e5ff, 0xff2bd6, 0x39ff6a, 0xff8a1a, 0x9b5cff, 0xff2a2a, 0x2a6bff, 0xffffff],
   LAMP: [{ name: 'Blanc', c: null }, { name: 'Halogène jaune', c: 0xffd27a }, { name: 'Xénon bleuté', c: 0xc9dcff }, { name: 'LED', c: 0xf0f6ff }, { name: 'Ambre rétro', c: 0xffad42 }, { name: 'Couleur libre', c: -1 }],
-  HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag', 'Flammes', 'Éclair', 'Étoiles', 'Chrome', 'Cristal de glace', 'Braises', 'Deux étages'],
+  HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag', 'Flammes', 'Éclair', 'Étoiles', 'Chrome', 'Cristal de glace', 'Braises', 'Gazon', 'Sommets', 'Quatre as', 'Deux étages'],
   GST: ['Gants unis', 'Gants bicolores', 'Gants dorés'],
   /* R11 : la collection. Ce qui se gagne en carrière (victoires, titres, défis, licences) ; kit_… : les casques de créateur, achetés avec l'argent du pilote (13n-argent.js) */
-  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome', 'kit_ep_glaces', 'kit_ep_terre', 'kit_ep_etages'], gst: [null, 'podium10', 'div3'] },
+  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome', 'kit_ep_glaces', 'kit_ep_terre', 'kit_ep_tondeuses', 'kit_ep_belvedere', 'kit_ep_as', 'kit_ep_etages'], gst: [null, 'podium10', 'div3'] },
   NPOS: ['Portières et toit', 'Portières', 'Toit'],
   NOUT: ['Contour fin', 'Contour épais', 'Sans contour'],
   SND: ['Standard', 'Grave', 'Rageur'],
   STK: ['Étoile', 'Rond', 'Éclair', 'Flamme', 'Cœur', 'Damier', 'Couronne', 'Ailes'],
   ZONES: ['Capot', 'Portières', 'Toit', 'Arrière'],
   SIZES: [0.2, 0.28, 0.38, 0.5, 0.64],
-  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 13], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 2] },
+  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 16], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 2] },
   KEYS: ['c', 'a', 'pat', 'bc', 'ac', 'font', 'ncol', 'rim', 'wing', 'logo', 'z3', 'rimSt', 'tyre', 'neon', 'lamp', 'lampC', 'hc1', 'hc2', 'hpat', 'suit', 'glv', 'gst', 'npos', 'nout', 'nsh', 'snd', 'stk'],
   SLOTS: 5, MAXSTK: 6
 };
@@ -291,7 +291,7 @@ function tintLamps(car, hex) {
       const pick = (f, v, t) => '<label class="colpick">' + t + ' <input type="color" data-col="' + f + '" value="' + hex6(v) + '"></label>';
       const card = (h, b) => '<div class="pcard" data-gs="' + SEC[h] + '"><h3>' + T(h) + '</h3>' + b + '</div>', note = (t) => '<div class="note">' + t + '</div>';
       const lk = (f, i, html) => { const nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][i]; return !nd || liveryOk(m, nd) ? html : html.replace('class="chip', 'class="chip lock').replace('role="button"', 'role="button" title="' + escH(T('Débloqué par : {a}', { a: T(Garage.achName(nd)) })) + '"'); };          // R11 : élément de la collection pas encore gagné
-      const SEC = { 'ZONES ET DÉGRADÉS': 'color', AUTOCOLLANTS: 'stick', 'MODÈLE DE JANTES ET PNEUS': 'parts', 'NÉONS': 'parts', PHARES: 'parts', 'CASQUE ET COMBINAISON': 'pilot', 'NUMÉRO : POSITION ET STYLE': 'num', 'SON DU MOTEUR': 'parts', 'LIVRÉES ENREGISTRÉES': 'save', 'CODE DE PARTAGE': 'save' };          // l'onglet du garage de chaque carte
+      const SEC = { 'ZONES ET DÉGRADÉS': 'color', AUTOCOLLANTS: 'stick', 'MODÈLE DE JANTES ET PNEUS': 'parts', 'NÉONS': 'parts', PHARES: 'parts', 'TON PILOTE': 'pilot', 'CASQUE ET COMBINAISON': 'pilot', 'NUMÉRO : POSITION ET STYLE': 'num', 'SON DU MOTEUR': 'parts', 'LIVRÉES ENREGISTRÉES': 'save', 'CODE DE PARTAGE': 'save' };          // l'onglet du garage de chaque carte
       const body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a];
       let h = Garage.bar() + Garage.cars(this) + Garage.card(this) + card('ZONES ET DÉGRADÉS', '<div class="chips">' + pick('z3', P.z3 >= 0 ? P.z3 : 0x333a44, T('Zone 3 (bas de caisse)')) + chip(P.z3 < 0, 'cu.auto:z3', T('Auto')) + '</div>' + note(T('Motifs « Trois zones », « Dégradé vertical » et « Dégradé diagonal » : carrosserie en haut, accent au milieu, zone 3 en bas.')));
       let sb = S.length ? '<div class="chips">' + S.map((s, i) => chip(i === sel, 'cu.stksel:' + i, '<i class="stkdot" style="background:' + hex6(s.c) + '"></i>' + T(CUSTOM.STK[s.s]) + ' · ' + T(CUSTOM.ZONES[s.z]))).join('') + '</div>' : '';
@@ -306,6 +306,7 @@ function tintLamps(car, hex) {
       h += card('MODÈLE DE JANTES ET PNEUS', '<div class="chips">' + CUSTOM.RIMST.map((n, i) => lk('rimSt', i, chip((P.rimSt | 0) === i, 'cu.set:rimSt=' + i, T(n)))).join('') + '</div><div class="chips">' + CUSTOM.TYRE.map((n, i) => chip((P.tyre | 0) === i, 'cu.set:tyre=' + i, T(n))).join('') + '</div>' + note(T('Jantes et lettrage visibles de près à partir du niveau Haut.')));
       h += card('NÉONS', '<div class="swatches">' + sw(P.neon < 0, 'cu.set:neon=-1', 'repeating-linear-gradient(45deg,#2a2f3a 0 6px,#4a5160 6px 12px)', T('Aucun')) + CUSTOM.NEON.map((c, i) => sw(P.neon === i, 'cu.set:neon=' + i, hex6(c), T('Néon'))).join('') + '</div>' + note(T('Lumière sous la voiture, surtout visible de nuit.')));
       h += card('PHARES', '<div class="chips">' + CUSTOM.LAMP.map((q, i) => chip((P.lamp | 0) === i, 'cu.set:lamp=' + i, T(q.name), 'box-shadow:inset 0 -3px 0 ' + hex6(q.c == null ? 0xfff4d6 : q.c < 0 ? (P.lampC == null ? 0xffffff : P.lampC) : q.c))).join('') + '</div><div class="chips">' + pick('lampC', P.lampC == null ? 0xffffff : P.lampC, T('Couleur libre')) + '</div>' + note(T('Optiques, faisceaux et halos de nuit. Les feux arrière restent rouges.')));
+      if (this.career && this.career.driver && !NetRoom.on) h += card('TON PILOTE', '<div class="chips">' + chip(false, 'g3.face:1', T('Visage et corps')) + '</div>' + note(T('Peau, cheveux, yeux, traits, carrure et taille : ton pilote change partout dans le jeu.')));
       h += card('CASQUE ET COMBINAISON', '<div class="chips">' + pick('hc1', P.hc1 >= 0 ? P.hc1 : acc, T('Casque')) + pick('hc2', P.hc2 >= 0 ? P.hc2 : 0xf2f4f7, T('Décor')) + pick('suit', P.suit >= 0 ? P.suit : body, T('Combinaison')) + chip(P.hc1 < 0 && P.hc2 < 0 && P.suit < 0, 'cu.auto:helmet', T('Auto')) + '</div><div class="chips">' + CUSTOM.HPAT.map((n, i) => lk('hpat', i, chip((P.hpat | 0) === i, 'cu.set:hpat=' + i, T(n)))).join('') + '</div><div class="chips">' + pick('glv', P.glv >= 0 ? P.glv : P.suit >= 0 ? P.suit : body, T('Gants')) + CUSTOM.GST.map((n, i) => lk('gst', i, chip((P.gst | 0) === i, 'cu.set:gst=' + i, T(n)))).join('') + '</div>' + note(T('Le pilote se voit à travers les vitres à partir du niveau Hyper.')));
       h += card('NUMÉRO : POSITION ET STYLE', '<div class="chips">' + CUSTOM.NPOS.map((n, i) => chip((P.npos | 0) === i, 'cu.set:npos=' + i, T(n))).join('') + '</div><div class="chips">' + CUSTOM.NOUT.map((n, i) => chip((P.nout | 0) === i, 'cu.set:nout=' + i, T(n))).join('') + chip(!!P.nsh, 'cu.set:nsh=' + (P.nsh ? 0 : 1), T('Ombre portée')) + '</div>');
       h += card('SON DU MOTEUR', '<div class="chips">' + CUSTOM.SND.map((n, i) => chip((P.snd | 0) === i, 'cu.set:snd=' + i, T(n))).join('') + '</div>' + note(T('Variante du son de ta voiture, dans toutes les catégories. Touche une variante pour l\'écouter.')));

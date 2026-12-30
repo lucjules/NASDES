@@ -190,12 +190,13 @@ const Fig = (() => {
     const G = typeof Game !== 'undefined' ? Game : null, c = G && G.camera && G.sceneryLevel() >= 2 ? G.camera.position : null;
     const d = c ? (c.x - o.x) ** 2 + (c.z - o.z) ** 2 + (c.y - (o.y || 0)) ** 2 : 1e9; let k = slot[i];
     if (d < 400 && Proches.prend(i, o.plant ? Object.assign(o, { hip: plant(o) }) : o, d)) { free(i); main.off(i); return; }          // de tout près : le vrai corps (06l-proches.js)
-    if (d > (k >= 0 ? 400 : 289)) { free(i); k = -1; } else if (k < 0 && (k = used.indexOf(-1)) >= 0) { used[k] = i; slot[i] = k; main.off(i); }
+    if (d >= 400 && Proches.has(i)) Proches.off(i);          // la caméra a changé de place d'un coup : le corps est rendu (avant : il restait figé là-bas, et la réserve se vidait)
+    if (d > (k >= 0 ? 400 : 289) || o.simple) { free(i); k = -1; } else if (k < 0 && (k = used.indexOf(-1)) >= 0) { used[k] = i; slot[i] = k; main.off(i); }
     if (k >= 0) fine.set(k, o.skin != null ? o : Object.assign(FO, o, { skin: SKIN[i % SKIN.length] })); else main.set(i, o);
   }
   const FO = {};
   const off = (i) => { if (i >= 0 && i < N) { free(i); main.off(i); Proches.off(i); } }, vrai = (i) => Proches.has(i);
   return { RANGES, N, set, off, gait, flush() { main.flush(); fine.flush(); }, add(sc) { main.add(sc); fine.add(sc); Proches.add(sc); }, get top() { return main.top; }, meshes: main.meshes, fine,
     low: (i) => (vrai(i) ? Proches.low(i) : slot[i] >= 0 ? fine.low(slot[i]) : main.low(i)), hand: (i, s, out) => (vrai(i) ? Proches.hand(i, s, out) : slot[i] >= 0 ? fine.hand(slot[i], s, out) : main.hand(i, s, out)),
-    at: (i, out) => (vrai(i) ? Proches.at(i, out) : slot[i] >= 0 ? fine.at(slot[i], out) : main.at(i, out)), pool, wheelGeo, gunGeo, jackGeo, kneel, mat, SKIN };
+    at: (i, out) => (vrai(i) ? Proches.at(i, out) : slot[i] >= 0 ? fine.at(slot[i], out) : main.at(i, out)), pool, wheelGeo, gunGeo, jackGeo, kneel, mat, SKIN, forme: { paint, merge, tube, box } };          // forme : pour dessiner d'autres objets dans la même matière (15zzha-grille.js)
 })();
