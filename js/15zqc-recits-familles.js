@@ -413,6 +413,8 @@ HIST_AT.presse = ['#1b2436', '#c8d0dc']; HIST_PLACES.presse = HT('Conférence de
    Les textes et les conditions sont dans STORY (13b-meta.js) ; ici, la mise en scène. J = { c : la carrière, x : ce qui vient de se passer,
    chef : celui qui te parle dans ce sport, dit(d, w) : le texte du moment (w : dit par quelqu'un, sinon raconté), pil(id, rôle) : un pilote du plateau } */
 const HERO_COUPE = { g: 'tient_devant', obj: 'coupe', v: { sourire: 0.95, haut: 0.3 } };
+/* les lieux de nuit : une course de nuit ne se raconte pas en plein soleil, ni devant les voitures d'un autre sport (sinon : la salle de presse) */
+const LIEU_NUIT = { kart: 'docks', freg: 'ville', fesp: 'ville', gp: 'ville', fe: 'ville', endu: 'stands', legends: 'motel', smod: 'motel', mod: 'motel', midget: 'motel', sprint: 'terre', drift: 'parking' };
 const STORY_JEU = {
   prologue: (J) => ({ cards: [J.dit({ cam: 'large', qui: { h: { g: 'hanches', v: { haut: 0.4, sourire: 0.35 } } } })] }),
   boss_start: (J) => ({ cards: [J.dit({ cam: 'large', avec: ['sam'], qui: { sam: { g: 'essuie', v: { sourire: 0.4 } }, h: { g: 'hanches', v: { sourire: 0.4, haut: 0.3 } } } }),
@@ -420,14 +422,14 @@ const STORY_JEU = {
   boss_buy: (J) => ({ cards: [J.dit({ cam: 'deux', avec: ['sam'], qui: { sam: { g: 'hanches', v: { sourire: 0.4 } }, h: { g: 'mains_dos', v: { haut: 0.4, sourire: 0.3 } } } }),
     { w: 'sam', d: { cam: 'gros', g: 'parle', v: { sourire: 0.45 } }, t: HT('Voilà les clés. Il y en a douze. J\'en connais deux.', 'Here are the keys. There are twelve. I know what two of them do.') }] }),
   boss_podium: (J) => ({ at: 'gala', cards: [J.dit({ cam: 'deux', avec: ['sam', J.chef], qui: { h: HERO_COUPE, sam: { g: 'applaudit', v: { sourire: 0.9 } }, [J.chef]: { g: 'applaudit', v: { sourire: 0.8 } } } })] }),
-  rival_intro: (J) => { const k = J.pil(J.c.rival, HT('Ton rival cette saison', 'Your rival this season')); return { cards: [J.dit({ cam: 'reac:' + k, avec: [k], qui: { [k]: { g: 'bras_croises', v: { sourire: 0.15, fronce: 0.25 } }, h: { g: 'ecoute', v: { haut: 0.2 } } } }),
+  rival_intro: (J) => { const k = J.pil(J.c.rival, HT('Ton rival cette saison', 'Your rival this season')); return { cards: [J.dit({ cam: 'reac:' + k, avec: [k], qui: { [k]: { g: 'bras_croises', v: { sourire: 0.45, haut: 0.25 } }, h: { g: 'ecoute', v: { haut: 0.2 } } } }),
     { w: k, d: { cam: 'deux', g: 'hausse', v: { sourire: 0.35 }, qui: { h: { g: 'hanches', v: { sourire: 0.1, fronce: 0.15 } } } }, t: HT('Bienvenue. Profite bien de la vue : la plupart du temps, ce sera mon dos.', 'Welcome. Enjoy the view: most of the time, it\'ll be my back.') }] }; },
   first_race: (J) => ({ at: '@ici', cards: [J.dit({ cam: 'epaule', g: 'parle', v: { sourire: 0.35, haut: 0.2 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { sourire: 0.2 } } } }, J.chef)] }),
   first_podium: (J) => ({ at: '@ici', cards: [J.dit({ cam: 'deux', avec: ['lou'], qui: { h: HERO_COUPE, lou: { g: 'parle', obj: 'micro', v: { sourire: 0.6, haut: 0.3 } } } })] }),
   first_win: (J) => ({ at: '@ici', cards: [J.dit({ cam: 'deux', avec: ['lou', J.chef], qui: { h: HERO_COUPE, lou: { g: 'parle', obj: 'micro', v: { sourire: 0.6, haut: 0.4 } }, [J.chef]: { g: 'acclame', v: { sourire: 0.9 } } } })] }),
   first_dnf: (J) => ({ at: '@ici', cards: [J.dit({ cam: 'epaule', g: 'parle', v: { triste: 0.1, haut: 0.15 }, qui: { h: { g: 'casque_bras', obj: 'casque', v: { triste: 0.55 } } } }, J.chef)] }),
-  rain_podium: (J) => ({ at: '@ici', cards: [J.dit({ cam: 'deux', avec: ['lou'], qui: { h: HERO_COUPE, lou: { g: 'parle', obj: 'micro', v: { sourire: 0.5, haut: 0.4 } } } })] }),
-  night_race: (J) => ({ at: '@ici', cards: [J.dit({ cam: 'large', avec: [J.chef], qui: { h: { g: 'casque_bras', obj: 'casque', v: { haut: 0.4, sourire: 0.3 } }, [J.chef]: { g: 'mains_dos', v: { sourire: 0.3 } } } })] }),
+  rain_podium: (J) => ({ at: 'presse', cards: [J.dit({ cam: 'deux', avec: ['lou'], qui: { h: HERO_COUPE, lou: { g: 'parle', obj: 'micro', v: { sourire: 0.5, haut: 0.4 } } } })] }),
+  night_race: (J) => ({ at: LIEU_NUIT[J.c.cat] || 'presse', cards: [J.dit({ cam: 'large', avec: [J.chef], qui: { h: { g: 'casque_bras', obj: 'casque', v: { haut: 0.4, sourire: 0.3 } }, [J.chef]: { g: 'mains_dos', v: { sourire: 0.3 } } } })] }),
   grudge: (J) => { const k = J.pil(J.x.grudge, HT('Ton nouveau rival', 'Your new rival')); return { at: '@ici', cards: [J.dit({ cam: 'reac:' + k, avec: [k], qui: { [k]: { g: 'bras_croises', v: { fronce: 0.6, triste: 0.1 } }, h: { g: 'ecoute', v: { triste: 0.15 } } } }),
     { w: k, d: { cam: 'epaule', g: 'pointe', v: { fronce: 0.55 } }, t: HT('Je n\'oublie jamais un numéro. Surtout pas le tien.', 'I never forget a number. Especially not yours.') }] }; },
   sponsor_choice: (J) => ({ avec: ['claire'], cards: [J.dit({ cam: 'deux', g: 'parle', obj: 'papier', v: { sourire: 0.35, haut: 0.2 } }, 'claire')], suite: {
