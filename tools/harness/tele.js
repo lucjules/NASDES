@@ -4,7 +4,7 @@
    A. avant-course : durée ≤ 25 s, la grille attend (chrono de grille à 0, voitures immobiles), les plans s'enchaînent ;
       passable d'un appui : touche Entrée, bouton A de la manette (simulée), toucher ; Entrée ne relance pas la course.
    B. habillage en course (2 min, pilote automatique, 2 tailles d'écran) : aucun bandeau ne couvre la colonne ni la fenêtre
-      relative ; relevé des bandeaux montrés ; bagarre mise en avant dans la colonne ; pénalité forcée → bandeau.
+      relative ; relevé des bandeaux montrés ; bagarre mise en avant dans la colonne (à 1280 : au petit écran elle ne montre que la tête et ceux qui t'entourent) ; pénalité forcée → bandeau.
    C. la caméra du joueur ne change pas toute seule pendant une neutralisation ;
       chrono de l'arrêt au stand.
    Captures : --shots=dossier (avant-course et course de chaque discipline).
@@ -102,7 +102,7 @@ async function partB(br, D, vp, tag) {
   }
   if (!kinds.bat) fail(D.name + ' ' + tag + ' : aucune bagarre montrée en 2 min');
   if (!kinds.pen) fail(D.name + ' ' + tag + ' : la pénalité forcée n\'a pas eu de bandeau');
-  if (kinds.bat && !tvb) fail(D.name + ' ' + tag + ' : la bagarre n\'est pas mise en avant dans la colonne');
+  if (kinds.bat && !tvb && tag === '1280') fail(D.name + ' ' + tag + ' : la bagarre n\'est pas mise en avant dans la colonne');
   say('  ' + D.name + ' · ' + tag + ' : ' + samples + ' relevés, bandeau visible ' + n + ' fois, sur la colonne ou la fenêtre relative : ' + over + ' · bandeaux : ' + Object.keys(kinds).map((k) => k + ' ×' + kinds[k]).join(', ') + ' · colonne mise en avant : ' + tvb + ' relevés');
   if (errs.length) fail(D.name + ' ' + tag + ' : erreurs de page : ' + errs.slice(0, 3).join(' ; '));
   await ctx.close();
