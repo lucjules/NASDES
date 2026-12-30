@@ -403,7 +403,7 @@ Object.assign(Game, {
     const cr = this.career; if (!cr || !Weekend.on(cr)) return;
     if (Temps.left(cr) > 0) { Temps.toRace(cr); this.applyUpgrades(this.player); }          // les jours d'avant la course passent d'abord
     Weekend.simUpTo(this, i);
-    this.startRace(this.raceSeed()); this.race.state = 'menu';          // la grille et la distance de la prochaine course suivent le week-end
+    this.startRace(this.raceSeed()); this.race.state = 'menu'; cr.inRace = null;          // la grille et la distance de la prochaine course suivent le week-end ; rien ne roule encore
     if (Weekend.isMain(cr, i) && !Weekend.isLast(cr)) { if (Recit.due(cr, 'grid', cr.round + 1).length) { this.hideHub(); this.recitPlayDue('grid', cr.round + 1, () => this.wkSimRace()); } else this.wkSimRace(); return; }          // R6 : les scènes de grille du récit d'abord
     this.persist(); this.renderHub();
   },

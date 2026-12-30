@@ -103,7 +103,8 @@ const Comptoir = (() => {
   function apres(G, dt) { if (on === 'ticket') { frame(G, dt); if (on) suit(G); } }
   /* après l'arrivée de la finale : les gens se préparent, un toutes les demi-secondes, puis la scène s'ouvre */
   function arrivee(G) {
-    const R = G.race, Q = G.qm; if (R.state !== 'finished' || G._podDone || Replay.on.v || Q.step !== 2) return;
+    const R = G.race, Q = G.qm; if (R.state !== 'finished' || G._podDone || Replay.on.v) return;
+    if (Q.step !== 2) { if (R.endT > 2.6) G._podDone = true; return; }          // manches 1 et 2 : pas de scène, les résultats s'ouvrent (avant : rien ne s'ouvrait, la soirée restait bloquée à la première arrivée)
     if (R.endT > 0.5 && !Q.cpt) { Q.cpt = 1; prevoir(G, 'ticket'); } if (G.time - (Q.cptT || 0) > 0.35) { Q.cptT = G.time; batir(G); }
     if (R.endT > 2.8 && vu) { G._podDone = true; start(G); } else if (R.endT > 6) { G._podDone = true; vide(); }
   }
