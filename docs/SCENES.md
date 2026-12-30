@@ -110,4 +110,4 @@ Les conditions et les textes sont dans `STORY` (`13b-meta.js`) ; la mise en scè
 - **Autres sports (lot 16)** : les 25 sports ont leur lieu, leurs gens, leur arrivée, ce qui les fait avancer, leur première victoire et leur premier podium (30 décembre). Plus aucun lieu de l'histoire ne garde les portraits dessinés.
 - **Conférence de presse** : en 3D, dans une salle commune à tous les sports ; ton chef est à côté de toi.
 - **Moments de toute carrière** (`Game.storyChain`, 30 décembre) : ouverture, rival, premier week-end, rancune, sponsor insistant, promotion, titre, offres, relève… en 3D dans tous les sports.
-- **Reste en texte** : l'interview d'après-course (`showInterview`, `15d-career-ui.js`).
+- **Interview d'après-course** (`showInterview`, `15d-career-ui.js`) : même lieu que la conférence, Lou te tend le micro, trois réponses et « Passer ». Image : `planche.js --scene=interview`.

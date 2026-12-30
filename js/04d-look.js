@@ -1,4 +1,12 @@
 'use strict';
+/* Garde contre les valeurs infinies ou invalides (NaN). Une seule, sur un seul pixel et selon la carte graphique, suffisait : le halo des lumières l'étalait en gros
+   carré noir (ciel de nuit), et les reflets la répandaient sur toutes les voitures, noires avec un halo blanc. Vérifiée sur les bits : isnan() est
+   supprimé par certains pilotes. Posée dans les morceaux communs à tous les matériaux, avant la première compilation */
+const GARDE = (v, n) => '{ uvec' + n + ' gb = floatBitsToUint(' + v + ') & 0x7f800000u; ' + v + ' = vec' + n + '(' + ['x', 'y', 'z', 'w'].slice(0, n).map((c, i) => 'gb.' + c + ' == 0x7f800000u ? ' + (i === 3 ? '1.0' : '0.0') + ' : clamp(' + v + '.' + c + ', 0.0, ' + (i === 3 ? '1.0' : '400.0') + ')').join(', ') + '); }\n';
+{
+  const K = THREE.ShaderChunk; K.colorspace_fragment = GARDE('gl_FragColor', 4) + K.colorspace_fragment;
+  K.envmap_physical_pars_fragment = K.envmap_physical_pars_fragment.replace(/return (PI \* )?envMapColor/g, (m) => GARDE('envMapColor', 4) + m);          // reflets : une carte contaminée ne noircit plus la voiture
+}
 /* =====================================================================
    4c. RENDU PLUS RÉALISTE (selon la qualité) : grain procédural des surfaces (asphalte, herbe, terre), ombres portées des voitures,
    reflets sur la peinture (carte d'environnement calculée à partir du ciel). Aucune image : tout est généré.

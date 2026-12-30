@@ -212,8 +212,13 @@ function liftWorld(parent) {
   /* les stands restent à la hauteur de la piste : avant, le sol des boxes descendait vers le terrain (jusqu'à 24 cm au désert),
      les voitures arrêtées y flottaient et les marquages passaient sous l'asphalte */
   const pitZone = terr && typeof pitFootprint === 'function' ? pitFootprint() : null;
+  /* deux portions proches à des hauteurs différentes : le couloir d'une route, jusqu'à ses protections, reste à SA hauteur. Avant, passé le milieu, le mur de
+     pneus et la pelouse du bas montaient sur la route du dessus (Boucle Sauvage, vers 2 880 m) */
+  const COUL = new Map(), interieur = (s) => (Track.innerAt ? Track.innerAt(s) : Track.infLat) + 1, exterieur = (s) => Math.min(Track.wallLat, Barriers.outer(s)) - 1;
+  if (terr && Track.hasRelief) { const f = {}; for (let s = 0; s < Track.total; s += 0.7) { Track.frame(s, f); const e = Track.reliefAt(s), b = interieur(s) + 4; for (let l = exterieur(s) - 4; l <= b; l += 1.2) { const k = Math.round((f.x + f.lx * l) / 2) * 100003 + Math.round((f.z + f.lz * l) / 2), v = COUL.get(k); if (v === undefined || v > e) COUL.set(k, e); } } }
   const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.reliefAt(pj.s) * fall(pj.lat, pj.s);          // le pont est monté à part (05l-ponts.js)
     if (terr && !(pitZone && pitZone(ix * 2, iz * 2))) { const w = smooth01((Math.abs(pj.lat) - (HW + 10)) / 12); if (w > 0) v = v * (1 - w) + groundAt(ix * 2, iz * 2) * w; }
+    const c = COUL.get(key); if (c !== undefined && v > c + 0.5 && (pj.lat < exterieur(pj.s) || pj.lat > interieur(pj.s))) v = c;
     cache.set(key, v); } return v; };
   const lift = (x, z) => { const gx = x * 0.5, gz = z * 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;          // grille de 2 m, interpolée (pas de marches)
     return (at(ix, iz) * (1 - fx) + at(ix + 1, iz) * fx) * (1 - fz) + (at(ix, iz + 1) * (1 - fx) + at(ix + 1, iz + 1) * fx) * fz; };

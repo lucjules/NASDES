@@ -147,7 +147,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
   G.modesStart = function () {
     this.derby = isDerby(this) ? { elim: 0, done: false } : null;
     for (const c of this.cars) { c.dS = null; c.driftPts = 0; c.elim = 0; c._idle = null; c.derbyOut = false; if (c.ai) c.ai.derby = null; }
-    if (this.derby) this.toast(T('Derby : percute les autres ! Le dernier qui roule gagne (3 min au plus)'), 3800);
+    if (this.derby && (this.mode !== 'career' || this.special)) this.raceHint();
   };
   G.driftTick = function (dt) {
     if (isDrift(this) && (this.race.state === 'green' || this.race.state === 'finished')) for (const c of this.cars) if ((c.ai || Duo.has(c)) && !c.absent && !c.gone && !c.net && !c.finished && c !== this.player) driftAI(c, dt);          // (à l'arrivée, le score ne bouge plus)

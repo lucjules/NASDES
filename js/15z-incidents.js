@@ -62,6 +62,16 @@ const Incidents = (() => {
     if (!Track.def.salle) { const t = Paysage.groundY(h.x, h.z); if (t > y && t < y + 4) y = t; }          // terrain qui monte derrière la protection : debout dessus, pas enterré (au-delà de quatre mètres, c'est le toit d'un tunnel)
     lieu = l0; return { x: h.x, z: h.z, y };
   }
+  /* en marche ou au travail, derrière la protection : même règle que place. Avant, il ne valait que pour l'attente : en ville, ils marchaient à trois mètres
+     au-dessus du trottoir. Rien que pour l'image */
+  const PO = { x: 0, z: 0, y: 0 };
+  function pose(x, z, y) {
+    PO.x = x; PO.z = z; PO.y = y; const g = ground(x, z), s = g.s, l1 = side1(s), l0 = Math.max(Track.wallLat, Barriers.outer(s)) + 0.7; if (g.lat >= l0 && g.lat <= l1) return PO;
+    const t = Track.def.salle ? -99 : Paysage.groundY(x, z);
+    if (y - t > 0.55) { const h = at(s, g.lat < l0 ? l0 : l1); PO.x = h.x; PO.z = h.z; PO.y = ground(h.x, h.z).y; } else if (t > y && t < y + 4) PO.y = t;
+    return PO;
+  }
+  const side1 = (s) => Math.min(Track.innerAt ? Track.innerAt(s) - 0.6 : Track.infLat, Track.HW + (Track.def.salle ? 0.3 : 2.8));
   function makeZone(G, c, kind) {
     const s = c.pj.s, sp = Track.wrap(s - 120); lieu = s; const side = cote(s, c.pj.lat > Track.HW * 0.3 ? 1 : -1); lieu = sp; const spSide = cote(sp, side); lieu = s;
     const z = { s, side, t: 0, kind, sev: 0, cars: [], parts: [], flag: 'none', calm: 0, crew: [], post: place(sp, spSide), postS: sp, postYaw: Math.atan2(fr.lx, fr.lz) };
@@ -167,8 +177,8 @@ const Incidents = (() => {
         if (wave && flagI < flag.count) { Q.setFromAxisAngle(Y, z.postYaw + pa); M.compose(V.set(z.post.x, py + 1.9 + Math.sin(G.time * 7 + i) * 0.25, z.post.z), Q, S1); flag.setMatrixAt(flagI++, M); }
         for (const m of z.crew) {
           if (fi >= MAXF) break; const walk = m.st === 'go' || m.st === 'back', bob = walk ? Math.abs(Math.sin(G.time * 9 + m.ph)) * 0.08 : m.st === 'work' ? Math.abs(Math.sin(G.time * 5 + m.ph)) * 0.05 : 0;
-          m.ow = clamp((m.ow || 0) + (m.st === 'home' ? dt : -dt) / 1.2, 0, 1); const w = m.ow, mx = m.x + (m.ox || 0) * w, mz = m.z + (m.oz || 0) * w;          // il quitte sa place d'attente (place) et y revient en douceur
-          const sw = m.job && m.job.sweep, gy = (m.gy || 0) * (1 - w) + (m.oy || 0) * w;
+          m.ow = clamp((m.ow || 0) + (m.st === 'home' ? dt : -dt) / 1.2, 0, 1); const w = m.ow; let mx = m.x + (m.ox || 0) * w, mz = m.z + (m.oz || 0) * w;          // il quitte sa place d'attente (place) et y revient en douceur
+          const sw = m.job && m.job.sweep; let gy = (m.gy || 0) * (1 - w) + (m.oy || 0) * w; if (w < 1) { lieu = z.s; pose(mx, mz, gy); mx = PO.x; mz = PO.z; gy = PO.y; }
           Q.setFromAxisAngle(Y, m.yaw || 0); const bend = m.st === 'work' ? (sw ? 0.18 : 0.45) : 0;
           /* marche (ou course quand il traverse) ; au travail : penché, il ramasse (bras qui vont et viennent) ou balaie (mains sur le manche) */
           const g = Fig.gait(G.time * (m.run ? 12 : 8.5) + m.ph, walk ? (m.run ? 0.75 : 0.5) : 0), wk = m.st === 'work', pk = wk && !sw ? Math.sin(G.time * 5 + m.ph) : 0;
@@ -341,7 +351,7 @@ const Incidents = (() => {
       else if (q.t > 6) { pend.splice(i, 1); Rules.penalize(G, p, 'yellow'); pend.length = 0; break; }   // une seule pénalité à la fois
     }
   }
-  return { clearFor, report, decide, update, passCheck, group, zoneAt, clear, get zones() { return zones; }, get vsc() { return vsc; },
+  return { clearFor, report, decide, pose, update, passCheck, group, zoneAt, clear, get zones() { return zones; }, get vsc() { return vsc; },
     fbState: () => ({ zones, vsc, scanT, prevRel, pend }), fbSet(o) { vsc = o.vsc; scanT = o.scanT; } };          // flashback (15zzl-flashback.js)
 })();
 let prevIncident = null;

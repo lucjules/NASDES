@@ -189,7 +189,8 @@ function buildTerrain(parent, LV) {
      triangle allait d'un sommet à la hauteur de la branche du haut jusque sur le bord de la branche du bas (Port-Azur : 40 cm de
      terrain sur l'asphalte). Les sommets du triangle qui couvre chaque point de la route sont redescendus sous elle */
   for (let s = 0; s < Track.total; s += 2) { Track.frame(s, o); const e0 = Track.elevAt(s);
-    for (let k = 0; k <= 6; k++) { const lat = -HW - 0.5 + (2 * HW + 1) * k / 6, x = o.x + o.lx * lat, z = o.z + o.lz * lat, lim = e0 + Track.heightAt(o.bank || 0, lat) + 0.27;
+    const tn = TN.some(([a, b]) => Track.wrapDelta(a, s) < 12 && Track.wrapDelta(s, b) < 12), l0 = tn ? -HW - 0.5 : Math.min(-HW - 0.5, Track.wallLat, Barriers.outer(s)) - 0.6, l1 = tn ? HW + 0.5 : Math.max(HW + 0.5, Track.innerAt ? Track.innerAt(s) : Track.infLat) + 0.6, nk = Math.ceil((l1 - l0) / 2.4);          // jusqu'aux protections (sauf dans un tunnel, où la montagne passe au-dessus) : le terrain recouvrait le mur de pneus (Boucle Sauvage)
+    for (let k = 0; k <= nk; k++) { const lat = l0 + (l1 - l0) * k / nk, x = o.x + o.lx * lat, z = o.z + o.lz * lat, lim = e0 + Track.heightAt(o.bank || 0, lat) + 0.27;
       const gx = (x - x0) / cell, gz = (z - z0) / cell, i = Math.floor(gx), j = Math.floor(gz); if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
       const fx = gx - i, fz = gz - j, a = j * W + i, tri = fx + fz <= 1 ? [a, a + 1, a + W] : [a + 1, a + W, a + W + 1];
       for (const t of tri) if (H[t] > lim) { H[t] = lim; pos[t * 3 + 1] = lim - 0.32; } } }

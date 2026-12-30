@@ -108,7 +108,7 @@ const Post = (() => {
   const RAYS_FS = 'uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 uSun; uniform float uAsp; varying vec2 vUv;\n' +
     'void main() { vec2 dl = (uSun - vUv) / 36.0;\n' +
     ' vec2 p = vUv + dl * fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453); float il = 1.0, acc = 0.0;\n' +
-    ' for (int i = 0; i < 36; i++) { if (p.x >= 0.0 && p.x <= 1.0 && p.y >= 0.0 && p.y <= 1.0) { float sky = step(0.99999, texture2D(tDepth, p).x); vec3 s = texture2D(tColor, p).rgb;\n' +
+    ' for (int i = 0; i < 36; i++) { if (p.x >= 0.0 && p.x <= 1.0 && p.y >= 0.0 && p.y <= 1.0) { float sky = step(0.99999, texture2D(tDepth, p).x); vec3 s = texture2D(tColor, p).rgb; ' + GARDE('s', 3) +
     '  float pr = max(0.0, 1.0 - length((p - uSun) * vec2(uAsp, 1.0)) / 0.45); acc += sky * pr * pr * (0.3 + dot(s, vec3(0.2126, 0.7152, 0.0722))) * il; } il *= 0.955; p += dl; }\n' +
     ' gl_FragColor = vec4(vec3(acc / 12.0), 1.0); }';
   const FS = '#include <packing>\nuniform sampler2D tColor; uniform sampler2D tDepth; uniform float uNear; uniform float uFar; uniform float uSpeed; uniform float uFocus; uniform float uDof; uniform float uVig; uniform float uSat; uniform float uCon; uniform float uWarm; uniform vec2 uRes; uniform sampler2D tBloom; uniform float uBloom; uniform float uTone; uniform float uExpo; uniform float uAO; uniform float uFoc; varying vec2 vUv;\n' +
@@ -116,7 +116,7 @@ const Post = (() => {
     'vec3 nTone(vec3 c) { float x = min(c.r, min(c.g, c.b)); float o = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= o; float pk = max(c.r, max(c.g, c.b)); if (pk < 0.76) return c; float np = 1.0 - 0.0576 / (pk - 0.52); c *= np / pk; float g = 1.0 - 1.0 / (0.15 * (pk - np) + 1.0); return mix(c, vec3(np), g); }\n' +
     'float vzAt(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); }\n' +
     '#if HMAX\n' + HMAX_FN + '#endif\n' +
-    'void main() {\n vec2 uv = vUv;\n#if HMAX\n uv += haze(uv);\n#endif\n vec3 c = texture2D(tColor, uv).rgb;\n' +
+    'void main() {\n vec2 uv = vUv;\n#if HMAX\n uv += haze(uv);\n#endif\n vec3 c = texture2D(tColor, uv).rgb;\n ' + GARDE('c', 3) +
     ' vec2 d = uv - vec2(0.5, 0.56); float mb = uSpeed * smoothstep(0.1, 0.6, length(d));\n' +
     ' if (mb > 0.0005) { vec3 a = c; for (int i = 1; i < 7; i++) a += texture2D(tColor, uv - d * mb * float(i) / 7.0).rgb; c = a / 7.0; }\n' +
     ' if (uDof > 0.0) { float z = vzAt(uv); float coc = clamp((z - uFocus) / (uFocus * 9.0), 0.0, 1.0) * uDof; if (coc > 0.04) { vec2 px = coc * 2.4 / uRes; vec3 a = c;\n' +
@@ -134,7 +134,7 @@ const Post = (() => {
     ' vec3 p = sqrt(c); p = mix(p, p * p * (3.0 - 2.0 * p), uCon); c = p * p;\n' +
     ' c *= vec3(1.0 + uWarm, 1.0 + uWarm * 0.3, 1.0 - uWarm);\n' +
     ' float v = smoothstep(1.0, 0.32, length((uv - 0.5) * vec2(1.15, 1.0))); c *= mix(1.0, v, uVig);\n' +
-    ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}';
+    ' ' + GARDE('c', 3) + ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}';
   function init() {
     mat = new THREE.ShaderMaterial({
       uniforms: { tColor: { value: null }, tDepth: { value: null }, uNear: { value: 0.5 }, uFar: { value: 4500 }, uSpeed: { value: 0 }, uFocus: { value: 10 }, uDof: { value: 0 }, uVig: { value: 0.32 }, uSat: { value: 1.08 }, uCon: { value: 0.16 }, uWarm: { value: 0.015 }, uRes: { value: new THREE.Vector2(1, 1) }, tBloom: { value: null }, uBloom: { value: 0 }, uTone: { value: 0 }, uExpo: { value: 1 }, uAO: { value: 0 }, uFoc: { value: 600 },
@@ -149,7 +149,7 @@ const Post = (() => {
   const BVS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   function bloomInit() {
     mBright = new THREE.ShaderMaterial({ uniforms: { tColor: { value: null }, uThr: { value: 1.3 }, uPx: { value: new THREE.Vector2() } }, vertexShader: BVS, depthTest: false, depthWrite: false, toneMapped: false,
-      fragmentShader: 'uniform sampler2D tColor; uniform float uThr; uniform vec2 uPx; varying vec2 vUv;\nvec3 bp(vec2 o) { vec3 c = texture2D(tColor, vUv + o * uPx).rgb; float l = max(c.r, max(c.g, c.b)); return c * smoothstep(uThr, uThr * 1.8, l); }\nvoid main() { vec3 c = bp(vec2(-1.5)) + bp(vec2(1.5, -1.5)) + bp(vec2(-1.5, 1.5)) + bp(vec2(1.5)); gl_FragColor = vec4(min(c * 0.25, vec3(16.0)), 1.0); }' });
+      fragmentShader: 'uniform sampler2D tColor; uniform float uThr; uniform vec2 uPx; varying vec2 vUv;\nvec3 bp(vec2 o) { vec3 c = texture2D(tColor, vUv + o * uPx).rgb; ' + GARDE('c', 3) + ' float l = max(c.r, max(c.g, c.b)); return c * smoothstep(uThr, uThr * 1.8, l); }\nvoid main() { vec3 c = bp(vec2(-1.5)) + bp(vec2(1.5, -1.5)) + bp(vec2(-1.5, 1.5)) + bp(vec2(1.5)); gl_FragColor = vec4(min(c * 0.25, vec3(16.0)), 1.0); }' });
     mBlur = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: BVS, depthTest: false, depthWrite: false, toneMapped: false,
       fragmentShader: 'uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;\nvoid main() { vec3 c = texture2D(tSrc, vUv).rgb * 0.227 + (texture2D(tSrc, vUv + uDir * 1.385).rgb + texture2D(tSrc, vUv - uDir * 1.385).rgb) * 0.316 + (texture2D(tSrc, vUv + uDir * 3.231).rgb + texture2D(tSrc, vUv - uDir * 3.231).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }' });
     bScene = new THREE.Scene(); bq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mBright); bq.frustumCulled = false; bScene.add(bq);
