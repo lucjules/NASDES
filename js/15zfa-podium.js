@@ -90,7 +90,9 @@ const Podium = (() => {
   const COCKPIT = (t, p, o) => { const s = Perso.GESTES.volant(t, p, o.v || {}), l = (PLUS[o.bras] || Perso.GESTES[o.bras || 'ecoute'])(t, p, o); if (o.bras) { s.aL = l.aL; s.aR = l.aR; } s.hd = l.hd || s.hd; return s; };
   /* il tire une corde au-dessus de lui (la cloche) */
   const TIRE = (t, p, o) => { const k = Math.max(0, Math.sin(t * (o.vit || 5.2))), s = Perso.GESTES.ecoute(t, p, o); s.aR = { t: [0.3, 0.72 - 0.42 * k, 0.28], f: [0, 1, 0.1], n: [-0.8, 0, 0.5], g: 'poing', p: [1, -0.4, 0] }; s.hd = [-0.2, -0.2, 0]; return s; };
-  const PLUS = { cockpit: COCKPIT, tire: TIRE, lance: LANCE, epaule: EPAULE, poignee: POIGNEE, tend: TEND };
+  /* il agite un drapeau à bout de bras, le manche debout ; l'autre main : o.autre */
+  const AGITE = (t, p, o) => { const w = Math.sin(t * (o.vit || 4.6)), s = Perso.GESTES[o.autre || 'repos'](t, p, o); s.aR = { t: [0.3 + w * 0.2, 0.5, 0.42], f: [-0.15 - w * 0.35, 0.15, 0.95], n: [-0.95, -w * 0.4, -0.2], g: 'tient', p: [1, -0.4, -0.1] }; s.sp = [-0.04, -0.08, -w * 0.06]; return s; };
+  const PLUS = { cockpit: COCKPIT, tire: TIRE, lance: LANCE, epaule: EPAULE, poignee: POIGNEE, tend: TEND, agite: AGITE };
   function actor(p, o) { const a = Object.assign({ p, x: 0, y: null, z: 0, yaw: 0, i: 0, suite: [[0, 'repos']], prix: null, bout: null, hold: '' }, o); a.k = -1; p.root.visible = true; a.w = null; p.t = R() * 20; put(a); return a; }
   const put = (a) => { a.p.root.position.set(a.x, a.y == null ? sol(a.x, a.z) : a.y, a.z); a.p.root.rotation.y = a.yaw; };
   function hold(a, w, side) {          // change ce que tient la main

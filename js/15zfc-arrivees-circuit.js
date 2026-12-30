@@ -1,14 +1,10 @@
 'use strict';
 /* =====================================================================
-   LES ARRIVÉES SUR CIRCUIT : formules, Grand Prix, électrique, GT, endurance, hypercars, tourisme, poids lourds
+   LES ARRIVÉES SUR CIRCUIT : formules, Grand Prix, électrique, GT (endurance, hypercars, tourisme et poids lourds : 15zfd)
    Une fiche par sport ; le format est en tête de 15zfb-arrivees.js, le moteur dans 15zfa-podium.js, les meubles dans 06n-fete-lieux.js.
    ===================================================================== */
 {
-  const PI = Math.PI, xm = (C, L) => L[C.mi];          // la phrase de ta place
-  /* les marches et leurs trois pilotes : place, hauteur, orientation ; suite(i, moi) : leurs gestes */
-  const trio = (C, X, H, z, suite, o) => [0, 1, 2].map((i) => Object.assign({ x: X[i], y: H[i], z, yaw: [0, 0.1, -0.1][i], suite: suite(i, i === C.mi) }, o && o(i)));
-  /* le public debout sur la piste, devant la scène : entre deux distances, une allée au milieu si on veut */
-  const parterre = (w, z0, z1, allee) => (i, r) => { let x = (r() * 2 - 1) * w; if (allee && Math.abs(x) < allee) x = Math.sign(x || 1) * (allee + r() * (w - allee)); return [x, z0 + r() * (z1 - z0), PI]; };
+  const PI = Math.PI, xm = parPlace, trio = trioDe;          // phrases et marches : 15zfb-arrivees.js
 
   Object.assign(ARRIVEES, {
     /* ---------- FORMULE RÉGIONALE : podium pliant devant les camions, jus pétillant, l'équipe te lance en l'air, photo du club ---------- */

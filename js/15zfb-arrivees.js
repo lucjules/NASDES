@@ -9,7 +9,7 @@
      voitures(C)   les voitures garées ({ i : rang } ou { car, brut : 1 } pour une autre voiture, telle quelle, cabossée) · cams(C) les plans · dit(C) les phrases · vie(t, dt, C) ce qui bouge
      facultatif : foule(C) le public debout (Fete.foule) · duo { fiche(F), place(C) } un second pilote par voiture · photo { t, d, txt } la photo souvenir · film : image des années 70
                   debut(C) à l'ouverture · lampes { o, places, face, dos, k } la nuit · dedans(C) : on est sous un toit · min : 2 pour un duel · retour : la fin de course hors podium
-     un geste peut porter : porte ('laurier', 'fleurs', 'tablier', 'medaille'), anime(u, a, C) appelée à chaque image, sol : 1 (y règle le geste, pas la place) ; gestes en plus : lance, epaule, poignee, tend
+     un geste peut porter : porte ('laurier', 'fleurs', 'tablier', 'medaille'), anime(u, a, C) appelée à chaque image, sol : 1 (y règle le geste, pas la place) ; gestes en plus : lance, epaule, poignee, tend, agite (un drapeau), tire, cockpit
    C : me (ta voiture), mi (ton rang, 0 à 2), top (les trois voitures), nuit, pluie, demi (demi-largeur libre), fx (particules), lieu (nom du circuit).
    Repère : +z vers la caméra, x en travers, le circuit derrière.
    ===================================================================== */
@@ -21,6 +21,15 @@ const proche = (nom, n, x, z, yaw, suite, o) => { const [c, tenue, , h, acc] = P
 const equipier = (C, n, x, z, yaw, suite, o) => quelquun(Object.assign(Profils.equipe(C.sport, n, C.pal), o && o.fiche), x, z, yaw, suite, o);
 /* prénom à dire au micro : rien quand le joueur ne s'est pas nommé */
 const prenomDe = (c) => { const n = String(c.name || '').trim().split(/[ .]/)[0]; return n === T('Toi') || n === 'Toi' ? '' : n; };
+
+/* la phrase de ta place : une par marche */
+const parPlace = (C, L) => L[C.mi];
+/* les marches et leurs trois pilotes : place, hauteur, orientation ; suite(i, moi) : leurs gestes ; o(i) : le reste */
+const trioDe = (C, X, H, z, suite, o) => [0, 1, 2].map((i) => Object.assign({ x: X[i], y: H[i], z, yaw: [0, 0.1, -0.1][i], suite: suite(i, i === C.mi) }, o && o(i)));
+/* le public debout sur la piste, devant la scène : entre deux distances, une allée au milieu si on veut */
+const parterre = (w, z0, z1, allee) => (i, r) => { let x = (r() * 2 - 1) * w; if (allee && Math.abs(x) < allee) x = Math.sign(x || 1) * (allee + r() * (w - allee)); return [x, z0 + r() * (z1 - z0), Math.PI]; };
+/* un pilote dont la tenue a vécu : saleté de 0 à 1 */
+const sali = (k, x) => (F) => { F.tenue = Object.assign({}, F.tenue, { sale: k }, x); return F; };
 
 const ARRIVEES = {
   /* ---------- KART : trois caisses en bois devant la buvette, les parents filment, on secoue du soda ---------- */
@@ -65,7 +74,7 @@ const ARRIVEES = {
 };
 
 /* ---------- hors des trois premiers : ta voiture rentre, ton équipe t'attend, une phrase sur ta course ----------
-   Une fiche peut changer (retour) : voiture, qui (rôles de gens(C) : le premier te parle), voix, meuble(K, C), phrase(C) ---------- */
+   Une fiche peut changer (retour) : voiture, qui (rôles de gens(C) : le premier te parle), voix, meuble(K, C), phrase(C), bilan(C) ---------- */
 const RENTRE = 3.4;          // s : la voiture roule jusqu'à toi, puis tu en descends
 const RETOUR = {
   T: (C) => C.D0 + 11.1, titre: (C) => (C.casse ? T('ABANDON') : T('{r} À L\'ARRIVÉE', { r: ord(C.rang).toUpperCase() })),
@@ -73,7 +82,7 @@ const RETOUR = {
   /* ce que vaut ta course : 'casse', 'belle' (places gagnées), 'dure' (places perdues), 'moyenne' */
   bilan(C) { const p = C.me, r = p.rank, g = p.grid || r, n = C.G.order.length; C.rang = r; if (C.casse) return 'casse'; if (g - r >= Math.max(2, n * 0.12) || r <= 5) return 'belle'; if (r - g >= Math.max(2, n * 0.12)) return 'dure'; return 'moyenne'; },
   jeu(C, gens, joue, moi) {
-    const b = C.bilan = RETOUR.bilan(C), k = C.auto, D0 = b === 'casse' ? 0 : RENTRE, L = k.W + 0.55, Z = C.Z, q = Z.qui || ['meca', 'pere', 'mere', 'chef'], P = q.map((id) => gens.find((g) => g.id === id)).filter(Boolean), dx = k.x - Math.cos(k.yaw) * L * 0.9 - 0.25, dz = k.z + 0.75, xm = dx - 0.72, plus = (S) => S.map(([t, g, o]) => [t ? t + D0 : 0, g, o]);
+    const b = C.bilan = C.Z.bilan(C), k = C.auto, D0 = b === 'casse' ? 0 : RENTRE, L = k.W + 0.55, Z = C.Z, q = Z.qui || ['meca', 'pere', 'mere', 'chef'], P = q.map((id) => gens.find((g) => g.id === id)).filter(Boolean), dx = k.x - Math.cos(k.yaw) * L * 0.9 - 0.25, dz = k.z + 0.75, xm = dx - 0.72, plus = (S) => S.map(([t, g, o]) => [t ? t + D0 : 0, g, o]);
     C.D0 = D0;
     /* une accolade : l'autre vient tout près, puis recule d'un pas */
     const serre = (t, d, o) => [[t, 'embrasse', Object.assign({ x: dx - 0.4, va: 0.35, yaw: 1.45, rire: 1 }, o)], [t + d, 'ecoute', { x: xm, va: 0.5, yaw: 1.25, rire: 0.7 }]];
@@ -112,6 +121,8 @@ Object.assign(I18N.en, {
   'Parti {g}, arrivé {r} : {d} places gagnées. Voilà une vraie course !': 'Started {g}, finished {r}: {d} places gained. Now that\'s a proper race!', '{r} ! Le podium n\'est plus loin.': '{r}! The podium isn\'t far now.',
   '{d} places perdues aujourd\'hui. On regarde ensemble où, et on revient plus fort.': '{d} places lost today. We\'ll look at where, together, and come back stronger.',
   '{r}, à {s} s de la place devant. Ça se joue à rien.': '{r}, {s}s off the next place. It comes down to nothing.', '{r}, et rien de cassé. On a de quoi travailler pour la prochaine.': '{r}, and nothing broken. Plenty to work on for next time.',
+  /* écrit sur les récompenses et les objets (06m) */
+  'DEUXIÈME': 'SECOND', 'TROISIÈME': 'THIRD', 'LEGENDS': 'LEGENDS', '{n}e PLACE': 'PLACE No. {n}', 'PRIME': 'PRIZE', 'CASSE-1': 'SCRAP-1',
   /* kart */
   'LE PODIUM DES CAISSES EN BOIS': 'THE WOODEN CRATE PODIUM', 'BUVETTE DU CLUB': 'CLUB SNACK BAR', 'BUVETTE': 'SNACK BAR', 'Crêpe 2 €': 'Crêpe €2', 'Chocolat 1 €': 'Cocoa €1', 'Soda 1,50 €': 'Soda €1.50', 'Le président du club': 'Club president',
   'Premier, {n} ! On l\'applaudit bien fort !': 'First place, {n}! Let\'s hear it!', 'Deuxième, {n} ! Quelle course !': 'Second, {n}! What a race!', 'Troisième, {n} ! Une belle place sur la caisse !': 'Third, {n}! A fine spot on the crate!',

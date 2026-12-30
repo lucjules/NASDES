@@ -74,7 +74,7 @@ const G = {
     { n: 'grille-1', c: H + 'grille.js --skip=B,C,D --part=1/2', t: 900, d: 280, r: 1 },          // du monde sur la grille dans les 25 sports, et la piste libre au départ (docs/GRILLE.md)
     { n: 'grille-2', c: H + 'grille.js --skip=B,C,D --part=2/2', t: 900, d: 280, r: 1 },
     { n: 'grille-3', c: H + 'grille.js --skip=A', t: 600, d: 150, r: 1 },
-    { n: 'arrivees', c: H + 'arrivees.js', t: 600, d: 60, r: 1 },          // la scène d'après-course de chaque sport (docs/ARRIVEES.md)
+    { n: 'arrivees', c: H + 'arrivees.js', t: 900, d: 128, r: 1 },          // la scène d'après-course de chaque sport (docs/ARRIVEES.md)
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, d: 90, r: 1, seul: 1 },
     { n: 'musique', c: A + 'musique.js', t: 300, d: 24, r: 1, seul: 1 },
