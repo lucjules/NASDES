@@ -36,7 +36,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 9. Arrivées, première partie | **En ligne** | PR 159, 188, 193, 196, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | **En ligne**, les 25 sports ont leur scène | PR 196, `docs/ARRIVEES.md` |
 | 11. Avant le départ | **En ligne** : grille habitée, garage de qualifications, arrêts aux stands | PR 194 et 197, `docs/GRILLE.md`, `docs/QUALIFICATIONS.md` |
-| 12. Nature et piste | **En ligne**, saules, fougères, bacs, eau, terre et public des petits gradins compris | PR 158, 187 et @PR@, `docs/NATURE.md` |
+| 12. Nature et piste | **En ligne**, saules, fougères, bacs, eau, terre et public des petits gradins compris | PR 158, 187 et 200, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | **En ligne**, les dix épreuves | PR 180, 187 et 193, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
@@ -154,7 +154,7 @@ Lot 12. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thre
 En ligne depuis la reprise (PR 158) : arbres en volume qui ne tournent plus, dans tous les décors ; herbe et asphalte refaits ; postes numérotés avec panneau lumineux, drapeaux et tours de télévision le long des lignes droites ; lumière de nuit qui laisse à la piste sa vraie couleur.
 
 - PR 187 : saules, fougères, cactus, roseaux et arbres en bacs en volume ; eau avec vagues et reflets ; terre, glace et gravier avec leurs traces ; congères continues ; buttes du désert ; vraies fleurs au Pré-Fleuri ; plus d'arbres dans la rivière.
-- PR @PR@ : de vrais spectateurs dans les petits gradins (rallycross, Stade des Titans, Tilleuls, épingles du Col), à la place de boîtes de couleur.
+- PR 200 : de vrais spectateurs dans les petits gradins (rallycross, Stade des Titans, Tilleuls, épingles du Col), à la place de boîtes de couleur.
 
 Reste : rien de prévu. Vu en Hyper Max sur une vingtaine de circuits, de jour ; de nuit, sous la pluie et en qualité basse sur quatre. Pas essayé : une vraie carte graphique, un vrai téléphone.
 
