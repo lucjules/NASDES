@@ -44,7 +44,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 17. Aides, volant, replay | **En ligne** ; retour de force à valider sur un vrai volant | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md`, `docs/VOLANT.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
-| 20. Variété du kart | **En ligne** : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, Nuit des Deux Étages ; soirées d'hiver de la carrière à contrôler | PR 187, `docs/SALLES-RESTE.md` |
+| 20. Variété du kart | **En ligne** | PR 187, `docs/SALLES.md` (« Dans ta carrière ») |
 | 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
 
@@ -164,9 +164,11 @@ En ligne depuis la reprise :
 
 - Lot 19 (PR 176) : plusieurs étages par circuit, Parking Moins-Deux et Usine Haute. Les 82 circuits d'avant sont identiques, vingt tours sans changer d'étage par erreur.
 
-- Lot 20 (PR 187) : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, Nuit des Deux Étages.
+- Lot 20 (PR 187) : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, mini-course des Tilleuls, soirées d'hiver, recruteur, Nuit des Deux Étages.
+  Contrôlé ensuite en Hyper Max : de jour, de nuit, sous la pluie, accueil, finale et comptoir. Trouvé et corrigé : l'accueil du Hangar et de la Serre était tout noir ou tout blanc
+  à la première course (la lumière sous un toit se multipliait par elle-même quand le temps est figé). Nombre de tours vérifié en course rapide (six salles, deux karts), en soirée, l'hiver, à la mini-course et à la Nuit des Deux Étages : aucun « NaN ».
 
-Reste : contrôler les soirées d'hiver de la carrière. Pas essayé : un vrai téléphone.
+Reste : rien dans ces trois lots. Pas essayé : un vrai téléphone, une vraie manette.
 
 ### Fil 6. Épreuves sur invitation
 
@@ -293,10 +295,10 @@ Fini : les dix épreuves et les mini-championnats (PR 162, 180, 182, 184 et cell
 Fait : replays gardés après avoir fermé le jeu, réglages photo, vent selon la vue, retour de force (Chrome et Edge sur ordinateur). Reste : l'essayer sur un vrai volant, avec la liste à la fin de `docs/VOLANT.md`.
 
 ### Lots 18 à 20 : kart en salle
-Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md`.
+Détail : `docs/SALLES.md`.
 1. Lot 18 : fini, PR 164.
 2. Lot 19 : fini, PR 176.
-3. Lot 20 : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, soirées d'hiver. La Nuit des Deux Étages passe par le système d'invitations du lot 13.
+3. Lot 20 : fini, PR 187.
 
 ### Tests
 Accélérer `contexte`, `effets`, `public`, `garage`, `modeles`, `sechage`. Chercher un défaut rare : au petit téléphone, avec l'affichage façon télé, le bouton BOOST a touché le bouton MENU une fois sur trois. But : un passage complet en moins de 30 minutes.
