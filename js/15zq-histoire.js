@@ -123,7 +123,8 @@ const Hist = (() => {
   const manche = (at) => { const c = Game.career; if (!c) return null; const V = CatCareer.venues(c); if (!V || !V.length) return null; const k = at === '@fin' || (at === '@ici' && !c.round) ? V.length - 1 : at === '@ici' ? c.round - 1 : c.round; return V[clamp(k, 0, V.length - 1)]; };
   const LIEU_ROUTE = { city: 'ville', urbain: 'ville', port: 'port', riviera: 'port', corniche: 'port' };          // circuits de route qui ont leur lieu (la ville est de nuit)
   const lieuSport = () => (typeof LIEU_SPORT !== 'undefined' && Game.career && LIEU_SPORT[Game.career.cat]) || 'tilleuls';
-  function lieu(at) { if (!at || at[0] !== '@') return at || 'tilleuls'; if (at === '@sport') return lieuSport(); const v = manche(at), k = v && LIEU_PISTE[v.track]; if (k) return k; const c = Game.career, r = v && LIEU_ROUTE[v.track]; return c && c.cat === 'kart' ? 'arena' : r && Plateau.LIEUX[r] && /^(freg|fesp|gp|fe|gt|tour|endu|hyper)$/.test(c && c.cat) && (r !== 'ville' || v.sky === 'night') ? r : lieuSport(); }
+  function lieu(at) { if (at === 'paddock' && Game.career && /^(gt|endu|hyper)$/.test(Game.career.cat)) return 'hospi';          // le paddock des GT, pas celui des formules
+    if (!at || at[0] !== '@') return at || 'tilleuls'; if (at === '@sport') return lieuSport(); const v = manche(at), k = v && LIEU_PISTE[v.track]; if (k) return k; const c = Game.career, r = v && LIEU_ROUTE[v.track]; return c && c.cat === 'kart' ? 'arena' : r && Plateau.LIEUX[r] && /^(freg|fesp|gp|fe|gt|tour|endu|hyper)$/.test(c && c.cat) && (r !== 'ville' || v.sky === 'night') ? r : lieuSport(); }
   const nomManche = (at) => { const v = manche(at), d = v && TRACKS[v.track]; return d ? T(d.name) : ''; };
   function params(st) {
     const g = goals(st), last = st.hist[st.hist.length - 1], S = HIST_SEASONS[st.stage], tm = typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team];
@@ -380,8 +381,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     clearInterval(SC.ti); clearInterval(SC.tt); box.querySelector('.hstimer').style.display = 'none';
     if (c.bilan) { te.innerHTML = c.bilan; SC.full = true; }
     else if (c.ask) te.textContent = '';
-    else typeText(te, T(c.t, Hist.params(SC.st)));
-    ask.innerHTML = c.ask ? c.ask.map((a, i) => '<div class="btn alt" data-hc="' + i + '" role="button"><kbd>' + (i + 1) + '</kbd>' + escH(T(a.t)) + '</div>').join('') : '';
+    else typeText(te, T(c.t, Object.assign(Hist.params(SC.st), c.p)));
+    ask.innerHTML = c.ask ? c.ask.map((a, i) => '<div class="btn alt" data-hc="' + i + '" role="button"><kbd>' + (i + 1) + '</kbd>' + (a.ton ? '<small>' + escH(T(a.ton)) + ' · </small>' : '') + escH(T(a.t, c.p)) + '</div>').join('') : '';
     box.querySelector('.hsnext').textContent = c.ask ? '' : T('Toucher pour continuer ▸');
     box.querySelector('.hsdots').textContent = (SC.i + 1) + ' / ' + SC.cards.length;
     if (c.ask && c.timer) {
@@ -397,7 +398,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   }
   function pick(i) {
     if (!SC || SC.wait) return; const c = SC.cards[SC.i]; if (!c.ask || !c.ask[i]) return;
-    clearInterval(SC.tt); const a = c.ask[i]; if (a.fx) SC.fxs.push(a.fx);
+    clearInterval(SC.tt); const a = c.ask[i]; if (a.fx) SC.fxs.push(a.fx); if (a.fait) a.fait();          // fait : ce que la réponse change hors du récit (conférence de presse)
     if (a.then) SC.cards.splice(SC.i + 1, 0, ...a.then.filter((x) => !x.if || x.if(SC.st)));
     advance();
   }

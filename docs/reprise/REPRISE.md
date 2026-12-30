@@ -33,14 +33,14 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **En ligne** | PR 161, `docs/SCENES.md` |
-| 9. Arrivées, première partie | Kart, formules, Grand Prix, électrique, ovale et GT **en ligne** ; endurance et hypercars **faits** (branche `claude/arrivees-familles`) | PR 159, 188, 193, `docs/ARRIVEES.md` |
-| 10. Arrivées, deuxième partie | **Fait** : les 25 sports ont leur scène | PR 196, `docs/ARRIVEES.md` |
-| 11. Avant le départ | Grille habitée dans les 25 sports **en ligne** (PR 194) ; garage de qualifications et arrêts aux stands **faits** (branche `claude/garage-qualifs`) | `docs/GRILLE.md`, `docs/QUALIFICATIONS.md` |
+| 9. Arrivées, première partie | **En ligne** | PR 159, 188, 193, 196, `docs/ARRIVEES.md` |
+| 10. Arrivées, deuxième partie | **En ligne**, les 25 sports ont leur scène | PR 196, `docs/ARRIVEES.md` |
+| 11. Avant le départ | **En ligne** : grille habitée, garage de qualifications, arrêts aux stands | PR 194 et 197, `docs/GRILLE.md`, `docs/QUALIFICATIONS.md` |
 | 12. Nature et piste | **En ligne**, saules, fougères et bacs compris | PR 158 et 187, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | **En ligne**, les dix épreuves | PR 180, 187 et 193, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
-| 16. Discussions, autres sports | Formules, Grand Prix, électrique, Stock-car, Camions **en ligne** (PR 194) ; **reste : les autres sports** | `docs/SCENES.md` |
+| 16. Discussions, autres sports | **En ligne**, les 25 sports et la conférence de presse ; restent en texte `storyChain` et l'interview d'après-course | PR 194 et 198, `docs/SCENES.md` |
 | 17. Aides, volant, replay | **En ligne** ; retour de force à valider sur un vrai volant | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md`, `docs/VOLANT.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
@@ -63,11 +63,11 @@ Les autres branches `claude/project-thread-…` sont déjà fusionnées ou ancie
 
 Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du compte. Tout ce qu'ils avaient poussé est en ligne (PR 193 et 194). Rien d'autre n'est à récupérer.
 
-**Reste à coder, dans cet ordre :**
-1. ~~Arrivées (fil 7)~~ : les 25 sports ont leur scène (PR 196, 30 décembre, branche `claude/arrivees-familles`). Reste à retirer `PodiumAncien`.
-2. ~~Garage de qualifications, puis arrêts aux stands (fil 9)~~ : faits le 30 décembre, branche `claude/garage-qualifs`.
-3. Discussions des autres sports, `storyChain` et la conférence de presse (fil 8, `docs/SCENES.md`).
-4. Contrôle final (fil 11).
+**Depuis, en ligne le 30 décembre :** arrivées des 25 sports (PR 196), garage de qualifications et arrêts aux stands (PR 197), discussions des derniers sports et conférence de presse (PR 198).
+
+**Reste :**
+1. Contrôle final (fil 11, lot 21).
+2. `storyChain` et l'interview d'après-course, encore en texte (fil 8, `docs/SCENES.md`).
 
 Lancer **un seul fil à la fois** : quatre ensemble ont usé la limite en une heure et demie.
 
@@ -207,7 +207,13 @@ Lots 8, 16. **Pris le 29 décembre 2026.** Branche de départ : `claude/project-
 En ligne depuis la reprise :
 - Lot 8 (PR 161) : toute la saison de kart en 3D (prologue, trois saisons, glace, gala, moments de carrière, bilans), onze lieux, « Passer », sons. L'image noire venait d'un vrai défaut : un menu resté ouvert dessous coupait le dessin. Les textes suivent maintenant le vrai calendrier (nombre de manches et de karts, piste de la finale), et le champagne « pour les grands » n'est dit qu'à un enfant. Vu en Hyper Max, en qualité basse, en anglais et au téléphone simulé.
 
-Reste : lot 16, les 24 autres sports, un ou deux par pull request.
+- Lot 16 (30 décembre, branche `claude/scenes-familles`) : les 18 sports qui manquaient, par famille. Circuit (GT, endurance, hypercars, tourisme, poids lourds, monoplaces d'ovale), petits ovales et terre (late models, legends, super-modifieds, modifieds, sprint cars, midgets, anciennes), rallycross et drift, derby, tondeuses et camions monstres. Lieux : `js/06p-lieux-familles.js` ; paroles : `js/15zqc-recits-familles.js`. La conférence de presse (`showPress`) est en 3D aussi. Vu en qualité 6, une ou deux images par famille en Hyper Max et au petit écran 740 × 360 en anglais.
+
+Reste : `storyChain` (prologue, rival, sponsor insistant, promotion, titre…) et l'interview d'après-course (`showInterview`), encore dans la fenêtre de texte.
+
+Prochaine étape exacte : dans `js/15b-meta-ui.js`, faire jouer `storyChain` par `histPlay`, au lieu `@sport` (`gala` pour le titre), comme `showPress` dans `js/15v-career4.js` : le texte `STORY` en carte de récit avec `p: v.params`, les choix en `ask` avec `fait`. Avant, adapter les bancs qui cliquent dans la fenêtre `#story` : `epreuves`, `recit`, `achats`, `developpement`, `journal`, `calendrier`, `mecanos`, et `tools/audit/` (`intersaison`, `patron`, `patron-ui`, `ecuries`).
+
+Pas essayé : un vrai téléphone, une carrière entière d'un bout à l'autre dans chaque sport, le son de chaque lieu à l'oreille.
 
 Pour les autres fils : `S.voiture`, `S.foule`, `O.auto`, `O.maison`, `O.fourgon` (`js/06m-plateau.js`) servent à tout décor à part. Modifié chez un autre fil : `js/16-main.js` dessine la discussion avant `Game.render`.
 
@@ -268,7 +274,7 @@ Codé et en ligne (PR 187). À contrôler, point par point :
 5. Fluidité : **mesurée** (`docs/PERSONNAGES.md`, « Coût »). Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 
 ### Lots 8 et 16 : discussions en 3D
-Le kart est fait (PR 161). Lot 16 : chaque autre sport a son lieu, ses gens et son histoire, un ou deux sports par pull request, dans l'ordre et avec les outils de `docs/SCENES.md`.
+Les 25 sports sont faits, et la conférence de presse. Reste `storyChain` et l'interview d'après-course, encore en texte (voir « Fil 8 »).
 
 ### Lots 9 et 10 : arrivées
 Les 25 fiches sont écrites. Il reste à retirer l'ancienne fête, `PodiumAncien` (`js/15zf-extras.js`), que plus aucun sport n'utilise, et à écouter les sons sur un vrai appareil.
