@@ -91,4 +91,8 @@ async function shot(page, file) { await page.evaluate(() => window.NASDES.Game.r
 function close() { if (srv) srv.close(); srv = null; }
 /* machine qui ne dit rien de la vitesse du jeu : GitHub (pas de carte graphique, programmes graphiques longs à compiler), ou ralentie exprès */
 const lente = !!process.env.GITHUB_ACTIONS || +process.env.OVALIA_LENT > 1;
-module.exports = { lente, server, browser, open, sim, estimeSolo, frames, image, shot, close, CLOCK };
+/* un moment de STORY (13b-meta.js) monté sans attendre sa condition : essaiMoment(carrière, id, choix), pour le montrer (scenes/planche.js) et le contrôler (scenes.js) */
+const MOMENT = `window.essaiMoment = (c, id, choix) => { const b = STORY.find((q) => q.id === id), ids = Object.keys(c.drivers).map(Number).filter((i) => i > 0), nu = c.drivers[ids[6]].name;
+  const q = Object.assign({}, c, { news: [{ k: 'retire', p: { old: 'Hugo Moreau', nu, titles: 2, age: 41 } }], offers: [1, 2, 3] }, /boss/.test(id) ? { boss: { name: 'Écurie Zéphyr', hist: [], how: 'new', t: 0 } } : {});
+  const x = { last: { rank: 1, venue: 'Grand Ovale', wet: 0, sky: 'day' }, grudge: ids[4], summary: { rank: 1, res: 'promo' } }; return storyScene(b, storyView(b, q, x), q, x, choix || (() => {})); }; 0`;
+module.exports = { MOMENT, lente, server, browser, open, sim, estimeSolo, frames, image, shot, close, CLOCK };

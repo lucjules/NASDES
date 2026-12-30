@@ -67,8 +67,10 @@ Trouvé en route, **défaut corrigé** : deux « Téo Brandt » (n° 14 et n° 1
 ## 5. Ce qui reste, avec la prochaine étape
 
 1. **`storyChain` et l'interview d'après-course en texte.** Les passer en scènes 3D comme les autres, d'après `docs/SCENES.md` ; commencer par « Prologue » et « Un visage familier », vus au début de chaque carrière.
-2. **Riviera : commissaires au-dessus de l'eau.** Entre 1 456 et 1 588 m, 1,5 m de vide, pieds cachés par le muret. Dans `place` (`js/15z-incidents.js`), traiter le bord de mer comme un pont.
-3. **Glace : commissaires enfoncés de 65 cm dans le bourrelet de neige** (circuits `kart7` et `glace`). Même fonction : les relever de la hauteur du bourrelet.
+2. **Riviera et Ring : commissaires dans le vide.** Corrigé le 30 décembre au soir : ils se tiennent contre la protection, 36 cm de vide au plus, vus en image. Le banc `commissaires` n'admet plus aucune exception.
+3. **Glace (`kart7`, `glace`) : commissaires les jambes dans la congère.** Laissé ainsi : la congère est irrégulière, les relever en ferait flotter une partie.
+   - **Nouveau, Ring, vers 2 880 m, côté gauche** : le terrain recouvre par endroits le mur de pneus. À reprendre dans le terrain (`js/05p-paysage.js`), avec une image avant et après.
+   - **Vus depuis en image ou au banc** : replays gardés, mode photo, mini-kart et kart d'endurance, local.
 4. **Ring, vers 2 900 m** : l'équipe est derrière le haut du virage relevé, invisible de la piste, et le rayon ne trouve aucun sol. La placer à l'intérieur.
 5. **Bancs pas relancés, faute de temps** : `determinism`, `races`, `carriere-vraie`, `disciplines`. Les changements ne touchent que l'image et un écran ; GitHub les lance tous. Passés ici : `commissaires`, `flashback`, `regles` (A et B), `avant-course`, `pilotes`, `save-migration`, `statique`.
 

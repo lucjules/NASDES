@@ -57,7 +57,7 @@ const Incidents = (() => {
   /* où l'on VOIT un commissaire qui attend : derrière sa protection s'il y a du sol sous ses pieds ; sinon (pont, remblai, rampe d'un kart en salle), au bord de la
      route, contre la protection. Rien que pour l'image : la course ne lit que la place d'avant, la même à tous les niveaux graphiques */
   function place(s, side) {
-    const l0 = lieu; lieu = s; let h = at(s, edgeLat(s, side)), y = ground(h.x, h.z).y; const v = Track.def.salle ? 99 : y - Paysage.groundY(h.x, h.z);
+    const l0 = lieu; lieu = s; let h = at(s, edgeLat(s, side)), y = ground(h.x, h.z).y; const vide = (Track.def.theme === 'riviera' && side > 0) || (Track.def.id === 'ring' && side < 0 && s > 2800 && s < 3100), v = Track.def.salle || vide ? 99 : y - Paysage.groundY(h.x, h.z);          // rien sous les pieds derrière la protection : l'eau du port (Port-Azur), le haut du grand relevé (Boucle Sauvage)
     if (v > 0.55) { h = at(s, side > 0 ? Math.min(Track.innerAt ? Track.innerAt(s) - 0.6 : Track.infLat, Track.HW + (Track.def.salle ? 0.3 : 2.8)) : Math.max(Track.wallLat, Barriers.outer(s)) + 0.7); y = ground(h.x, h.z).y; }
     if (!Track.def.salle) { const t = Paysage.groundY(h.x, h.z); if (t > y && t < y + 4) y = t; }          // terrain qui monte derrière la protection : debout dessus, pas enterré (au-delà de quatre mètres, c'est le toit d'un tunnel)
     lieu = l0; return { x: h.x, z: h.z, y };

@@ -21,7 +21,7 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fail
   const { page, errs } = await L.open(br, 'fixedres=1&seed=4', { storage: { 'ovalia.save.v3': JSON.stringify(s) }, viewport: { width: 960, height: 540 } });
   await page.evaluate(() => NASDES.Game.titleEnter());
   await page.waitForFunction(() => { const l = document.getElementById('raceLoad'); return NASDES.Game.hubOpen && (!l || !l.classList.contains('on')); });
-  await page.evaluate(() => { const G = NASDES.Game; if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); } G.hubGo('home'); });
+  await page.evaluate(() => { const G = NASDES.Game; if (G.histNow()) G.histStop(); G.hubGo('home'); });
   ok(await page.evaluate(() => Perso.load()), 'le corps se charge');
   for (const cat of CATS) {
     const r = await page.evaluate((cat) => {

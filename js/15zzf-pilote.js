@@ -34,7 +34,7 @@ Object.assign(Game, {
      puis les scènes d'après la dernière manche et d'avant la suivante */
   recitHub() {
     const cr = this.career; if (this.mode !== 'career' || !Recit.on(cr) || !this.hubOpen || cr.summary || this.storyOpen) return;
-    const st = cr.rc, end = () => { this.persist(); if (this.hubOpen) this.renderHub(); };
+    const st = cr.rc, end = () => { this.persist(); this.storyChain({}, () => { if (this.hubOpen) this.renderHub(); }); };          // ce qui attendait la fin du récit : le rival se présente après l'arrivée dans ce sport
     st.played = Date.now();
     const step = () => {
       const x = Recit.next(cr);

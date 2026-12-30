@@ -94,9 +94,20 @@ Au tout premier lancement, un menu (« Bienvenue ») reste ouvert, et `Game.rend
 - En GT, endurance et hypercars, le lieu `paddock` d'une scène devient `hospi` (`Hist.lieu`) : plus de formules dans le paddock des GT.
 - Une réponse peut changer autre chose que le récit : `fait: () => …` dans `ask`, `ton` (petit mot avant la réponse), `p` (paramètres du texte). C'est ce qu'utilise la conférence de presse (`Game.showPress`, lieu `presse`).
 
+## Les moments de toute carrière
+
+Les conditions et les textes sont dans `STORY` (`13b-meta.js`) ; la mise en scène est dans `STORY_JEU` (`15zqc-recits-familles.js`), une ligne par moment ; `storyScene` en fait une scène, que `Game.storyChain` donne à `histPlay`.
+
+- `J.dit(d, w)` : le texte du moment, raconté, ou dit par `w`. `J.pil(id, rôle)` : un pilote du plateau (clé `d12`), avec le visage qu'il a sur le podium et les couleurs de son écurie.
+- Ordre d'une carrière neuve : l'ouverture, l'arrivée dans le sport (le chef se présente), puis le rival (`Recit.attend`).
+- `m: 'm_win1'` dans `STORY` : quand le récit raconte déjà ce moment (première victoire, premier podium, titre), une seule scène est jouée.
+- Course de nuit : un lieu de nuit (`LIEU_NUIT`), sinon la salle de presse. Un texte ne contredit pas le ciel.
+- Images : `node tools/scenes/planche.js dossier --cat=gt --scene=prologue,rival_intro`. Bancs : `if (G.histNow()) G.histStop()` ferme la scène ouverte ; `G.histFinir(k)` la joue sans image ; avec `Hist.auto`, tout se joue seul.
+
 ## Où on en est
 
 - **Kart (lot 8)** : tous les lieux et toute la saison sont mis en scène, vus en Hyper Max, en qualité basse, au téléphone simulé (debout et couché) et en anglais.
 - **Autres sports (lot 16)** : les 25 sports ont leur lieu, leurs gens, leur arrivée, ce qui les fait avancer, leur première victoire et leur premier podium (30 décembre). Plus aucun lieu de l'histoire ne garde les portraits dessinés.
 - **Conférence de presse** : en 3D, dans une salle commune à tous les sports ; ton chef est à côté de toi.
-- **Reste en texte** : `storyChain` (`15b-meta-ui.js`, textes `STORY` de `13b-meta.js`), l'interview d'après-course (`showInterview`, `15d-career-ui.js`).
+- **Moments de toute carrière** (`Game.storyChain`, 30 décembre) : ouverture, rival, premier week-end, rancune, sponsor insistant, promotion, titre, offres, relève… en 3D dans tous les sports.
+- **Reste en texte** : l'interview d'après-course (`showInterview`, `15d-career-ui.js`).

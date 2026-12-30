@@ -41,8 +41,10 @@ const Scene3D = (() => {
   function heros(st) { const c = G().career, k = sport(st), f = Profils.joueur(c, k, { casque: false }); f.coiffe = ''; f.acc = (f.acc || []).filter((a) => a !== 'cotes'); return Object.assign(f, { ville: { type: 'tshirt', c1: f.tenue.c1, c2: 0xf0f2f5, pant: 0x33466a } }); }
   /* la mère et le père ressemblent au pilote ; Sam porte les couleurs de l'écurie quand elle est à toi */
   function proche(k, st) { const c = G().career, l = Toi.look(c || {}), h = Profils.joueur(c, sport(st)).tenue; return k === 'fam' ? Toi.mere(l) : k === 'pere' ? Toi.pere(l) : k === 'sam' ? Toi.sam(st && st.own ? h.c1 : 0x3d4048, st && st.own ? h.c2 == null ? 0x20242c : h.c2 : 0xc8443a) : null; }
+  /* 'd12' : le pilote n° 12 du plateau, le même visage que sur le podium, dans les couleurs de son écurie */
+  function plateau(k, st) { const m = /^d(\d+)$/.exec(k), c = G().career, d = m && c && c.drivers && c.drivers[m[1]]; if (!d) return null; const id = +m[1], p = Meta.livery(Meta.teamOf(id, c)) || []; return Profils.pilote(sport(st), id + 1, { nom: d.name, c1: p[0], c2: p[1], num: d.num }); }
   function fiche(k, st, L, seg) {
-    const f = Object.assign({}, k === 'hero' ? heros(st) : proche(k, st) || HIST_LOOK[k] || HIST_LOOK.lou); if (k === 'teo') { const c = G().career; f.age = sport(st) === 'kart' ? clamp((c && c.age) || 13, 12, 15) : Math.max(17, (c && c.age) || 19); } const c1 = f.tenue && f.tenue.c1;
+    const f = Object.assign({}, k === 'hero' ? heros(st) : proche(k, st) || plateau(k, st) || HIST_LOOK[k] || HIST_LOOK.lou); if (k === 'teo') { const c = G().career; f.age = sport(st) === 'kart' ? clamp((c && c.age) || 13, 12, 15) : Math.max(17, (c && c.age) || 19); } const c1 = f.tenue && f.tenue.c1;
     const net = [].concat(f.coiffe || []).filter((c) => c.type === 'lunettes');
     if (L.soiree) { f.tenue = { type: 'costume', c1: k === 'hero' ? 0x1b2436 : k === 'teo' ? 0x2a2a30 : [0x2a3a4a, 0x4a2438, 0x24302a, 0x1a2030][(c1 || 0) % 4] }; f.coiffe = net; }
     else if (L.froid) { f.tenue = { type: 'veste', c1: c1 || 0x3a5a7a, c2: 0x20242c, motif: 2, gants: 0x22262e, pant: 0x2a303c }; f.coiffe = [{ type: 'bonnet', c1: c1 || 0x8a2a2a, c2: 0xf0f2f5 }].concat(net); }

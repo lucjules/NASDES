@@ -120,7 +120,7 @@ const G = {
     { n: 'scenes', c: H + 'scenes.js', t: 400, d: 45, r: 1 },
     { n: 'recit-1', c: H + 'recit.js --skip=B,C,D', t: 600, d: 344, r: 2 },
     { n: 'recit-2', c: H + 'recit.js --skip=A', t: 600, d: 186, r: 2 },
-    { n: 'epreuves', c: H + 'epreuves.js', t: 900, d: 200, r: 2 },
+    { n: 'epreuves', c: H + 'epreuves.js', t: 900, d: 200, r: 2, seul: 1 },
     { n: 'hiver', c: H + 'hiver.js', t: 500, d: 90, r: 1 },
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },

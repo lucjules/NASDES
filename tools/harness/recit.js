@@ -27,8 +27,7 @@ function simCareer(o) {
   H.auto = mulberry32(o.seed);
   if (o.thinkPact) { const ap = H.autoPlay; H.autoPlay = function (st, s, r) { return ap.call(this, st, s, s.id === 's2_pact' ? () => 0.99 : s.id === 's2_grid' ? () => 0 : r); }; }          // « Je réfléchis », puis « D'accord » sur la grille : le pacte tenu (s2_grid, s2_pact_ok, s3_help) ne dépend plus du tirage
   if (o.breakPact) { const rr = G.recitRace; G.recitRace = function () { rr.call(this); if (this._hPact) { this._hPact.broke = true; out.broke = 1; } }; }          // le joueur dépasse Téo avant le dernier tour (une course simulée ne le fait jamais)
-  const drain = () => { let k = 0; while (G.storyOpen && document.getElementById('story').classList.contains('on') && k++ < 10) document.querySelector('#stBtns [data-ch]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
-  const hub = () => { G.enterHub(); drain(); out.qmax = Math.max(out.qmax, cr.rc ? cr.rc.q.length : 0); };
+  const hub = () => { G.enterHub(); out.qmax = Math.max(out.qmax, cr.rc ? cr.rc.q.length : 0); };
   let guard = 0;
   while (cr.season <= o.seasons && guard++ < 400) {
     try {

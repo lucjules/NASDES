@@ -10,7 +10,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.s
   const cat = arg('cat', 'stock'), sp = arg('sports', 'kart,late').split(',');
   await page.evaluate(([cat, sp, q]) => {
     const G = NASDES.Game, c = Career.start(1, 5, { cat, boss: { name: 'Écurie Zéphyr', col: 0xc8102e, c2: 0xffd23f, cpt: -1, sig: 'ZEP', crest: 2 } }); c.storyKey = null; c.money = 9e6; c.stats.wins = 3; c.stats.podiums = 7; c.hist = [{ season: 1, div: 0, rank: 1, pts: 200, prize: 0, res: [] }]; c.dc.seasons = sp.map((k, i) => ({ season: i + 1, cat: k, team: 0, races: 8, wins: 2, pods: 4, poles: 0, rank: 1, pts: 200 }));
-    G.root.career = c; G.linkCareer(); G.setMode('career'); Ecuries.sync(G.root); G.showStory = () => {}; G.hideTitle(); G.hubTab = 'home'; G.enterHub(); const s = document.getElementById('story'); if (s) s.classList.remove('on'); G.storyOpen = false; G.profile.opt.quality = q; const R = G.renderer.render; G.renderer.render = () => {}; G.applyQuality(); G.renderer.render = R; G.renderer.setPixelRatio(1); G.resize(); window.__c = c;
+    G.root.career = c; G.linkCareer(); G.setMode('career'); Ecuries.sync(G.root); G.showStory = () => {}; G.hideTitle(); G.hubTab = 'home'; G.enterHub(); if (G.histNow()) G.histStop(); G.profile.opt.quality = q; const R = G.renderer.render; G.renderer.render = () => {}; G.applyQuality(); G.renderer.render = R; G.renderer.setPixelRatio(1); G.resize(); window.__c = c;
   }, [cat, sp, +arg('q', 7)]);
   for (const n of arg('niv', '1,2,3,4,5').split(',').map(Number)) {
     await page.evaluate(([n, wk]) => { const c = __c, G = NASDES.Game; c.rd.fac = n - 1 + (wk ? 1 : 0); delete c.rd.fn; if (wk) c.rd.fw = { l: 5, n: 8 }; else delete c.rd.fw; G.hubGo('home'); }, [n, !!arg('travaux', false)]);

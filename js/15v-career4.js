@@ -99,7 +99,7 @@ Object.assign(Game, {
 
   /* ---------- conférence de presse : une vraie salle (lieu « presse », 06p), Lou pose les questions, ton chef écoute à côté ---------- */
   showPress(w) {
-    const cr = this.career, P = this.c4Params(), m0 = Career2.mark(cr), st = cr.rc ? Recit.sync(cr) : Object.assign(histDefaults(), { name: (cr.driver && cr.driver.name) || '' }), R = RECIT_SPORT[cr.cat], avec = [R ? R.chef : 'odile'];
+    const cr = this.career, P = this.c4Params(), m0 = Career2.mark(cr), st = this.sceneSt(), R = RECIT_SPORT[cr.cat], avec = [R ? R.chef : 'odile'];
     const cards = []; Career4.pressQs(w).forEach((q, i) => {
       cards.push({ w: 'lou', p: P, t: q.q, d: { cam: i ? 'gros' : 'deux', avec, g: 'parle', obj: 'micro', v: { sourire: 0.3, haut: 0.4 }, ev: 'flash' } });
       cards.push({ w: 'hero', p: P, d: { avec }, ask: q.a.map((t, j) => ({ t, ton: PRESS_TONE[j], fait: () => Career4.pressAnswer(cr, q, j) })) });

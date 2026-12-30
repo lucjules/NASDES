@@ -141,8 +141,7 @@ async function temoin(br, id) {
     }
     const o = await p.evaluate(() => {
       const G = NASDES.Game, c = G.career, s0 = c.season, out = [], snap = () => out.push(JSON.stringify({ career: G.root.career, meta: G.root.meta, opt: G.root.opt })); NASDES.Hist.auto = mulberry32(11); snap();
-      const story = () => { for (let n = 0; n < 8 && $('story').classList.contains('on'); n++) $('stBtns').querySelector('[data-ch]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
-      for (let g = 0; g < 30 && c.season === s0 && !c.summary; g++) { graine(100 + c.round); G.enterHub(); story(); Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(c))); G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); $('results').classList.remove('on'); snap(); }
+      for (let g = 0; g < 30 && c.season === s0 && !c.summary; g++) { graine(100 + c.round); G.enterHub(); Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(c))); G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); $('results').classList.remove('on'); snap(); }
       return { out, end: c.summary && [c.summary.rank, c.summary.pts], inv: c.inv.h.length, fin: c.summary && c.summary.fin };
     });
     await ctx.close(); return Object.assign(o, { errs });
