@@ -105,7 +105,8 @@ const Recit = (() => {
   }
   /* Téo, le rival de l'acte 1 : le rival de la carrière (jamais le coéquipier), renommé */
   function teo(c) {
-    let id = c.rival; const mate = Pilote.mateOf(c);
+    const mate = Pilote.mateOf(c); let id = c.rival;
+    { const deja = Object.keys(c.drivers).map(Number).find((k) => k && k !== mate && c.drivers[k] && c.drivers[k].name === 'Téo Brandt'); if (deja) id = c.rival = deja; }          // un seul Téo : quand le rival de la carrière changeait, un deuxième pilote prenait son nom
     if (!id || id === mate || !c.drivers[id]) { id = 1; while (id === mate || !c.drivers[id]) id++; c.rival = id; }
     Object.assign(c.drivers[id], { name: 'Téo Brandt', trait: 'fra' });
     return id;

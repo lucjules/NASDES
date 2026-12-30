@@ -80,8 +80,8 @@ const Podium = (() => {
   const SUR = (t, p, o) => { const s = Perso.GESTES.assis(t, p, { h: 0.46, pieds: 0.2 }), l = Perso.GESTES[o.bras || 'leve'](t, p, o); s.aL = l.aL; s.aR = l.aR; s.hd = l.hd || s.hd; s.sp = [-0.05, 0, Math.sin(t * 3) * 0.05]; s.lL = { t: [0.1, 0.02, 0.22], yaw: 0, kx: 0.2 }; s.lR = { t: [0.1, 0.02, 0.22], yaw: 0, kx: 0.2 }; return s; };
   /* lancé en l'air par son équipe : couché sur le dos, bras ouverts (la hauteur vient de anime) */
   const LANCE = (t) => { const w = Math.sin(t * 5) * 0.08, b = { t: [0.72, 0.42 + w, 0.1], f: [0.9, 0.7, 0], n: [0, 0, 1], g: 'ouverte', p: [0.5, -0.8, 0] }; return { vol: true, hip: [0, 0, 0], hipR: [-1.42, 0, w * 0.4], sp: [-0.12, 0, w], hd: [0.25, 0, 0], aL: b, aR: b }; };
-  /* un bras sur l'épaule du voisin, l'autre libre ; o.cote : 'L' ou 'R' ; o.deux : les deux bras */
-  const EPAULE = (t, p, o) => { const s = Perso.GESTES[o.autre || 'repos'](t, p, o), b = { t: [0.66, 0.12, -0.12], f: [0.75, -0.45, 0.45], n: [0.1, -0.9, 0.3], g: 'large', p: [0.35, -0.6, -0.7] }; if (o.deux || o.cote !== 'R') s.aL = b; if (o.deux || o.cote === 'R') s.aR = b; return s; };
+  /* un bras sur l'épaule du voisin, l'autre libre ; o.cote : 'L' ou 'R' ; o.dy : voisin plus petit (−) ou plus grand ; o.deux : les deux bras */
+  const EPAULE = (t, p, o) => { const s = Perso.GESTES[o.autre || 'repos'](t, p, o), b = { t: [0.66, 0.12 + (o.dy || 0), -0.12], f: [0.75, -0.45, 0.45], n: [0.1, -0.9, 0.3], g: 'large', p: [0.35, -0.6, -0.7] }; if (o.deux || o.cote !== 'R') s.aL = b; if (o.deux || o.cote === 'R') s.aR = b; return s; };
   /* poignée de main : l'autre est à 90 cm */
   const POIGNEE = (t, p, o) => { const s = Perso.GESTES.ecoute(t, p, o), w = Math.sin(t * 9) * 0.035 * Math.exp(-t * 0.8); s.aR = { t: [-0.2, -0.45 + w, 0.76], f: [-0.12, 0.05, 1], n: [-1, 0.05, 0], g: 'tient', p: [0.5, -0.85, -0.1] }; s.sp = [0.08, 0, 0]; return s; };
   /* il tend quelque chose à quelqu'un, d'une main ; o.hy : hauteur */
@@ -156,8 +156,8 @@ const Podium = (() => {
   const putCar = (k) => { k.m.position.set(k.x, (k.y == null ? sol(k.x, k.z) : k.y), k.z); k.m.rotation.set(k.rx, k.yaw, k.rz); };
 
   /* ---------- préparation ---------- */
-  const discOf = (G) => (G.curDisc && G.curDisc.id) || 'stock', neuf = (G) => !!ARRIVEES[discOf(G)];
-  const ficheOf = (G) => ARRIVEES[discOf(G)];
+  const discOf = (G) => (G.curDisc && G.curDisc.id) || 'stock';
+  const ficheOf = (G) => ARRIVEES[discOf(G)] || ARRIVEES.stock;
   /* un pilote de la course (Profils, 06j-profils.js) : toi tel que tu t'es créé, les autres d'après leur nom ; la combinaison est celle de leur voiture. D.pilote(fiche, voiture) retouche */
   const SOBRES = new Set(['late', 'retro']);          // tenues sans logos
   function fiche(G, c, second) {
@@ -249,15 +249,13 @@ const Podium = (() => {
     const Q = D && C && C.podium && (typeof D.lampes === 'function' ? D.lampes(C) : D.lampes), P = Q && Q.places || LP, H = Q && Q.o || [0, 0, 0], face = L.filter((s, i) => !ARR(i)).length;
     L.forEach((s, i) => { const q = P[i % P.length], b = ARR(i); s.color.setHex(b ? (Q && Q.dos) || 0xbfd4ff : (Q && Q.face) || 0xffeacb); s.intensity = LUX * (b ? 0.26 : 0.62 / face) * ((Q && Q.k) || 1); s.position.copy(stage.localToWorld(v1.set(q[0] + H[0], q[1] + H[1], q[2] + H[2]))); s.target.position.copy(stage.localToWorld(v1.set(q[3] + H[0], q[4] + H[1], q[5] + H[2]))); s.target.updateMatrixWorld(); });
   }
-  /* scene : une arrivée de ce moteur est à l'image ; on : elle, ou l'ancienne fête d'un sport sans fiche (PodiumAncien, 15zf-extras.js) */
-  const A0 = PodiumAncien, P0 = { prepStep: (G, c) => (neuf(G) ? prepStep(G, c) : A0.prepStep(G)), pending: (G) => (neuf(G) ? pending(G) : A0.pending(G)), end() { end(); if (A0.on) A0.end(); }, update(dt) { update(dt); if (A0.on) A0.update(dt); } };
-  return { ...P0, start, frame, finishStep, lamps, clear, park, construit, ficheOf, neuf, fiche, Fx: FXK, stage, get scene() { return on; }, get dedans() { return !!(on && C.podium && D.dedans && D.dedans(C)); }, get on() { return on || A0.on; }, get style() { return on ? style : A0.style; }, get t() { return on ? t : A0.t; }, get T() { return C ? C.T : 0; }, get C() { return C; }, get prepMs() { return on || prepMs.length ? prepMs.slice() : A0.prepMs; }, get focus() { return stage.position; }, kitRetour(f) { KR = Fete.kit(C.fin); f(KR); KR.done(); stage.add(KR.g); return KR; } };
+  return { prepStep, pending, end, update, start, frame, finishStep, lamps, clear, park, construit, ficheOf, fiche, Fx: FXK, stage, get scene() { return on; }, get dedans() { return !!(on && C.podium && D.dedans && D.dedans(C)); }, get on() { return on; }, get style() { return style; }, get t() { return t; }, get T() { return C ? C.T : 0; }, get C() { return C; }, get prepMs() { return prepMs.slice(); }, get focus() { return stage.position; }, kitRetour(f) { KR = Fete.kit(C.fin); f(KR); KR.done(); stage.add(KR.g); return KR; } };
 })();
 
 {
-  const G = Game, A = PodiumAncien;
+  const G = Game;
   /* nouvelle course (Game.startRace) : traces effacées, scène refermée ; le corps des personnages se charge en fond */
-  G.extrasStart = function () { Podium.end(); Comptoir.end(); if (Podium.neuf(this)) Perso.load(); else Podium.clear(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
+  G.extrasStart = function () { Podium.end(); Comptoir.end(); Perso.load(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
   const podOk = (g) => { const sp = g.special; return !Duo.on && !Soiree.now() && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= min3(g); };
   /* tout d'un coup, caché par l'écran de chargement (15zk-finitions.js) */
   G.podiumPrepAll = function () { let n = 0; while (podOk(this) && Podium.pending(this) && n++ < 80) Podium.prepStep(this, true); };
@@ -274,26 +272,16 @@ const Podium = (() => {
     if (!skip && R.endT > 0.6 && late > 0.12) { g._podPrepT = g.time; pret = Podium.finishStep(g, top, me ? top.indexOf(p) : -1); }
     if (R.endT > (pret ? 2.6 : 4.5)) { g._podDone = true; if (!skip) Podium.start(g, top, me); }
   }
-  /* un sport sans fiche garde son ancienne fête (15zf-extras.js) */
-  function ancienne(g, late) {
-    const R = g.race, top = () => g.order.filter((c) => !c.gone || c.finished || g.qm).slice(0, 3);
-    if (R.state === 'green' && !avant(R) && g.time - (R.greenTime || 0) > 4 && late > 0.25 && podOk(g) && A.pending(g)) { g._podPrepT = g.time; A.prepStep(g); }
-    if (R.state !== 'finished' || g._podDone) return;
-    if (R.endT > 0.6 && late > 0.5 && podOk(g)) { g._podPrepT = g.time; A.parkStep(g, top()); }          // les voitures garées, une par demi-seconde
-    if (R.endT > 2.6) { g._podDone = true; const L = top(); if (podOk(g) && !sansFete(g) && L.length === 3) A.start(g, L, L.includes(g.player)); }
-  }
   G.podiumTick = function (dt) {
     const R = this.race, late = this.time - (this._podPrepT || 0);
     { const ro = $('results').classList.contains('on'); if (ro !== this._resOn) { this._resOn = ro; document.body.classList.toggle('resopen', ro); } }          // l'écran de résultats passe devant l'habillage (une classe : un sélecteur :has recalculait le style de toute la page à chaque image)
     if (!Replay.on.v) {
       if (avant(R) && late > 0.25 && podOk(this) && Podium.pending(this)) { this._podPrepT = this.time; Podium.prepStep(this, true); }
       if (Soiree.now()) { Comptoir.arrivee(this); return; }          // soirée en salle : tout se fête au comptoir (15zzzl-comptoir.js)
-      if (!Podium.neuf(this)) ancienne(this, late);
-      else if (R.state === 'finished' && !this._podDone) { if (podOk(this)) arrivee(this, late); else this._podDone = true; }
+      if (R.state === 'finished' && !this._podDone) { if (podOk(this)) arrivee(this, late); else this._podDone = true; }
     }
     Podium.update(dt);
   };
-  const rd = G.render; G.render = function () { if (A.on && !this.cedOpen) { A.render(this); return; } return rd.apply(this, arguments); };
   window.addEventListener('keydown', (e) => { if (Podium.on && (e.code === 'Escape' || e.code === 'Space')) { e.preventDefault(); e.stopPropagation(); Podium.end(); } }, true);
   const go = $('podGo'); if (go) go.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Podium.end(); });
 }

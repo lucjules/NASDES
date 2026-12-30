@@ -211,7 +211,7 @@ const Game = {
     const R = this.race; R.state = 'grid'; R.t = 0; R.goTime = CFG.race.goTime; /* avant : gardé de la course d'avant ; en ligne, chacun partait à une heure différente */ R.finishCount = 0; R.cut = false; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.gridSet = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
     R.sb = [null, null, null]; R.fl = null;          // audit 8 (lot D) : meilleur temps de la course par secteur et meilleur tour, avec leur auteur ({ t, c })
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
-    this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
+    this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; this.orderLoss = 0; PitCrew.clear();
     $('results').classList.remove('on');
     this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode; Replay.reset(this.cars); Moments.reset(this); Chatter.reset();
     const sp = this.special;
@@ -994,6 +994,7 @@ const Game = {
     if (this.mode !== 'career') { this.settleQuick(); return; }
     const p = this.player, E = CFG.eco, pr = this.profile, tour = this._tour, out = p.out && !tour; this._tour = null;          // tour : le tableau de drift est fini, avec son classement complet (15zze-weekend.js)
     const rank = tour ? tour.order.indexOf(0) + 1 : out ? 0 : (p.finishPos || p.rank), was = Compteurs.snap(this.career);          // les compteurs avant la course, pour l'écran d'arrivée
+    if (was.trust != null) was.trust += this.orderLoss || 0;          // les consignes ignorées ont déjà coûté leur confiance pendant la course : l'écran d'arrivée les compte (avant : « +1, une course qui rassure » après avoir perdu douze points)
     const sc = this.payScale();                                   // longueur de course × difficulté
     /* la place compte telle quelle : sur un petit plateau, les absents sont des non qualifiés, classés derrière toi (avant : elle était étirée à 22
        voitures, et gagner une finale de rallycross à 6 ne payait que les deux tiers de la prime annoncée, un duel de drift le quart). L'histoire,
@@ -1565,7 +1566,7 @@ const Game = {
     const lead = this.order[0];
     if (this.qm && this.qm.id === 'elim') { const t = this.qmGap(c); if (t) return t; }
     if ((c.gone || c.out) && !c.finished) return T('ABD');          // cassée après la ligne : elle est arrivée
-    if (c.finished) return c === lead ? T('FIN') : '+' + ((c.finishTime - lead.finishTime)).toFixed(1);
+    if (c.finished) return c === lead ? T('FIN') : '+' + Math.max(0, c.finishTime - lead.finishTime).toFixed(1);
     if (c === lead) return T('LEADER');
     // écart en secondes : distance de retard divisée par la vitesse moyenne réelle d'un tour (et non plus une vitesse fixe de 234 km/h, fausse pour un kart)
     const R = this.race, lap = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0), v = Track.total / (lap(lead) ? Math.min(lap(lead), 1.15 * lead.bestLap) : lapRace(Track.def, this.curDisc));          // allure du meneur pour tous : sinon le 13e, plus lent, pouvait afficher un écart plus petit que le 12e

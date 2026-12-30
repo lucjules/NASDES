@@ -14,9 +14,8 @@ Lots 9 et 10 du plan (tableau « L'arrivée et la récompense » de `docs/repris
   - `js/15zfe-arrivees-ovales.js` : stock-car, camions, late models, anciennes (lieu commun : `K.allee`, en trois styles) ;
   - `js/15zff-arrivees-terre.js` : legends, super-modifieds, modifieds, sprint cars, midgets (lieu commun : `K.bordovale`) ;
   - `js/15zfg-arrivees-spectacle.js` : rallycross, drift, derby, tondeuses, camions monstres.
-- `js/15zf-extras.js` : `PodiumAncien`, l'ancienne fête. **Plus aucun sport ne s'en sert** : à retirer, avec ses appels dans `15zfa` (`A0`, `ancienne`, `neuf`).
 
-`Podium.on` : une fête est à l'image (nouvelle ou ancienne). `Podium.scene` : c'est une des nouvelles, dans le vrai décor.
+`Podium.on` et `Podium.scene` : une arrivée est à l'image. L'ancienne fête (`PodiumAncien`) est retirée ; un sport qui n'aurait pas de fiche prend celle du stock-car.
 
 ## Ajouter un sport
 
@@ -55,7 +54,7 @@ Lots 9 et 10 du plan (tableau « L'arrivée et la récompense » de `docs/repris
 | Tondeuses | Kermesse : bottes de foin, maire, fanfare, tablier, jambon, nain doré, pluie d'herbe |
 | Camions monstres | Salut debout sur la roue, flammes et feu d'artifice, trophée qu'il faut porter à trois |
 
-Les 18 dernières ont été regardées en qualité 6 : gagné, 2e ou 3e sous la pluie, 9e, abandon, nuit ; une image par famille en Hyper Max. Pas essayés : les sons (écrits, pas écoutés), un vrai téléphone, une fin de course jouée du début à la fin dans ces sports.
+Les 18 dernières ont été regardées en qualité 6 : gagné, 2e ou 3e sous la pluie, 9e, abandon, nuit ; une image par famille en Hyper Max ; puis toutes au petit téléphone couché, en anglais, à la 2e place. Pas essayés : les sons (écrits, pas écoutés), un vrai téléphone, une fin de course jouée du début à la fin dans ces sports.
 
 ## Pièges
 
@@ -75,4 +74,4 @@ Les 18 dernières ont été regardées en qualité 6 : gagné, 2e ou 3e sous la 
 - Personne entre la caméra « moi » et les trois places : vérifier aussi 2e et 3e, la caméra se décale avec toi.
 - Sous Hyper Max, les métaux n'ont pas les reflets du vrai décor : `K.mat` limite leur part de métal, sinon les coupes sont noires.
 - Chaque phrase dit vrai : temps, tours, place, nombre de survivants viennent de la course.
-- Une accolade se règle à 40 cm entre les deux personnes, pas à 70.
+- Pas d'étreinte face à face avec ton pilote : il peut avoir douze ans, et de profil cela se lit comme un baiser. Le geste `epaule` (côte à côte, à 55 cm, `dy` : écart de taille) dit la même chose. Entre adultes, `embrasse` se règle à 40 cm, chacun décalé à sa gauche.

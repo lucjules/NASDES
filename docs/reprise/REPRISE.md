@@ -26,8 +26,8 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | Lot | État | Où |
 | --- | --- | --- |
 | 1. Ce qui gâche l'image | **En ligne** | PR 147 et 152, `docs/IMAGE.md` |
-| 2. Caméras | **En ligne** ; les sept vues sont à regarder une dernière fois au contrôle final | PR 148, 150 et 187, `docs/CAMERAS.md` |
-| 3. Écran de course | **En ligne** ; à contrôler point par point (lot 21) | PR 187, branche `claude/ecran-course` |
+| 2. Caméras | **En ligne**, sept vues contrôlées | PR 148, 150, 187 et 203, `docs/CAMERAS.md` |
+| 3. Écran de course | **En ligne** | PR 187 et 203, `docs/ECRAN.md` |
 | 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
 | 5. Personnages | **PRÊTS pour les autres fils** ; **en ligne** en entier : mécaniciens, pilotes au volant des 25 sports, visage du joueur, fluidité mesurée | PR 151, 153, 157, 178, 185, 192, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
@@ -45,7 +45,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
 | 20. Variété du kart | **En ligne** | PR 187, `docs/SALLES.md` (« Dans ta carrière ») |
-| 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
+| 21. Contrôle final | **Fait** par sondage le 30 décembre 2026 | [CONTROLE-FINAL.md](CONTROLE-FINAL.md) |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
 
 « Quand c'est réussi » est écrit pour chaque lot dans le tableau de [PLAN-21-LOTS.md](PLAN-21-LOTS.md#le-plan-de-refonte). Un document cité avec une branche se lit sur cette branche : `git show origin/<branche>:docs/<fichier>`.
@@ -66,7 +66,7 @@ Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du com
 **Depuis, en ligne le 30 décembre :** arrivées des 25 sports (PR 196), garage de qualifications et arrêts aux stands (PR 197), discussions des derniers sports et conférence de presse (PR 198).
 
 **Reste :**
-1. Contrôle final (fil 11, lot 21).
+1. Les défauts restants et les points pas vus de [CONTROLE-FINAL.md](CONTROLE-FINAL.md).
 2. `storyChain` et l'interview d'après-course, encore en texte (fil 8, `docs/SCENES.md`).
 
 Lancer **un seul fil à la fois** : quatre ensemble ont usé la limite en une heure et demie.
@@ -145,7 +145,10 @@ En ligne depuis la reprise :
 
 - Lot 3 (PR 187) : une information, une place ; vue Cockpit presque vide ; cadran des monoplaces ; qualifications ; plan avec secteurs et zones d'aileron.
 
-Reste : la vérification finale des sept vues (lot 2), au contrôle final.
+- Lot 2, contrôle des sept vues (PR 187 et 203) : regardées en Hyper Max en Grand Prix, kart, stock-car, GT, poids lourds et sprint car sur ordinateur, en Formule électrique, Grand Prix et kart au téléphone simulé. Corrigé : embarquées hors de l'arceau des sprint cars et regard relevé, logo planté sur le casque, ciel coupé et flammes énormes dans le rétroviseur, asphalte en dallage vu de près, classement qui couvrait la route dans les virages à gauche.
+- Mesuré dans douze sports, sur ordinateur : la route une et deux secondes devant est visible au moins neuf fois sur dix (sauf la décalée du camion monstre), dans les sept vues.
+
+Reste : rien dans ces lots. Pas essayé : un vrai téléphone, une vraie manette, et une course gagnée à la main dans chaque vue. Au téléphone, le classement couvre encore la route trois secondes plus loin dans les virages à gauche des ovales.
 
 ### Fil 4. Arbres, nature et piste
 
@@ -201,7 +204,9 @@ En ligne depuis la reprise :
 
 Reste : écouter les sons sur un vrai appareil ; voir une fin de course jouée en entier dans chaque sport (fait seulement par le banc, course raccourcie) ; un vrai téléphone.
 
-**Prochaine étape exacte** : retirer `PodiumAncien` de `js/15zf-extras.js` et ses appels dans `js/15zfa-podium.js` (`A0`, `ancienne`, `neuf`, `Podium.on`), puis lancer les bancs `arrivees` et `podium`, seuls.
+- 30 décembre, branche `claude/arrivees-fin` : l'ancienne fête (`PodiumAncien`, 355 lignes) est retirée. Hors podium, ton mécano se met à côté de toi, la main sur ton épaule : l'accolade de profil se lisait comme un baiser. Les 18 dernières fiches regardées au petit téléphone, en anglais, à la 2e place. Le banc `fiches` lit le genre de fête dans la vraie fiche.
+
+**Les lots 9 et 10 sont finis.** Rien à reprendre, sauf ce que le contrôle final trouvera.
 
 Ajouté dans un module du fil 1 : les dents gardent leur détail fin au niveau 1 (`js/06g-perso.js`), une bouche ouverte montrait des trous.
 
@@ -254,22 +259,16 @@ Ajouté pour tous : `Input.padOut.fin`, la direction demandée par la manette ou
 
 ### Fil 11. Contrôle final en jeu
 
-Lot 21. **En attente.** Part en dernier, quand les dix autres ont fini.
-
-En ligne depuis la reprise : rien encore.
+Lot 21. **Fait** par sondage : résultats, preuves et restes dans [CONTROLE-FINAL.md](CONTROLE-FINAL.md).
 
 ## Ce qui reste, lot par lot
 
 ### Lot 2 : caméras
-Regarder les sept vues en Hyper Max, dans plusieurs sports, sur ordinateur et téléphone. Relancer le banc `superpositions` : le rétroviseur s'affiche maintenant dans les vues Nez et Embarquées.
+**Fait** : sept vues regardées et corrigées (PR 187 et 203). À essayer sur un vrai téléphone.
 
 ### Lot 3 : écran de course
-Codé et en ligne (PR 187). À contrôler, point par point :
-- Chaque information une seule fois, éléments à couper et à déplacer, centre libre dans toutes les vues, Cockpit presque vide.
-- Qualifications : menu rapide sur une page, « Dernier / Meilleur » remplis, écran du volant juste (place, T1/50), gomme et « P » au classement.
-- Message « il faut moins de Infinity s », plan avec secteurs et zones d'aileron, cadrans des monoplaces, classement et rétroviseur plus grands.
-- Mots de l'époque 2026, un seul choix de DRS, aide des touches seulement aux premières courses.
-- En Cockpit, en virage serré, le bras passe devant l'écran et l'arceau est coupé.
+**Fait** (PR 187 et 203, `docs/ECRAN.md`). Vu en Hyper Max : classement, cadran des monoplaces, plan avec secteurs et ailerons, Cockpit presque vide et volant très tourné, qualifications (un encart, menu d'une page, écran du volant), mots de 2026, éléments déplacés à la souris.
+À revoir au lot 21 : au téléphone, le classement couvre encore la route au loin dans les virages à gauche des ovales.
 
 ### Lot 5 : personnages
 1. Voitures ouvertes : **fait** (PR 157). Vu en Hyper Max : cockpit, Kart fun, garage vue casque, replay, écran partagé.
@@ -282,7 +281,7 @@ Codé et en ligne (PR 187). À contrôler, point par point :
 Les 25 sports sont faits, et la conférence de presse. Reste `storyChain` et l'interview d'après-course, encore en texte (voir « Fil 8 »).
 
 ### Lots 9 et 10 : arrivées
-Les 25 fiches sont écrites. Il reste à retirer l'ancienne fête, `PodiumAncien` (`js/15zf-extras.js`), que plus aucun sport n'utilise, et à écouter les sons sur un vrai appareil.
+Finis. Les 25 fiches sont en ligne et l'ancienne fête est retirée.
 
 ### Lot 11 : avant le départ
 Fini : la grille (`docs/GRILLE.md`), le garage de qualifications et les arrêts aux stands (`docs/QUALIFICATIONS.md`). Petites suites possibles : voir « Fil 9 ».
