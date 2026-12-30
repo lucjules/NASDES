@@ -138,3 +138,155 @@ recitSport('indy', {
   win: gagneSport('wendell', 'main_coeur', HT('Première victoire. J\'ai retiré ma casquette. La dernière fois, c\'était pour un mariage.', 'First win. I took my cap off. Last time I did that was for a wedding.')),
   pod: podiumSport('wendell', HT('Dans les trois. Et pas une trace sur le mur. Il m\'a dit de te féliciter.', 'Top three. And not a mark on the wall. It told me to congratulate you.'))
 });
+
+/* ---------- 2. LES PETITS OVALES ET LA TERRE ---------- */
+Object.assign(HIST_AT, { ovaleville: ['#2c4278', '#ffb070'], ovaleclub: ['#3f86d0', '#e8eef0'], ovaleforge: ['#060a18', '#2a2f4a'], ovaleretro: ['#2c4278', '#ffb070'], motel: ['#0a1230', '#4a3460'] });
+Object.assign(HIST_PLACES, { ovaleville: HT('L\'ovale de ta ville', 'Your home town oval'), ovaleclub: HT('La piste du club', 'The club track'), ovaleforge: HT('L\'ovale, sous les projecteurs', 'The oval, under the lights'), ovaleretro: HT('L\'ovale des Anciennes', 'The classics oval'), motel: HT('Un motel, au bord de la route', 'A motel, by the road') });
+
+/* Late models : ton nom peint à la main, par la voisine */
+persoSport('josette', 'Josette Pradel', HT('Voisine, peintre en lettres', 'Neighbour, sign painter'), { sexe: 'f', age: 64, taille: 1.6, corpulence: 0.4, cheveux: 'chignon', chev: 'gris', visage: { rond: 0.3, joues: 0.4 }, tenue: { type: 'salopette', c1: 0x33507a, c2: 0xe8c04a, sale: 0.3 }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x8a2a2a }] }, { hair: '#b0b0b0', hs: 'bun', top: '#33507a', acc: 'glasses', age: 1 });
+recitSport('late', {
+  lieu: 'ovaleville', chef: 'josette',
+  depart: [
+    { d: { cam: 'pots', avec: ['josette'] }, t: HT('Trois pots de peinture devant ta voiture. Ton nom est sur la portière, peint à la main. On voit encore les traits de crayon.', 'Three pots of paint in front of your car. Your name is on the door, painted by hand. You can still see the pencil lines.') },
+    { w: 'josette', d: { cam: 'deux', g: 'essuie', v: { sourire: 0.55 } }, t: HT('Josette Pradel, du numéro douze. J\'ai peint l\'enseigne du boucher, celle du coiffeur, et maintenant toi. Tu es le seul qui bouge.', 'Josette Pradel, from number twelve. I painted the butcher\'s sign, the barber\'s, and now you. You\'re the only one that moves.') },
+    { d: { cam: 'tribunes', avec: ['josette'] }, t: HT('Vendredi soir. {nk} voitures, et des tribunes où tout le monde connaît ta mère. Certains ont apporté une nappe.', 'Friday night. {nk} cars, and stands where everyone knows your mother. Some of them brought a tablecloth.') },
+    { w: 'hero', ask: [
+      { t: HT('Et si je raye la peinture ?', 'What if I scratch the paint?'), fx: { rep: 1 }, then: [{ w: 'josette', d: { cam: 'gros', g: 'hanches', v: { sourire: 0.5 } }, t: HT('Tu vas la rayer. Tout le monde la raye. J\'ai pris le grand pot.', 'You will scratch it. Everyone does. I bought the big pot.') }] },
+      { t: HT('Qui sont les deux, tout en haut ?', 'Who are those two, right at the top?'), fx: { rep: 1 }, then: [{ w: 'josette', d: { cam: 'gros', g: 'pointe', v: { sourire: 0.2, haut: 0.4 } }, t: HT('Une grande équipe. Ils viennent une fois par mois. Ils s\'assoient loin pour qu\'on ne les voie pas. On ne voit qu\'eux.', 'A big team. They come once a month. They sit far away so nobody sees them. They\'re all anyone sees.') }] }
+    ] }
+  ],
+  avance: [
+    { d: { cam: 'tribunes', avec: ['josette'] }, t: HT('Les deux du dernier rang sont descendus de trois marches. Le mois dernier, c\'était deux. Toute la tribune a compté.', 'The two from the back row have come down three steps. Last month it was two. The whole stand counted.') },
+    { w: 'josette', d: { cam: 'gros', g: 'parle', v: { sourire: 0.45, haut: 0.3 } }, t: HT('Ils m\'ont demandé comment s\'écrit ton nom. J\'ai répondu : comme sur la portière. En plus cher.', 'They asked me how you spell your name. I said: like on the door. But more expensive.') }
+  ],
+  win: gagneSport('josette', 'acclame', HT('Première victoire ! Ce soir, je peins une petite étoile sous ton nom. J\'ai laissé de la place pour les autres.', 'First win! Tonight I\'m painting a little star under your name. I left room for the others.')),
+  pod: podiumSport('josette', HT('Dans les trois premiers ! Le boucher a crié ton prénom. Il n\'avait plus crié depuis l\'inondation.', 'Top three! The butcher shouted your name. He hadn\'t shouted since the flood.'))
+});
+
+/* Legends : le club, de quatorze à soixante et onze ans */
+persoSport('fernand', 'Fernand Loubet', HT('Président du club, et pilote', 'Club president, and driver'), { sexe: 'h', age: 71, taille: 1.7, corpulence: 0.45, cheveux: 'court', chev: 'blanc', barbe: 0.3, visage: { nezLarge: 0.3, joues: 0.4, oreilles: 0.3 }, tenue: { type: 'polo', c1: 0xc99a5b, c2: 0x3a2a1a, pant: 0x4a4438 }, coiffe: [{ type: 'casquette', c1: 0x3a2a1a, c2: 0xc99a5b }] }, { hair: '#e8e8e4', hs: 'cap', top: '#c99a5b', age: 1 });
+persoSport('lili', 'Lili Loubet', HT('Pilote du club, quatorze ans', 'Club driver, aged fourteen'), { sexe: 'f', age: 14, taille: 1.55, cheveux: 'queue', chev: 'roux', oeil: 2, tenue: { type: 'pilote', c1: 0x2f7a4a, c2: 0xf0ece0, motif: 2, num: 63 } }, { skin: '#f0cdb0', hair: '#b0562a', hs: 'tied', top: '#2f7a4a' });
+recitSport('legends', {
+  lieu: 'ovaleclub', chef: 'fernand',
+  depart: [
+    { at: 'motel', d: { cam: 'enseigne', avec: ['fernand'] }, t: HT('Un motel, un parking, une voiture des années trente sur une remorque. Le club voyage ensemble : onze personnes, trois chambres.', 'A motel, a car park, a nineteen-thirties car on a trailer. The club travels together: eleven people, three rooms.') },
+    { w: 'fernand', at: 'motel', d: { cam: 'deux', g: 'parle', v: { sourire: 0.55 } }, t: HT('Fernand Loubet, président. Je ronfle. Tu dors avec Momo, il ronfle aussi, mais plus grave.', 'Fernand Loubet, club president. I snore. You\'re sharing with Momo. He snores too, but lower.') },
+    { at: 'ovaleclub', d: { cam: 'tableau', avec: ['fernand', 'lili'] }, t: HT('Le lendemain, le tableau du club. Des prénoms et des âges. Quatorze ans, soixante et onze ans. {nk} voitures toutes pareilles.', 'The next day, the club board. First names and ages. Fourteen, seventy-one. {nk} identical cars.') },
+    { w: 'lili', at: 'ovaleclub', d: { cam: 'epaule', g: 'bras_croises', v: { sourire: 0.6, haut: 0.3 } }, t: HT('Lili. Le président, c\'est mon grand-père. Je le bats une fois sur deux. L\'autre fois, je le laisse gagner.', 'Lili. The president\'s my grandad. I beat him one time out of two. The other time, I let him win.') },
+    { w: 'hero', at: 'ovaleclub', ask: [
+      { t: HT('Et moi, tu me laisseras gagner ?', 'And me, will you let me win?'), fx: { rep: 1 }, then: [{ w: 'lili', at: 'ovaleclub', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.75 } }, t: HT('Tu as quel âge ? Alors non.', 'How old are you? Then no.') }] },
+      { t: HT('Il y a une prime, au moins ?', 'Is there prize money, at least?'), fx: { rep: 1 }, then: [{ w: 'fernand', at: 'ovaleclub', d: { cam: 'gros', g: 'pouce', v: { sourire: 0.6 } }, t: HT('Oui. Elle paie l\'essence, le motel et les frites. Dans cet ordre. Certains soirs, on s\'arrête à l\'essence.', 'Yes. It pays for petrol, the motel and chips. In that order. Some nights we stop at petrol.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'fernand', d: { cam: 'deux', avec: ['lili'], g: 'tient_devant', obj: 'carnet', v: { sourire: 0.45 } }, t: HT('J\'ai rempli le carnet du club. Pour la première fois en trente ans, un membre rentre chez lui avec plus d\'argent qu\'au départ. C\'est toi.', 'I filled in the club ledger. For the first time in thirty years, a member is going home with more money than he left with. It\'s you.') },
+    { w: 'lili', d: { cam: 'gros', g: 'bras_croises', v: { sourire: 0.3, haut: 0.4 } }, t: HT('Bon. Montre-moi comment tu passes le deuxième virage. Mais tu ne dis à personne que j\'ai demandé.', 'Fine. Show me how you take turn two. But don\'t tell anyone I asked.') }
+  ],
+  win: gagneSport('fernand', 'applaudit', HT('Première victoire ! Tradition du club : le vainqueur choisit la chambre. Prends celle sans Momo.', 'First win! Club tradition: the winner picks the room. Take the one without Momo.')),
+  pod: podiumSport('fernand', HT('Dans les trois. Ma petite-fille est furieuse. C\'est le plus beau compliment de la journée.', 'Top three. My granddaughter is furious. It\'s the finest compliment of the day.'))
+});
+
+/* Super-modifieds : le châssis qu'on a soudé soi-même */
+persoSport('rita', 'Rita Solano', HT('Soudeuse, constructrice de la voiture', 'Welder, builder of the car'), { sexe: 'f', age: 43, taille: 1.71, muscle: 0.45, peau: 'claire', teint: 0xe0b48c, cheveux: 'court', chev: 'noir', visage: { carre: 0.2, pommettes: 0.3 }, tenue: { type: 'salopette', c1: 0x3a3a44, c2: 0x9b5de5, sale: 0.6 }, coiffe: [{ type: 'bonnet', c1: 0x5a3a8a, c2: 0x3a3a44 }] }, { skin: '#c99870', hair: '#1a1210', hs: 'cap', top: '#3a3a44' });
+recitSport('smod', {
+  lieu: 'ovaleforge', chef: 'rita',
+  depart: [
+    { at: 'motel', d: { cam: 'remorque', avec: ['rita'] }, t: HT('Minuit, parking du motel. La voiture est sur la remorque. Quelqu\'un tape dessus au marteau, sans se presser.', 'Midnight, motel car park. The car is on the trailer. Someone is hitting it with a hammer, taking their time.') },
+    { w: 'rita', at: 'motel', d: { cam: 'deux', g: 'hanches', v: { sourire: 0.35 } }, t: HT('Rita Solano. Chaque tube de cette voiture, c\'est moi qui l\'ai soudé. Le patron du motel a appelé deux fois. Il a fini par tenir la lampe.', 'Rita Solano. I welded every tube in that car. The motel owner complained twice. In the end he held the torch.') },
+    { at: 'ovaleforge', d: { cam: 'chassis', avec: ['rita'] }, t: HT('Sous les projecteurs, un châssis nu et une gerbe d\'étincelles. Un moteur énorme, décalé d\'un côté. L\'aileron est plus grand que ta chambre.', 'Under the lights, a bare chassis and a shower of sparks. A huge engine, shifted to one side. The wing is bigger than your room.') },
+    { w: 'hero', at: 'ovaleforge', ask: [
+      { t: HT('Pourquoi tout est de travers ?', 'Why is everything crooked?'), fx: { rep: 1 }, then: [{ w: 'rita', at: 'ovaleforge', d: { cam: 'gros', g: 'parle', v: { sourire: 0.45 } }, t: HT('Parce qu\'on ne tourne qu\'à gauche. En ligne droite, elle fait peur. Ça tombe bien, il n\'y en a presque pas.', 'Because we only turn left. In a straight line, it\'s frightening. Luckily, there\'s hardly any.') }] },
+      { t: HT('C\'est solide ?', 'Is it strong?'), fx: { rep: 1 }, then: [{ w: 'rita', at: 'ovaleforge', d: { cam: 'gros', g: 'poing', v: { sourire: 0.4 } }, t: HT('Tape dedans. Non, pas toi. Un mur.', 'Hit it with something. Not your hand. A wall.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'rita', d: { cam: 'deux', g: 'essuie', v: { sourire: 0.4 } }, t: HT('Trois types ont photographié mes soudures pendant ta course. Trois. D\'habitude, ils les photographient après, sur l\'épave.', 'Three guys photographed my welds during your race. Three. They usually photograph them afterwards, on the wreck.') },
+    { w: 'rita', d: { cam: 'gros', g: 'tient_devant', obj: 'papier', v: { sourire: 0.5 } }, t: HT('La prime de ce soir paie l\'acier du prochain châssis. Celui-là, je le dessine à ta taille. Ne grandis plus.', 'Tonight\'s prize money buys the steel for the next chassis. I\'m building that one to your size. Stop growing.') }
+  ],
+  win: gagneSport('rita', 'poing', HT('Première victoire ! J\'ai soudé la date sur l\'arceau. Tu ne pourras jamais l\'effacer, et moi non plus.', 'First win! I welded the date onto the roll bar. You can never erase it, and neither can I.')),
+  pod: podiumSport('rita', HT('Un podium, et la voiture est entière. Je ne sais pas quoi faire de ma soirée.', 'A podium, and the car\'s in one piece. I don\'t know what to do with my evening.'))
+});
+
+/* Modifieds : la terre dans les draps du motel */
+recitSport('mod', {
+  lieu: 'terre', chef: 'gaby',
+  depart: [
+    { at: 'motel', d: { cam: 'enseigne', avec: ['gaby'] }, t: HT('Chambre dix-sept. Il y a de la terre rouge dans la douche, dans les draps, et tu n\'as pas encore couru.', 'Room seventeen. There\'s red dirt in the shower, in the sheets, and you haven\'t even raced yet.') },
+    { w: 'gaby', at: 'motel', d: { cam: 'deux', g: 'hanches', v: { sourire: 0.5 } }, t: HT('Gaby Fontanel. Une piste par soir, un motel par piste. À la fin de la semaine, on compte. Si on compte longtemps, c\'est bon signe.', 'Gaby Fontanel. A track a night, a motel a track. At the end of the week, we count. If the counting takes a while, it\'s a good sign.') },
+    { at: 'terre', d: { cam: 'tracteur', avec: ['gaby'] }, t: HT('Le tracteur fait son dernier tour. La terre est brune, lourde, presque vivante. Dans une heure, elle aura changé.', 'The tractor does its last lap. The dirt is brown, heavy, almost alive. In an hour, it will have changed.') },
+    { w: 'hero', at: 'terre', ask: [
+      { t: HT('Changé comment ?', 'Changed how?'), fx: { rep: 1 }, then: [{ w: 'gaby', at: 'terre', d: { cam: 'gros', g: 'parle', v: { sourire: 0.35 } }, t: HT('Elle sèche, elle brille, elle glisse. Regarde sa couleur, pas ton compte-tours. Le tracteur en sait plus que nous deux.', 'It dries, it shines, it gets slick. Watch the colour, not your rev counter. The tractor knows more than both of us.') }] },
+      { t: HT('Et la douche ?', 'What about the shower?'), fx: { rep: 1 }, then: [{ w: 'gaby', at: 'terre', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.65 } }, t: HT('Après la course. Avant, c\'est du gaspillage.', 'After the race. Before, it\'s a waste of water.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'gaby', d: { cam: 'deux', avec: ['jade'], g: 'tient_devant', obj: 'carnet', v: { sourire: 0.45 } }, t: HT('J\'ai compté la semaine. L\'essence, les pneus, le motel. Il reste de quoi vivre. Je recompte, ça ne m\'était pas arrivé depuis longtemps.', 'I counted the week. Fuel, tyres, motel. There\'s enough left to live on. I\'m counting again, that hasn\'t happened in a while.') },
+    { w: 'jade', d: { cam: 'epaule', g: 'bras_croises', v: { sourire: 0.3, haut: 0.2 } }, t: HT('Jade Lasserre. Ici, c\'est ma terre. Tu commences à bien la lire. Continue, je m\'ennuyais.', 'Jade Lasserre. This is my dirt. You\'re starting to read it well. Keep going, I was getting bored.') }
+  ],
+  win: gagneSport('gaby', 'leve', HT('Première victoire ! Tu ne la vois pas, ta combinaison était bleue ce matin. Maintenant, elle est à nous.', 'First win! You can\'t see it, but your suit was clean this morning. Now it\'s one of ours.')),
+  pod: podiumSport('gaby', HT('Podium. Essuie ta visière. Non, laisse. Ça fait plus vrai sur la photo.', 'Podium. Wipe your visor. No, leave it. It looks better in the photo.'))
+});
+
+/* Sprint cars : la route, la remorque, et la prime du soir */
+persoSport('otto', 'Otto Kessling', HT('Chef d\'équipe, chauffeur et cuisinier', 'Crew chief, driver and cook'), { sexe: 'h', age: 55, taille: 1.86, corpulence: 0.35, muscle: 0.4, cheveux: 'court', chev: 'blond', barbe: 0.8, visage: { carre: 0.3, nezBosse: 0.3 }, tenue: { type: 'meca', c1: 0xc02a34, c2: 0x15171c, pant: 0x2a2c34, sale: 0.4 }, coiffe: [{ type: 'casquette', c1: 0x15171c, c2: 0xe63946 }] }, { hair: '#c8a860', hs: 'cap', top: '#c02a34', age: 1 });
+recitSport('sprint', {
+  lieu: 'terre', chef: 'otto',
+  depart: [
+    { at: 'motel', d: { cam: 'remorque', avec: ['otto'] }, t: HT('Quatre cents kilomètres depuis ce matin. L\'aileron ne rentre pas sous l\'auvent du motel. On dort, elle reste dehors.', 'Four hundred kilometres since this morning. The wing won\'t fit under the motel roof. You sleep, the car stays outside.') },
+    { w: 'otto', at: 'motel', d: { cam: 'deux', g: 'parle', v: { sourire: 0.35 } }, t: HT('Otto Kessling. Je conduis le camion, je règle la voiture, je fais les pâtes. Ne critique qu\'une seule des trois choses.', 'Otto Kessling. I drive the truck, I set up the car, I cook the pasta. You may criticise only one of the three.') },
+    { at: 'terre', d: { cam: 'voiture', avec: ['otto'] }, t: HT('Un moteur, un aileron, et presque rien entre les deux. Pas de démarreur, pas de boîte. On la pousse, elle rugit.', 'An engine, a wing, and hardly anything in between. No starter, no gearbox. You push it, it roars.') },
+    { w: 'hero', at: 'terre', ask: [
+      { t: HT('Combien paie la victoire, ce soir ?', 'What does a win pay tonight?'), fx: { rep: 1 }, then: [{ w: 'otto', at: 'terre', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.45 } }, t: HT('Assez pour arriver à la prochaine course. C\'est tout ce qu\'on demande à une victoire.', 'Enough to get to the next race. That\'s all you can ask of a win.') }] },
+      { t: HT('Et ces films, sur ma visière ?', 'And these films on my visor?'), fx: { rep: 1 }, then: [{ w: 'otto', at: 'terre', d: { cam: 'gros', g: 'montre', v: { sourire: 0.35 } }, t: HT('Tu en arraches un quand tu ne vois plus. Quand il n\'y en a plus, tu suis le bruit.', 'You tear one off when you can\'t see. When you run out, you follow the noise.') }] }
+    ] }
+  ],
+  avance: [
+    { w: 'otto', d: { cam: 'deux', g: 'tient_devant', obj: 'papier', v: { sourire: 0.5 } }, t: HT('Une enveloppe. Le speaker dit que le public est venu pour toi. Le patron de la piste a ajouté un billet. Il ne fait jamais ça.', 'An envelope. The announcer says the crowd came for you. The track owner added a note. He never does that.') },
+    { w: 'otto', d: { cam: 'gros', g: 'main_coeur', v: { sourire: 0.6, haut: 0.3 } }, t: HT('Ce soir, on dort dans un hôtel avec un ascenseur. Et je mets du fromage dans les pâtes.', 'Tonight we sleep in a hotel with a lift. And I\'m putting cheese in the pasta.') }
+  ],
+  win: gagneSport('otto', 'leve', HT('Première victoire ! Monte sur l\'aileron, c\'est la coutume. Je l\'ai soudé pour ça. Pour l\'appui aussi, mais surtout pour ça.', 'First win! Climb on the wing, it\'s the custom. I built it for that. For downforce too, but mostly for that.')),
+  pod: podiumSport('otto', HT('Dans les trois ! Tu as avalé un demi-kilo de terre. Garde de la place pour les pâtes.', 'Top three! You swallowed half a kilo of dirt. Save some room for the pasta.'))
+});
+
+/* Midgets : une toute petite voiture, un très vieux monsieur */
+persoSport('achille', 'Achille Bonnard', HT('Collectionneur, propriétaire de la voiture', 'Collector, owner of the car'), { sexe: 'h', age: 76, taille: 1.66, cheveux: 'court', chev: 'blanc', visage: { fin: 0.3, nezLong: 0.3, oreilles: 0.5 }, tenue: { type: 'chemisette', motif: 1, c1: 0xe8dcc0, c2: 0xff7a59, pant: 0x6a5a48 }, coiffe: [{ type: 'chapeau', cow: false, c1: 0xcdb88a, c2: 0x7a2a1a }] }, { skin: '#e8c4a4', hair: '#f0f0ec', hs: 'cap', top: '#e8dcc0', age: 1 });
+recitSport('midget', {
+  lieu: 'terre', chef: 'achille',
+  depart: [
+    { at: 'motel', d: { cam: 'remorque', avec: ['achille'] }, t: HT('Elle est si petite que le gérant du motel a demandé si c\'était un jouet. Le vieux monsieur a répondu oui.', 'It\'s so small the motel manager asked if it was a toy. The old man said yes.') },
+    { w: 'achille', at: 'motel', d: { cam: 'deux', g: 'mains_dos', v: { sourire: 0.55 } }, t: HT('Achille Bonnard. Je l\'ai rentrée dans ma chambre, une fois. J\'avais peur qu\'elle prenne froid. Ma femme a dormi dans la voiture.', 'Achille Bonnard. I brought it into my room once. I was afraid it would catch cold. My wife slept in the car.') },
+    { at: 'terre', d: { cam: 'tribunes', avec: ['achille'] }, t: HT('Des fanions, une petite piste, des gradins tout près. Ici, les enfants touchent les voitures avant le départ. {nk} voitures.', 'Bunting, a little track, stands right up close. Here, children touch the cars before the start. {nk} cars.') },
+    { w: 'hero', at: 'terre', ask: [
+      { t: HT('Vous l\'avez conduite, vous ?', 'Did you ever drive it?'), fx: { rep: 1 }, then: [{ w: 'achille', at: 'terre', d: { cam: 'gros', g: 'main_coeur', v: { sourire: 0.45 } }, t: HT('Quarante ans. Puis mes genoux ont dit non. Mes yeux, eux, disent toujours oui. Alors conduis bien, je regarde.', 'Forty years. Then my knees said no. My eyes still say yes. So drive well, I\'m watching.') }] },
+      { t: HT('Elle est vraiment rapide ?', 'Is it really fast?'), fx: { rep: 1 }, then: [{ w: 'achille', at: 'terre', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.7 } }, t: HT('Quatre cents kilos, trois cent cinquante chevaux. Fais le calcul. Non, ne le fais pas.', 'Four hundred kilos, three hundred and fifty horsepower. Do the maths. No, don\'t.') }] }
+    ] }
+  ],
+  avance: [
+    { d: { cam: 'gros', avec: ['achille'], w: 'achille', qui: { h: { g: 'accroupi', v: { sourire: 0.6 } }, achille: { g: 'applaudit', v: { sourire: 0.6 } } } }, t: HT('Après la course, une petite fille attend près de la voiture. Elle ne veut pas d\'autographe. Elle veut savoir quand elle pourra essayer.', 'After the race, a little girl is waiting by the car. She doesn\'t want an autograph. She wants to know when she can have a go.') },
+    { w: 'achille', d: { cam: 'deux', g: 'tient_devant', obj: 'papier', v: { sourire: 0.5 } }, t: HT('Les primes de l\'été sont à toi. Et ça aussi : les papiers de la voiture. Pas ce soir. Mais je les ai sortis du tiroir.', 'The summer\'s prize money is yours. And so is this: the car\'s papers. Not tonight. But I\'ve taken them out of the drawer.') }
+  ],
+  win: gagneSport('achille', 'main_coeur', HT('Première victoire. Elle n\'avait plus gagné depuis 1986. Je lui ai murmuré la nouvelle. Elle le savait déjà.', 'First win. It hadn\'t won since 1986. I whispered the news to it. It already knew.')),
+  pod: podiumSport('achille', HT('Un podium ! La coupe est plus haute que la voiture. Il va falloir une deuxième remorque.', 'A podium! The trophy is taller than the car. We\'ll need a second trailer.'))
+});
+
+/* Anciennes : une voiture retrouvée sous une bâche, restaurée pièce par pièce */
+persoSport('lucien', 'Lucien Farge', HT('Mécano, à la retraite depuis hier', 'Mechanic, retired since yesterday'), { sexe: 'h', age: 72, taille: 1.75, corpulence: 0.15, cheveux: 'peigne', chev: 'blanc', visage: { nezLong: 0.4, fin: 0.2 }, tenue: { type: 'meca', c1: 0xf2f2ee, c2: 0x8f9a94, c3: 0xf2f2ee, pant: 0xe6e6de }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x3a2a1a }] }, { skin: '#e8c4a4', hair: '#f0f0ec', hs: 'swept', top: '#f2f2ee', acc: 'glasses', age: 1 });
+recitSport('retro', {
+  lieu: 'ovaleretro', chef: 'lucien',
+  depart: [
+    { at: 'garage', d: { cam: 'baches', avec: ['lucien'] }, t: HT('Un hangar, trois bâches, quarante ans de poussière. Sous celle du fond, on devine une aile. Personne n\'y a touché depuis 1983.', 'A shed, three tarps, forty years of dust. Under the one at the back, you can make out a wing. Nobody has touched it since 1983.') },
+    { w: 'lucien', at: 'garage', d: { cam: 'deux', g: 'essuie', v: { sourire: 0.3 } }, t: HT('Lucien Farge. J\'ai fermé ce hangar moi-même. Je m\'étais juré de ne le rouvrir que pour quelqu\'un de patient. Tu es patient ?', 'Lucien Farge. I locked this shed myself. I swore I\'d only open it again for someone patient. Are you patient?') },
+    { w: 'hero', at: 'garage', ask: [
+      { t: HT('Non.', 'No.'), fx: { rep: 1 }, then: [{ w: 'lucien', at: 'garage', d: { cam: 'gros', g: 'hausse', v: { sourire: 0.6 } }, t: HT('Moi non plus. On fera semblant tous les deux.', 'Neither am I. We\'ll both pretend.') }] },
+      { t: HT('Elle roule encore ?', 'Does it still run?'), fx: { rep: 1 }, then: [{ w: 'lucien', at: 'garage', d: { cam: 'gros', g: 'main_coeur', v: { sourire: 0.45 } }, t: HT('Il manque le carburateur, un phare, et une souris a mangé le siège. À part ça, elle n\'attend que toi.', 'The carburettor\'s missing, so is a headlight, and a mouse ate the seat. Apart from that, it\'s only waiting for you.') }] }
+    ] },
+    { at: 'ovaleretro', d: { cam: 'voiture', avec: ['lucien'] }, t: HT('Six mois plus tard, l\'ovale au soleil couchant. Elle a gardé une bosse. Lucien a dit : celle-là, on n\'y touche pas, elle a une histoire.', 'Six months later, the oval at sunset. It kept one dent. Lucien said: we\'re not touching that one, it has a story.') }
+  ],
+  avance: [
+    { w: 'lucien', d: { cam: 'deux', g: 'montre', v: { sourire: 0.45 } }, t: HT('Un collectionneur a appelé. Il a le carburateur d\'origine. Il ne le vend pas. Il le donne, si on continue de courir.', 'A collector called. He has the original carburettor. He won\'t sell it. He\'ll give it to us, if we keep racing.') },
+    { w: 'lucien', d: { cam: 'gros', g: 'parle', v: { sourire: 0.4, haut: 0.3 } }, t: HT('Pièce par pièce. C\'est comme ça qu\'on répare une voiture. Et un vieux mécano, apparemment.', 'Piece by piece. That\'s how you mend a car. And an old mechanic, apparently.') }
+  ],
+  win: gagneSport('lucien', 'main_coeur', HT('Elle a gagné. À son âge. Je vais pleurer un peu, et après je vérifie l\'huile.', 'It won. At its age. I\'m going to cry a little, then I\'ll check the oil.')),
+  pod: podiumSport('lucien', HT('Un podium. On m\'a proposé une fortune pour elle, dans le paddock. J\'ai dit qu\'elle avait déjà rendez-vous dimanche prochain.', 'A podium. Someone in the paddock offered me a fortune for it. I said it already had plans next Sunday.'))
+});
