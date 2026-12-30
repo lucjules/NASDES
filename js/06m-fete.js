@@ -38,6 +38,7 @@ const Fete = (() => {
     const K = { g, fin };
     /* matière : couleur (ou dessin), rugosité, métal ; o : réglages en plus */
     K.mat = (c, r, m, o) => {
+      if (m > 0.45 && Look.level < 4) m = 0.45;          // sans les reflets du vrai décor (Hyper Max), un métal pur reste noir
       const id = [c, r, m, o ? JSON.stringify(o, (k, v) => (v && v.isTexture ? v.uuid : v)) : ''].join('|'); if (mats.has(id)) return mats.get(id); const q = Object.assign({}, o); if (typeof c === 'string' && DRAW[c]) q.map = tex(c, q.u, q.v); else if (c && c.isTexture) q.map = c; else q.color = c; delete q.u; delete q.v;
       const k = fin ? new THREE.MeshStandardMaterial(Object.assign({ roughness: r == null ? 0.8 : r, metalness: m || 0, envMap: envNow(), envMapIntensity: m ? 1.05 : 0.35 }, q)) : new THREE.MeshLambertMaterial(q); mats.set(id, k); return k;
     };

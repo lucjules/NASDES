@@ -9,7 +9,7 @@
      voitures(C)   les voitures garées ({ i : rang } ou { car, brut : 1 } pour une autre voiture, telle quelle, cabossée) · cams(C) les plans · dit(C) les phrases · vie(t, dt, C) ce qui bouge
      facultatif : foule(C) le public debout (Fete.foule) · duo { fiche(F), place(C) } un second pilote par voiture · photo { t, d, txt } la photo souvenir · film : image des années 70
                   debut(C) à l'ouverture · lampes { o, places, face, dos, k } la nuit · dedans(C) : on est sous un toit · min : 2 pour un duel · retour : la fin de course hors podium
-     un geste peut porter : porte ('laurier', 'fleurs', 'tablier', 'medaille'), anime(u, a, C) appelée à chaque image, sol : 1 (y règle le geste, pas la place) ; gestes en plus : lance, epaule, poignee, tend
+     un geste peut porter : porte ('laurier', 'fleurs', 'tablier', 'medaille'), anime(u, a, C) appelée à chaque image, sol : 1 (y règle le geste, pas la place) ; gestes en plus : lance, epaule, poignee, tend, agite (un drapeau), tire, cockpit
    C : me (ta voiture), mi (ton rang, 0 à 2), top (les trois voitures), nuit, pluie, demi (demi-largeur libre), fx (particules), lieu (nom du circuit).
    Repère : +z vers la caméra, x en travers, le circuit derrière.
    ===================================================================== */
@@ -21,6 +21,15 @@ const proche = (nom, n, x, z, yaw, suite, o) => { const [c, tenue, , h, acc] = P
 const equipier = (C, n, x, z, yaw, suite, o) => quelquun(Object.assign(Profils.equipe(C.sport, n, C.pal), o && o.fiche), x, z, yaw, suite, o);
 /* prénom à dire au micro : rien quand le joueur ne s'est pas nommé */
 const prenomDe = (c) => { const n = String(c.name || '').trim().split(/[ .]/)[0]; return n === T('Toi') || n === 'Toi' ? '' : n; };
+
+/* la phrase de ta place : une par marche */
+const parPlace = (C, L) => L[C.mi];
+/* les marches et leurs trois pilotes : place, hauteur, orientation ; suite(i, moi) : leurs gestes ; o(i) : le reste */
+const trioDe = (C, X, H, z, suite, o) => [0, 1, 2].map((i) => Object.assign({ x: X[i], y: H[i], z, yaw: [0, 0.1, -0.1][i], suite: suite(i, i === C.mi) }, o && o(i)));
+/* le public debout sur la piste, devant la scène : entre deux distances, une allée au milieu si on veut */
+const parterre = (w, z0, z1, allee) => (i, r) => { let x = (r() * 2 - 1) * w; if (allee && Math.abs(x) < allee) x = Math.sign(x || 1) * (allee + r() * (w - allee)); return [x, z0 + r() * (z1 - z0), Math.PI]; };
+/* un pilote dont la tenue a vécu : saleté de 0 à 1 */
+const sali = (k, x) => (F) => { F.tenue = Object.assign({}, F.tenue, { sale: k }, x); return F; };
 
 const ARRIVEES = {
   /* ---------- KART : trois caisses en bois devant la buvette, les parents filment, on secoue du soda ---------- */
