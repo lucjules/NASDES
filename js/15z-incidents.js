@@ -54,12 +54,18 @@ const Incidents = (() => {
   function edgeLat(s, side) { return side > 0 ? Math.min(Track.innerAt ? Track.innerAt(s) : Track.infLat, Track.apronLat + 4) + 1.2 : Math.min(Track.wallLat, Barriers.outer(s)) - 1.4; }          // rambardes variables : le poste reste derrière la protection
   /* un virage relevé n'a pas de sol derrière son mur : le commissaire y flottait en plein ciel (dix mètres au Bowl). On se place alors à l'intérieur, au pied du relevé */
   const pied = (s, side) => { const h = at(s, edgeLat(s, side)); return Math.abs(ground(h.x, h.z).y - Track.elevAt(s)) < 0.8; }, cote = (s, side) => (pied(s, side) || !pied(s, -side) ? side : -side);
+  /* où l'on VOIT un commissaire qui attend : derrière sa protection s'il y a du sol sous ses pieds ; sinon (pont, remblai, rampe d'un kart en salle), au bord de la
+     route, contre la protection. Rien que pour l'image : la course ne lit que la place d'avant, la même à tous les niveaux graphiques */
+  function place(s, side) {
+    const l0 = lieu; lieu = s; let h = at(s, edgeLat(s, side)), y = ground(h.x, h.z).y; const v = Track.def.salle ? 99 : y - Paysage.groundY(h.x, h.z);
+    if (v > 0.55) { h = at(s, side > 0 ? Math.min(Track.innerAt ? Track.innerAt(s) - 0.6 : Track.infLat, Track.HW + (Track.def.salle ? 0.3 : 2.8)) : Math.max(Track.wallLat, Barriers.outer(s)) + 0.7); y = ground(h.x, h.z).y; }
+    lieu = l0; return { x: h.x, z: h.z, y };
+  }
   function makeZone(G, c, kind) {
-    const s = c.pj.s, sp = Track.wrap(s - 120); lieu = s; const side = cote(s, c.pj.lat > Track.HW * 0.3 ? 1 : -1); lieu = sp; const spSide = cote(sp, side);
-    const z = { s, side, t: 0, kind, sev: 0, cars: [], parts: [], flag: 'none', calm: 0, crew: [], post: at(sp, edgeLat(sp, spSide)), postS: sp, postYaw: Math.atan2(fr.lx, fr.lz) };
-    lieu = sp; z.post.y = ground(z.post.x, z.post.z).y; lieu = s;          // audit 7 : au niveau du sol (relief, virages relevés), pas à l'altitude 0
+    const s = c.pj.s, sp = Track.wrap(s - 120); lieu = s; const side = cote(s, c.pj.lat > Track.HW * 0.3 ? 1 : -1); lieu = sp; const spSide = cote(sp, side); lieu = s;
+    const z = { s, side, t: 0, kind, sev: 0, cars: [], parts: [], flag: 'none', calm: 0, crew: [], post: place(sp, spSide), postS: sp, postYaw: Math.atan2(fr.lx, fr.lz) };
     const n = 3;
-    for (let k = 0; k < n; k++) { const hs = Track.wrap(s - 8 + k * 6), h = at(hs, edgeLat(hs, side)); z.crew.push({ hx: h.x, hz: h.z, x: h.x, z: h.z, tx: h.x, tz: h.z, st: 'home', t: 0, job: null, ph: k * 1.7, gy: ground(h.x, h.z).y }); }
+    for (let k = 0; k < n; k++) { const hs = Track.wrap(s - 8 + k * 6), h = at(hs, edgeLat(hs, side)), v = place(hs, side); z.crew.push({ hx: h.x, hz: h.z, x: h.x, z: h.z, tx: h.x, tz: h.z, st: 'home', t: 0, job: null, ph: k * 1.7, gy: ground(h.x, h.z).y, ox: v.x - h.x, oz: v.z - h.z, oy: v.y, ow: 1 }); }
     zones.push(z); return z;
   }
   const near = (z, s, d) => Math.abs(Track.wrapDelta(s, z.s)) < d;
@@ -160,16 +166,17 @@ const Incidents = (() => {
         if (wave && flagI < flag.count) { Q.setFromAxisAngle(Y, z.postYaw + pa); M.compose(V.set(z.post.x, py + 1.9 + Math.sin(G.time * 7 + i) * 0.25, z.post.z), Q, S1); flag.setMatrixAt(flagI++, M); }
         for (const m of z.crew) {
           if (fi >= MAXF) break; const walk = m.st === 'go' || m.st === 'back', bob = walk ? Math.abs(Math.sin(G.time * 9 + m.ph)) * 0.08 : m.st === 'work' ? Math.abs(Math.sin(G.time * 5 + m.ph)) * 0.05 : 0;
-          const sw = m.job && m.job.sweep, gy = m.gy || 0;
+          m.ow = clamp((m.ow || 0) + (m.st === 'home' ? dt : -dt) / 1.2, 0, 1); const w = m.ow, mx = m.x + (m.ox || 0) * w, mz = m.z + (m.oz || 0) * w;          // il quitte sa place d'attente (place) et y revient en douceur
+          const sw = m.job && m.job.sweep, gy = (m.gy || 0) * (1 - w) + (m.oy || 0) * w;
           Q.setFromAxisAngle(Y, m.yaw || 0); const bend = m.st === 'work' ? (sw ? 0.18 : 0.45) : 0;
           /* marche (ou course quand il traverse) ; au travail : penché, il ramasse (bras qui vont et viennent) ou balaie (mains sur le manche) */
           const g = Fig.gait(G.time * (m.run ? 12 : 8.5) + m.ph, walk ? (m.run ? 0.75 : 0.5) : 0), wk = m.st === 'work', pk = wk && !sw ? Math.sin(G.time * 5 + m.ph) : 0;
-          man(fi, m.x, gy + (walk ? g.bob : 0), m.z, m.yaw || 0, wk
+          man(fi, mx, gy + (walk ? g.bob : 0), mz, m.yaw || 0, wk
             ? (sw ? { lean: bend, lL: -0.15, lR: 0.25, aL: -0.75, aR: -0.45, eL: 0.7, eR: 0.5 } : { lean: bend + 0.25, plant: true, lL: -0.75, kL: 1.05, lR: 0.1, kR: 0.75, aL: -1.25 + 0.35 * pk, aR: -1.25 - 0.35 * pk, eL: 0.2, eR: 0.2, look: 0.3 })
             : sw ? { lL: g.lL, lR: g.lR, aL: g.aL, aR: -0.6, eR: 0.9 } : { lL: g.lL, lR: g.lR, aL: g.aL, aR: g.aR });
           if (sw && bi < MAXF) {          // balai : il balaie (va-et-vient) au travail, le porte sinon
             const swing = m.st === 'work' ? Math.sin(G.time * 7 + m.ph) * 0.55 : 0.25;
-            Q.setFromAxisAngle(Y, (m.yaw || 0) + swing); M.compose(V.set(m.x, gy + bob, m.z), Q, S1); broomH.setMatrixAt(bi, M); broomB.setMatrixAt(bi, M); bi++;
+            Q.setFromAxisAngle(Y, (m.yaw || 0) + swing); M.compose(V.set(mx, gy + bob, mz), Q, S1); broomH.setMatrixAt(bi, M); broomB.setMatrixAt(bi, M); bi++;
           }
           fi++;
         }

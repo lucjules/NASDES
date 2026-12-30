@@ -105,6 +105,7 @@ const G = {
     { n: 'qualifs-2', c: H + 'qualifs.js --shots=%c --skip=A,B', t: 900, d: 375, r: 2 },
     { n: 'garage-qualifs', c: H + 'garage-qualifs.js', t: 600, d: 90, r: 1 },          // ta voiture dans ton box en qualifications, le chrono attend ta sortie
     { n: 'arrets', c: H + 'arrets.js', t: 600, d: 150, r: 1 },          // un arrêt complet : personne dans la voiture, bec sur la carrosserie
+    { n: 'commissaires', c: H + 'commissaires.js', t: 600, d: 130, r: 1 },          // aucun commissaire en l'air, sur tous les circuits
     { n: 'ui-en-1', c: H + 'ui.js --lang=en --part=1/3', t: 900, d: 229, r: 2 },
     { n: 'ui-en-2', c: H + 'ui.js --lang=en --part=2/3', t: 900, d: 905, r: 2 },
     { n: 'ui-en-3', c: H + 'ui.js --lang=en --part=3/3', t: 900, d: 355, r: 2 },
@@ -266,6 +267,7 @@ const TABLE = [
   [/weekend|qualif|modes|quick|duo/, ['weekend', 'qualifs']],
   [/qualif|zzyc-box|15s-pitlife|03b-pits|05z-sports/, ['garage-qualifs']],
   [/07-pit|06c-figures|proches/, ['arrets']],
+  [/z-incidents|04g-barriers|05p-paysage|05l-ponts/, ['commissaires']],
   [/coach|15u-ui3/, ['coach', 'flashback']],
   [/phys|bodies|catcareer|audio2|radio|mfd|classement|strategie|circuits/, ['categories']],
   [/05z-sports/, ['regles', 'categories', 'penal']],

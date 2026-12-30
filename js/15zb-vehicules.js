@@ -233,9 +233,9 @@ const Cockpit = (() => {
     if (bar) { const n = Math.round(rpm * 12); for (let i = 0; i < 12; i++) { cx.fillStyle = i < n ? (i < 6 ? '#3ddc84' : i < 10 ? '#ffd23f' : '#ff3b3b') : '#1c2026'; cx.fillRect(10 + i * 20, 6, 16, 10); } }
     const y0 = bar ? 8 : 0;
     cx.fillStyle = '#ffffff'; cx.font = 'bold 54px sans-serif'; cx.textAlign = 'center'; cx.fillText(g, 128, 66 + y0 / 2);
-    cx.textAlign = 'right'; cx.font = 'bold 30px sans-serif'; cx.fillText(String(v), 248, 50 + y0); cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(G.profile.opt.units ? 'mph' : 'km/h', 248, 66 + y0);
-    cx.textAlign = 'left'; cx.fillStyle = '#ffffff'; cx.font = 'bold 24px sans-serif'; const I = ici(G, c); cx.fillText(I[0], 8, 46 + y0);
-    cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(I[1], 8, 64 + y0);
+    cx.textAlign = 'right'; cx.font = 'bold 30px sans-serif'; cx.fillText(String(v), 226, 50 + y0); cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(G.profile.opt.units ? 'mph' : 'km/h', 226, 66 + y0);          // à 22 points du bord : la jante du volant cachait le « P » et le dernier chiffre de la vitesse
+    cx.textAlign = 'left'; cx.fillStyle = '#ffffff'; cx.font = 'bold 24px sans-serif'; const I = ici(G, c); cx.fillText(I[0], 30, 46 + y0);
+    cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(I[1], 30, 64 + y0);
     if (c.ers != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = c.ersMode === 2 ? '#ffd23f' : '#3ddc84'; cx.fillRect(8, 82, 240 * clamp(c.ers / 100, 0, 1), 8); }
     else if (c.energy != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = '#4db5ff'; cx.fillRect(8, 82, 240 * clamp(c.energy / 100, 0, 1), 8); }
     if (c.drs) { cx.fillStyle = '#2fd36b'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.textAlign = 'center'; const act = G.curDisc && G.curDisc.active; cx.font = 'bold ' + (act ? 11 : 14) + 'px sans-serif'; cx.fillText(act ? T('LIGNE DROITE') : 'DRS', 128, (act ? 17 : 18) + y0, 84); }
