@@ -40,7 +40,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | **En ligne**, les dix épreuves | PR 180, 187 et 193, `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
-| 16. Discussions, autres sports | **En ligne**, les 25 sports et la conférence de presse ; restent en texte `storyChain` et l'interview d'après-course | PR 194 et 198, `docs/SCENES.md` |
+| 16. Discussions, autres sports | **En ligne**, les 25 sports, la conférence de presse et les moments de carrière (`storyChain`) ; reste en texte l'interview d'après-course | PR 194 et 198, `docs/SCENES.md` |
 | 17. Aides, volant, replay | **En ligne** ; retour de force à valider sur un vrai volant | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md`, `docs/VOLANT.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
@@ -67,7 +67,7 @@ Les fils 7, 8, 9 et 10 se sont arrêtés vers 19 h : limite d'utilisation du com
 
 **Reste :**
 1. Les défauts restants et les points pas vus de [CONTROLE-FINAL.md](CONTROLE-FINAL.md).
-2. `storyChain` et l'interview d'après-course, encore en texte (fil 8, `docs/SCENES.md`).
+2. L'interview d'après-course, encore en texte (fil 8, `docs/SCENES.md`).
 
 Lancer **un seul fil à la fois** : quatre ensemble ont usé la limite en une heure et demie.
 
@@ -219,11 +219,13 @@ En ligne depuis la reprise :
 
 - Lot 16 (30 décembre, branche `claude/scenes-familles`) : les 18 sports qui manquaient, par famille. Circuit (GT, endurance, hypercars, tourisme, poids lourds, monoplaces d'ovale), petits ovales et terre (late models, legends, super-modifieds, modifieds, sprint cars, midgets, anciennes), rallycross et drift, derby, tondeuses et camions monstres. Lieux : `js/06p-lieux-familles.js` ; paroles : `js/15zqc-recits-familles.js`. La conférence de presse (`showPress`) est en 3D aussi. Vu en qualité 6, une ou deux images par famille en Hyper Max et au petit écran 740 × 360 en anglais.
 
-Reste : `storyChain` (prologue, rival, sponsor insistant, promotion, titre…) et l'interview d'après-course (`showInterview`), encore dans la fenêtre de texte.
+- `storyChain` (30 décembre, deuxième passage) : l'ouverture, le rival (son vrai visage), le premier week-end, la rancune, le sponsor insistant, la promotion, le titre, les offres, la relève… se jouent en 3D dans tous les sports. Le rival se présente après l'arrivée dans le sport ; une première victoire n'est plus racontée deux fois. Vu en qualité 6 en GT, sprint car, drift, tondeuse (740 × 360, en anglais), stock-car et kart, et en Hyper Max en GT, midget, rallycross et derby. Banc `scenes` (partie E).
 
-Prochaine étape exacte : dans `js/15b-meta-ui.js`, faire jouer `storyChain` par `histPlay`, au lieu `@sport` (`gala` pour le titre), comme `showPress` dans `js/15v-career4.js` : le texte `STORY` en carte de récit avec `p: v.params`, les choix en `ask` avec `fait`. Avant, adapter les bancs qui cliquent dans la fenêtre `#story` : `epreuves`, `recit`, `achats`, `developpement`, `journal`, `calendrier`, `mecanos`, et `tools/audit/` (`intersaison`, `patron`, `patron-ui`, `ecuries`).
+Reste : l'interview d'après-course (`showInterview`), encore dans la fenêtre de texte.
 
-Pas essayé : un vrai téléphone, une carrière entière d'un bout à l'autre dans chaque sport, le son de chaque lieu à l'oreille.
+Prochaine étape exacte : dans `js/15d-career-ui.js`, faire jouer `showInterview` par `histPlay` au lieu `@ici`, comme `showPress` dans `js/15v-career4.js` : la question dite par Lou (`lou`, micro), les trois réponses en `ask` avec `ton` et `fait`, et une quatrième, « Passer », sans effet. Avant, adapter le banc `confort` (ligne 99), qui clique dans la fenêtre `#story`.
+
+Pas essayé : un vrai téléphone, une carrière entière d'un bout à l'autre dans chaque sport, le son de chaque lieu à l'oreille. Bancs adaptés mais pas relancés ici (GitHub les passe) : `recit`, `epreuves`, `developpement`, `journal`, `calendrier`, `mecanos`, `trophees`, `local`, `creation`, et `tools/audit/` (`intersaison`, `patron`, `ecuries`).
 
 Pour les autres fils : `S.voiture`, `S.foule`, `O.auto`, `O.maison`, `O.fourgon` (`js/06m-plateau.js`) servent à tout décor à part. Modifié chez un autre fil : `js/16-main.js` dessine la discussion avant `Game.render`.
 
@@ -278,7 +280,7 @@ Lot 21. **Fait** par sondage : résultats, preuves et restes dans [CONTROLE-FINA
 5. Fluidité : **mesurée** (`docs/PERSONNAGES.md`, « Coût »). Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 
 ### Lots 8 et 16 : discussions en 3D
-Les 25 sports sont faits, et la conférence de presse. Reste `storyChain` et l'interview d'après-course, encore en texte (voir « Fil 8 »).
+Les 25 sports sont faits, la conférence de presse et les moments de carrière aussi. Reste l'interview d'après-course, encore en texte (voir « Fil 8 »).
 
 ### Lots 9 et 10 : arrivées
 Finis. Les 25 fiches sont en ligne et l'ancienne fête est retirée.

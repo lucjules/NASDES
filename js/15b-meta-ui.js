@@ -13,20 +13,19 @@ Object.assign(Game, {
     $('panel').addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.col) { this.root.meta.paint[t.dataset.col] = parseInt(t.value.slice(1), 16); this.applyPaint(); this.persist(); } });
   },
 
-  /* ---------- récit : une séquence à la fois, avec éventuellement un choix ---------- */
+  /* ---------- récit : une séquence à la fois, jouée en 3D (storyScene, 15zqc-recits-familles.js), avec éventuellement un choix ---------- */
+  sceneSt() { const cr = this.career; return cr.rc ? Recit.sync(cr) : Object.assign(histDefaults(), { name: (cr.driver && cr.driver.name) || '', own: Patron.on(cr) ? 1 : 0 }); },          // de quoi jouer une scène dans une carrière sans récit
   storyChain(x, done, n) {
     n = n || 0; const cr = this.career, b = this.mode === 'career' && cr.started && n < 2 ? nextStory(cr, x) : null;
     if (!b) { done(); return; }
-    const v = storyView(b, cr, x); $('stTitle').textContent = v.title; $('stText').textContent = v.text;
-    const act = (choice) => {
-      markStory(cr, b, v.params);
-      const m = sponsorCash(cr, choice); if (choice === 'risk') { cr.money += m; Compteurs.trustAdd(cr, -4); this.toast(T('+{m} · l\'écurie attend des résultats', { m: fmtMoney(m) }), 2400); }
-      else if (choice === 'safe') { cr.money += m; this.toast(T('+{m}', { m: fmtMoney(m) }), 1600); }
-      this.persist(); $('story').classList.remove('on'); this.storyOpen = false; this.syncMenu(); this.storyChain(x, done, n + 1);
-    };
-    $('stBtns').innerHTML = (b.choices ? b.choices.map((c) => '<div class="btn alt" data-ch="' + c.id + '" role="button">' + T(c.label, v.params) + '</div>').join('') : '<div class="btn" data-ch="" role="button">' + T('CONTINUER') + '</div>');
-    $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (c) { e.preventDefault(); act(c.dataset.ch); } };
-    this.storyOpen = true; $('story').classList.add('on');
+    const v = storyView(b, cr, x), suite = (k) => { markStory(cr, b, v.params); this.persist(); this.storyChain(x, done, k); };
+    if (b.m && Recit.on(cr) && cr.rc.q.includes('m:' + b.m)) { suite(n); return; }          // le récit raconte ce moment juste après, avec ses mots : une seule scène
+    let choix = '';
+    this.histPlay(this.sceneSt(), storyScene(b, v, cr, x, (id) => { choix = id; }), () => {
+      const m = sponsorCash(cr, choix); if (choix === 'risk') { cr.money += m; Compteurs.trustAdd(cr, -4); this.toast(T('+{m} · l\'écurie attend des résultats', { m: fmtMoney(m) }), 2400); }
+      else if (choix === 'safe') { cr.money += m; this.toast(T('+{m}', { m: fmtMoney(m) }), 1600); }
+      suite(n + 1);
+    });
   },
 
   /* ---------- panneaux ---------- */

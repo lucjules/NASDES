@@ -81,6 +81,8 @@ const Recit = (() => {
     if (st.stage) { st.flags[k] = 1; return; } if (!st.q.includes('sp:dep')) st.q.push('sp:dep');
   }
   const on = (c) => !!c && Pilote.on(c) && !!c.rc;
+  /* la scène d'arrivée dans ce sport n'est pas encore passée (récit prêt, première manche) */
+  const attend = (c) => { const R = typeof RECIT_SPORT !== 'undefined' ? RECIT_SPORT[c.cat] : null; return on(c) && !!(R && R.depart) && !c.round && !c.rc.flags['dep_' + c.cat]; };
   const seasons = () => (typeof HIST_SEASONS !== 'undefined' ? HIST_SEASONS : {});
   const order = () => { const S = seasons(), o = (typeof HIST_ORDER !== 'undefined' ? HIST_ORDER : []).filter((k) => S[k]); for (const k in S) if (!o.includes(k)) o.push(k); return o; };
   /* l'étape d'histoire de la saison en cours : la première saison d'histoire de cette catégorie (et de cette division, si elle
@@ -254,5 +256,5 @@ const Recit = (() => {
     else if (cat === 'kart') teo(c);
     return { c, made: true };
   }
-  return { RECIT_SCENES, MS, moment, on, init, sync, stageOf, act1, rOf, teo, afterRace, endSeason, onMove, next, done, due, pactRace, autoAll, san, fromStory };
+  return { RECIT_SCENES, MS, moment, on, attend, init, sync, stageOf, act1, rOf, teo, afterRace, endSeason, onMove, next, done, due, pactRace, autoAll, san, fromStory };
 })();

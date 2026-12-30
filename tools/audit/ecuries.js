@@ -157,7 +157,7 @@ const KEY = 'ovalia.save.v3', SAVE0 = { [KEY]: JSON.stringify({ v: 3, meta: { tu
       G.hubTab = 'season'; G.hubSubTab.season = 'table'; G.enterHub(); const box = document.querySelectorAll('#hubBody .hcol')[1];          // Saison › Classement : pilotes à gauche, constructeurs à droite
       const rows = box.querySelectorAll('.st').length, me = box.querySelectorAll('.st.me').length, t1 = box.innerText;
       G.hubTab = 'money'; G.hubSubTab.money = 'team'; G.enterHub();
-      for (let k = 0; k < 10 && G.storyOpen && document.getElementById('story').classList.contains('on'); k++) document.querySelector('#stBtns [data-ch]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));          // le prologue cache le panneau sur la capture
+      if (G.histNow()) G.histStop();          // le prologue cache le panneau sur la capture
       const duo = [...document.querySelectorAll('#hub .tdv')].map((e) => e.textContent.split(' · ').length), t2 = document.getElementById('hubBody').innerText + '\n' + document.getElementById('hubPanel').innerText;
       return { rows, me, duo, lang: I18N.lang, txt: t1 + '\n' + t2 };
     });

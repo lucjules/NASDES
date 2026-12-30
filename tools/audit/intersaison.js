@@ -38,7 +38,6 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       const cr = G.career, out = { starts: [], ends: [], moves: [], errs: [], spentPilot: 0 };
       const $ = (id) => document.getElementById(id), tap = (el) => el && el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
       const perf = (c) => { const k = c.pj; c.pj = G.player.pj; const p = N.carPerf(c), r = { v: p.vMax * 3.6, g: p.grip, a: p.accel }; c.pj = k; return r; };          // au même endroit de la piste : l'adhérence y change d'une place de grille à l'autre (jusqu'à 2 %)
-      const story = () => { for (let n = 0; n < 8 && $('story').classList.contains('on'); n++) tap($('stBtns').querySelector('[data-ch]')); };
       /* le dernier « SUIVANT » passe par l'écran de chargement (15zk-finitions.js : Loader.run), qui exécute Game.afterSeason deux images
          plus tard, le temps de peindre l'écran avant de construire la course suivante : on laisse passer ces images */
       const frames = () => new Promise((ok) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => ok()))), 0));
@@ -51,7 +50,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       let guard = 0, lastSeason = 0;
       while (cr.season <= NS && guard++ < 400) {
         try {
-          G.enterHub(); story(); if (cr.summary) { G.hideSeason(); continue; }
+          G.enterHub(); if (cr.summary) { G.hideSeason(); continue; }
           cr.coach.form = kind === 'fort' ? [1, 1, 1] : [0.5, 0.45, 0.55];
           const s0 = cr.season, first = cr.round === 0 && s0 !== lastSeason;
           const P = Weekend.prog(cr), main = Weekend.mainIdx(P);
@@ -87,7 +86,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
             /* les cinq écrans, par de vrais clics ; le récit passe entre les finances et les contrats */
             G.showSeason();
             for (let k = 0; k < 5 && cr.summary; k++) {
-              story();
+             
               screens.push($('season').innerText.replace(/\s+\n/g, '\n').trim()); e.steps++;
               if (k === 2) {
                 const d = Pilote.dcOf(cr), up = Pilote.nextCat(cr.cat, cr); let pick = -1;
@@ -98,7 +97,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
               }
               if (k === 3 && kind === 'fort') tap($('season').querySelector('[data-gprep="0.25"]'));
               if (k === 4) tap($('season').querySelector('[data-wt]'));
-              tap($('seGo')); await frames(); story();
+              tap($('seGo')); await frames();
             }
             if (cr.summary) { e.stuck = 'étape ' + (sm.ui ? sm.ui.st : '?') + (G.storyOpen ? ', récit ouvert' : '') + ($('story').classList.contains('on') ? ' (affiché)' : '') + (G.seasonOpen ? '' : ', écrans fermés'); G.hideSeason(); } else cr.offers = [];
             e.screens = screens; out.ends.push(e);

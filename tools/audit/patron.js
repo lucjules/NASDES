@@ -31,7 +31,6 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       /* mêmes gommes (type, température, usure), même plein et même endroit de la piste pour tous : on compare les voitures. L'adhérence
          dépend de l'endroit (jusqu'à 2 % d'écart entre deux places de grille), ce qui faussait la comparaison */
       const perf = (c) => { const k = [c.comp, c.tt, c.tire, c.fuel, c.pj]; c.comp = 1; c.tt = COMP[1].topt; c.tire = 0; c.fuel = FUEL.tank; c.pj = G.player.pj; const p = N.carPerf(c), r = { v: p.vMax * 3.6, g: p.grip }; [c.comp, c.tt, c.tire, c.fuel, c.pj] = k; return r; };
-      const story = () => { for (let n = 0; n < 8 && $('story').classList.contains('on'); n++) tap($('stBtns').querySelector('[data-ch]')); };
       const frames = () => new Promise((ok) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => ok()))), 0));
       const FORM = { fort: [1, 1, 1], moyen: [0.5, 0.45, 0.55], faible: [0.15, 0.2, 0.15], depensier: [0.5, 0.45, 0.55], delegue: [0.5, 0.45, 0.55] }[kind], big = kind === 'depensier', team = kind === 'delegue';
       let guard = 0, last = 0, avg = kind === 'fort' ? 6 : kind === 'faible' ? 17 : 11, cur = null;
@@ -57,7 +56,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       };
       while (cr.season <= NS && guard++ < 300) {
         try {
-          G.enterHub(); story(); if (cr.summary) { G.hideSeason(); continue; }
+          G.enterHub(); if (cr.summary) { G.hideSeason(); continue; }
           cr.boss.auto = team ? { t: 1, p: 1, c: 1 } : { t: 0, p: 0, c: 0 }; cr.coach.form = FORM.slice();
           const first = cr.round === 0 && cr.season !== last;
           if (first) { last = cr.season; cur = { s: cr.season, cat: cr.cat, div: cr.div, m0: cr.money, min: cr.money, ranks: [], mr: [], debt: 0, sold: 0, buy: [], garage: 0, W: Math.round(Patron.W(cr)) }; if (team) Career4.manage(cr, true); else { manage(); shop(); } }
@@ -75,7 +74,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
           if (!cr.summary) { cur.min = Math.min(cur.min, cr.money); shop(); }
           else {
             const sm = cr.summary; cur.rank = sm.rank; cur.res = sm.res; cur.fin = sm.fin; { const f = sm.fin; cur.use = +((f.garage + f.rd + f.fac + f.staff) / (cur.W * Math.max(6, Career.races(cr)) * PATRON_K.cap)).toFixed(2); } cur.ctr = sm.boss; cur.m1 = sm.fin.m1; cur.broke = sm.broke; cur.offers = cr.offers.map((o) => o.kind + ':' + (o.cat || TEAMS[o.team].name)); cur.mood = Math.round(cr.boss.mate.mo);
-            G.showSeason(); for (let i = 0; i < 5 && cr.summary; i++) { story(); if (i === 2 && (cr.sponsorOffers || []).length) tap($('season').querySelector('[data-spon="0"]')); tap($('seGo')); await frames(); story(); }
+            G.showSeason(); for (let i = 0; i < 5 && cr.summary; i++) { if (i === 2 && (cr.sponsorOffers || []).length) tap($('season').querySelector('[data-spon="0"]')); tap($('seGo')); await frames(); }
             if (cr.summary) { cur.stuck = true; G.hideSeason(); } else cr.offers = [];
             out.S.push(cur);
           }

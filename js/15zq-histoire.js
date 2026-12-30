@@ -166,7 +166,7 @@ const Hist = (() => {
   function commit(st, s, fxs) { for (const fx of fxs) applyFx(st, fx); if (s && s.id) st.seen[seenKey(st, s)] = 1; st.played = Date.now(); }
   /* pilote simulé : joue une scène sans écran (réponses tirées au sort) */
   function autoPlay(st, s, rng) {
-    const fxs = [], walk = (cards) => { for (const c of cards) { if (c.if && !c.if(st)) continue; if (c.fx) fxs.push(c.fx); if (c.ask) { const a = c.ask[Math.floor(rng() * c.ask.length)]; if (a.fx) fxs.push(a.fx); if (a.then) walk(a.then); } } };
+    const fxs = [], walk = (cards) => { for (const c of cards) { if (c.if && !c.if(st)) continue; if (c.fx) fxs.push(c.fx); if (c.ask) { const a = c.ask[Math.floor(rng() * c.ask.length)]; if (a.fx) fxs.push(a.fx); if (a.fait) a.fait(); if (a.then) walk(a.then); } } };
     walk(s.cards); commit(st, s, fxs);
   }
 
@@ -371,7 +371,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     const at = Scene3D.lieuDe(SC.s, c), A = HIST_AT[at] || HIST_AT.tilleuls, box = $('hscene'), d3 = Scene3D.on;
     box.classList.toggle('d3', d3); box.style.background = d3 ? 'none' : 'linear-gradient(180deg,' + A[0] + ' 0%,' + A[1] + ' 140%)';
     if (!d3 && box._at !== at) { box._at = at; box.querySelector('.hsdec').innerHTML = decor(at); }
-    box.querySelector('.hsat').textContent = T(place(at));
+    box.querySelector('.hsat').textContent = (SC.s.titre ? SC.s.titre + ' · ' : '') + T(place(at));
     const who = c.w ? (c.w === 'hero' ? { n: SC.st.name, r: '' } : W(c.w)) : null;
     box.classList.toggle('narr', !who); box.classList.toggle('bilan', !!c.bilan); box.classList.toggle('asking', !!c.ask);
     box.querySelector('.hspor').innerHTML = who && !d3 ? portrait(c.w) : '';
@@ -426,6 +426,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   };
   /* outils d'images et banc (tools/scenes/planche.js, tools/harness/scenes.js) : la carte affichée, et de quoi avancer */
   G.histNow = function () { return SC && { c: SC.cards[SC.i], i: SC.i, n: SC.cards.length, s: SC.s, wait: !!SC.wait, sans3d: !!SC.sans3d, finir() { if (!SC.full) next(); }, suite() { next(); }, passer() { skip(); }, choisir(i) { pick(i); } }; };
+  /* bancs : les moments de storyChain ouverts vont tout de suite à leur fin, avec leurs effets (k : la réponse) ; une scène du récit reste ouverte */
+  G.histFinir = function (k) { for (let n = 0; n < 80 && SC && SC.s.moment; n++) { const c = SC.cards[SC.i]; SC.sans3d = SC.full = true; SC.wait = false; if (c.ask) pick(Math.min(k || 0, c.ask.length - 1)); else advance(); } };
   G.histStop = function () { if (!SC) return; clearInterval(SC.ti); clearInterval(SC.tt); SC = null; $('hscene').classList.remove('on'); this.storyOpen = false; this.syncMenu(); Scene3D.ferme(); };
   /* scènes dues l'une après l'autre (une scène peut en rendre une autre possible) */
   G.histPlayDue = function (st, on, r, done) {
