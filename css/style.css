@@ -2211,6 +2211,8 @@ body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:min(var(--msg,100
 :is(#toast,#warn,#cash,#enduClock):not(.lfree){white-space:normal;text-align:center}
 #banner{left:50%;right:auto;width:max-content;transform:translateX(-50%)}#banner.long{left:50%;right:auto}
 #toast{width:max-content;border-radius:16px}
+/* menus, carrière et résultats : le message passe devant la page ouverte (avant : « Pas assez d'argent », « Replay gardé » ou « Les autres roulent encore : si tu pars… » restaient cachés derrière) */
+:is(body.inmenu,body.resopen) #toast{z-index:16;top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;background:#1a2238;border:1px solid rgba(255,255,255,.22);box-shadow:0 6px 24px rgba(0,0,0,.55)}
 @media (max-height:460px){#mirror:not(.lfree){width:min(27vw,250px)}#lights{gap:4px}#lights b{font-size:11px;line-height:1.15}#lights i::before,#lights i::after{width:15px;height:15px}#tuto{padding:7px 12px;gap:3px;width:min(430px,92vw)}#tuto span{font-size:14px;line-height:1.2}#banner.long{font-size:26px}}
 body:has(#redPanel.on) :is(#hud,#touch,#mirror,#tBar,#tyres,#carMap,#relative,#delta,#lights){visibility:hidden}          /* drapeau rouge : la course est arrêtée, le panneau est seul à l'écran */
 /* menu rapide au doigt : entre les boutons du haut et les pédales, à la place du chrono et du bouton MENU ; touches larges d'un pouce, la page défile */

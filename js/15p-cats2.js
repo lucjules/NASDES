@@ -158,7 +158,12 @@ Object.assign(Game, {
     }
     Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0, tip: false });
     const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !hasErs(D); fe.classList.toggle('hyb', !D.energy || D.atk === false); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
-    if (D.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
+    if (D.joker && (this.mode !== 'career' || this.special)) this.raceHint();          // en carrière, au départ de la course (Game.beginRace) : ici, c'est aussi l'arrivée au QG
+  };
+  /* la règle à connaître avant de partir, en une phrase */
+  G.raceHint = function () {
+    if (this.curDisc.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
+    else if (this.curDisc.id === 'derby') this.toast(T('Derby : percute les autres ! Le dernier qui roule gagne (3 min au plus)'), 3800);
   };
   G.catsStep = function (dt) { this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };          // refonte R14 : appelé par Game.step (ancienne surcouche)
   /* mode attaque : un peu plus de puissance pendant 45 s */
