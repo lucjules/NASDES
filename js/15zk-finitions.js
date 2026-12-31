@@ -200,9 +200,9 @@ const Loader = (() => {
         // audit 8 : frein + gaz = la voiture reste sur place et garde ses tours ; on lâche le frein à l'extinction (frein de parking : à
         // l'arrêt, le frein seul passerait la marche arrière)
         const bh = (Input.state.brake || 0) > 0.5; if (bh) { car.thr = 0; car.brk = 0; car.hold = true; car._bh = true; } else if (car._bh) { car.hold = false; car._bh = false; }
-        car._jumpD = Math.max(car._jumpD || 0, Math.hypot(car.x - car._gx, car.z - car._gz));
+        car._jumpD = Math.max(car._jumpD || 0, Track.wrapDelta(car.pj.s, car._gs));          // N-A6 : avance longitudinale signée, pas le déplacement euclidien
         if (!car._jump && car._jumpD > 0.25) {          // audit 8 : 0,25 m, comme un capteur de grille (avant 0,9 m : 0,3 s d'avance passaient inaperçues)
-          car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; { const E = Rules.era(self); self.toast(E && E.pen !== 'sec' ? T('Faux départ ! Tu seras puni') : T('Faux départ ! {s} s de pénalité', { s: Rules.PEN.jump }), 3000); }          // audit 8 (lot E) : en secondes dans toutes les catégories (avant : passage par les stands hors monoplaces)
+          car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; { const E = Rules.era(self); self.toast(E && E.pen !== 'sec' ? T('Faux départ ! Tu seras puni') : T('Faux départ ! {s} s de pénalité (plus si tu avances encore)', { s: Rules.PEN.jump }), 3000); }          // A19 : le message annonce le barème, pas un forfait
         }
         return;
       }
@@ -299,10 +299,12 @@ const Loader = (() => {
     const p = this.player;
     if (prev === 'grid' && R.state === 'grid' && R.t < 0.1 && freeStart(this) && this.startMode === 'flag' && !this._fsSaid) { this._fsSaid = true; this[(this.root.meta.cnt.races || 0) < 3 ? 'toast' : 'detail'](T('Départ au drapeau : attends qu\'il s\'abaisse, un faux départ est pénalisé'), 2600); }
     if (R.state !== 'grid') this._fsSaid = false;
+    if (prev !== 'green' && R.state === 'green' && Starts.arrested(this.startMode) && !this._aiStartDone) { this._aiStartDone = true; for (const c of this.cars) { if (c === p || c.absent || c.gone || c.out) continue; const r = this.rand(); if (r < 0.012) { Rules.penalize(this, c, 'jump', { k: Rules.PEN.jump }); this.detail(T('Faux départ de {n} : pénalité', { n: c.name }), 2600); } else if (r < 0.03) { c.hold = true; c._stallT = 1.4 + this.rand(); this.detail(T('{n} a calé au départ !', { n: c.name }), 2600); } } }          // A19/A20 : les IA aussi peuvent rater leur départ (rare, graine de la course)
+    if (R.state === 'grid') this._aiStartDone = false;
     if (prev !== 'green' && R.state === 'green' && p && p._jump) {
       const d = p._jumpD || 0; p._jump = false;
-      if (d > 12 && p._gs != null) { p.place(p._gs, p._glat); p.dist = p._gd; p.prevS = p.pj.s; p.vx = p.vz = 0; }          // départ volé : remis sur sa place, l'avance ne se garde pas
-      Rules.penalize(this, p, 'jump', { k: d > 12 ? 10 : d > 4 ? 10 : Rules.PEN.jump });          // proportionné à l'avance prise
+      if (d > 6 && p._gs != null) { p.place(p._gs, p._glat); p.dist = p._gd; p.prevS = p.pj.s; p.vx = p.vz = 0; }          // A19 : au-delà de 6 m, remis sur sa place, l'avance ne se garde pas
+      Rules.penalize(this, p, 'jump', { k: d > 4 ? 10 : Rules.PEN.jump });          // proportionné à l'avance prise
       this.flagBanner = { txt: T('FAUX DÉPART : PÉNALITÉ'), cls: 'red', until: this.time + 4 };          // visible juste après « GO ! » ; puni même en règles simplifiées (Rules.penalize), c'est le principe de l'option
     }
   };

@@ -12,7 +12,7 @@
    découle par ecoOf (13e-catcareer.js). Rien ne dépend plus de la durée des courses. Le mode histoire garde ses propres montants.
    ===================================================================== */
 const Argent = (() => {
-  const C = CFG.career, V = 3;          // V : version de l'échelle, écrite dans la sauvegarde (c.ecoV)
+  const C = CFG.career, V = 4;          // volet C 2e passe : migration douce depuis V3 (voir migrate)          // V : version de l'échelle, écrite dans la sauvegarde (c.ecoV)
   /* [salaire par course, prime d'une victoire] au premier niveau, dans une petite écurie. À régler ici */
   const SCALE = {
     kart: [200, 500], legends: [500, 900], midget: [800, 1300], freg: [900, 1500], late: [1500, 2500], mod: [1500, 2500], drift: [3000, 5000], sprint: [3500, 5000],
@@ -22,7 +22,7 @@ const Argent = (() => {
   const of = (cat) => SCALE[cat] || [2000, 3000];
   const BOSS = 8;          // une écurie brasse huit fois les primes de son pilote
   const SEASON = 3;          // pilote sous contrat : poids du sponsor, du championnat et de la montée, qui ne tombent qu'une fois par saison
-  const BONUS = [1, 0.7, 0.5, 0.35, 0.28, 0.22, 0.16, 0.12, 0.08, 0.05, 0.03, 0.02, 0.01];          // prime de résultat, en part d'une victoire : jusqu'au 13e, sans falaise après le 10e (volet C)
+  const BONUS = [1, 0.7, 0.5, 0.35, 0.28, 0.22, 0.16, 0.12, 0.08, 0.05, 0.03, 0.02, 0.01, 0.008, 0.006, 0.005, 0.004, 0.003, 0.0025, 0.002, 0.0015, 0.001];          // volet C : plus de falaise après la 13e place, la prime descend jusqu'au bout du plateau          // prime de résultat, en part d'une victoire : jusqu'au 13e, sans falaise après le 10e (volet C)
   const pilot = (c) => Pilote.on(c) && !Patron.on(c) && !c.owner;          // sous contrat : l'écurie paie la voiture
   /* échelle de la catégorie pour tous les gains de CFG (payTop…) ; l'ancienne « eco » de la catégorie ne sert plus qu'au mode histoire */
   const ecoCat = (cat, boss) => of(cat)[1] * 2 / CFG.eco.payTop * (boss ? BOSS : 1);
@@ -52,8 +52,10 @@ const Argent = (() => {
   function next(c) {
     const v = Career.venue(c), n = fieldOf(c, v); let last = 0; for (let r = 1; r <= n && prize(c, r, v) > 0; r++) last = r;
     const s = Weekend.on(c) && Weekend.prog(c).find((x) => x.k === 'sprint');
-    return { v, n, last, at: (r) => prize(c, r, v), rival: Math.round(CFG.career.rivalPay * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * diffFromSkill(c.skill).pay * v.pay * ecoOf(c) * durK(c) / 10) * 10, sprint: s ? clamp(sprintLaps(v, s) / Math.max(1, v.laps), 0.2, 1) : 0 };
+    return { v, n, last, at: (r) => prize(c, r, v), rival: rivalPay(c, v), sprint: s ? clamp(sprintLaps(v, s) / Math.max(1, v.laps), 0.2, 1) : 0 };
   }
+  const rivalPay = (c, v) => Math.round(CFG.career.rivalPay * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * diffFromSkill(c.skill).pay * (v ? v.pay : 1) * ecoOf(c) * durK(c) / 10) * 10;          // une seule source : hub, règlement, « Mon argent » (N-C1)
+  const canSpend = (c) => !((c && c.debt) > 0);          // dette en cours : pas de dépense discrétionnaire (N-C21)
   const sprintLaps = (v, s) => Math.max(3, Math.round(v.laps * (s.dist || 0.35)));
   const goalPay = (c) => round(3 * (c.dc ? c.dc.salary : c.salary));          // objectif de l'écurie tenu : trois salaires, en fin de saison
   /* une saison ordinaire dans la catégorie : les prix de ce que le pilote s'offre en suivent l'échelle */
@@ -63,7 +65,7 @@ const Argent = (() => {
   const ref = (c) => { const base = typeof CatCareer !== 'undefined' && CatCareer.baseRaces ? CatCareer.baseRaces(c) : Math.max(6, Career.races(c)); return (of(c.cat)[0] * divK(c.div) + 0.4 * of(c.cat)[1] * divK(c.div)) * base * Math.sqrt(Math.max(5, Career.races(c)) / base); };
   /* volet C : ce qui se garde toute la carrière (installations, casques de créateur) a un prix plancher, à l'échelle d'une
      catégorie moyenne : l'acheter en karting ne le rend plus presque gratuit pour le Grand Prix. */
-  const REF_FLOOR = 25000, refFloor = (c) => Math.max(ref(c), REF_FLOOR);
+  const REF_FLOOR = 25000, REF_CEIL = 60000, refFloor = (c) => clamp(ref(c), REF_FLOOR, REF_CEIL);          // borné des deux côtés : ni arbitrage karting, ni prix absurdes en GP (volet C)
 
   /* ---------- la voiture : l'écurie paie en points de développement ---------- */
   const staffCost = (lvl) => 40 * ((lvl | 0) + 1);          // un ingénieur ou un technicien de plus à l'écurie (page Voiture)
@@ -85,7 +87,7 @@ const Argent = (() => {
   const PERSO_K = [0.09, 0.18, 0.32], MECH_K = 0.12, TEST_K = 0.06, TEST_PTS = 8;
   const persoLv = (c, id) => (c.perso && pilot(c) ? c.perso[id] | 0 : 0), persoOf = (c) => c.perso || (c.perso = { simu: 0, atel: 0, gym: 0, mech: 0, test: 0 });
   const persoPrice = (c, id) => round(PERSO_K[Math.min(PERSO_K.length - 1, persoLv(c, id))] * refFloor(c));
-  const pay1 = (c, n) => { if (!pilot(c) || c.money < n) return false; c.money -= n; Inter.book(c, 'perso', n); return true; };
+  const pay1 = (c, n) => { if (!pilot(c) || !canSpend(c) || c.money < n) return false; c.money -= n; Inter.book(c, 'perso', n); return true; };
   function buyPerso(c, id) { if (!PERSO.some((x) => x.id === id) || persoLv(c, id) >= PERSO_K.length || !pay1(c, persoPrice(c, id))) return false; persoOf(c)[id]++; return true; }
   /* mécanicien personnel, pour la saison : pièces plus vite prêtes et montages plus sûrs */
   const hasMech = (c) => !!(c.perso && pilot(c) && c.perso.mech === c.season), mechPrice = (c) => round(MECH_K * ref(c));
@@ -110,7 +112,7 @@ const Argent = (() => {
   ];
   const kitPrice = (c, q) => round(refFloor(c) * q.k), hasKit = (meta, id) => !!(meta.kit && meta.kit[id]);
   function buyKit(c, meta, id) {
-    const q = KIT.find((x) => x.id === id); if (!q || !Pilote.on(c) || hasKit(meta, id)) return null; const p = kitPrice(c, q); if (c.money < p) return null;
+    const q = KIT.find((x) => x.id === id); if (!q || !pilot(c) || hasKit(meta, id)) return null; const p = kitPrice(c, q); if (!canSpend(c) || c.money < p) return null;          // casque personnel : pilote sous contrat, jamais la caisse de l'écurie (N-C9)
     c.money -= p; Inter.book(c, 'kit', p); (meta.kit = meta.kit || {})[id] = 1; return q;
   }
   const sanKit = (k) => { const o = {}; if (k && typeof k === 'object') { for (const q of KIT) if (k[q.id]) o[q.id] = 1; for (const ev of EPREUVES) if (k[Epreuves.giftId(ev)]) o[Epreuves.giftId(ev)] = 1; } return o; };
@@ -130,6 +132,15 @@ const Argent = (() => {
      suit ses nouvelles recettes. Appelé une seule fois, à la lecture (12-save.js) */
   const MONSTER = 8;          // V3 : un camion monstre coûtait le prix d'une tondeuse ; son argent est multiplié par huit, celui des autres ne change pas
   function migrate(o, from) {
+    if (from === 3) {          // V4 (volet C) : échelles inchangées, on recale salaires et sponsor sur la durée des courses, et on le dit une fois (N-C14)
+      if (!o.started || o.storyKey || !CAT[o.cat]) return;
+      const d = o.dc;
+      if (!Patron.on(o) && d && !o.owner) d.salary = o.salary = salary(o, d.team, d.status);
+      for (const q of o.offers || []) if (q.kind !== 'seat') q.salary = salary(o, q.team, q.status || 2, q.cat, q.cat ? 0 : o.div);
+      if (!Patron.on(o) && o.contract && o.contract.per) o.contract.per = round(o.contract.per * durK(o));
+      if (typeof Career2 !== 'undefined' && o.inbox) Career2.mail(o, 'La fédération', 'Les primes suivent maintenant la durée des courses et la longueur de saison. Ton contrat a été recalé, ton argent ne change pas.', {}, true);
+      return;
+    }
     const v2 = from === 2; if (!o.started || o.storyKey || !CAT[o.cat] || (v2 && o.cat !== 'monster')) return;
     const boss = Patron.on(o), f = v2 ? MONSTER : eco(o) / CAT[o.cat].eco, d = o.dc; if (v2 && !boss) o.money = Math.round(o.money * MONSTER);
     rescale(o, f * seasonK(o));
@@ -148,5 +159,5 @@ const Argent = (() => {
     if (pilot(o)) d.dev.pts += Math.round(n / 3);
     else if (Patron.on(o)) { o.money += round(Patron.W(o) * (n * 0.0075 + Math.min(400, d.dev.pts) * 0.008)); d.dev.pts = 0; }
   }
-  return { V, onePurse, SCALE, BOSS, BONUS, durK, refFloor, PRIO, KIT, UPS, upsOf, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, ref, upCost, staffCost, grant, PERSO, PERSO_MAX: PERSO_K.length, persoLv, persoPrice, buyPerso, hasMech, mechPrice, buyMech, testOk, testPrice, buyTest, TEST_PTS, speed, sanPerso, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
+  return { V, rivalPay, canSpend, REF_FLOOR, REF_CEIL, onePurse, SCALE, BOSS, BONUS, durK, refFloor, PRIO, KIT, UPS, upsOf, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, ref, upCost, staffCost, grant, PERSO, PERSO_MAX: PERSO_K.length, persoLv, persoPrice, buyPerso, hasMech, mechPrice, buyMech, testOk, testPrice, buyTest, TEST_PTS, speed, sanPerso, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
 })();

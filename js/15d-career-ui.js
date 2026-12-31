@@ -44,7 +44,7 @@ Object.assign(Game, {
   },
   hallHtml() {
     const H = this.career.hall || [], row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
-    return '<h3 class="sech">' + T('HALL OF FAME') + '</h3>' + (H.length ? H.map((e, i) => '<div class="pcard"><div class="row2"><span><b>' + (i + 1) + '. #' + e.num + ' ' + e.name + '</b></span><em>' + T('{n} pts d\'héritage', { n: e.legacy }) + '</em></div>' + row(T('Titres · victoires · podiums'), e.titles + ' · ' + e.wins + ' · ' + e.podiums) + row(T('Saisons · fans'), e.seasons + ' · ' + fmtInt(e.fans)) + (e.owner ? row(T('Écurie fondée'), e.owner) : '') + '</div>').join('') : '<div class="pcard"><div class="note">' + T('Personne au Hall of Fame : une carrière se termine quand tu prends ta retraite (dès 30 ans ou 12 saisons).') + '</div></div>');
+    return '<h3 class="sech">' + T('HALL OF FAME') + '</h3>' + (H.length ? H.map((e, i) => '<div class="pcard"><div class="row2"><span><b>' + (i + 1) + '. #' + e.num + ' ' + e.name + '</b></span><em>' + T('{n} pts d\'héritage', { n: e.legacy }) + '</em></div>' + row(T('Titres · victoires · podiums'), e.titles + ' · ' + e.wins + ' · ' + e.podiums) + row(T('Saisons · fans'), e.seasons + ' · ' + fmtInt(e.fans)) + (e.owner ? row(T('Écurie fondée'), e.owner) : '') + '</div>').join('') : '<div class="pcard"><div class="note">' + T('Personne au Hall of Fame : une carrière se termine quand tu prends ta retraite (dès 30 ans).') + '</div></div>');
   },
   career2Act(a) {
     const cr = this.career;
@@ -71,7 +71,7 @@ Object.assign(Game, {
     };
     this.histPlay(this.sceneSt(), { id: '', at: 'presse', cards: [
       { w: 'lou', p: iv.p, t: iv.q, d: { cam: 'deux', avec, g: 'parle', obj: 'micro', v: { sourire: 0.4, haut: 0.4 }, ev: 'flash' } },
-      { w: 'hero', p: iv.p, d: { avec }, ask: iv.a.map((t, i) => ({ t, ton: ['Modeste', 'Provocateur', 'Diplomate'][i], fait: () => dit(i) })).concat({ t: 'PASSER' }) }
+      { w: 'hero', p: iv.p, d: { avec }, ask: iv.a.map((t, i) => { const fx = Career2.ivFx(iv.key, i), bits = []; if (fx.conf) bits.push(T('confiance {v}', { v: (fx.conf > 0 ? '+' : '') + fx.conf })); if (fx.fans) bits.push(T('fans +{p} %', { p: Math.round(fx.fans * 100) })); if (fx.heat) bits.push(T('rivalité +{v}', { v: fx.heat })); return { t: t + (bits.length ? ' (' + bits.join(', ') + ')' : ''), ton: ['Modeste', 'Provocateur', 'Diplomate'][i], fait: () => dit(i) }; }).concat({ t: 'PASSER' }) }
     ] }, () => { if (parts.length) this.toast(parts.join(' · '), 2400); this.persist(); done(); });
   }
 });

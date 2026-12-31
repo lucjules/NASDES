@@ -101,7 +101,8 @@ const Endu = (() => {
   /* à chaque pas : temps de conduite, relais à demander, pénalité de retard, arrêt du coéquipier, place dans la classe */
   function tick(Gm, dt) {
     const R = Gm.race, p = Gm.player; if (!E || R.state !== 'green' || p.finished || p.out) return;
-    E.time[E.drv] += dt;
+    E.time[E.drv] += dt; E.stintT = (E.stintT || 0) + dt; if (E._k !== E.k) { E._k = E.k; E.stintT = 0; E.maxPen = false; }
+    { const est = R.laps * lapRace(Track.def, Gm.curDisc), maxStint = est / Math.max(1, E.st.length) * 1.2; if (E.stintT > maxStint && !E.maxPen && !p.pit) { E.maxPen = true; Rules.penalize(Gm, p, 'relay'); Gm.toast(T('Temps de conduite maximal du relais dépassé'), 3000); } }          // A42 : relais chronométrés, pas seulement au nombre de tours
     const bk = E.b[E.k];
     if (E.vol) { lances(Gm, p, bk); return; }
     if (bk != null && !p.pit) {

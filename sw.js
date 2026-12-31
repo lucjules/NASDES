@@ -1,7 +1,14 @@
 'use strict';
-/* Service worker : le jeu s'ouvre depuis sa copie, même hors ligne, et se met à jour en arrière-plan. Aucun numéro de version à écrire : à chaque
-   ouverture, tous les fichiers sont redemandés au serveur et comparés à la copie. S'il y a du nouveau, une copie neuve et complète est faite à côté,
-   puis elle prend la place de l'ancienne d'un coup, et la page est prévenue (js/17-pwa.js). Un fichier manque ou le réseau coupe : on garde l'ancienne.
+/* Service worker : le jeu s'ouvre depuis sa copie, même hors ligne, et se met à jour en arrière-plan. Aucun numéro de version à écrire.
+   À chaque ouverture, chaque fichier est d'abord demandé en HEAD (en-têtes seulement, sans le corps) et comparé à la copie
+   (ETag, sinon Last-Modified + taille) : seuls les fichiers changés ou nouveaux sont téléchargés en entier. Avant, les ~280
+   fichiers (plus de 10 Mio) repartaient en entier à chaque ouverture. Si le serveur ne sait pas répondre en HEAD ou ne donne
+   aucun repère, on retombe sur l'ancien comportement pour ce fichier (téléchargement + comparaison du corps).
+   S'il y a du nouveau, une copie neuve et complète est faite à côté (inchangés recopiés de l'ancienne), puis elle prend la
+   place de l'ancienne d'un coup, et la page est prévenue (js/17-pwa.js). Un fichier du jeu manque ou le réseau coupe : on
+   garde l'ancienne copie entière et la page est prévenue de l'échec (elle peut réessayer) — avant, l'échec était silencieux.
+   Les fichiers en plus de la liste (voix téléchargées) suivent la même vérification ; un extra disparu du serveur (404) est
+   retiré de la copie au lieu de bloquer la mise à jour.
    Un nouveau fichier du jeu s'ajoute ici, un par ligne (deux branches qui en ajoutent ne se gênent pas si elles les rangent à leur place).
    (cache: 'no-cache' : sinon la copie pouvait reprendre d'anciens fichiers gardés par le cache du navigateur, 10 min sur GitHub Pages) */
 const FILES = [
@@ -17,6 +24,7 @@ const FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+  'js/00-chargement.js',
   'js/00-i18n.js',
   'js/00b-lang-en.js',
   'js/00c-lang-en-2027.js',
@@ -288,33 +296,85 @@ const FILES = [
 ];
 /* le registre dit quelle copie est la bonne ; il est relu à chaque réveil du service worker */
 const REGISTRE = 'ovalia-registre', MARQUE = 'copie-en-cours';
-let nom = null, travail = null;
+let nom = null, travail = null, dernierEtat = null;
 const copie = async () => { if (!nom) { const r = await (await caches.open(REGISTRE)).match(MARQUE); nom = r ? await r.text() : null; } return nom; };
 const pareils = (a, b) => { const x = new Uint8Array(a), y = new Uint8Array(b); if (x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true; };
-/* chaque fichier est lu en entier tout de suite : des réponses laissées ouvertes occupent les connexions du navigateur, et les suivantes n'arrivent jamais */
+/* chaque fichier téléchargé est lu en entier tout de suite : des réponses laissées ouvertes occupent les connexions du navigateur */
 async function lire(u) {
   const r = await fetch(u, { cache: 'no-cache', credentials: 'same-origin' }); if (!r.ok) return null;
   const corps = await r.arrayBuffer(), headers = new Headers(r.headers); headers.delete('content-encoding'); headers.delete('content-length'); return { u, corps, headers };
 }
-const memeMarque = (a, b) => { const k = a.headers.get('etag'); return !!k && k === b.get('etag'); };
+/* repère de version d'une réponse : ETag si présent, sinon Last-Modified + taille. null = aucun repère fiable. */
+const repere = (h) => { const e = h && h.get('etag'); if (e) return 'e:' + e; const m = h && h.get('last-modified'), n = h && h.get('content-length'); return m && n ? 'm:' + m + ':' + n : null; };
+/* HEAD : les en-têtes sans le corps. Rend { absent } (404/410), { repere } ou null (HEAD refusé/inutile : repli GET). */
+async function sonder(u) {
+  try {
+    const r = await fetch(u, { method: 'HEAD', cache: 'no-cache', credentials: 'same-origin' });
+    if (r.status === 404 || r.status === 410) return { absent: true };
+    if (!r.ok) return null;
+    const k = repere(r.headers); return k ? { repere: k } : null;
+  } catch (e) { return null; }
+}
+/* au plus 8 demandes à la fois : 280 d'un coup saturaient les connexions et la batterie */
+async function enLots(liste, fn) {
+  const out = new Array(liste.length); let i = 0;
+  const ouvrier = async () => { while (i < liste.length) { const k = i++; out[k] = await fn(liste[k]); } };
+  await Promise.all(Array.from({ length: Math.min(8, liste.length) }, ouvrier));
+  return out;
+}
 async function mettreAJour() {
   const vieux = await copie(), C = vieux ? await caches.open(vieux) : null, abs = (u) => new URL(u, self.registration.scope).href, base = FILES.map(abs);
   const plus = C ? (await C.keys()).map((r) => r.url).filter((u) => !base.includes(u)) : [];          // ce que le jeu a chargé en plus de la liste (voix enregistrées)
-  const lots = await Promise.all(base.concat(plus).map(async (u) => { const l = await lire(u); if (!l && base.includes(u)) throw new Error('absent : ' + u); return l; }));
+  const tout = base.map((u) => ({ u, extra: false })).concat(plus.map((u) => ({ u, extra: true })));
+  let telecharges = 0, sondes = 0;
+  const lots = await enLots(tout, async ({ u, extra }) => {
+    const ancien = C ? await C.match(u) : null;
+    if (ancien) {
+      const s = await sonder(u); sondes++;
+      if (s && s.absent) { if (extra) return { u, retire: true }; throw new Error('absent : ' + u); }
+      if (s && s.repere && s.repere === repere(ancien.headers)) return { u, garde: ancien };
+    }
+    const l = await lire(u); telecharges++;
+    if (!l) {
+      if (extra && ancien) return { u, garde: ancien };          // extra injoignable : on garde la copie, la mise à jour du jeu continue
+      if (extra) return { u, retire: true };
+      throw new Error('absent : ' + u);
+    }
+    if (ancien && repere(ancien.headers) && repere(ancien.headers) === repere(l.headers)) return { u, garde: ancien };
+    if (ancien && pareils(await ancien.clone().arrayBuffer(), l.corps)) return { u, garde: ancien, headers: l.headers };
+    return l;
+  });
   let neuf = !C;
-  if (C) for (const l of lots) { if (neuf) break; if (!l) { neuf = true; break; } const a = await C.match(l.u); if (!a || (!memeMarque(a, l.headers) && !pareils(await a.arrayBuffer(), l.corps))) neuf = true; }
+  for (const l of lots) if (!l.garde) { neuf = true; break; }
+  dernierEtat = { at: Date.now(), fichiers: base.length, extras: plus.length, sondes, telecharges, neuf };
   if (!neuf) return false;
   const n = 'ovalia-' + Date.now().toString(36), N = await caches.open(n);
-  try { await Promise.all(lots.map((l) => l && N.put(l.u, new Response(l.corps, { headers: l.headers })))); } catch (e) { await caches.delete(n); throw e; }          // plus de place : on garde l'ancienne copie
+  try {
+    await enLots(lots, async (l) => {
+      if (l.retire) return;
+      if (l.garde) await N.put(l.u, l.headers ? new Response(await l.garde.clone().arrayBuffer(), { headers: l.headers }) : l.garde.clone());
+      else await N.put(l.u, new Response(l.corps, { headers: l.headers }));
+    });
+  } catch (e) { await caches.delete(n); throw e; }          // plus de place : on garde l'ancienne copie
   await (await caches.open(REGISTRE)).put(MARQUE, new Response(n)); nom = n;
   for (const k of await caches.keys()) if (k !== n && k !== REGISTRE) await caches.delete(k);
   return !!C;
 }
 const verifier = () => travail || (travail = mettreAJour().finally(() => { travail = null; }));
+const prevenir = (msg) => self.clients.matchAll().then((l) => l.forEach((c) => c.postMessage(msg)));
 self.addEventListener('install', (e) => { e.waitUntil(verifier().then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
-/* la page, une fois ouverte, demande s'il y a du nouveau */
-self.addEventListener('message', (e) => { if (e.data === 'verifier') e.waitUntil(verifier().then((neuf) => { if (neuf) return self.clients.matchAll().then((l) => l.forEach((c) => c.postMessage('nouvelle-version'))); }).catch(() => {})); });
+/* la page, une fois ouverte, demande s'il y a du nouveau, ou l'état de la copie hors ligne (Réglages → Partie) */
+self.addEventListener('message', (e) => {
+  if (e.data === 'verifier') e.waitUntil(verifier().then((neuf) => { if (neuf) return prevenir('nouvelle-version'); }).catch(() => prevenir('maj-echec')));
+  else if (e.data === 'etat' && e.ports && e.ports[0]) {
+    e.waitUntil((async () => {
+      const n = await copie(); let fichiers = 0, voix = 0;
+      if (n) for (const r of await (await caches.open(n)).keys()) { fichiers++; if (r.url.includes('/voix/')) voix++; }
+      e.ports[0].postMessage({ copie: !!n, fichiers, voix, dernier: dernierEtat });
+    })());
+  }
+});
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
   /* une page ouverte avec des paramètres (?utm_source=…, ?fixedres=1, lien partagé) doit aussi marcher hors ligne : pour les pages seulement, on ignore la partie « ? » */

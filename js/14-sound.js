@@ -207,7 +207,7 @@ const SETTINGS = [
   { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },
   { key: 'laps', g: 'race', label: 'Durée de course', hint: 'En minutes, ou en % de la vraie distance (100 % ≈ 1 à 3 h) · course suivante', opts: ['5 min', '7 min', '10 min', '5 %', '10 %', '25 %', '50 %', '100 %'] },
-  { key: 'formation', g: 'race', label: 'Tour de formation', hint: 'Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus ; pas pour les départs au drapeau ni en ligne', opts: ['Non', 'Oui'] },
+  { key: 'formation', g: 'race', label: 'Tour de formation', hint: 'Monoplaces, GT, tourisme et camions : tour derrière la voiture de sécurité puis retour sur la grille ; endurance et ovale : tour de lancement complet. Courses de 3 tours et plus, pas en ligne ni au drapeau', opts: ['Non', 'Oui'] },
   { key: 'qualyFmt', g: 'race', label: 'Format des qualifications', hint: 'Course rapide. Un tour lancé · deux manches d\'un tour (les 10 meilleurs en 2e manche) · élimination en direct Q1, Q2, Q3 · celui de la série choisie (Q1/Q2/Q3, Fast 12 et Fast 6, hyperpole, manches…). En carrière, toujours celui de la série.', opts: ['Un tour', 'Deux manches', 'Élimination', 'Format de la série'] },
   { key: 'redflag', g: 'race', label: 'Drapeau rouge', hint: 'Après un gros accident, la course est interrompue : réparations et pneus au choix, puis nouveau départ', opts: ['Non', 'Oui'] },
   /* audit 8 (lot D) : aileron mobile (15n-race.js, Drs) */
@@ -275,8 +275,8 @@ const SETTINGS = [
   { key: 'chrono', g: 'view', label: 'Meilleurs secteurs', hint: 'Encart en course : meilleur temps de chaque secteur et son auteur, meilleur tour, tour idéal', opts: ['Non', 'Oui'] },
   { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
   /* R8 : retransmission télé (15zzh-tele.js) */
-  { key: 'prep', g: 'hud', label: 'Écran avant la course', hint: 'Le ciel, la pluie tour par tour et le choix des pneus, avant chaque course où il y a un choix. Non : l\'ingénieur choisit', opts: ['Non', 'Oui'] },
-  { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Météo, grille, moteurs ; Complet ajoute le survol du circuit en carrière. En course rapide : version courte, une fois par circuit. Un appui la passe', opts: ['Non', 'Court', 'Complet'] },
+  { key: 'prep', g: 'hud', label: 'Écran avant la course', hint: 'Le ciel, la pluie tour par tour et le plan de l\'ingénieur, avant chaque course. Non : l\'ingénieur choisit sans montrer', opts: ['Non', 'Oui'] },
+  { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Météo, grille, moteurs ; Complet (carrière) ajoute le survol du circuit. En course rapide : version courte, une fois par circuit. Un appui la passe', opts: ['Non', 'Court', 'Complet (carrière)'] },
   { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : arrêts, drapeaux, arrivée ; bagarres, meilleur tour et pénalités avec « Messages en course : Tous »', opts: ['Non', 'Oui'] },
   { key: 'irep', g: 'hud', label: 'Ralenti sous neutralisation', hint: 'Après un accident, la neutralisation propose de le revoir au ralenti (T ou bouton Vue) ; la course attend', opts: ['Non', 'Proposé', 'Automatique'] },
   { key: 'cb', g: 'acc', label: 'Mode daltonien', hint: 'Couleurs des drapeaux, jauges et indicateurs adaptées', opts: ['Non', 'Rouge-vert', 'Bleu-jaune'] },
@@ -285,11 +285,11 @@ const SETTINGS = [
   { key: 'onehand', g: 'acc', only: 'touch', label: 'Jouer d\'une main', hint: 'Gaz automatique, direction seule ; le frein reste disponible en petit', opts: ['Non', 'Oui'] },
   { key: 'cam', g: 'view', label: 'Caméra', hint: 'Touche C ou bouton de la manette pour en changer en course', opts: ['Poursuite proche', 'Poursuite loin', 'Capot', 'Cockpit', 'Nez', 'Embarquée', 'Embarquée décalée'] },
   { key: 'mirror', g: 'view', label: 'Rétroviseur', hint: 'Auto : visible quand la caméra est sur la voiture · touche M', opts: ['Auto', 'Oui', 'Non'] },
-  { key: 'sens', g: 'ctrl', label: 'Sensibilité de la direction', hint: 'Plus haut : la voiture braque plus vite ; plus bas : plus de précision autour du centre. Le braquage complet reste possible', opts: ['70 %', '85 %', '100 %', '115 %', '130 %'] },
+  { key: 'sens', g: 'ctrl', label: 'Sensibilité de la direction', hint: 'Clavier et tactile. Plus haut : la voiture braque plus vite. 100 % ici ≈ 100 % manette ; 85 % ≈ 80 % manette ; 115 % ≈ 125 % manette', opts: ['70 %', '85 %', '100 %', '115 %', '130 %'] },
   { key: 'dead', g: 'ctrl', label: 'Zone morte', hint: 'Ignore les petits mouvements autour du centre (volant tactile, manette, inclinaison ; sans effet au clavier)', opts: ['Aucune', '5 %', '10 %', '15 %'] },
   { key: 'kcurve', g: 'ctrl', label: 'Direction au clavier', hint: 'Progressif : corrections plus fines à haute vitesse', opts: ['Linéaire', 'Progressif', 'Très progressif'] },
   { key: 'ret', g: 'ctrl', label: 'Retour au centre (clavier)', opts: ['Doux', 'Normal', 'Vif'] },
-  { key: 'padk', g: 'ctrl', only: 'pad', label: 'Sensibilité de la manette / du volant', opts: ['80 %', '100 %', '125 %'] },
+  { key: 'padk', g: 'ctrl', only: 'pad', label: 'Sensibilité de la manette / du volant', hint: '80 % ≈ 85 % au clavier ; 100 % = 100 % ; 125 % ≈ 115 % au clavier', opts: ['80 %', '100 %', '125 %'] },
   { key: 'ffb', g: 'ffb', only: 'ffb', label: 'Force du volant', hint: 'À 60 %, un long relais reste reposant', opts: ['Coupée', '20 %', '40 %', '60 %', '80 %', '100 %'] },          // retour de force (08b-volant.js) : montré seulement avec un volant connecté
   { key: 'ffbv', g: 'ffb', only: 'ffb', dep: (o) => o.ffb > 0, label: 'Secousses du volant', hint: 'Vibreurs, herbe, roues bloquées et chocs', opts: ['Coupées', 'Faibles', 'Normales', 'Fortes'] },
   { key: 'ffbi', g: 'ffb', only: 'ffb', dep: (o) => o.ffb > 0, label: 'Sens de la force', hint: 'À changer si le volant part tout seul vers la butée. « Essayer » le corrige', opts: ['Normal', 'Inversé'] },
@@ -307,3 +307,7 @@ const KCURVES = [[1, 0], [1.3, 0.25], [1.6, 0.4]];     // [courbe, ralentissemen
 const VOLUMES = [0, 0.3, 0.6, 1];          // ancienne échelle (4 crans), gardée pour les vieilles sauvegardes
 const volOf = (v, d) => clamp(v == null ? (d == null ? 100 : d) : v, 0, 100) / 100;          // volumes en pourcentage (curseurs), 0 à 100
 
+
+Object.assign(I18N.en, { 'Clavier et tactile. Plus haut : la voiture braque plus vite. 100 % ici ≈ 100 % manette ; 85 % ≈ 80 % manette ; 115 % ≈ 125 % manette': 'Keyboard and touch. Higher: the car turns faster. 100% here \u2248 100% pad; 85% \u2248 80% pad; 115% \u2248 125% pad', '80 % ≈ 85 % au clavier ; 100 % = 100 % ; 125 % ≈ 115 % au clavier': '80% \u2248 85% keyboard; 100% = 100%; 125% \u2248 115% keyboard' });
+
+Object.assign(I18N.en, { 'Complet (carrière)': 'Full (career)', 'Météo, grille, moteurs ; Complet (carrière) ajoute le survol du circuit. En course rapide : version courte, une fois par circuit. Un appui la passe': 'Weather, grid, engines; Full (career) adds the track flyover. In quick race: short version, once per track. Tap to skip', 'Le ciel, la pluie tour par tour et le plan de l\'ingénieur, avant chaque course. Non : l\'ingénieur choisit sans montrer': 'Sky, lap-by-lap rain and the engineer\u2019s plan, before every race. No: the engineer chooses without showing' });

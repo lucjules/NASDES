@@ -2,7 +2,7 @@
 /* =====================================================================================================================
    EN LIGNE (4/4) : salons, course entre amis, championnat en ligne, salons publics et partie rapide.
 
-   Le salon : un code de 6 caractères ; l'hôte (celui qui l'a créé) choisit la course, jusqu'à 8 pilotes, l'IA complète
+   Le salon : un code de 8 caractères (les anciens de 6 restent acceptés) ; l'hôte (celui qui l'a créé) choisit la course, jusqu'à 8 pilotes, l'IA complète
    le plateau. La course : tout le monde part du même tirage (même graine, mêmes réglages : ceux de l'hôte) ; chacun pilote
    SA voiture chez lui ; l'hôte fait rouler l'IA et arbitre (arrivées, classement, points du championnat). Les autres
    voitures sont des « marionnettes » : leur position arrive par le réseau (20 fois par seconde), affichée 0,1 s en
@@ -17,8 +17,8 @@ const netNow = () => performance.now() / 1000;
 /* durée affichée au salon : un derby n'a pas de tours, il finit quand il ne reste qu'une voiture */
 const netLaps = (c) => !c.fun && Sport.of(CAT[c.cat].disc).laps, netDur = (c) => (c.fun ? T('environ 3 min') : netLaps(c) ? durLabel(c.laps) : T('3 min au plus'));
 const netName = () => (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || T('Pilote');          // pilote en ligne, sinon pseudo d'invité (15zzw-comptes.js)
-const roomCodeOk = (c) => /^[A-HJ-NP-Z2-9]{6}$/.test(c);
-const roomCodeIn = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const roomCodeOk = (c) => /^[A-HJ-NP-Z2-9]{6}([A-HJ-NP-Z2-9]{2})?$/.test(c);          // nouveaux codes de 8 ; les anciens de 6 restent valables
+const roomCodeIn = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 /* circuits possibles en ligne : ceux du jeu (un circuit dessiné dans l'éditeur n'existe que chez celui qui l'a fait) */
 const netTracks = (cat) => DISC[CAT[cat].disc].tracks.filter((t) => TRACKS[t] && !TRACKS[t].user);
 const NET_AI = [0, 3, 5, 7, 11, 15, 21];
@@ -76,7 +76,7 @@ const NetRoom = {
     if (this.on || this.busy) return;
     this.busy = 'create'; this.redraw();
     for (let tries = 0; tries < 3; tries++) {
-      const code = netId(6), self = netId(), sig = netSignal('ovalia-room-' + code, self);
+      const code = netId(8), self = netId(), sig = netSignal('ovalia-room-' + code, self);
       try { await sig.join({ h: 1, n: netName(), v: NET_VER }); } catch (e) { this.busy = ''; this.say(T('Connexion au serveur de salons impossible : réessaie plus tard.'), true); return; }
       if ([...sig.peers.values()].some((m) => m && m.h)) { sig.leave(); continue; }          // code déjà pris (très rare) : un autre
       Object.assign(this, { on: true, host: true, code, self, sig, st: 'lobby', cfg: this.defCfg(), champ: null, pub: !!pub, busy: '' });
@@ -158,7 +158,7 @@ const NetRoom = {
   async join(code) {
     code = roomCodeIn(code);
     if (this.on || this.busy) return;
-    if (!roomCodeOk(code)) { this.say(T('Code de salon invalide : 6 lettres ou chiffres.'), true); return; }
+    if (!roomCodeOk(code)) { this.say(T('Code de salon invalide : 8 lettres ou chiffres (les anciens codes de 6 marchent aussi).'), true); return; }
     this.busy = 'join'; Online.msg = null; this.redraw();
     const self = netId(), sig = netSignal('ovalia-room-' + code, self), early = [];
     let onSig = (from, d) => { if (early.length < 80) early.push([from, d]); };          // l'offre de l'hôte peut arriver avant la fin de l'entrée dans le canal
@@ -677,7 +677,7 @@ Object.assign(Game, {
       L += this.qSection(T('Circuit'), '<div class="qtracks">' + netTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-q="oltrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join('') + '</div>');
       L += '<div class="qrow3">' + (netLaps(c) ? this.qSection(T('Durée'), this.qChips('ollaps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps)) : '') +
         this.qSection(T('Adversaires (IA)'), this.qChips('olai', NET_AI.filter((n) => n <= mx).concat(mx > 0 && !NET_AI.includes(mx) ? [mx] : []).map((n) => [n, String(n)]), Math.min(c.ai, mx))) +
-        this.qSection(T('Niveau de l\'IA') + ' <b id="olSkillV">' + c.skill + ' · ' + skillName(c.skill) + '</b>', '<input type="range" id="olSkill" class="qrange" min="0" max="100" step="1" value="' + c.skill + '" aria-label="' + T('Niveau de l\'IA') + '">') + '</div>';
+        this.qSection(T('Niveau des adversaires') + ' <b id="olSkillV">' + c.skill + ' · ' + skillName(c.skill) + '</b>', '<input type="range" id="olSkill" class="qrange" min="0" max="100" step="1" value="' + c.skill + '" aria-label="' + T('Niveau des adversaires') + '">') + '</div>';
       L += '<div class="qadv on"><div class="srow"><div class="sl"><b>' + T('Format') + '</b></div>' + this.qChips('olrounds', NET_ROUNDS.map(([v, n]) => [v, T(n)]), c.rounds) + '</div>' +
         '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b></div>' + this.qChips('olwx', W.opts.map((o, i) => [i, T(o)]), c.weather) + '</div>' +
         '<div class="srow"><div class="sl"><b>' + T('Heure') + '</b></div>' + this.qChips('olsky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), c.sky) + '</div>' +
@@ -847,7 +847,7 @@ Object.assign(I18N.en, {
   'Pilote': 'Driver', 'Pas de flashback en course en ligne': 'No flashback in an online race',
   'Course seule': 'Single race', 'Championnat · 3 manches': 'Championship · 3 rounds', 'Championnat · 5 manches': 'Championship · 5 rounds',
   'Connexion au serveur de salons impossible : réessaie plus tard.': 'Cannot reach the room server: try again later.',
-  '{n} rejoint le salon': '{n} joined the room', '{n} a quitté le salon': '{n} left the room', 'Code de salon invalide : 6 lettres ou chiffres.': 'Invalid room code: 6 letters or digits.',
+  '{n} rejoint le salon': '{n} joined the room', '{n} a quitté le salon': '{n} left the room', 'Code de salon invalide : 8 lettres ou chiffres (les anciens codes de 6 marchent aussi).': 'Invalid room code: 6 letters or digits.',
   'Salon introuvable : vérifie le code.': 'Room not found: check the code.', 'Tu es dans le salon {c}': 'You are in room {c}',
   'L\'hôte t\'a retiré du salon.': 'The host removed you from the room.', 'Salon complet.': 'Room full.',
   'L\'hôte a une autre version du jeu : mettez-vous à jour tous les deux.': 'The host has another version of the game: both of you should update.',

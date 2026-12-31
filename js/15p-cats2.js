@@ -54,7 +54,7 @@ Object.assign(Game, {
 
     for (const c of this.cars) {
       if (c.gone || c.out || c.absent) continue;
-      if (this.inJoker(c, Z)) { if (!c.jokerDone) { c.jokerDone = true; if (c === this.player) this.toast(T('Tour joker effectué'), 1500); } if (R.flag !== 'yellow') c.capV = 21; c._inJ = true; }
+      if (this.inJoker(c, Z)) { const win = c.lapNo > 1 && c.lapNo < R.laps; if (!c.jokerDone && win) { c.jokerDone = true; if (c === this.player) this.toast(T('Tour joker effectué'), 1500); } else if (!c.jokerDone && c === this.player && !c._jokerWinSaid) { c._jokerWinSaid = true; this.toast(T('Tour joker hors fenêtre : ni au premier ni au dernier tour'), 2800); } if (R.flag !== 'yellow') c.capV = 21; c._inJ = true; }          // A44 : fenêtre réglementaire
       else if (c._inJ) { c._inJ = false; if (R.flag !== 'yellow') c.capV = 0; }
       if (c.ai && !c.jokerDone && c.lapNo >= c.jokerLap) { const ds = Track.wrapDelta(Z.s0, c.pj.s); if (ds > -5 && ds < 120) c.restartLat = Track.HW + 4.2; else if (Track.wrap(c.pj.s) > Z.s1 && c.restartLat === Track.HW + 4.2) c.restartLat = null; }
       if (c.jokerDone && c.restartLat === Track.HW + 4.2) c.restartLat = null;
@@ -104,8 +104,9 @@ Object.assign(Game, {
            (10-ai.js, eCap). Avant : un bridage de la vitesse (capV) à 8 points de retard ; l'IA restait pied au plancher contre le
            bridage, consommait presque autant, plus longtemps, et ce calcul effaçait à chaque image les autres bridages (zones jaunes) */
         const d = 100 * clamp(1 - c.dist / Math.max(1, R.laps * Track.total), 0, 1) + FE_RES - c.energy, k = yellow ? 0 : clamp(d / 4, 0, 1); c.eCap = k > 0 ? vm * (1 - 0.15 * k - 0.1 * clamp((d - 4) / 4, 0, 1)) : 0;
-        if (!yellow && c.attacks > 0 && c.lapNo >= c.attackLap && !(c.attackT > 0)) { c.attacks--; c.attackT = 45; c.attackLap = c.lapNo + 3; }
+        if (!yellow && c.attacks > 0 && c.lapNo >= c.attackLap && !(c.attackT > 0) && this.atkZone(c)) { c.attacks--; c.attackT = 45; c.attackLap = c.lapNo + 3; }          // A43 : les IA activent aussi dans la zone
       }
+      if (c.ai && c.attacks > 0 && c.lapNo >= c.attackLap && !(c.attackT > 0)) { const s = Track.wrap(c.pj.s); if (s > Track.total * 0.4 && s < Track.total * 0.68) c.restartLat = Track.HW * 0.62; else if (c.restartLat === Track.HW * 0.62) c.restartLat = null; }
       if (c.energy <= 0 && !yellow) { c.capV = vm * FE_LOW; if (!c.eOut && c === this.player) this.toast(T('Batterie vide : elle se recharge au freinage'), 2600); c.eOut = true; } else if (c.eOut && c.energy > 1) { c.eOut = false; if (c.capV === vm * FE_LOW) c.capV = 0; }          // batterie vide : la voiture se traîne (la récupération peut la relancer)
     }
     const el = $('feHud'), p = this.player; if (el && p.energy != null) {
@@ -120,8 +121,10 @@ Object.assign(Game, {
     c.feLift = c.feLift ? m < 3 : m < 1;
   },
   feLeft(c) { return c.feD > Track.total ? c.energy - c.feU / c.feD * Math.max(0, this.race.laps * Track.total - c.dist) : null; },
+  atkZone(c) { const s = Track.wrap(c.pj.s), L = Track.total; return s > L * 0.52 && s < L * 0.68 && Math.abs(c.pj.lat) > Track.HW * 0.42; },          // A43 : zone d'activation hors trajectoire, à mi-circuit
   attack() {
     const p = this.player, D = this.curDisc; if (!D || !D.energy || this.race.state !== 'green' || !(p.attacks > 0) || p.attackT > 0) return;
+    if (!this.atkZone(p)) { this.toast(T('Mode attaque : passe hors trajectoire dans la zone d\'activation, à mi-circuit'), 2800); return; }
     p.attacks--; p.attackT = 45; this.flagBanner = { txt: T('MODE ATTAQUE'), cls: 'blue', until: this.time + 1.6 };
   },
   /* ---------- points de drift ---------- */
@@ -152,7 +155,7 @@ Object.assign(Game, {
     const D = this.curDisc || DISC.stock, R = this.race; this._elim = 0;
     const eRate = D.energy ? feRate(this, R.laps) : 0;          // R14 : budget d'énergie calculé sur le circuit (voir feRate)
     for (const c of this.cars) {
-      c.jokerDone = false; c._jokerPen = false; c._jokerSaid = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3));
+      c.jokerDone = false; c._jokerPen = false; c._jokerSaid = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3)); if (R.laps > 3) c.jokerLap = Math.min(c.jokerLap, R.laps - 1);
       c.energy = D.energy ? 100 : null; c.ers = hasErs(D) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = D.energy && c === this.player ? feRate(this, R.laps, c) : eRate; c.feU = c.feD = 0; c.feLift = false; c.eCap = 0; c.eOut = false; c.attacks = D.energy && D.atk !== false ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }

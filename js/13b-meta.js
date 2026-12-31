@@ -13,7 +13,7 @@ const TRAITS = {
   fra: { name: 'Fragile', desc: 'Plus d\'erreurs sous pression', aggr: 0, mist: 1.4 },
   /* lot 7 */
   def: { name: 'Défenseur', desc: 'Ferme la porte d\'un seul geste, dur à passer', aggr: 0.05, mist: 0.9 },
-  start: { name: 'Bon départ', desc: 'Réagit vite aux feux et gagne des places au premier tour', aggr: 0.05, mist: 1 },
+  start: { name: 'Part vite', desc: 'Réagit vite aux feux et gagne des places au premier tour', aggr: 0.05, mist: 1 },
   /* refonte R13 : le rythme varie nettement d'un tour à l'autre (10-ai.js, lapK) */
   irr: { name: 'Irrégulier', desc: 'Un tour éclair, le suivant moins : rythme en dents de scie', aggr: 0.05, mist: 1.3 }
 };
@@ -135,7 +135,7 @@ const Meta = (() => {
   function paceMul(ai, G) {
     if (!ai || !ai.trait) return 1;
     let m = 1;
-    if (G && G.mode === 'career' && ai.car && Patron.on(G.career) && ai.car.id === mateOf(G.career)) m *= Patron.paceK(G.career);          // audit 8 (lot G) : moral de ton coéquipier (± 0,5 %)
+    if (G && G.mode === 'career' && ai.car && Patron.on(G.career) && ai.car.id === mateOf(G.career)) m *= Patron.paceK(G.career);          // audit 8 (lot G) : moral de ton coéquipier (±1 %)
     if (ai.trait === 'rain' && Weather.wet > 0.2) m += 0.03;
     else if (ai.trait === 'oval' && (Track.id === 'short' || Track.id === 'super')) m += 0.015;
     else if (ai.trait === 'fin' && G && G.race.laps > 2) { const car = ai.car; if (car && car.lapNo > G.race.laps * 0.8) m += 0.015; }
@@ -205,7 +205,7 @@ const Meta = (() => {
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel
     const boss = Patron.on(c), bu = boss ? Patron.share(Game) : 1;          // audit 8 (lot G) : le pilote-patron paie son personnel et sa R&D
-    R.salary = sprint && Argent.pilot(c) ? 0 : c.salary /* un salaire par manche, pas un de plus pour le sprint */; R.wages = boss ? Math.round(Patron.staffCost(c) * bu) : Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */
+    R.salary = Math.round((sprint && Argent.pilot(c) ? c.salary * 0.25 : c.salary) * (out && Game.player && Game.race.laps && Game.player.lapNo / Game.race.laps < 0.25 ? 0.5 : 1));          /* sprint : quart de salaire ; abandon très tôt : moitié (C18) */ R.wages = boss ? Math.round(Patron.staffCost(c) * bu) : Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */
     if (boss) { R.wages = Math.min(R.wages, Math.max(0, c.money)); Inter.book(c, 'staff', R.wages); } else if (typeof Inter !== 'undefined') Inter.book(c, 'sal', R.salary - R.wages);          // audit 8 (lot J) : comptes de la saison
     c.money += R.salary - R.wages;
     Dev.race(c);          // les écuries rivales développent (13i-dev.js) ; tes pièces, elles, avancent jour après jour (13o-temps.js)
@@ -269,7 +269,7 @@ const ACH = [
   { id: 'wins5', name: 'Cinq victoires', desc: 'Gagner 5 courses au total.', ok: (m) => m.cnt.wins >= 5 },
   { id: 'wins20', name: 'Vingt victoires', desc: 'Gagner 20 courses au total.', ok: (m) => m.cnt.wins >= 20 },
   { id: 'podium10', name: 'Habitué du podium', desc: 'Monter 10 fois sur le podium.', ok: (m) => m.cnt.podiums >= 10 },
-  { id: 'clean_race', name: 'Course propre', desc: 'Terminer une course avec 0 % de dégâts.', ok: (m, x) => x.rep && !x.rep.out && x.dmg < 0.5 },
+  { id: 'clean_race', name: 'Course propre', desc: 'Terminer une course avec moins de 0,5 % de dégâts.', ok: (m, x) => x.rep && !x.rep.out && x.dmg < 0.5 },
   { id: 'comeback', name: 'Remontada', desc: 'Gagner après un départ en 15e position ou plus loin.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.start >= 15 },
   { id: 'rain_win', name: 'Roi de la pluie', desc: 'Gagner sous la pluie.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.wet > 0.4 },
   { id: 'night_win', name: 'Chouette de nuit', desc: 'Gagner une course de nuit.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.sky === 'night' },
@@ -284,7 +284,7 @@ const ACH = [
   { id: 'seasons5', name: 'Vétéran', desc: 'Terminer 5 saisons de carrière.', ok: (m, x) => x.seasonsDone >= 5 },
   { id: 'team_change', name: 'Mercato', desc: 'Changer d\'écurie.', ok: (m, x) => x.teamChange },
   { id: 'garage_full', name: 'Voiture parfaite', desc: 'Améliorer au maximum moteur, pneus, carrosserie et équipe.', ok: (m, x) => x.maxed },
-  { id: 'sim_win', name: 'Pilote complet', desc: 'Gagner en mode simulation.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.sim },
+  { id: 'sim_win', name: 'Pilote complet', desc: 'Gagner en mode Simulation ou Réaliste.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.sim },
   { id: 'medal_gold', name: 'Médaille d\'or', desc: 'Décrocher une médaille d\'or dans un mode spécial.', ok: (m, x) => x.gold },
   { id: 'medals6', name: 'Collectionneur', desc: 'Gagner 6 médailles en modes spéciaux.', ok: (m) => Object.keys(m.medals).length >= 6 },
   { id: 'lic_c', name: 'Licence C', desc: 'Toutes les leçons de l\'école en bronze.', ok: () => false },
@@ -295,18 +295,21 @@ const Ach = {
   /* évalue tous les trophées ; renvoie la liste des trophées nouvellement obtenus */
   check(meta, x) {
     const out = [];
-    for (const a of ACH) if (!meta.ach[a.id]) { let ok = false; try { ok = !!a.ok(meta, x); } catch (e) {} if (ok) { meta.ach[a.id] = 1; out.push(a); } }
+    for (const a of ACH) if (!meta.ach[a.id] && !(x.rep && x.rep.assisted && ['first_win', 'comeback', 'rain_win', 'night_win', 'sim_win'].includes(a.id))) { let ok = false; try { ok = !!a.ok(meta, x); } catch (e) {} if (ok) { meta.ach[a.id] = 1; out.push(a); } }
     return out;
   },
   /* met à jour les compteurs avec le rapport de course */
   count(meta, rep, p) {
-    const c = meta.cnt; c.races++; if (rep) { if (!rep.out) { if (rep.rank === 1) c.wins++; if (isPod(rep.rank)) c.podiums++; } c.passes += rep.passes || 0; if (rep.career && rep.career.beat) c.rival++; }
+    const c = meta.cnt; c.races++; if (rep && !rep.assisted) { if (!rep.out) { if (rep.rank === 1) c.wins++; if (isPod(rep.rank)) c.podiums++; } c.passes += rep.passes || 0; if (rep.career && rep.career.beat) c.rival++; }          /* résultat assisté (rattrapage/flashbacks) : départ compté, pas la victoire ni les dépassements (C38) */
     if (p) { c.laps += Math.max(0, Math.min(p.lapNo, Game.race.laps) - 1) + (p.finished ? 1 : 0); c.vmax = Math.max(c.vmax, p.topSpeed || 0); }
   },
   paintOk: (meta, i) => !PAINTS[i].need || !!meta.ach[PAINTS[i].need],
   /* volet C : une couleur libre trop proche d'une peinture verrouillée est refusée (distance RGB < 48) */
   freeColOk: (meta, hex) => !PAINTS.some((p, i) => !Ach.paintOk(meta, i) && Math.hypot(((hex >> 16) & 255) - ((p.c >> 16) & 255), ((hex >> 8) & 255) - ((p.c >> 8) & 255), (hex & 255) - (p.c & 255)) < 48),
-  classOk: (meta, i) => !CAR_CLASSES[i].need || !!meta.ach[CAR_CLASSES[i].need]
+  classOk: (meta, i) => { const k = CAR_CLASSES[i]; if (!k.need || meta.ach[k.need]) return true;
+    if (k.id === 'sprint') return Object.values(meta.cs || {}).some((s) => s && (s.natWins > 0 || (s.titles && (s.titles[1] || s.titles[2]))));          /* même condition qu'en carrière : division Nationale atteinte (N-C17) */
+    if (k.id === 'muscle') return (meta.cnt && meta.cnt.wins >= 3) || false;          /* ou 3 victoires, comme le modèle Puissante */
+    return false; }
 };
 
 /* ---------- modes spéciaux : objectifs et médailles ---------- */
@@ -326,3 +329,5 @@ function medalFor(mode, res) {
   }
   return 0;
 }
+
+Object.assign(I18N.en, { 'Terminer une course avec moins de 0,5 % de dégâts.': 'Finish a race with under 0.5% damage.', 'Gagner en mode Simulation ou Réaliste.': 'Win in Simulation or Realistic mode.' });

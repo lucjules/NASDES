@@ -23,7 +23,13 @@ const Rumble = (() => {
     if (navigator.vibrate && Input.state.touch) { try { navigator.vibrate(Math.max(10, Math.round(d * (0.35 + 0.65 * a)))); } catch (e) {} }          // téléphone : pas d'intensité, on joue sur la durée
     try {
       const P = navigator.getGamepads ? navigator.getGamepads() : [];
-      for (const p of P) { const va = p && p.vibrationActuator; if (va && va.playEffect) { const pr = va.playEffect('dual-rumble', { startDelay: 0, duration: d, strongMagnitude: a * MIX[T][0], weakMagnitude: a * MIX[T][1] }); if (pr && pr.catch) pr.catch(() => {}); } }
+      /* joueur 1 : la première manette qui sait vibrer, pas toutes (écran partagé) */
+      for (const p of P) {
+        const va = p && p.vibrationActuator; if (!va || !va.playEffect) continue;
+        const pr = va.playEffect('dual-rumble', { startDelay: 0, duration: d, strongMagnitude: a * MIX[T][0], weakMagnitude: a * MIX[T][1] });
+        if (pr && pr.catch) pr.catch(() => {});
+        break;
+      }
     } catch (e) {}
     return a;
   }

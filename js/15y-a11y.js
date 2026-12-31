@@ -24,11 +24,11 @@
     go(); setTimeout(go, 60);
   };
   const activate = (el) => { press(el); refocus(el); };
+  const scan = (root) => { if (!root || root.nodeType !== 1 || (root.closest && root.closest(SKIP))) return; const all = root.matches && root.matches(BTN) ? [root] : []; if (root.querySelectorAll) all.push(...root.querySelectorAll(BTN)); for (const el of all) if (!el.hasAttribute('tabindex') && !el.closest(SKIP)) el.setAttribute('tabindex', '0'); };
+  scan(document.body);
+  if (window.MutationObserver) new MutationObserver((ms) => { for (const mu of ms) for (const n of mu.addedNodes) scan(n); }).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Tab') {
-      for (const el of document.querySelectorAll(BTN)) if (!el.hasAttribute('tabindex') && !el.closest(SKIP) && shown(el)) el.setAttribute('tabindex', '0');
-      return;
-    }
+    if (e.key === 'Tab') { scan(document.body); return; }
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'Space')) return;
     const el = e.target;
     if (!live(el) || el.tagName === 'BUTTON' || el.tagName === 'A' || !kbd(el)) return;

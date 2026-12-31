@@ -216,7 +216,7 @@ Object.assign(Game, {
   },
   quickWeek() {
     const W = Week.make(), st = Week.state(this.root.meta), sel = W.list[clamp(this.wkSel | 0, 0, 2)], wk = W.w % 100;
-    let L = this.qDefis() + '<div class="qdaily"><div class="qh">' + T('Semaine {n}', { n: wk }) + '</div><p>' + T('Trois épreuves imposées, les mêmes pour tout le monde cette semaine. Elles changent chaque lundi. L\'or aux trois rapporte un trophée.') + '</p></div>';
+    let L = this.qDefis() + '<div class="qdaily"><div class="qh">' + T('Semaine {n}', { n: wk }) + '</div><p>' + T('Trois épreuves imposées, les mêmes pour tout le monde cette semaine. Elles changent chaque lundi. L\'or aux trois rapporte un trophée. Tes aides et flashbacks restent libres ; les médailles sont locales, non validées par un serveur.') + '</p></div>';
     for (const c of W.list) {
       const goal = c.type === 'tt' ? T('Meilleur tour · Or : {g} · Argent : {s} · Bronze : {b}', { g: fmtTime(ttGoal(3, c.track, c.cat)), s: fmtTime(ttGoal(2, c.track, c.cat)), b: fmtTime(ttGoal(1, c.track, c.cat)) }) : m3Goal(c.kind, c.need);
       L += '<div class="wkcard' + (c === sel ? ' on' : '') + '" data-q="wksel:' + c.i + '" role="button"><div class="wkh"><b>' + (c.i + 1) + '. ' + escH(T(c.name)) + '</b>' + this.m3Dots(st.m[c.i]) + '</div>' + this.m3Tags(c) +
@@ -487,3 +487,5 @@ Object.assign(Game, {
     return false;
   };
 }
+
+Object.assign(I18N.en, { 'Fantôme importé (non vérifié) : {n} · {t}': 'Ghost imported (unverified): {n} · {t}', 'Le plus ancien ({n}) a été écarté : 6 fantômes au plus.': 'The oldest ({n}) was dropped: 6 ghosts at most.' });

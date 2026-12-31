@@ -108,7 +108,8 @@ M2S.defi = {
       (mine ? '<p>' + (won ? T(HT('Tu as déjà fait mieux : {t}. Renvoie-lui le défi !', 'You already did better: {t}. Send the challenge back!'), { t: defiTime(mine.t) }) : T(HT('Ton record ici : {t}', 'Your record here: {t}'), { t: defiTime(mine.t) })) + '</p>' : '') +
       '<div class="btn m2go" data-defi="go" role="button">' + T('RELEVER LE DÉFI') + '</div>' +
       '<div class="qchips">' + (won ? '<div class="chip" data-defi="send:' + r.cat + ':' + r.track + '" role="button">' + T('Renvoyer le défi') + '</div>' : '') + '<div class="chip" data-defi="later" role="button">' + T('Plus tard') + '</div></div>' +
-      '<small>' + T(HT('Seul en piste, 5 tours, contre sa voiture fantôme. Son meilleur tour est la cible.', 'Alone on track, 5 laps, against their ghost car. Their best lap is the target.')) + '</small></div></div>';
+      '<small>' + T(HT('Seul en piste, 5 tours, contre sa voiture fantôme. Son meilleur tour est la cible.', 'Alone on track, 5 laps, against their ghost car. Their best lap is the target.')) + '</small>' +
+      '<small>' + T(HT('Temps et fantôme déclarés par l\'appareil de ton ami, non vérifiés par le serveur.', 'Time and ghost declared by your friend\'s device, not verified by the server.')) + '</small></div></div>';
   },
   back(G) { G.defiLater(); return true; }
 };

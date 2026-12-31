@@ -281,7 +281,7 @@ const Dev = (() => {
     if (!Array.isArray(c.tr)) return; let best = -1, bi = -1;
     for (let i = 0; i < c.tr.length; i++) {
       if (i === c.team || !TEAMS[i]) continue;
-      const g = P.rv * 0.0025 * (0.5 + TEAMS[i].base) * rng() * (typeof Inter !== 'undefined' && Inter.on(c) && Inter.left(c) === 1 ? 1 - Inter.aiPrep(c, i) : 1); c.tr[i] = Math.min(0.97, c.tr[i] + g);          // audit 8 (lot J) : en saison d'annonce, chaque écurie prépare aussi la suivante
+      const g = P.rv * 0.0025 * (0.5 + TEAMS[i].base) * rng() * (1 + 0.5 * Math.min(1, made(c) / 8)) * (typeof Inter !== 'undefined' && Inter.on(c) && Inter.left(c) === 1 ? 1 - Inter.aiPrep(c, i) : 1); c.tr[i] = Math.min(0.97, c.tr[i] + g);          // audit 8 (lot J) : en saison d'annonce, chaque écurie prépare aussi la suivante
       if (g > best) { best = g; bi = i; }
     }
     if (bi >= 0 && c.round % 3 === 1 && P.depts.length > 1) {

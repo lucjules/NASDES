@@ -1,5 +1,7 @@
 # Prompt de lancement de la refonte
 
+> **Document historique (prompt d'époque, bannière ajoutée le 31 décembre 2026).** Il décrit un état ancien du jeu (notamment « aucun serveur ») : le jeu actuel a un compte, des salons et des classements en ligne. Ne pas l'utiliser comme référence ; voir l'encadré en tête du README.
+
 Copier tout le bloc ci-dessous dans une nouvelle session de Claude Code ouverte sur ce dépôt.
 
 ---

@@ -175,6 +175,7 @@ const Rules = {
     if (R.flag === 'yellow') { R.clearT = 0; return; }
     R.flag = 'yellow'; R.flagT = 0; R.clearT = 0; R.cphase = 'pace'; R.cwhy = why; Caution.cap = 0; G.stats.cautions++;
     const ld = G.order.find((c) => !c.gone && !c.out); if (ld) PaceCar.spawn(ld);
+    if (G.curDisc && /^(stock|truck|indy)$/.test(G.curDisc.id) && why !== 'start' && why !== 'formation') { G.pitsClosedUntil = G.time + 18; const dog = G.order.find((c) => c !== ld && !c.gone && !c.out && !c.absent && ld && c.dist < ld.dist - Track.total * 0.9); if (dog) { dog.dist += Track.total; dog.lapNo = Math.min(R.laps, (dog.lapNo || 1) + 1); G.detail(T('Lucky dog : {n} récupère un tour', { n: dog.name }), 2800); } }          // A45 : lucky dog et stands fermés au début de la neutralisation (ovales US)
     if (why !== 'stage') { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800); }
     Sound.horn();
   },
@@ -214,7 +215,7 @@ const Rules = {
       if (R.cphase === 'restart') {
         R.restartT += dt; const ld = run[0];
         const ss = ld ? Track.sSigned(ld.pj.s) : 0;
-        const late = R.cwhy === 'start' ? 18 : R.cwhy === 'formation' ? 45 : 70;          // départ : vert au plus tard 14 s (28 avec tour de formation) après le départ de la voiture de sécurité, même loin de la ligne (le bout de tour ne compte pas)
+        const late = R.cwhy === 'start' ? ((R.laps || 0) >= 8 ? 60 : 18) : R.cwhy === 'formation' ? ((R.laps || 0) >= 8 ? 120 : 45) : 70;          // A16 : plafond relevé quand le tour complet est demandé
         if ((PaceCar.state === 'off' && ld && (R.cwhy === 'formation' ? ld.dist > Track.total * 0.5 && ss > -70 : ss > -200 && ss < -20)) || R.restartT > late) this.greenFlag(G);          // formation : on rentre jusqu'à la grille, pas de téléportation de loin
       }
     }
@@ -231,7 +232,7 @@ const Rules = {
       h.vT += dt; if (h.vT >= 0.25) { h.vT = 0; h.v[h.k] = c.vf || 0; h.k = (h.k + 1) % 8; }
       /* vitesse dans la voie : au-delà de la limite pendant plus d'une demi-seconde (le temps de freiner pour qui y entre par erreur), et pas
          juste après un choc (poussée par celle de derrière : banc penal.js, gp:urbain, une voiture à 16 m/s envoyée à 31 m/s) */
-      if (inLane && Math.hypot(c.vx, c.vz) > PT.limit + 1.5 && !c.speedPen) { c._spT = (c._spT || 0) + dt; if (c._spT > 0.5 && now - (h.hitT == null ? -99 : h.hitT) > 1.5) { c.speedPen = true; this.penalize(G, c, 'speed'); } } else c._spT = 0;
+      if (inLane && Math.hypot(c.vx, c.vz) > PT.limit + 1.5 && !c.speedPen) { c._spT = (c._spT || 0) + dt; if (c._spT > 0.5 && now - (h.hitT == null ? -99 : h.hitT) > 1.5) { c.speedPen = true; const ex = (Math.hypot(c.vx, c.vz) - PT.limit) * 3.6; this.penalize(G, c, 'speed', { k: ex > 25 ? 'dt' : 5 + Math.floor(ex / 10) * 5 }); } } else c._spT = 0;          // A29 : limite selon les stands du circuit, barème proportionnel à l'excès
       if (!inLane && ss > PT.laneEnd + 20) c.speedPen = false;
       if (c.pen) {
         if (c.pen.serving && ss > PT.laneEnd && !inLane) { if (c.pen.k !== 'sg' || c.pen.stopped) { this.served(G, c); continue; } c.pen.serving = false; }          // stop-and-go : il faut s'être arrêté à sa boîte
@@ -316,6 +317,7 @@ const Rules = {
     const E = this.era(G);
     if (E && ((!E.pen && why !== 'jump' && why !== 'wrong') || (why === 'speed' && !E.limiter))) return null;          // époque sans commissaires, ou sans vitesse limitée aux stands
     let k = o.k != null ? o.k : this.PEN[why] != null ? this.PEN[why] : 5, conv = '';
+    if (o.k == null && typeof k === 'number' && G.curDisc) { const sc = { kart: 0.5, rx: 0.5, mower: 0.5, monster: 0.5, drift: 0.5, stock: 1.5, truck: 1.5, indy: 1.5 }[G.curDisc.id]; if (sc) k = Math.max(3, Math.round(k * sc)); }          // A37 : barèmes selon la discipline (courses courtes allégées, ovales US alourdis)
     if (k === 'skip') k = this.skipS(G);
     else if (E && E.pen === 'stop' && typeof k === 'number' && !o.fin && this.pits() && !car.pen && R.laps - car.lapNo >= 3) k = k >= 10 ? 'sg' : 'dt';          // avant les secondes : passage par les stands ou stop-and-go
     if (k === 'dt' || k === 'sg') { if (!this.pits() || car.pen || R.laps - car.lapNo < 3) { conv = k; k = this.CONV[k]; } }
@@ -663,6 +665,8 @@ const PitGame = {
   STEPS: ['Cric', 'Roues', 'Carburant', 'Départ'],
   start(G) {
     if (!G.profile.opt.pitgame) return;
+    const p = G.player, fuel = p.pit && p.pit.fuelAdd > 0.01, dmg = p.dmg > 3;
+    this.steps = ['Cric', 'Roues'].concat(fuel ? ['Carburant'] : [], dmg ? ['Réparation'] : [], ['Départ']);          // A30 : les étapes du service réel, pas de carburant fantôme
     this.on = true; this.step = 0; this.x = 0; this.dir = 1; this.res = []; this.zone = 0.38 + Game.srand() * 0.24; this.w = G.player.P.pitZone || 1;
     $('pitgame').classList.add('on'); $('pgKey').textContent = T(Input.state.touch ? 'Touche APPUIE dans la zone verte' : 'Appuie dans la zone verte : {k}', { k: pitKeyTxt() }); this.render();
   },
@@ -676,14 +680,14 @@ const PitGame = {
   press(G) {
     if (!this.on) return false; const p = G.player; if (!p.pit) return false;
     const d = Math.abs(this.x - this.zone) / (this.w || 1), r = d < 0.06 ? 2 : d < 0.15 ? 1 : 0, dt = r === 2 ? -0.6 : r === 1 ? -0.2 : 0.5;
-    p.pit.dur = Math.max(1.2 + (p.pit.penS || 0), p.pit.dur + dt); this.res.push(r); this.step++;          // audit 8 (lot E) : le mini-jeu ne raccourcit jamais une pénalité purgée à l'arrêt
+    p.pit.dur = Math.max(pitMinOf(G.curDisc && G.curDisc.id) + (p.pit.penS || 0), p.pit.dur + dt); this.res.push(r); this.step++;          // A30/N-A4 : le mini-jeu ne passe jamais sous le minimum d'arrêt ni sous la pénalité
     G.toast(r === 2 ? 'Parfait ! −0,6 s' : r === 1 ? 'Bien −0,2 s' : 'Raté +0,5 s', 800);
-    if (this.step >= this.STEPS.length) { this.stop(); return true; }
+    if (this.step >= (this.steps || this.STEPS).length) { this.stop(); return true; }
     this.zone = 0.3 + Game.srand() * 0.4; this.render(); return true;
   },
   render() {
     const b = $('pgCursor'), z = $('pgZone'), s = $('pgStep');
     b.style.left = (this.x * 100).toFixed(1) + '%'; z.style.left = ((this.zone - 0.15) * 100).toFixed(1) + '%';
-    const t = T(this.STEPS[Math.min(this.step, 3)]) + ' · ' + (this.step + 1) + '/4'; if (s._t !== t) { s._t = t; s.textContent = t; }
+    const L = this.steps || this.STEPS, t = T(L[Math.min(this.step, L.length - 1)]) + ' · ' + (this.step + 1) + '/' + L.length; if (s._t !== t) { s._t = t; s.textContent = t; }
   }
 };

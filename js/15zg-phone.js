@@ -67,10 +67,20 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
   let wake = null, wakeT = 0, wakeBusy = false;
   const wakeTick = (dt) => {
     wakeT -= dt || 0.016; if (wakeT > 0 || !navigator.wakeLock) return; wakeT = 2;
-    const s = G.race.state, want = (Input.state.tilt === 'ok' || Input.state.pad) && s !== 'menu' && !G.paused && document.visibilityState === 'visible';
+    const s = G.race.state, want = s !== 'menu' && s !== 'finished' && !G.paused && document.visibilityState === 'visible';          // toute course visible : on ne touche pas toujours l'écran (manette, inclinaison, spectateur)
     if (want && !wake && !wakeBusy) { wakeBusy = true; navigator.wakeLock.request('screen').then((w) => { wake = w; wakeBusy = false; w.addEventListener('release', () => { if (wake === w) wake = null; }); }, () => { wakeBusy = false; wakeT = 30; }); }
     else if (!want && wake) wake.release().catch(() => {});
   };
+
+  /* batterie faible : proposer l'économie une fois, sans changer le réglage tout seul */
+  if (navigator.getBattery) navigator.getBattery().then((bat) => {
+    const check = () => {
+      if (bat.charging || bat.level > 0.2 || Save.opt.battery) return;
+      try { if (localStorage.getItem('ovalia.batterie.v1')) return; localStorage.setItem('ovalia.batterie.v1', '1'); } catch (e) { return; }
+      G.toast(T('Batterie faible : l\'économie de batterie (Réglages → Graphismes) limite les images par seconde.'), 5200);
+    };
+    bat.addEventListener('levelchange', check); bat.addEventListener('chargingchange', check); check();
+  }).catch(() => {});
 
   /* accueil : bouton plein écran en haut à droite */
   const title = $('title');

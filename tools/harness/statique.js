@@ -117,7 +117,9 @@ step('G. anti-XSS', () => {
     const payloads = ['<script>alert(1)</script>', '"><img src=x onerror=alert(1)>', "';alert(1);//", '<svg onload=alert(1)>'];
     for (const x of payloads) if (/[<>"']/.test(escH(x))) ko('G. escH laisse passer ' + x);
     if (/[\u0000-\u001f\u202a-\u202e]/.test(netChatSan('a\u0000b\u202ec'))) ko('G. netChatSan laisse passer un caractère de contrôle/bidi');
-    for (const [x, doit] of [['salut les copains', 'salut'], ['espèce de connard', '***'], ['c0nn4rd', '***'], ['écris à moi@exemple.fr', '***'], ['appelle le 06 12 34 56 78', '***'], ['content de te voir', 'content']])
+    for (const [x, doit] of [['salut les copains', 'salut'], ['espèce de connard', '***'], ['c0nn4rd', '***'], ['écris à moi@exemple.fr', '***'], ['appelle le 06 12 34 56 78', '***'], ['content de te voir', 'content'], ['concombre frais', 'concombre'],
+      /* contournements de l'audit D : lettres espacées, domaines nus, adresse postale */
+      ['c o n n a r d', '***'], ['p u t e', '***'], ['va sur exemple.fr', '***'], ['discord.gg/abc', '***'], ['j\'habite 12 rue des Lilas', '***'], ['on se voit à 12 h rue barrée', 'barrée']])
       if (!netFilter(x).includes(doit)) ko('G. netFilter(' + JSON.stringify(x) + ') = ' + JSON.stringify(netFilter(x)) + ', attendu contenant ' + doit);
   } catch (e) { ko('G. extraction des fonctions du chat impossible : ' + e.message); }
   if (!/escH\(m\.n\)/.test(chat) || !/escH\(m\.q \? netQuickTxt\(m\.q\) : m\.x\)/.test(chat)) ko('G. la discussion du salon doit afficher pseudo et texte échappés (escH)');
@@ -135,7 +137,29 @@ step('H. confiance', () => {
   }
   if (!/process\.exit\(allErr\.length \|\| diff \? 1 : 0\)/.test(read('tools/harness/determinism.js')))
     ko('H. determinism.js doit sortir en échec quand les courses diffèrent');
+  /* garde-fous volet D : les correctifs ne doivent pas régresser en silence */
+  if (!/property="og:image"/.test(html)) ko('H. og:image absent de index.html');
+  if (/salons? privés?/.test(read('README.md'))) ko('H. README dit encore « salon privé » (qui a le code peut entrer)');
+  if (/De 6 à 72 caractères/.test(read('js/15zzw-comptes.js'))) ko('H. indice mot de passe de récupération revenu à 6 caractères');
+  if (/id="m2Keep" checked/.test(read('js/15zzw-comptes.js'))) ko('H. envoi automatique de la sauvegarde recoché par défaut (opt-in)');
+  if (!/restoreAvantImport/.test(read('js/12-save.js')) || !/restoreimp/.test(read('js/15h-menus.js'))) ko('H. restauration de la copie d\'avant import débranchée');
+  for (const f of ['docs/PROMPT_REFONTE.md', 'docs/ANALYSE_OUTILLEE.md'])
+    if (!/bannière ajoutée/.test(read(f))) ko('H. ' + f + ' sans bannière de document historique');
   return 'licence, crédits, vie privée présents ; vitrine sans promesse fausse';
+});
+
+step('I. i18n', () => {
+  const unesc = (s) => s.replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+  const T = new Set(), EN = new Set(), allow = new Set(['OK', '{n} min', '{t} · P{n}', '{w} V']);
+  for (const f of scripts.filter((s) => s.startsWith('js/') && has(s))) {
+    const t = read(f);
+    for (const m of t.matchAll(/\bT\('((?:\\.|[^'\\])*)'/g)) T.add(unesc(m[1]));
+    for (const m of t.matchAll(/\bT\("((?:\\.|[^"\\])*)"/g)) T.add(unesc(m[1]));
+    for (const m of t.matchAll(/'((?:\\.|[^'\\])*)'\s*:\s*'/g)) EN.add(unesc(m[1]));
+    for (const m of t.matchAll(/"((?:\\.|[^"\\])*)"\s*:\s*"/g)) EN.add(unesc(m[1]));
+  }
+  for (const k of T) if (!EN.has(k) && !allow.has(k)) ko('I. clé T() sans traduction EN : ' + k);
+  return T.size + ' clés T(), aucune fuite hors liste neutre';
 });
 
 console.log(bad ? bad + ' défaut(s)' : 'Tout est bon');

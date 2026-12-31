@@ -3,7 +3,29 @@
    0. GARDE-FOUS
    ===================================================================== */
 const $ = (id) => document.getElementById(id);
-function fatal(msg) { const f = $('fatal'); f.textContent = T(msg); f.style.display = 'flex'; }
+function fatal(msg) {
+  const f = $('fatal'); if (!f) return;
+  if (window.OVALIA_JOURNAL) OVALIA_JOURNAL.add(msg, 'fatal');
+  f.textContent = '';
+  const p = document.createElement('div'); p.textContent = T(msg); f.appendChild(p);
+  const row = document.createElement('div'); row.className = 'fbtns';
+  const mk = (label, alt, fn) => { const b = document.createElement('div'); b.className = 'fbtn' + (alt ? ' alt' : ''); b.setAttribute('role', 'button'); b.textContent = T(label); b.addEventListener('pointerdown', fn); row.appendChild(b); return b; };
+  mk('Recharger la page', false, () => location.reload());
+  /* exporter la sauvegarde brute avant tout le reste : elle n'est pas touchée par l'erreur d'affichage.
+     Clé littérale (CFG n'existe pas encore si Three.js manque) : la même que CFG.brand.key. */
+  let raw = null; try { raw = localStorage.getItem('ovalia.save.v3'); } catch (e) { raw = null; }
+  if (raw) mk('Exporter ma sauvegarde', true, () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' })); a.download = 'ovalia-sauvegarde.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  if (window.OVALIA_JOURNAL && OVALIA_JOURNAL.list().length) mk('Copier le journal d\'erreurs', true, (e) => {
+    const txt = OVALIA_JOURNAL.text(), done = () => { e.target.textContent = T('Journal copié'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => {});
+  });
+  f.appendChild(row); f.style.display = 'flex';
+  const l = $('loading'); if (l) l.remove();
+}
 if (typeof THREE === 'undefined') {
   fatal("Impossible de charger Three.js (vendor/three.min.js). Vérifie que le dossier du jeu est complet puis recharge la page.");
   throw new Error('Three.js manquant');
@@ -65,9 +87,9 @@ const CFG = {
   career: {
     races: 12,
     levels: [   // « Et au volant ? », à la création de la carrière (15zzzo-creation.js) : niveau des adversaires (skill) et aides de conduite posées dans les Réglages
-      { name: 'Je débute', hint: 'Le jeu t\'aide à tourner et à freiner, la bonne ligne est dessinée sur la piste, et les adversaires roulent doucement.', skill: 25, opt: { assist: 2, brakeA: 2, rline: 2, esp: 2, abs: 1, tc: 2, hint: 1 } },
-      { name: 'J\'ai déjà joué', hint: 'Un petit coup de main, la bonne ligne dans les virages, et des adversaires de bon niveau.', skill: 45, opt: { assist: 1, brakeA: 1, rline: 1, esp: 1, abs: 1, tc: 2, hint: 1 } },
-      { name: 'Je gère tout', hint: 'Aucune aide : ni direction, ni freinage, ni ligne au sol, ni stabilité, ni ABS, ni antipatinage. C\'est toi qui conduis, contre des adversaires rapides.', skill: 65, opt: { assist: 0, brakeA: 0, rline: 0, esp: 0, abs: 0, tc: 0, hint: 0 } }
+      { name: 'Je débute', hint: 'Le jeu t\'aide à tourner et à freiner, la bonne ligne est dessinée sur la piste, et les adversaires roulent doucement.', skill: 25, opt: { assist: 2, brakeA: 2, rline: 2, esp: 2, abs: 1, tc: 2, hint: 1, autogas: 1, gearbox: 0 } },
+      { name: 'J\'ai déjà joué', hint: 'Un petit coup de main, la bonne ligne dans les virages, et des adversaires de bon niveau.', skill: 45, opt: { assist: 1, brakeA: 1, rline: 1, esp: 1, abs: 1, tc: 2, hint: 1, autogas: 0, gearbox: 0 } },
+      { name: 'Je gère tout', hint: 'Aucune aide : ni direction, ni freinage, ni ligne au sol, ni stabilité, ni ABS, ni antipatinage, ni gaz automatique, boîte manuelle. C\'est toi qui conduis, contre des adversaires rapides.', skill: 65, opt: { assist: 0, brakeA: 0, rline: 0, esp: 0, abs: 0, tc: 0, hint: 0, autogas: 0, gearbox: 1 } }
     ],
     divs: [     // 3 divisions par catégorie · pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
       { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.96, mist: 1.3, prog: 0, pay: 0.58, promote: 5, relegate: 0, col: '#38e07b' },
@@ -95,7 +117,7 @@ const CFG = {
       grey: { bg: 0xb4c0ca, hemi: 0.78, sun: 0.22, sunCol: 0xe0e8f0, tint: 0xb4c0cc },
       night: { bg: 0x141c36, hemi: 0.4, sun: 0.15, sunCol: 0x8fa6ff, tint: 0x222c52, fog: 0.62 }          // vraie nuit : le décor s'assombrit, les projecteurs et les phares ressortent
     },
-    ptsDnf: 2, pointsTop: 42,           // points : 1er 42, puis 37 − rang (2e 35 … 22e 15), abandon 2 (volet C : gagner compte davantage, abandonner ne paie presque plus)
+    ptsDnf: 0, pointsTop: 42,           // points : 1er 42, puis 37 − rang (2e 35 … 22e 15), abandon 2 (volet C : gagner compte davantage, abandonner ne paie presque plus)
     rivalPay: 500, seasonPay: 4500,     // prime pour avoir devancé le rival ; prime de fin de saison (1er) × gains de division, −15 % par place
     contracts: [  // contrat principal de la saison
       { id: 'top', make: (d) => { const n = [10, 8, 6][d] || 6; return { target: n, reward: 3500, text: 'Finir dans les ' + n + ' premiers du championnat' }; } },

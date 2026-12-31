@@ -206,6 +206,7 @@ const Incidents = (() => {
     }
     // jaune local : les IA ralentissent dans la zone (pas pour le derby : c'est le principe)
     const D = G.curDisc || DISC.stock, slow = D.id !== 'derby' && R.flag !== 'yellow' && !R.red && !R.single && !vsc;
+    { const p = G.player, z = slow && p && !p.gone && zoneAt(p.pj.s); if (z) { const v = Math.hypot(p.vx, p.vz), cap = Math.max(14, 0.72 * (p.P ? p.P.vMax : 60)); if (v > cap * 1.08) { p._yelT = (p._yelT || 0) + dt; if (p._yelT > 1.2 && !p._yelPen) { p._yelPen = true; Rules.penalize(G, p, 'yellow', { k: 5 }); G.toast(T('Jaune local traversé trop vite : pénalité'), 2800); } } else p._yelT = 0; } else if (p) { p._yelT = 0; p._yelPen = false; } }          // A36 : le joueur aussi doit ralentir en jaune local
     for (const c of G.cars) {
       if (!c.ai || c.gone || c.absent) continue;
       const z = slow && zoneAt(c.pj.s);

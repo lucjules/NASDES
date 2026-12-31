@@ -30,7 +30,7 @@ const MOTEUR_SETS = (() => {
       o('brasero', 'Brasero', 'Le plus rapide en ligne droite. Il casse plus souvent et se révise toutes les trois courses.', S(1, 0, 0, 0.2), 2.4, 1.35, 3),
       o('granite', 'Granite', 'Presque incassable. Un peu moins de reprise en sortie d\'épingle.', S(0.2, 0, 0.1, -0.5), 0.3, 0.95, 8),
       o('alizor', 'Alizor', 'Très fort en sortie de virage. Vitesse de pointe moyenne.', S(-0.4, 0, 0.2, 1), 1, 1.15, 5),
-      o('petitlouis', 'Petit-Louis', 'Un artisan du village, moitié prix. En retard aujourd\'hui, il progresse à chaque saison que vous passez ensemble.', S(-0.5, 0, 0, -0.5), 1.1, 0.5, 5, { g: 0.24, gx: 4 })
+      o('petitlouis', 'Petit-Louis', 'Un artisan du village, moitié prix. En retard aujourd\'hui, il progresse à chaque saison que vous passez ensemble.', S(-0.5, 0, 0, -0.5), 1.1, 0.5, 5, { g: 0.11, gx: 4 })
     ] },
     b: { t: 'Ton châssis', l: 'Châssis', L: [
       o('souple', 'Souple', 'Il s\'accroche dans les virages lents et sous la pluie. Plus mou au freinage.', S(0, -0.6, 0.7, 0), 1, 1, 0),
@@ -48,7 +48,7 @@ const MOTEUR_SETS = (() => {
       o('rochefer', 'Atelier Rochefer', 'Toutes les voitures sont identiques : il gagne tout sur la vitesse de pointe. Moteur à revoir souvent.', S(0.8, 0, 0, 0.1), 1.8, 1.3, 3),
       o('perrinot', 'Garage Perrinot', 'Des moteurs montés lentement, qui finissent toujours la course.', S(0.1, 0, 0.1, -0.3), 0.3, 1, 7),
       o('vivace', 'Maison Vivace', 'Un réglage nerveux, imbattable en sortie de virage.', S(-0.4, 0, 0, 0.9), 1, 1.15, 5),
-      o('cordelier', 'Les sœurs Cordelier', 'Elles débutent, comme toi : moitié prix, et des progrès chaque hiver.', S(-0.4, 0, 0, -0.4), 1.1, 0.5, 5, { g: 0.22, gx: 4 })
+      o('cordelier', 'Les sœurs Cordelier', 'Elles débutent, comme toi : moitié prix, et des progrès chaque hiver.', S(-0.4, 0, 0, -0.4), 1.1, 0.5, 5, { g: 0.11, gx: 4 })
     ] }, b: ingenieur
   };
   const hybride = {
@@ -56,7 +56,7 @@ const MOTEUR_SETS = (() => {
       o('volcane', 'Volcane', 'Le plus puissant du plateau. Gourmand, chaud, et fragile quand on tire dessus.', S(1, 0, 0, 0.2), 2.2, 1.35, 3),
       o('nordalis', 'Nordalis', 'Le moteur des longues distances : on l\'oublie, et c\'est un compliment.', S(0.1, 0.1, 0, -0.3), 0.3, 1, 7),
       o('helianthe', 'Hélianthe', 'La meilleure récupération d\'énergie : la batterie pousse fort en sortie de virage.', S(-0.4, 0, 0.1, 1), 1, 1.2, 5),
-      o('arsenal', 'Petit Arsenal', 'Un nouveau venu qui cherche une première écurie. Bon marché, en retard, et pressé d\'apprendre avec toi.', S(-0.6, 0, 0, -0.4), 1.4, 0.55, 5, { g: 0.24, gx: 4 })
+      o('arsenal', 'Petit Arsenal', 'Un nouveau venu qui cherche une première écurie. Bon marché, en retard, et pressé d\'apprendre avec toi.', S(-0.6, 0, 0, -0.4), 1.4, 0.55, 5, { g: 0.11, gx: 4 })
     ] },
     b: { t: 'Ta philosophie de voiture', l: 'Philosophie', L: [
       o('fine', 'Fine', 'Peu de traînée : redoutable en ligne droite, plus légère dans les virages lents.', S(0.7, 0.1, -0.6, 0), 1, 1, 0),
@@ -69,7 +69,7 @@ const MOTEUR_SETS = (() => {
       o('galvane', 'Galvane', 'Un moteur qui aime tourner vite : la meilleure pointe, mais il chauffe.', S(0.9, 0, 0, 0), 1.9, 1.3, 3),
       o('silence', 'Silence', 'Refroidi largement, il ne tombe jamais en panne.', S(0.1, 0, 0.1, -0.3), 0.3, 1, 7),
       o('eclairis', 'Éclairis', 'Toute la force tout de suite : la meilleure relance entre les murs.', S(-0.4, 0, 0, 1), 1, 1.15, 5),
-      o('dynamo', 'Dynamo Club', 'Une école d\'ingénieurs : moitié prix, et des progrès chaque année.', S(-0.4, 0, 0, -0.4), 1.2, 0.5, 5, { g: 0.22, gx: 4 })
+      o('dynamo', 'Dynamo Club', 'Une école d\'ingénieurs : moitié prix, et des progrès chaque année.', S(-0.4, 0, 0, -0.4), 1.2, 0.5, 5, { g: 0.11, gx: 4 })
     ] },
     b: { t: 'Ta gestion de batterie', l: 'Gestion de batterie', L: [
       o('econome', 'Économe', 'Elle récupère beaucoup au freinage : la batterie tient mieux, l\'attaque est plus douce.', S(-0.3, 0, 0.4, 0), 1, 1, 0, { fu: 0.94 }),
@@ -93,7 +93,7 @@ const MOTEUR_SETS = (() => {
       o('kessling', 'Moteurs Kessling', 'Le plus de chevaux du paddock. Il se démonte toutes les trois courses.', S(0.9, 0, 0, 0.1), 2.2, 1.35, 3),
       o('oldwill', 'Atelier du Vieux Will', 'Quarante ans de métier : il finit les courses que les autres abandonnent.', S(0.1, 0, 0, -0.2), 0.3, 1, 8),
       o('dorsay', 'Dorsay et Filles', 'Du couple dès la corde : tu ressors du virage devant.', S(-0.3, 0, 0.1, 0.9), 1, 1.15, 5),
-      o('grange', 'La Grange', 'Un moteur monté dans une grange, moitié prix. Il est meilleur chaque hiver.', S(-0.4, 0, 0, -0.4), 1.2, 0.5, 5, { g: 0.22, gx: 4 })
+      o('grange', 'La Grange', 'Un moteur monté dans une grange, moitié prix. Il est meilleur chaque hiver.', S(-0.4, 0, 0, -0.4), 1.2, 0.5, 5, { g: 0.11, gx: 4 })
     ] },
     b: { t: 'Ton alliance technique', l: 'Alliance', L: [
       o('seul', 'Indépendant', 'Tu fais tout toi-même : moins cher, et personne ne te dit quoi faire.', S(0, 0, 0, 0), 1, 0.8, 0),
@@ -106,7 +106,7 @@ const MOTEUR_SETS = (() => {
       o('gros', 'Gros bloc', 'Énormément de puissance. Il se refait toutes les deux soirées.', S(0.8, 0, -0.2, 0.4), 2.4, 1.4, 2),
       o('acier', 'Bloc en acier', 'Lourd et increvable : tu cours toute la saison sans l\'ouvrir.', S(0.2, 0, 0, -0.3), 0.3, 0.95, 6),
       o('alu', 'Bloc en aluminium', 'Léger : la voiture pivote et repart plus vite.', S(-0.3, 0, 0.5, 0.6), 1.3, 1.2, 3),
-      o('casseauto', 'Bloc de récupération', 'Sorti d\'une casse, moitié prix. Ton mécano le comprend un peu mieux chaque saison.', S(-0.4, 0, 0, -0.4), 1.5, 0.45, 3, { g: 0.24, gx: 4 })
+      o('casseauto', 'Bloc de récupération', 'Sorti d\'une casse, moitié prix. Ton mécano le comprend un peu mieux chaque saison.', S(-0.4, 0, 0, -0.4), 1.5, 0.45, 3, { g: 0.11, gx: 4 })
     ] },
     b: { t: 'Ton préparateur', l: 'Préparateur', L: [
       o('gras', 'Pour la terre grasse', 'Beaucoup de motricité quand la piste colle, en début de soirée.', S(-0.2, 0, 0, 0.7), 1, 1, 0),
@@ -119,7 +119,7 @@ const MOTEUR_SETS = (() => {
       o('avant', 'Coupé Bélisaire', 'Gros moteur à l\'avant : la plus rapide en ligne droite, moins vive dans les épingles.', S(1, 0, -0.5, 0.1), 1.3, 1.2, 4),
       o('central', 'Berlinette Sirocca', 'Moteur au centre : la reine des virages, moins de vitesse de pointe.', S(-0.6, 0.6, 0.5, 0), 1.2, 1.25, 4),
       o('arriere', 'Coupé Arzel', 'Moteur à l\'arrière : elle bondit en sortie de virage et ne casse presque jamais.', S(-0.2, -0.4, 0, 1), 0.4, 1.1, 7),
-      o('serie', 'Berline Tilbury', 'Une voiture de tous les jours, préparée pour la course. Pas chère, et meilleure chaque hiver.', S(-0.4, 0, 0, -0.4), 0.9, 0.55, 6, { g: 0.22, gx: 4 })
+      o('serie', 'Berline Tilbury', 'Une voiture de tous les jours, préparée pour la course. Pas chère, et meilleure chaque hiver.', S(-0.4, 0, 0, -0.4), 0.9, 0.55, 6, { g: 0.11, gx: 4 })
     ] },
     b: { t: 'Le soutien de l\'usine', l: 'Soutien', L: [
       o('client', 'Voiture client', 'Tu achètes la voiture et tu te débrouilles.', S(0, 0, 0, 0), 1, 0.8, 0),
@@ -132,7 +132,7 @@ const MOTEUR_SETS = (() => {
       o('furie', 'Furie', 'Un moteur qui hurle : la meilleure pointe, une révision toutes les trois courses.', S(0.9, 0, 0, 0.2), 2.2, 1.35, 3),
       o('enclume', 'Enclume', 'Lourd et solide. Il encaisse les chocs et la chaleur.', S(0.1, 0, 0, -0.3), 0.3, 1, 8),
       o('detente', 'Détente', 'Il répond dès qu\'on touche l\'accélérateur.', S(-0.4, 0, 0, 1), 1, 1.15, 5),
-      o('rustine', 'Rustine', 'Un moteur d\'occasion, moitié prix, que l\'atelier améliore chaque hiver.', S(-0.4, 0, 0, -0.4), 1.4, 0.5, 4, { g: 0.24, gx: 4 })
+      o('rustine', 'Rustine', 'Un moteur d\'occasion, moitié prix, que l\'atelier améliore chaque hiver.', S(-0.4, 0, 0, -0.4), 1.4, 0.5, 4, { g: 0.11, gx: 4 })
     ] },
     b: { t: 'La pression du turbo', l: 'Turbo', L: [
       o('basse', 'Pression basse', 'Moins de force, mais le moteur vit deux fois plus longtemps.', S(-0.4, 0.1, 0.1, -0.2), 0.5, 0.85, 0),

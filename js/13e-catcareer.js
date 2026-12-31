@@ -45,8 +45,8 @@ const RACE_LEN = [{ name: 'Courtes', k: 0.7 }, { name: 'Moyennes', k: 1 }, { nam
 /* modèles de voitures (dans chaque catégorie) : ils reprennent les caractéristiques des classes Standard / Sprint / Muscle */
 const CAR_MODELS = [
   { id: 'std', klass: 0, name: 'Standard', price: 0, need: null },
-  { id: 'sprint', klass: 1, name: 'Agile', price: 6000, need: { k: 'div', n: 1, text: 'Atteindre la division Nationale' } },
-  { id: 'muscle', klass: 2, name: 'Puissante', price: 9000, need: { k: 'wins', n: 3, text: 'Gagner 3 courses' } }
+  { id: 'sprint', klass: 1, name: 'Agile', price: 0, need: { k: 'div', n: 1, text: 'Atteindre la division Nationale' } },
+  { id: 'muscle', klass: 2, name: 'Puissante', price: 0, need: { k: 'wins', n: 3, text: 'Gagner 3 courses' } }
 ];
 const CARMODEL = Object.fromEntries(CAR_MODELS.map((m) => [m.id, m]));
 const ecoOf = (c) => Argent.eco(c);          // échelle de l'argent : catégorie, pilote sous contrat ou patron (13n-argent.js)
@@ -86,8 +86,8 @@ function eventVenue(v, cat, discId) {
    laps : distance ; pay : primes (elles suivent déjà la distance) ; inv : tant de premiers partent dans l'ordre inverse (15zze-weekend.js) */
 const RDV = {
   nuit: { name: 'Nocturne', note: 'Course sous les projecteurs : la piste est froide, les pneus chauffent moins vite.', cls: 'night', not: ['freg', 'retro'], sky: 'night' },
-  classique: { name: 'Grande classique', note: 'Course bien plus longue que d\'habitude : ménage tes pneus, les primes sont plus grosses.', cls: 'hot', not: ['rx', 'drift', 'derby', 'monster', 'mower'], laps: 1.6, pay: 1.2 },
-  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg', 'fesp', 'tour', 'heavy'], laps: 0.6 },
+  classique: { name: 'Grande classique', note: 'Course bien plus longue que d\'habitude : ménage tes pneus, les primes sont plus grosses.', cls: 'hot', not: ['rx', 'drift', 'derby', 'monster', 'mower'], laps: 1.6, pay: 1.42 }          /* primes en distance^0,75, comme durK (C3) */,
+  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, primes réduites en proportion.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg', 'fesp', 'tour', 'heavy'], laps: 0.6, pay: 0.68 },
   inverse: { name: 'Grille inversée', note: 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.', cls: 'cool', cats: ['late', 'legends', 'smod', 'mod', 'sprint', 'midget'], inv: 8 },
   pluie: { name: 'Pluie annoncée', note: 'L\'averse est presque sûre : garde de la marge et surveille le ciel.', cls: 'cool', not: ['drift'], sky: 'grey', weather: { rainP: 0.9 } },
   chaud: { name: 'Canicule', note: 'Piste brûlante : les pneus s\'usent plus vite, évite de glisser.', cls: 'hot', not: [], sky: 'hot', weather: { rainP: 0, temp: 34 }, wear: 1.25 },
@@ -164,7 +164,7 @@ const CatCareer = (() => {
   const modelPrice = (c, m) => Math.round(m.price * ecoOf(c) / 50) * 50;
   const owns = (c, id) => !c.owner ? true : (c.owned || []).includes(id);           // sous contrat, l'écurie fournit la voiture ; propriétaire, il faut l'acheter
   function selectModel(c, id) { const m = CARMODEL[id]; if (!m || !modelOk(c, m) || !owns(c, id)) return false; c.car = id; if (!c.cars[id]) c.cars[id] = { up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 } }; c.up = c.cars[id].up; c.br = c.cars[id].br; return true; }
-  function buyModel(c, id) { const m = CARMODEL[id], p = modelPrice(c, m); if (Pilote.on(c) || !m || !modelOk(c, m) || owns(c, id) || c.money < p) return false; c.money -= p; c.owned = (c.owned || ['std']).concat([id]); return selectModel(c, id); }
+  function buyModel(c, id) { const m = CARMODEL[id], p = modelPrice(c, m); if (Pilote.on(c) || !m || !modelOk(c, m) || owns(c, id) || !Argent.canSpend(c) || c.money < p) return false; c.money -= p; c.owned = (c.owned || ['std']).concat([id]); return selectModel(c, id); }
   /* ---------- dépenses d'une course (en carrière) ---------- */
   function costs(c, x) {
     if (Patron.on(c)) return Patron.costs(c, x);          // audit 8 (lot G) : le pilote-patron paie les frais de ses deux voitures
@@ -192,19 +192,22 @@ const CatCareer = (() => {
   }
   function afterSeason(meta, c, sm) { const s = csOf(meta, c.cat); s.best = Math.min(s.best, sm.rank); if (sm.rank === 1) s.titles[sm.div] = (s.titles[sm.div] || 0) + 1; }
   const sum = (meta, f) => Object.keys(meta.cs).reduce((a, k) => a + f(meta.cs[k], k), 0);
-  const COND = {
-    mod: (m) => [csOf(m, 'late').best <= 10 ? 1 : 0, 1],
-    truck: (m) => [Math.min(3, csOf(m, 'late').podiums + csOf(m, 'stock').podiums), 3],
-    retro: (m) => [Math.min(1, sum(m, (s) => s.natWins)), 1],
-    sprint: (m) => [Math.min(1, csOf(m, 'mod').titles[0]), 1],
-    gt: (m) => [Math.min(1, sum(m, (s) => s.roadWins)), 1],
-    indy: (m) => [Math.min(1, csOf(m, 'stock').titles[1]), 1],
-    hyper: (m) => [Math.min(1, csOf(m, 'gt').titles[2] + csOf(m, 'indy').titles[2]), 1],
-    endu: (m) => [Math.min(1, csOf(m, 'gt').titles[1]), 1],
-    gp: (m) => [Math.min(1, csOf(m, 'fesp').titles[1] + csOf(m, 'indy').titles[1]), 1],
-    fesp: (m) => [Math.min(1, csOf(m, 'freg').podiums + (Save.unlocked('gp') ? 1 : 0)), 1],          // celui qui avait déjà le Grand Prix a aussi la marche d'avant
-    legends: (m) => [Math.min(1, csOf(m, 'late').races), 1], midget: (m) => [Math.min(1, csOf(m, 'late').podiums), 1], smod: (m) => [Math.min(1, csOf(m, 'sprint').wins), 1],
-    rx: (m) => [csOf(m, 'mod').best <= 5 ? 1 : 0, 1], drift: (m) => [Math.min(1, csOf(m, 'gt').podiums), 1], fe: (m) => [Math.min(1, csOf(m, 'freg').podiums + csOf(m, 'indy').podiums), 1]
+  const COND = {          /* alignées sur les filières pilote (13g) : podium dans la catégorie précédente ; les déblocages acquis restent acquis (C22) */
+    freg: (m) => [Math.min(1, csOf(m, 'kart').podiums), 1],
+    fesp: (m) => [Math.min(1, csOf(m, 'freg').podiums + (Save.unlocked('gp') ? 1 : 0)), 1],
+    gp: (m) => [Math.min(1, csOf(m, 'fesp').podiums + csOf(m, 'indy').podiums), 1],
+    fe: (m) => [Math.min(1, csOf(m, 'freg').podiums + csOf(m, 'indy').podiums), 1],
+    truck: (m) => [Math.min(1, csOf(m, 'late').podiums), 1],
+    stock: (m) => [Math.min(1, csOf(m, 'truck').podiums), 1],
+    retro: (m) => [Math.min(1, csOf(m, 'stock').podiums + sum(m, (s) => s.natWins)), 1],
+    gt: (m) => [Math.min(1, csOf(m, 'tour').podiums + sum(m, (s) => s.roadWins)), 1],
+    endu: (m) => [Math.min(1, csOf(m, 'gt').podiums), 1],
+    hyper: (m) => [Math.min(1, csOf(m, 'endu').podiums + csOf(m, 'gt').titles[2] + csOf(m, 'indy').titles[2]), 1],
+    mod: (m) => [csOf(m, 'midget').best <= 10 || csOf(m, 'late').best <= 10 ? 1 : 0, 1],
+    sprint: (m) => [Math.min(1, csOf(m, 'mod').podiums + csOf(m, 'mod').titles[0]), 1],
+    smod: (m) => [Math.min(1, csOf(m, 'sprint').podiums), 1],
+    legends: (m) => [Math.min(1, csOf(m, 'late').races), 1], midget: (m) => [Math.min(1, csOf(m, 'late').podiums), 1],
+    rx: (m) => [csOf(m, 'mod').best <= 5 ? 1 : 0, 1], drift: (m) => [Math.min(1, csOf(m, 'gt').podiums), 1]
   };
   const progress = (meta, id) => (COND[id] ? COND[id](meta) : [1, 1]);
   /* débloque ce qui doit l'être ; renvoie les catégories nouvellement ouvertes */

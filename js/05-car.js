@@ -222,7 +222,7 @@ function carPerf(car, out) {
   const dK = P.draftK || 1;
   out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * clamp(dK, 0.5, 1.3));          // volet C : bonus d'aspiration plafonnés
   out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk * clamp(dK, 0.5, 1.3)) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);          // volet C : draftK compte aussi en accélération, plafonné
-  out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk * (P.dirty == null ? 1 : P.dirty)) * tireWearGrip(car.tire) * Cond.grip;
+  out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk * (P.dirty == null ? 1 : P.dirty)) * tireWearGrip(car.tire) * (car.tireF != null ? 1 - 0.04 * Math.abs(car.tireF - car.tireR) : 1) * Cond.grip;          // A33 : un essieu plus usé déséquilibre la voiture
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
   const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK, F = car.fx || SETUP_FX;          // F : poids de chaque réglage dans ce sport (05z-sports.js)
@@ -402,7 +402,10 @@ function stepCar(car, h) {
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
     let wm = C.wear * Phys.wearK * (S ? setupWear(S, F, KS) : 1);
     wm *= fond(C, wet);                                                       // pneus pluie sur le sec : ils fondent
-    car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk + 3 * car.lockK + 1.5 * (car.spinK || 0)) * h);
+    { const dw = CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk + 3 * car.lockK + 1.5 * (car.spinK || 0)) * h;
+      if (car.tireF == null || car.tire < car.tireF - 0.2) { car.tireF = car.tire; car.tireR = car.tire; }          // A33 : usure par essieu (freinage devant, motricité et glisse derrière)
+      car.tireF = Math.min(1, car.tireF + dw * (0.85 + 0.7 * brk + 1.2 * car.lockK)); car.tireR = Math.min(1, car.tireR + dw * (0.85 + 0.5 * (car.thr || 0) + 1.5 * (car.spinK || 0)));
+      car.tire = Math.min(1, Math.max(car.tire + dw, (car.tireF + car.tireR) / 2)); }
     /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 300 m environ sur la piste ; une glissade la brûle,
        elle revient en quelques secondes. Rien sur la terre battue ni en drift, où l'on roule ainsi ; une voiture d'époque, qui glisse toujours, le sent moins */
     if (!Track.dirt && !car.fun && !car.P.slDeg) {

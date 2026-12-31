@@ -24,9 +24,9 @@ const Avant = (() => {
   function want(G) {
     if (!open4(G)) { if (!G.qm || inv(G)) Tele.want(G); return; }
     G.tyLock = false; O = Previ.race(G); O.all = Previ.solve(O); O.averse = RedFlag.at != null ? Math.min(O.n - 1, Math.floor(RedFlag.at / O.T) + 1) : 0;
-    if (!O.all.length || (O.comps.length < 2 && O.all.length < 2 && !O.wet && !O.averse)) { Tele.want(G); return; }
+    if (!O.all.length) { Tele.want(G); return; }
     if (O.lock) Previ.lockAi(G, O, O.all);
-    if (!O.wet && !O.averse && O.max === 0 && !Tyres.free()) { if (O.lock) mount(G, O.all.find((x) => !Tyres.rain(x.start)) || O.all[0]); Tele.want(G); return; }          // piste sèche, une seule gomme, pas d'arrêt : rien à choisir
+    if (!O.wet && !O.averse && O.max === 0 && !Tyres.free() && !on()) { if (O.lock) mount(G, O.all.find((x) => !Tyres.rain(x.start)) || O.all[0]); Tele.want(G); return; }
     L = deux(O.all); pick = 0;
     if (!on()) { if (O.lock) mount(G, L[0]); Tele.want(G); return; }
     dom(); G.avantOpen = true; document.body.classList.add('avant'); el.classList.add('on'); draw(G); poser(); el.scrollTop = 0;
@@ -56,7 +56,7 @@ const Avant = (() => {
   }
   /* la même chose en une phrase */
   function phrase() {
-    if (O.averse) return T('Averse attendue vers le tour {n}. La course attendra.', { n: O.averse }); const R = O.sky.map((x) => x.rain > 0.08), a = R.indexOf(true), b = R.lastIndexOf(true), n = O.n;
+    if (O.averse) return T('Averse possible vers le tour {n} (à quelques tours près). La course attendra.', { n: O.averse }); const R = O.sky.map((x) => x.rain > 0.08), a = R.indexOf(true), b = R.lastIndexOf(true), n = O.n;
     if (a < 0) return O.sky[0].lw > 0.17 ? T('La pluie a cessé. La piste sèche.') : T('Pas de pluie prévue.');
     if (a === 0 && b === n - 1) return T('Il pleut du départ à l\'arrivée.');
     if (a === 0) return T(b ? 'Il pleut au départ, jusqu\'au tour {b}. Puis la piste sèche.' : 'Il pleut au départ, puis la piste sèche.', { b: b + 1 });
@@ -64,6 +64,8 @@ const Avant = (() => {
   }
   /* ce que la pluie change dans ce sport */
   function note() {
+    const regles = [O.min ? T('Arrêt obligatoire : au moins un arrêt avec changement de pneus.') : '', O.two ? T('Deux gommes sèches obligatoires (sauf pneus pluie montés).') : '', Game.parcFerme ? T('Parc fermé : réglages figés.') : '', T('Carburant au départ : {n} %.', { n: Math.round(100 * Game.player.fuel / FUEL.tank) })].filter(Boolean).join(' ');          // A35 : charge de départ visible
+    if (regles) return regles + (O.averse ? ' ' + T('On ne court pas mouillé ici : la piste est séchée, puis on repart.') : '');          // A23/A46 : seuils et règles de ce mode, avant le départ
     if (O.averse) return T(Track.dirt ? 'On ne court pas sur la terre détrempée : elle est retassée, puis on repart.' : 'On ne court pas mouillé sur un ovale : la piste est séchée, puis on repart. Un arrêt juste avant l\'averse serait perdu.');
     if (O.lock) return T('Ces pneus restent toute la course, pour tous les pilotes.');
     return O.wet && Tyres.dry() ? T('Un seul pneu pour tous les temps : sur le mouillé, freine plus tôt et accélère en douceur.') : '';

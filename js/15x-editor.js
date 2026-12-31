@@ -350,12 +350,15 @@ Object.assign(Game, {
       '<div class="qtags"><span>' + Math.round(S.total / 10) / 100 + ' km</span><span>' + T('{n} virages', { n: corners }) + '</span>' + (ok ? '<span>' + T('tour ≈ {t}', { t: fmtTime(lapE) }) + '</span>' : '') + (ok && reg && reg.dz > 0.5 ? '<span>' + T('dénivelé {n} m', { n: Math.round(reg.dz) }) + '</span>' : '') + '</div>' +
       (ok ? '<div class="qnote">' + T('Le trait plein est ton tracé, le trait pointillé la fermeture automatique. Le trait blanc est la ligne d\'arrivée.') + '</div>' : '<div class="qnote edissues">' + S.issues.map((x) => '⚠ ' + T(x)).join('<br>') + '</div>') +
       '<div class="btn qgo' + (ok ? '' : ' off') + '" data-q="go" role="button">' + T('ESSAYER') + ' <small>(' + T('Entrée') + ')</small></div>' +
-      '<div class="qchips edtools"><div class="chip' + (ok ? '' : ' off') + '" data-q="edrace" role="button">' + T('Faire une course') + '</div><div class="chip' + (E.undo.length ? '' : ' off') + '" data-q="edundo" role="button">' + T('Annuler') + '</div><div class="chip" data-q="eddup" role="button">' + T('Dupliquer') + '</div>' +
+      '<div class="qchips edtools"><div class="chip' + (ok ? '' : ' off') + '" data-q="edrace" role="button">' + T('Faire une course') + '</div><div class="chip' + (E.undo.length ? '' : ' off') + '" data-q="edundo" role="button">' + T('Annuler le dernier trait') + '</div><div class="chip" data-q="eddup" role="button">' + T('Dupliquer') + '</div>' +
       '<div class="chip' + (E.ask === c.id ? ' warn' : '') + '" data-q="eddelc" role="button">' + (E.ask === c.id ? T('Confirmer la suppression') : T('Supprimer')) + '</div></div>';
     return [L, R];
   },
-  edRename(v) {
-    const c = this.edCur(); if (!c) return; const n = CE.san(Object.assign({}, c, { name: v }), c.id); if (!n || n.name === c.name) return;
+  edRename(v, final) {
+    const c = this.edCur(); if (!c) return;
+    /* filtrage à la validation seulement (pas à chaque frappe) : le nom part dans les codes partagés */
+    const name = final && typeof netFilter === 'function' ? netFilter(String(v || '')) : v;
+    const n = CE.san(Object.assign({}, c, { name }), c.id); if (!n || n.name === c.name) return;
     c.name = n.name; if (TRACKS[c.id]) TRACKS[c.id].name = n.name;
   },
   /* modifie le circuit choisi : annulation possible, relief et records remis à zéro si le tracé change */
@@ -489,7 +492,7 @@ Object.assign(Game, {
     if (!wired) {
       wired = true;
       $('quick').addEventListener('input', (e) => { if (e.target.id === 'edName') this.edRename(e.target.value); });          // le nom est gardé à chaque frappe : un clic ailleurs ne le perd pas
-      $('quick').addEventListener('change', (e) => { if (e.target.id === 'edName') { this.edRename(e.target.value); this.persist(); this.renderQuick(); } });
+      $('quick').addEventListener('change', (e) => { if (e.target.id === 'edName') { this.edRename(e.target.value, true); this.persist(); this.renderQuick(); } });
     }
     if (tab && tab !== 'edit') this._edBack = false;
     if (!this.quickOpen) this._qSeen = '';        // écran fermé puis rouvert : on repart du haut
@@ -499,3 +502,5 @@ Object.assign(Game, {
   /* R7 : le circuit dessiné imposé en course rapide (il n'est pas dans TRACK_ORDER) et le succès « tour sur un circuit dessiné »
      sont dans Game.startRace et Game.onPlayerLap */
 }
+
+Object.assign(I18N.en, { 'Annuler le dernier trait': 'Undo last stroke' });

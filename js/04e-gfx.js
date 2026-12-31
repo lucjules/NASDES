@@ -61,7 +61,25 @@ const Gfx = (() => {
     let lv = ms <= 4 ? 7 : ms <= 6 ? 6 : ms <= 9 ? 5 : ms <= 13 ? 4 : ms <= 24 ? 3 : ms <= 45 ? 2 : 1;          // finitions : Très haut entre Haut et Hyper
     return { lv: Math.min(lv, autoMax()), ms: Math.round(ms * 10) / 10, n };
   }
-  return { level, conf, maxLv, touch, bench };
+  /* même mesure, mais découpée entre les images : la page ne se fige plus pendant le test
+     (premier lancement et Réglages). La version synchrone reste pour les bancs. */
+  async function benchAsync(G) {
+    const R = G.renderer, gl = R.getContext(), px = new Uint8Array(4), times = []; let n = 0, prev = 0;
+    const old = { ratio: R.getPixelRatio(), look: Look.level };
+    try {
+      R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); Look.apply(G, 2);
+      for (let i = 0; i < 14; i++) {
+        const t0 = performance.now(); R.render(G.scene, G.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now() - t0; n++;
+        if (i >= 3) times.push(d); if (d > 150 && prev > 150) { if (!times.length) times.push(d); break; } prev = i ? d : 0;
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+    } catch (e) { return { lv: 3, ms: -1 }; }
+    finally { R.setPixelRatio(old.ratio); if (old.look >= 0) Look.apply(G, old.look); }
+    times.sort((a, b) => a - b); const ms = times[times.length >> 1];
+    let lv = ms <= 4 ? 7 : ms <= 6 ? 6 : ms <= 9 ? 5 : ms <= 13 ? 4 : ms <= 24 ? 3 : ms <= 45 ? 2 : 1;
+    return { lv: Math.min(lv, autoMax()), ms: Math.round(ms * 10) / 10, n };
+  }
+  return { level, conf, maxLv, touch, bench, benchAsync };
 })();
 
 /* ---------- voitures arrondies : la boîte subdivisée est projetée sur une forme de « boîte à coins ronds » (superellipsoïde) ---------- */

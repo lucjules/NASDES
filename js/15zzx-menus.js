@@ -6,7 +6,7 @@
    - Accueil : ta voiture, « Continuer », la barre des menus (15h-menus.js), et en haut le profil, les amis en ligne, les messages.
    - Multijoueur (calque #m2) : partie rapide, jouer avec des amis, salons publics, à deux sur cet écran, rejoindre par code.
    - Le salon : jusqu'à 8 places (couleur et numéro de chacun), l'IA complète la grille, discussion (messages tout faits
-     partout ; texte libre seulement dans un salon privé, entre amis), lien à partager (?room=CODE).
+     partout ; texte libre seulement dans un salon avec code, avec le code), lien à partager (?room=CODE).
    Revenir d'un écran ouvert depuis « Multijoueur » ramène à ce menu (Game.hub), pas à l'accueil.
    ===================================================================================================================== */
 const NET_QUICK = [['gg', 'GG'], ['rdy', 'Prêt !'], ['wait', 'Attendez-moi'], ['gl', 'Bonne course'], ['rem', 'Revanche ?'], ['hi', 'Salut !']];
@@ -34,20 +34,37 @@ const netFilter = (t) => {
   let x = String(t || '');
   const flat = ' ' + x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ') + ' ';
   if (/ (kill yourself|tue toi|va mourir|je vais te tuer|i will kill you) /.test(flat)) return '***';
+  /* contournements vus à l'audit : domaine nu (« exemple.fr », « discord.gg/abc ») et
+     adresse postale (« 12 rue des Lilas »). Le domaine exige le point collé et une extension
+     courante, pour ne pas masquer les phrases ordinaires. */
   x = x.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '***').replace(/(?:https?:\/\/|www\.)\S+/gi, '***')
+    .replace(/\b[\w-]+\.(?:fr|com|gg|net|io|org|me|tv|xyz|info|site|online|link|app|dev|be|ch|ca|eu)\b(?:\/[\w\-./?=&%#]*)?/gi, '***')
+    .replace(/\b\d{1,4}\s+(?:rue|avenue|boulevard|impasse|allée|allee|chemin|place|quai)\s+(?:des\s+|du\s+|de\s+la\s+|de\s+l'|d')?[A-ZÀ-Þ][\wÀ-ÿ'-]*/g, '***')
     .replace(/(?:\+33|0033|0)\s*[1-9](?:[\s.-]*\d{2}){4}/g, '***');
-  return x.replace(/[^\s]+/g, (w) => {
+  const parMot = (s) => s.replace(/[^\s]+/g, (w) => {
     if (netBadWord(w)) return '***';
     const parts = w.split(/[^A-Za-zÀ-ÿ0-9]+/).filter(Boolean);
     return parts.length > 1 && parts.some(netBadWord) ? '***' : w;
   });
+  x = parMot(x);
+  /* lettres espacées (« c o n n a r d ») : on recolle les suites d'au moins 4 lettres seules
+     et on repasse le filtre par mot sur le résultat. */
+  const recolle = x.replace(/(?:\b\w[ \t._-]){3,}\w\b/g, (m) => m.replace(/[ \t._-]/g, ''));
+  return recolle === x ? x : parMot(recolle);
 };
 const netStore = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
 const netStoreSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* pour cette visite */ } };
 const netBlockedList = () => { const l = netStore('ovalia.blocked.v1', []); return Array.isArray(l) ? l.filter((x) => x && x.n) : []; };
 const netBlocked = (name, id) => { const n = netNorm(name); return !!n && netBlockedList().some((x) => netNorm(x.n) === n || (id && x.id && String(x.id) === String(id))); };
-const netBlock = (name, id) => { const n = String(name || '').slice(0, 24); if (!n || netBlocked(n, id)) return false; const l = netBlockedList(); l.push({ n, id: id ? String(id).slice(0, 40) : '' }); netStoreSet('ovalia.blocked.v1', l.slice(-100)); return true; };
-const netUnblock = (name) => { const n = netNorm(name), l = netBlockedList().filter((x) => netNorm(x.n) !== n); netStoreSet('ovalia.blocked.v1', l); };
+/* blocage : local tout de suite (messages masqués sur cet appareil), et tenté côté serveur
+   (ovalia_block, docs/supabase/ovalia-5-moderation.sql) pour couper aussi demandes d'ami et
+   invitations. Tant que le SQL n'est pas appliqué par l'auteur, l'appel échoue sans bruit et
+   le blocage reste local : les écrans le disent (Réglages → En ligne, vie privée). */
+const netBlockServer = (name, on) => {
+  try { if (typeof Online !== 'undefined' && Online.me && Online.rpc) Online.rpc('ovalia_block', { p_secret: Online.me.s, p_name: name, p_on: !!on }).catch(() => {}); } catch (e) { /* hors ligne */ }
+};
+const netBlock = (name, id) => { const n = String(name || '').slice(0, 24); if (!n || netBlocked(n, id)) return false; const l = netBlockedList(); l.push({ n, id: id ? String(id).slice(0, 40) : '' }); netStoreSet('ovalia.blocked.v1', l.slice(-100)); netBlockServer(n, true); return true; };
+const netUnblock = (name) => { const n = netNorm(name), l = netBlockedList().filter((x) => netNorm(x.n) !== n); netStoreSet('ovalia.blocked.v1', l); netBlockServer(String(name || ''), false); };
 /* signalement : toujours gardé sur l'appareil ; envoyé au serveur seulement si la fonction existe là-bas */
 const netReport = async (name, text, room) => {
   const r = { at: new Date().toISOString(), n: String(name || '').slice(0, 24), x: String(text || '').slice(0, 80), room: String(room || '').slice(0, 8) };
@@ -187,7 +204,7 @@ Object.assign(M2S, {
       if (k === 'mfriends') { if (!NetRoom.on) NetRoom.create(false); G.showM2('room'); return; }
       if (k === 'mduo') { G.hideM2(); G.showQuick('duo'); return; }
       if (k === 'mallf') { G.showM2('friends', () => G.showM2('multi')); return; }
-      if (k === 'mjoin') { const c = roomCodeIn(m2Val('m2Room')); if (!roomCodeOk(c)) { M2.msg = { t: T('Code de salon invalide : 6 lettres ou chiffres.'), bad: true }; G.m2Redraw(); return; } G.joinRoom(c); return; }
+      if (k === 'mjoin') { const c = roomCodeIn(m2Val('m2Room')); if (!roomCodeOk(c)) { M2.msg = { t: T('Code de salon invalide : 8 lettres ou chiffres (les anciens codes de 6 marchent aussi).'), bad: true }; G.m2Redraw(); return; } G.joinRoom(c); return; }
       if (k === 'join') { G.joinRoom(v); return; }
       if (k === 'inv') { G.m2Run(k + ':' + v, async () => { await G.sendInvite(v); return T('Invitation envoyée.'); }); return; }
       if (k === 'invnew') { G.pendingInv = v; NetRoom.create(false); G.showM2('room'); }
@@ -331,7 +348,7 @@ Object.assign(M2S, {
       let L = row(T('Format'), ch('rounds', NET_ROUNDS.map(([v, n]) => [v, T(n)]), c.rounds)) +
         (!netLaps(c) ? '' : row(T('Durée de chaque manche'), ch('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps))) +
         row(T('Voitures de l\'ordinateur'), ch('ai', NET_AI.filter((n) => n <= mx).concat(mx > 0 && !NET_AI.includes(mx) ? [mx] : []).map((n) => [n, String(n)]), Math.min(c.ai, mx))) +
-        row(T('Niveau de l\'ordinateur'), ch('skill', SKILL_PRESETS.map(([v, n]) => [v, T(n)]), SKILL_PRESETS.reduce((a, p) => (Math.abs(p[0] - c.skill) < Math.abs(a - c.skill) ? p[0] : a), SKILL_PRESETS[0][0]))) +
+        row(T('Niveau des adversaires'), ch('skill', SKILL_PRESETS.map(([v, n]) => [v, T(n)]), SKILL_PRESETS.reduce((a, p) => (Math.abs(p[0] - c.skill) < Math.abs(a - c.skill) ? p[0] : a), SKILL_PRESETS[0][0]))) +
         row(T('Météo'), ch('wx', W.opts.map((o, i) => [i, T(o)]), c.weather)) +
         row(T('Heure'), ch('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), c.sky)) +
         (c.fun ? '' : row(T('Dégâts'), ch('dmg', DM.opts.map((o, i) => [i, T(o)]), c.dmg)) +

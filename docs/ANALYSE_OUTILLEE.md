@@ -1,5 +1,7 @@
 # OVALIA — analyse approfondie outillée
 
+> **Document daté (bannière ajoutée le 31 décembre 2026).** Les mesures décrivent le dépôt de leur époque, pas le jeu actuel. Pour l'état actuel : encadré en tête du README et `node tools/inventaire.js`.
+
 Complète `docs/ANALYSE_CODE.md` (qui explique ce que fait chaque partie du code) avec des **mesures** prises par des outils :
 structure du code, complexité, duplication, historique git, appels WebGL, profil CPU, validation des shaders, bancs de réalité et d'IA.
 Ce n'est pas un audit : les chiffres décrivent le jeu tel qu'il est. Les outils et les commandes sont dans `docs/OUTILS.md`.

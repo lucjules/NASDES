@@ -132,8 +132,35 @@ const Voix = (() => {
     return { ctx, out, R, C };
   }
   function stop() { const c = cur; cur = null; seq++; if (c) { for (const s of c.src) { try { s.onended = null; s.stop(); } catch (e) {} } Sound.duck(1); } }
+  /* hors ligne (Réglages → Partie) : liste des paquets de la langue en cours, état du cache,
+     téléchargement explicite. Les GET même origine sont gardés par le service worker ;
+     sans service worker, le cache HTTP du navigateur fait ce qu'il peut. */
+  async function files() {
+    if (lang !== lg()) { lang = lg(); idx = null; packs.clear(); bufs.clear(); }
+    if (!idx) {
+      try { const r = await fetch(DIR + lang + '.json'); if (r.ok) idx = await r.json(); } catch (e) { /* hors ligne sans copie */ }
+    }
+    if (!idx || !idx.g) return [];
+    return [...new Set(Object.values(idx.g).map((e) => e.f).filter(Boolean))];
+  }
+  async function cacheEtat() {
+    const fs = await files(); let cached = 0;
+    if (window.caches) for (const f of fs) { try { if (await caches.match(DIR + f)) cached++; } catch (e) {} }
+    return { cached, total: fs.length };
+  }
+  async function downloadAll(onProgress) {
+    const fs = await files(); let done = 0, ok = 0;
+    const one = async (f) => {
+      try { const r = await fetch(DIR + f); if (r.ok) { await r.arrayBuffer(); ok++; } } catch (e) { /* compté incomplet */ }
+      done++; if (onProgress) onProgress(done, fs.length);
+    };
+    let i = 0; const worker = async () => { while (i < fs.length) await one(fs[i++]); };
+    await Promise.all(Array.from({ length: Math.min(4, fs.length) }, worker));
+    const etat = await cacheEtat();
+    return { ok: fs.length > 0 && ok === fs.length, cached: etat.cached, total: fs.length };
+  }
   return {
-    stat, load, want(who) { if (idx && !off) for (const n of who) pack(Dire.last(n)); },
+    stat, load, files, cacheEtat, downloadAll, want(who) { if (idx && !off) for (const n of who) pack(Dire.last(n)); },
     get ready() { return !!(idx && !off); }, get on() { return !off; }, set on(v) { off = !v; if (off) stop(); },
     /* peut-on dire au moins une de ces phrases tout de suite ? */
     can(list) { return !off && !!list && Sound.live() && list.some(find); },

@@ -121,13 +121,13 @@ const Nav = (() => {
     const el = $id('navHints'); if (!el) return;
     const on = shown && menuOn();
     const list = on ? cands() : [], tabs = list.filter((e) => e.matches('[role=tab],.qtab')).length > 1, bk = list.some((e) => e.matches('.back,[data-nav=back]'));
-    const key = on + dev + tabs + bk + (typeof I18N !== 'undefined' ? I18N.lang : '');
+    const g = G(), paused = !!(g && g.paused); const key = on + dev + tabs + bk + paused + (typeof I18N !== 'undefined' ? I18N.lang : '');
     if (key === hintsKey) return; hintsKey = key;
     el.classList.toggle('on', on);
     if (!on) return;
     const pad = dev === 'pad', item = (k, t) => '<span>' + k + ' ' + T(t) + '</span>';
     el.innerHTML = item(pad ? '✚' : K('↑') + K('↓') + K('←') + K('→'), 'Se déplacer') + item(pad ? B('A', 'a') : K(T('Entrée')), 'Choisir') +
-      (bk || pad ? item(pad ? B('B', 'b') : K(T('Échap')), 'Retour') : '') + (tabs ? item(pad ? B('LB', 's') + B('RB', 's') : K('Q') + K('E'), 'Onglets') : '');
+      (bk || pad ? item(pad ? B('B', 'b') : K(T('Échap')), 'Retour') : '') + (tabs ? item(pad ? B('LB', 's') + B('RB', 's') : K('Q') + K('E'), 'Onglets dans les menus') : '') + (paused && !pad ? item(K(T('Retour arrière')), 'En course : replacer la voiture') : '');
   }
   /* ---------- clavier ---------- */
   function onKey(e) {
@@ -192,3 +192,5 @@ const Nav = (() => {
   return { get firing() { return firing; }, init, move, activate, back, tab, cands, menuOn, setDev, focus, get cur() { return cur; }, get dev() { return dev; } };
 })();
 
+
+Object.assign(I18N.en, { 'Onglets dans les menus': 'Tabs in menus', 'En course : replacer la voiture': 'In a race: put the car back' });

@@ -18,15 +18,15 @@ const Save = (() => {
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'look', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost', 'mUp', 'mDown', 'mLeft', 'mRight', 'mOk'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const sysMotion = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0; } catch (e) { return 0; } };          // B68
-  const optDefaults = () => ({ views: [], laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, hudv: 2, ckhud: 0, draw: 2, fpsCap: 2, formation: 1, formV: 1, qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, camv: 1, mirror: 0, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
+  const optDefaults = () => ({ views: [], laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, hudv: 2, ckhud: 0, draw: 2, fpsCap: coarse() ? 1 : 2, formation: 1, formV: 1,          // tactile : 60 i/s par défaut (batterie) ; réglable dans Graphismes qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, camv: 1, mirror: 0, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
     assist: 1, brakeA: 1, abs: 1, tc: 2, rline: 0, esp: 1, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
     lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 0, chrono: 0, drs: coarse() ? 1 : 2, p2p: 1, cb: 0, txt: 0, motion: sysMotion(), onehand: 0, veng: 100, vfx: 100, vvent: 100, vmus: 60, vvoice: 100, vrate: 1, racemusic: 0, msgs: 1, press: 1,          // B31 : « Complet » tient sa promesse (Messages : Tous)
     ffb: 3, ffbv: 2, ffbi: 0, vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 1, startV: 1, scHold: 1, galaQ: 0, prep: 1, tvintro: 2, tvgfx: 1, irep: 1, flash: 3, carmap: 1, mouse: 0, mousek: 2, mousebtn: 0 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
   const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), setups: {}, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
-    id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, autogas: -1, hint: -1 }, aidsV: 1, car: 'std', owned: ['std'], cars: {}, debt: 0,
-    started: false, level: 1, phys: 0, seed: 1, ecoV: 3, prio: 0, boss: null, t: null, inv: null, perso: null, season: 1, div: 0, sid: 1, round: 0, rival: 1,
+    id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, brakeA: -1, autogas: -1, hint: -1 }, aidsV: 1, car: 'std', owned: ['std'], cars: {}, debt: 0, crisis: 0,
+    started: false, level: 1, phys: 0, seed: 1, ecoV: 4, prio: 0, boss: null, t: null, inv: null, perso: null, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', proj: [], fac: 0, reg: null }, staff: { eng: 0, tech: 0 } });
   const metaDefaults = () => ({ mdl: {}, kit: {}, cs: {}, ach: {}, medals: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
@@ -34,10 +34,10 @@ const Save = (() => {
   /* course rapide : sa propre configuration (catégorie, circuit, durée, niveau des IA, règles, aides pour la course), ses favoris, ses records */
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
-  const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'simple',
-    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 1, mstopV: 1, tyre: 0, stype: 0, aggr: 0, cu: 0, same: 0, cgen: 0, tm: 0, seat: 1 });
-  const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
-  let ok = true, box = null, draft = null, over = {};
+  const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'full',          // B28 : nouveau profil = Complet, comme les qualifications des Réglages
+    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, brakeA: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 1, mstopV: 1, tyre: 0, stype: 0, aggr: 0, cu: 0, same: 0, cgen: 0, tm: 0, seat: 1 });
+  const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'brakeA', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
+  let ok = true, box = null, draft = null, over = {}, truncated = 0;          // carrières au-delà de 60 écartées à la lecture (signalé à l'écran, jamais en silence)
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
   const int = (x, a, b, d) => Math.round(num(x, a, b, d));
   const str = (x, n, d) => (typeof x === 'string' ? x.slice(0, n).replace(/[<>"`]/g, '') : d);      // pas de balises ni de guillemets dans les noms : plusieurs écrans les insèrent tels quels dans le HTML (audit : sauvegarde importée = injection possible)
@@ -116,8 +116,8 @@ const Save = (() => {
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
     o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.ez = int(c.ez, 0, 1, 0); o.calC = c.calC ? int(c.calC, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calS = c.calS ? int(c.calS, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calG = c.calG ? int(c.calG, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calV = c.calV ? int(c.calV, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season;          // calendrier varié : dès la saison suivante si celle-ci est commencée
     if (typeof c.era === 'string' && Epoques.has(Epoques.catOf(c.era))) o.era = c.era;          // époque de départ ; absente : celle par défaut
-    o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0);
-    if (c.aids && typeof c.aids === 'object') for (const k of QA) o.aids[k] = int(c.aids[k], -1, OPT_MAX[k], -1);
+    o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0); o.crisis = c.crisis ? 1 : 0; o.ageCarry = num(c.ageCarry, 0, 2, 0);
+    if (c.aids && typeof c.aids === 'object') { for (const k of QA) o.aids[k] = int(c.aids[k], -1, OPT_MAX[k], -1); if (c.aids.brakeA == null && o.aids.assist >= 0) o.aids.brakeA = o.aids.assist; }          // B26 : ancienne ligne unique, le freinage garde la valeur qu'il avait
     o.aidsV = c.aidsV === 1 ? 1 : 0;          // 0 : carrière d'avant la correction des aides d'histoire (voir sanBox)
     const MODELS = typeof CAR_MODELS !== 'undefined' ? CAR_MODELS.map((m) => m.id) : ['std'];
     o.owned = Array.isArray(c.owned) ? c.owned.filter((id, i, a) => MODELS.includes(id) && a.indexOf(id) === i) : ['std']; if (!o.owned.includes('std')) o.owned.unshift('std');
@@ -135,7 +135,7 @@ const Save = (() => {
     o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
     o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)
     o.jr = typeof Journal !== 'undefined' ? Journal.san(c.jr) : [];          // le journal : les faits de chaque course (15zzzf-journal.js)
-    o.prio = int(c.prio, 0, Argent.PRIO.length - 1, 0); if (c.ecoV !== Argent.V) Argent.migrate(o, c.ecoV);          // finitions, lot 4 : priorité de développement ; carrières d'avant la nouvelle échelle de l'argent (13n-argent.js)
+    o.prio = int(c.prio, 0, Argent.PRIO.length - 1, 0); if (c.ecoV !== Argent.V) { Argent.migrate(o, c.ecoV); o.ecoV = Argent.V; }          // une seule fois : la version migrée est écrite (volet C)          // finitions, lot 4 : priorité de développement ; carrières d'avant la nouvelle échelle de l'argent (13n-argent.js)
     o.inv = Epreuves.san(c.inv);          // épreuves sur invitation (13p-epreuves.js)
     o.t = Temps.san(c.t, o); o.perso = Argent.sanPerso(c.perso); if (!c.t) Argent.onePurse(o, c.rd);          // le jour de la saison (13o-temps.js) ; ce que le pilote s'est offert ; carrières d'avant la monnaie unique
     o.rr = Array.isArray(c.rr) ? c.rr.slice(0, 60).map((x) => [int(Array.isArray(x) ? x[0] : 0, 0, 99, 0), int(Array.isArray(x) ? x[1] : 0, 0, 9999, 0)]) : [];          // refonte R7 : résultat (place, points) de chaque manche de la saison
@@ -147,7 +147,7 @@ const Save = (() => {
     if (Array.isArray(c.tr) && c.tr.length && c.tr.length <= TEAMS.length) o.tr = TEAMS.map((t, i) => num(c.tr[i], 0.1, 1, t.base));          // audit 8 (lot A3) : 7 → 11 écuries, les nouvelles partent de leur force de base
     o.team = int(c.team, 0, TEAMS.length - 1, 1); o.contractLeft = int(c.contractLeft, 0, 3, 0); o.salary = int(c.salary, 0, 1e6, 0); o.sat = num(c.sat, 0, 100, 60); o.rep = num(c.rep, 0, 100, 10);
     if (Array.isArray(c.offers)) o.offers = c.offers.slice(0, 6).filter((f) => f && typeof f === 'object').map((f) => ({ team: int(f.team, 0, TEAMS.length - 1, 0), years: int(f.years, 1, 3, 1), salary: int(f.salary, 0, 1e6, 0), bonus: int(f.bonus, 0, 1e7, 0), renew: f.renew === true, status: int(f.status, 1, 2, 2), goal: f.goal && typeof f.goal === 'object' && typeof Pilote !== 'undefined' && Pilote.GOALS[f.goal.id] ? { id: f.goal.id, n: int(f.goal.n, 0, 99, 1) } : null,
-      cat: typeof f.cat === 'string' && typeof CAT !== 'undefined' && CAT[f.cat] ? f.cat : '', kind: typeof f.kind === 'string' && /^[a-z]{0,8}$/.test(f.kind) ? f.kind : '', price: int(f.price, 0, 1e8, 0) }));          // audit 8 (lot J) : statut, objectif, catégorie et volant payant gardés (avant : perdus au rechargement, une offre de la catégorie au-dessus n'y faisait plus monter)
+      cat: typeof f.cat === 'string' && typeof CAT !== 'undefined' && CAT[f.cat] ? f.cat : '', kind: typeof f.kind === 'string' && /^[a-z]{0,8}$/.test(f.kind) ? f.kind : '', price: int(f.price, 0, 1e8, 0), neg: f.neg ? 1 : 0 }));          // audit 8 (lot J) : statut, objectif, catégorie et volant payant gardés (avant : perdus au rechargement, une offre de la catégorie au-dessus n'y faisait plus monter)
     if (Array.isArray(c.news)) o.news = c.news.slice(0, 6).filter((n) => n && n.k === 'retire' && n.p && typeof n.p === 'object').map((n) => ({ k: 'retire', p: { old: str(n.p.old, 24, ''), nu: str(n.p.nu, 24, ''), titles: int(n.p.titles, 0, 99, 0), wins: int(n.p.wins, 0, 9999, 0), age: int(n.p.age, 16, 70, 40) } }));
     if (Array.isArray(c.legends)) o.legends = c.legends.slice(-14).filter((l) => l && typeof l === 'object').map((l) => ({ name: str(l.name, 24, ''), titles: int(l.titles, 0, 99, 0), wins: int(l.wins, 0, 9999, 0), age: int(l.age, 16, 70, 40), season: int(l.season, 1, 999, 1) }));
     const sg = c.story;
@@ -185,16 +185,18 @@ const Save = (() => {
     if (m.unlock && typeof m.unlock === 'object' && Array.isArray(m.unlock.cats)) for (const id of m.unlock.cats) if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === id) && !o.unlock.cats.includes(id)) o.unlock.cats.push(id);
     if (m.cups && typeof m.cups === 'object') { o.cups = {}; for (const d of DISCIPLINES) { const c = m.cups[d.id]; if (c && typeof c === 'object') { const pts = {}; if (c.pts && typeof c.pts === 'object') for (const id of Object.keys(c.pts).slice(0, 40)) pts[int(+id, 0, 99, 0)] = int(c.pts[id], 0, 99999, 0); o.cups[d.id] = { r: int(c.r, 0, 5, 0), pts, best: int(c.best, 0, 3, 0) }; } } }
     if (m.daily && typeof m.daily === 'object') o.daily = { d: int(m.daily.d, 0, 99999999, 0), best: int(m.daily.best, 0, 3, 0), n: int(m.daily.n, 0, 9999, 0) };
-    if (!Ach.paintOk(o, o.paint.c)) o.paint.c = 0; if (o.paint.bc >= 0 && !Ach.freeColOk(o, o.paint.bc)) o.paint.bc = -1; if (!Ach.classOk(o, o.klass)) o.klass = 0;          // volet C : la couleur libre ne reproduit plus une peinture verrouillée      // jamais une peinture ou une classe non débloquée
+    if (!Ach.paintOk(o, o.paint.c)) o.paint.c = 0; if (o.paint.bc >= 0 && !Ach.freeColOk(o, o.paint.bc)) o.paint.bc = -1; if (o.paint.ac >= 0 && !Ach.freeColOk(o, o.paint.ac)) o.paint.ac = -1;          // accent libre contrôlé comme la carrosserie (N-C22) if (!Ach.classOk(o, o.klass)) o.klass = 0;          // volet C : la couleur libre ne reproduit plus une peinture verrouillée      // jamais une peinture ou une classe non débloquée
     return o;
   }
   const sanOpt = (d) => {
-    const o = optDefaults(); if (d && typeof d === 'object') for (const k in OPT_MAX) o[k] = int(d[k], 0, OPT_MAX[k], o[k]);
+    const o = optDefaults();
+    if (d && typeof d === 'object' && d.fpsCap == null) o.fpsCap = 2;          // sauvegarde d'avant le défaut tactile : on ne change pas son réglage en silence
+    if (d && typeof d === 'object') for (const k in OPT_MAX) o[k] = int(d[k], 0, OPT_MAX[k], o[k]);
     if (d && typeof d === 'object') { if (d.camv !== 1 && d.cam > 3) o.cam = 0; o.views = Array.isArray(d.views) ? d.views.slice(0, OPT_MAX.cam + 1).map((v) => { return Array.isArray(v) && v.some((x) => x) ? [0, 1, 2, 3, 4].map((k) => int(v[k], -5, 5, 0)) : null; }) : []; } o.camv = 1;          // TV et Hélico (anciens 4 et 5) ne sont plus des vues de conduite ; réglages de chaque vue
     if (d && typeof d === 'object' && d.brakeA == null) o.brakeA = o.assist;          // l'aide au freinage faisait partie de l'aide à la conduite
     if (o.tilt) { o.scheme = 4; o.tilt = o.tiltinv = 0; }          // l'ancien interrupteur « Inclinaison (expérimental) » est devenu un choix de « Direction tactile » ; son sens était inversé sur Android
-    if (d && typeof d === 'object' && d.startV !== 1) o.startLock = 1; o.startV = 1;
-    if (d && typeof d === 'object' && d.formV !== 1) o.formation = 1; o.formV = 1;          // tour de formation par défaut, une fois, pour toutes les sauvegardes (bouton Passer si on n'en veut pas)          // audit 8 : feux réalistes par défaut, une fois, pour toutes les sauvegardes (il faut attendre l'extinction des feux)
+    if (d && typeof d === 'object' && d.startV !== 1 && d.startLock == null) o.startLock = 1; o.startV = 1;          // un choix explicite antérieur n'est plus écrasé (N-C11)
+    if (d && typeof d === 'object' && d.formV !== 1 && d.formation == null) o.formation = 1; o.formV = 1;          // idem (N-C11)          // tour de formation par défaut, une fois, pour toutes les sauvegardes (bouton Passer si on n'en veut pas)          // audit 8 : feux réalistes par défaut, une fois, pour toutes les sauvegardes (il faut attendre l'extinction des feux)
     if (d && typeof d === 'object' && d.qv !== 4) {          // anciennes échelles → Auto, Ultra bas, Bas, Moyen, Haut, Très haut, Hyper, Hyper Max
       if (d.qv === 2) { const q = int(d.quality, 0, 5, 0); o.quality = q ? q + 1 : 0; const a = int(d.autoLv, 0, 5, 0); o.autoLv = a ? a + 1 : 0; }
       else if (d.qv !== 3) { o.quality = [0, 4, 3, 2][int(d.quality, 0, 3, 0)]; o.autoLv = 0; }
@@ -222,11 +224,13 @@ const Save = (() => {
     const o = QUICK_DEF(); if (!d || typeof d !== 'object') return o;
     if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === d.cat)) o.cat = d.cat; if (typeof d.track === 'string' && TRACKS[d.track]) o.track = d.track;
     o.laps = int(d.laps, 0, OPT_MAX.laps, 1); o.skill = int(d.skill, 0, 100, 50); o.start = int(d.start, 0, 40, 0); o.field = int(d.field, 0, 40, 0); o.weather = int(d.weather, 0, OPT_MAX.weather, 0);
-    o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = int(d.phys, 0, 2, 0); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'simple';
+    o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = int(d.phys, 0, 2, 0); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'full';
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
-    for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
+    for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1); if (d.brakeA == null && o.assist >= 0) o.brakeA = o.assist;          // B26 : idem en course rapide
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2); { const n = int(d.elN, 0, 30, 0); if (n) o.elN = n; } { const e = Epoques.keep(Epoques.catOf(d.era), d.era); if (e) o.era = e; }          // voitures en Élimination, seulement si choisi (les anciennes sauvegardes ne changent pas)
-    o.wear = int(d.wear, 0, 2, 0); o.mstop = int(d.mstop, 0, 1, 1); if (d.mstopV !== 1) o.mstop = 1; o.mstopV = 1;          o.cu = int(d.cu, 0, 1, 0);          // arrêt obligatoire par défaut en course rapide, une fois (le menu peut le retirer)
+    o.wear = int(d.wear, 0, 3, 0);          // A25 : mode durées réelles (anciennes sauvegardes inchangées)
+    o.mstop = int(d.mstop, 0, 1, 1); if (d.mstopV !== 1 && d.mstop == null) o.mstop = 1; o.mstopV = 1;          // un « non » explicite survit à la migration (N-C11)
+    o.cu = int(d.cu, 0, 1, 0);          // arrêt obligatoire par défaut en course rapide, une fois (le menu peut le retirer)
     o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0); o.same = int(d.same, 0, 1, 0); o.cgen = int(d.cgen, 0, 2, 0); o.tm = int(d.tm, 0, TEAMS.length, 0); o.seat = int(d.seat, 1, 2, 1);          // audit 8 (lot A2) : 1 = voitures identiques (sans concept d'écurie)          // gommes au départ, type de départ, combativité des adversaires
     return o;
   }
@@ -251,7 +255,7 @@ const Save = (() => {
       get(_, k) {
         if (k === 'skill') return c.skill; if (k === 'phys') return c.phys; if (k === 'dmg') return c.rules ? c.rules.dmg : 1;
         if (QR.includes(k)) return k in over ? over[k] : ceff(c, k);
-        if (QA.includes(k) && c.aids && c.aids[k] >= 0) return c.aids[k]; if (k === 'brakeA' && c.aids && c.aids.assist >= 0) return c.aids.assist;          // l'aide choisie pour une carrière ou une course : direction et freinage
+        if (QA.includes(k) && c.aids && c.aids[k] >= 0) return c.aids[k];          // B26 : chaque aide a sa ligne
         return box.opt[k];
       },
       set(_, k, v) { if (k === 'skill') c.skill = v; else if (k === 'phys') c.phys = v; else if (k === 'dmg') c.rules.dmg = v; else if (QR.includes(k)) over[k] = v; else box.opt[k] = v; return true; },
@@ -266,7 +270,6 @@ const Save = (() => {
      - règles (QR) : règles de la carrière ou de la course rapide, passées en « Sur mesure » (avant : oubliées à la session suivante).
      c : la carrière en cours, ou null (accueil, course rapide et autres modes). Rend false si la clé n'est pas concernée. */
   function setUser(c, k, v) {
-    if (k === 'assist' || k === 'brakeA') { const A = c ? c.aids : box.quick.last; if (A && A.assist >= 0) { box.opt.assist = box.opt.brakeA = A.assist; A.assist = -1; } if (k === 'brakeA') { box.opt.brakeA = v; return true; } }          // l'aide propre au mode devient le réglage commun, puis on change la seule aide touchée
     if (QA.includes(k)) { box.opt[k] = v; if (c) { if (c.aids) c.aids[k] = -1; } else box.quick.last[k] = -1; return true; }
     if (QR.includes(k)) {
       const r = c ? (c.rules || (c.rules = sanRules(null))) : box.quick.last, P = RULESETS[r.rules];
@@ -283,7 +286,7 @@ const Save = (() => {
       if (k === 'disc') { const c = typeof CAT !== 'undefined' ? CAT[q.cat] : null, i = DISCIPLINES.findIndex((x) => x.id === (c && c.disc)); return i >= 0 ? i : 0; }
       if (k === 'track') { const i = TRACK_ORDER.indexOf(q.track); return i >= 0 ? i : 1; }
       if (QK.includes(k)) return qeff(k);
-      if (QA.includes(k) && q[k] >= 0) return q[k]; if (k === 'brakeA' && q.assist >= 0) return q.assist;
+      if (QA.includes(k) && q[k] >= 0) return q[k];
       return box.opt[k];
     },
     set(_, k, v) {
@@ -304,6 +307,7 @@ const Save = (() => {
     const b = emptyBox(); if (!known(d)) return b;
     b.opt = sanOpt(d.opt); b.keys = sanKeys(d.keys); b.pad = sanPad(d.pad); b.meta = sanMeta(d.meta); b.quick = sanQuick(d.quick);
     const seen = {};
+    if (Array.isArray(d.careers) && d.careers.length > MAX_CAREERS) truncated = d.careers.length - MAX_CAREERS;
     if (Array.isArray(d.careers)) for (const c of d.careers.slice(0, MAX_CAREERS)) { const o = sanCareer(c); if (!o.started) continue; if (!o.id || seen[o.id]) o.id = newId(); seen[o.id] = 1; b.careers.push(o); }
     b.cur = b.careers.some((c) => c.id === d.cur) ? d.cur : '';
     b.stories = typeof histSan === 'function' ? histSan(d.stories) : [];          // emplacements d'histoire (lot 6, 15zq-histoire.js)
@@ -352,7 +356,9 @@ const Save = (() => {
     if (known(d)) { const sum = LS.getItem(SUM); if (sum && sum !== checksum(raw)) { let b = null; try { const r2 = LS.getItem(BAK), d2 = r2 && JSON.parse(r2); if (known(d2)) b = sanBox(d2); } catch (e) { b = null; } if (b) { try { LS.setItem(BROKEN, raw); } catch (e) { /* stockage plein */ } note = 'brokenBak'; return b; } } }
     if (known(d)) {
       if (d.v === 3 || d.v === 4 || d.v === 5) { const K = d.v === 3 ? V3 : KEY + '.v' + d.v; try { if (LS.getItem(K) == null) LS.setItem(K, raw); } catch (e) { /* stockage plein */ } }          // copie brute de l'ancienne version (v3 : R0, v4 : R5), jamais écrasée          // refonte R0 : copie brute de la v3, jamais écrasée
-      try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ } return sanBox(d);
+      try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ }
+      if ((d.opt && d.opt.formV !== 1 && d.opt.formation === 0) || (d.quick && d.quick.last && d.quick.last.mstopV !== 1 && d.quick.last.mstop === 0)) note = 'mig';          // N-B8 : tour de formation / arrêt obligatoire activés par migration, on le dit une fois
+      return sanBox(d);
     }
     const old = !!(d && typeof d === 'object' && (d.v === 1 || d.v === 2));
     try { LS.setItem(old ? OLD : BROKEN, raw); } catch (e) { /* stockage plein */ }
@@ -375,7 +381,7 @@ const Save = (() => {
     const i = box.careers.findIndex((x) => x.id && x.id === c.id);
     if (i >= 0) { box.careers[i] = c; box.cur = c.id; draft = null; return; }
     if (!c.started) { draft = c; box.cur = ''; return; }
-    c.id = newId(); c.created = c.played = Date.now(); box.careers.unshift(c); if (box.careers.length > MAX_CAREERS) box.careers.length = MAX_CAREERS; box.cur = c.id; draft = null;
+    c.id = newId(); c.created = c.played = Date.now(); box.careers.unshift(c); if (box.careers.length > MAX_CAREERS) { truncated += box.careers.length - MAX_CAREERS; box.careers.length = MAX_CAREERS; } box.cur = c.id; draft = null;
   }
   let bakAt = 0;
   function write() {
@@ -399,6 +405,8 @@ const Save = (() => {
   function selectCareer(id) { const c = box.careers.find((x) => x.id === id); if (!c) return null; box.cur = id; draft = null; c.played = Date.now(); write(); return c; }
   function newDraft(cat) { box.cur = ''; draft = careerDefaults(); draft.cat = cat || 'stock'; return draft; }
   function deleteCareer(id) { const i = box.careers.findIndex((x) => x.id === id); if (i < 0) return false; box.careers.splice(i, 1); if (box.cur === id) { box.cur = ''; draft = null; } write(); return true; }
+  /* B16 : annuler une suppression (la copie vient de la liste, elle est déjà bornée par sanCareer) */
+  function restoreCareer(c) { if (!c || typeof c !== 'object' || !/^[a-z0-9]{4,24}$/.test(c.id || '') || box.careers.length >= MAX_CAREERS || box.careers.some((x) => x.id === c.id)) return false; box.careers.unshift(JSON.parse(JSON.stringify(c))); write(); return true; }
   /* « tout effacer » local : toutes les clés du jeu (partie, secours, anciennes versions, jeton de session,
      invité, bienvenue, file d'envoi, défi, bloqués, signalements…), pas seulement la partie. Le compte et la
      sauvegarde EN LIGNE ne sont pas touchés ici : c'est Mon compte → Supprimer mon compte. */
@@ -417,7 +425,22 @@ const Save = (() => {
   /* export : tout le jeu dans un texte JSON ; import : valide tout (seul le format OVALIA 2 est accepté) */
   /* l'export contient la partie (carrières, réglages, trophées, circuits créés…) ; ni le compte en ligne,
      ni l'invité, ni les replays (IndexedDB) : l'écran le dit. La somme permet de repérer une copie abîmée. */
-  function exportText() { const data = JSON.stringify(box); return JSON.stringify({ game: CFG.brand.name, exported: new Date().toISOString(), sum: checksum(data), data: box }); }
+  function exportText() { const data = JSON.stringify(box); return JSON.stringify({ game: CFG.brand.name, app: 'OVALIA', saveV: SAVE_V, exported: new Date().toISOString(), sum: checksum(data), data: box }); }
+  /* copie gardée avant le dernier import/remplacement : restaurable depuis Réglages → Partie.
+     Restaurer échange les deux parties (l'actuelle devient la copie), donc rien n'est perdu dans l'opération. */
+  const AVANT = KEY + '.avant-import';
+  const avantImportInfo = () => { try { const raw = window.localStorage.getItem(AVANT); if (!raw) return null; const info = importInfo(raw); return info.ok ? info : null; } catch (e) { return null; } };
+  function restoreAvantImport() {
+    try {
+      const LS = window.localStorage, raw = LS.getItem(AVANT); if (!raw) return { ok: false, error: 'none' };
+      const info = importInfo(raw); if (!info.ok) return info;
+      const cur = LS.getItem(KEY), prevBox = box;
+      box = sanBox(JSON.parse(raw)); draft = null;
+      if (!write()) { box = prevBox; draft = null; try { if (cur != null) { LS.setItem(KEY, cur); LS.setItem(SUM, checksum(cur)); } } catch (e) {} return { ok: false, error: 'write' }; }
+      try { if (cur) LS.setItem(AVANT, cur); else LS.removeItem(AVANT); } catch (e) { /* la restauration a réussi, l'échange de copie est un bonus */ }
+      return { ok: true, careers: info.careers };
+    } catch (e) { return { ok: false, error: 'json' }; }
+  }
   /* résumé d'une sauvegarde à importer, sans rien appliquer : l'écran demande confirmation avec ces chiffres */
   function importInfo(text) {
     try {
@@ -426,7 +449,7 @@ const Save = (() => {
       if (d && d.data && typeof d.data === 'object') { if (sum && sum !== checksum(JSON.stringify(d.data))) return { ok: false, error: 'sum' }; d = d.data; }
       if (!known(d)) return { ok: false, error: d && (d.v === 1 || d.v === 2) ? 'old' : 'format' };
       const careers = Array.isArray(d.careers) ? d.careers.length : 0;
-      return { ok: true, careers, over: Math.max(0, careers - MAX_CAREERS),
+      return { ok: true, careers, over: Math.max(0, careers - MAX_CAREERS), saveV: d.v | 0,
         trophies: d.meta && d.meta.ach && typeof d.meta.ach === 'object' ? Object.keys(d.meta.ach).length : 0,
         tracks: d.meta && Array.isArray(d.meta.circ) ? d.meta.circ.length : 0 };
     } catch (e) { return { ok: false, error: 'json' }; }
@@ -465,7 +488,7 @@ const Save = (() => {
   const raceOpt = (G) => (G && (G.netRun || G.special) ? (box.opt.drs === 1 ? COMMON_AUTO : COMMON) : (G && G.profile && G.profile.opt) || box.opt);
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
-  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: (k) => { if (k) delete over[k]; else over = {}; }, setUser, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, importInfo, peekImport, checksum, sanitize, sanOpt, careerDefaults, raceOpt, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
+  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: (k) => { if (k) delete over[k]; else over = {}; }, setUser, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, restoreCareer, unlocked, unlockCat, exportText, importText, importInfo, peekImport, avantImportInfo, restoreAvantImport, get truncated() { return truncated; }, clearTruncated: () => { truncated = 0; }, checksum, sanitize, sanOpt, careerDefaults, raceOpt, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
     get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box && box.careers ? box.careers.length : 0; }, writeBox: write };
 })();
 
@@ -481,14 +504,14 @@ const OBJ = {
   nostop: { tier: 1, kind: 'end', make: () => ({ target: 0, reward: 850, text: ['Finir sans passer aux stands'] }) },
   lap: { tier: 1, kind: 'live', make: (r, x) => { const t = Math.max(0.946 * x.lap, x.lap * (0.9915 - 0.0056 * (r - 1))); return { target: t, reward: 1350, text: ['Réussir un tour en moins de {t} s', { t: pct1(t) }] }; } },
   podium: { tier: 2, kind: 'end', make: () => ({ target: 3, reward: 2700, text: ['Terminer sur le podium'] }) },
-  win: { tier: 2, kind: 'end', make: () => ({ target: 1, reward: 1800, text: ['Gagner la course'] }) },          // drift à deux et petits plateaux (« podium » y serait donné)
-  led: { tier: 2, kind: 'live', make: () => ({ target: 1, reward: 1800, text: ['Passer la ligne en tête'] }) }
+  win: { tier: 2, kind: 'end', make: () => ({ target: 1, reward: 3600, text: ['Gagner la course'] }) },          // drift à deux et petits plateaux (« podium » y serait donné)
+  led: { tier: 2, kind: 'live', make: () => ({ target: 1, reward: 2400, text: ['Passer la ligne en tête'] }) }
 };
 function pickSponsors(raceNo, rng, ctx) {   // un contrat facile, un moyen, un difficile ; marques distinctes
   /* les contrats suivent le sport (05z-sports.js) : pas de « meilleur tour » en derby ni de « sans arrêt » là où personne ne s'arrête ; un petit
      plateau (6 voitures en rallycross) demande des places en rapport : « dans les 10 premiers » y était donné */
   const tiers = [[], [], []], X = ctx && ctx.disc ? Sport.of(ctx.disc).obj : [], F = ctx && ctx.field || 22, small = F <= 8;
-  for (const id in OBJ) if (!X.includes(id) && (id === 'win' ? small : !(small && id === 'podium'))) tiers[OBJ[id].tier].push(id);
+  for (const id in OBJ) if (!X.includes(id) && !(id === 'nostop' && ctx && (ctx.mstop || ctx.twoComp)) && (id === 'win' ? small : !(small && id === 'podium'))) tiers[OBJ[id].tier].push(id);
   if (!tiers[1].length) tiers[1].push('win');          // drift : un seul adversaire
   if (tiers[1][0] === 'win') tiers[2].length = 0;
   const brands = BRANDS.slice(); for (let i = brands.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = brands[i]; brands[i] = brands[j]; brands[j] = t; }

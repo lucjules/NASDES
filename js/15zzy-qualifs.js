@@ -55,7 +55,7 @@
   const myPos = (Q, p) => (Q.phase === 'break' && Q.res.length ? Q.res[Q.res.length - 1].order.indexOf(p) + 1 : Q.pool.includes(p) && Q.best.has(p) ? rank(Q).indexOf(p) + 1 : 0);
   /* classement de la partie en cours : meilleur tour ; sans temps, l'ordre de la partie précédente (la grille pour la Q1) */
   function rank(Q) {
-    return Q.pool.slice().sort((a, b) => { const x = tOf(Q, a), y = tOf(Q, b); if (x !== y) return x < y ? -1 : 1; return (Q.prev.get(a) || 0) - (Q.prev.get(b) || 0); });
+    return Q.pool.slice().sort((a, b) => { const x = tOf(Q, a), y = tOf(Q, b); if (isFinite(x) !== isFinite(y)) return isFinite(x) ? -1 : 1; if (x !== y) return x < y ? -1 : 1; return (Q.prev.get(a) || 0) - (Q.prev.get(b) || 0); });          // A11 : sans temps dans la partie en cours = fond de la partie, pas l'ordre précédent
   }
   /* placer le joueur au début de son tour de sortie (à 35 % de la ligne, lancé) ou à l'arrêt (entre deux parties) */
   /* départ lancé sûr : au début de la plus longue ligne droite entre 45 % et 20 % du tour avant la ligne, à une vitesse que la suite
@@ -141,13 +141,14 @@
   function enter(G, Q, c, r, s) {
     const f = Track.frame(s, {}), fs = flyStart(G.player), Ls = Line.ready ? Line.latAt(s) : 0, lat = clamp(-Math.sign(Ls || 1) * (Track.HW - 3), -(Track.HW - 3), Track.HW - 3);
     c.resetDamage(); c.gone = false; c.group.visible = true; c.capV = 0; c.restartLat = null; c.pit = null; c.hold = false; c.finished = false;
-    c.fuel = FUEL.tank * 0.5; c.tire = 0; if (Q.gar) c.comp = Tyres.best(Weather.lineWet()) || Q.soft; c.tt = COMP[c.comp] ? COMP[c.comp].topt : c.tt;
+    c.fuel = FUEL.tank * 0.5; const stk = Q.aiStock && Q.aiStock.get(c); c.tire = stk && stk.used >= 3 ? stk.wear : 0; if (stk && stk.used < 3) stk.used++; if (Q.gar) c.comp = Tyres.best(Weather.lineWet()) || Q.soft; c.tt = COMP[c.comp] ? COMP[c.comp].topt : c.tt;          // A9/A32 : stock limité aussi pour les IA (3 trains frais par séance, ensuite le train usé)
     c.place(s, lat); c.dist = s - Track.total; c.prevS = c.pj.s; c.lapIdx = -1;
     const v0 = 0.85 * fs.v; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
     const a = c.ai; a.qRun = 'out'; a.lapK = 0.92; a.mode = 'follow'; a.passTarget = null; a.inc = false; a.rj = false; a.rec = false; a.lw = 0; a.lsS = null; a.lat = lat;
     r.ph = 'out'; r.stuck = 0;
   }
   function leave(c, r) {
+    const stk = Game.qualy && Game.qualy.aiStock && Game.qualy.aiStock.get(c); if (stk) stk.wear = Math.max(stk.wear, Math.min(1, c.tire || 0));          // A9 : l'usure de la sortie est gardée
     c.resetDamage(); c.gone = true; c.group.visible = false; c.restartLat = null; c.vx = c.vz = 0; c.thr = c.brk = c.steer = 0;
     if (c.ai) { c.ai.qRun = null; c.ai.lapK = 1; }
     r.ph = 'done';
@@ -172,7 +173,7 @@
       if (r.ph === 'done') continue;
       if (r.ph === 'wait') {
         if (Q.clock < r.at) continue;
-        if (Q.clock > Q.D - (Q.gar ? 0.42 : 0.25) * Q.ref) { r.ph = 'done'; r.miss = true; continue; }          // trop tard : son tour viendra du modèle
+        if (Q.clock > Q.D - Math.max(0.25 * Q.ref, Track.wrap(-flyStart(G.player).s) / Math.max(12, flyStart(G.player).v * 1.15) + 2)) { r.ph = 'done'; r.miss = true; continue; }          // N-A8 : trop tard pour passer la ligne avant le drapeau
         const fs = flyStart(G.player);
         for (let back = 0; back <= Math.max(240, Math.min(400, 0.45 * L)); back += 40) { const s = Track.wrap(fs.s - back); if (freeAt(G, Q, c, s)) { enter(G, Q, c, r, s); break; } }
         continue;
@@ -217,7 +218,7 @@
     if (!Q.runs) return;
     const rng = segRng(G, Q, 0x3c91), ex = [];
     for (const [c, r] of Q.runs) {
-      const left = r.ph === 'wait' || r.ph === 'out' || r.ph === 'lap' ? Math.max(1, r.laps - r.n) + (r.next ? 1 : 0) : r.next || !Q.best.has(c) ? 1 : 0;
+      const left = (r.miss || r.cut) && !Q.best.has(c) ? 0 : r.ph === 'wait' || r.ph === 'out' || r.ph === 'lap' ? Math.max(1, r.laps - r.n) + (r.next ? 1 : 0) : r.next || !Q.best.has(c) ? 1 : 0;          // A6 : sortie manquée ou gâchée sans temps = sans temps, pas de chrono inventé
       if (r.ph !== 'done') leave(c, r);
       for (let k = 0; k < left; k++) ex.push(modelLap(Q, c, Q.D * (0.3 + 0.6 * rng()), rng));
     }
@@ -226,7 +227,7 @@
   }
   /* une partie commence (sans le joueur s'il est éliminé : simulée) */
   function openSeg(G, k) {
-    const Q = G.qualy; Q.seg = k; Q.clock = 0; Q.D = Q.ref * (Q.laps === 1 ? 1.7 : Q.gar ? (Q.segs.length === 1 ? 4.6 : Q.segs.length === 2 ? [3.8, 3.0][k] : [4.4, 3.9, 3.6][k] || 3.6) * (Q.sq ? 0.75 : 1) : k === 0 ? 2.4 : 2.2);          // garage : le temps de deux sorties
+    const Q = G.qualy; Q.seg = k; Q.clock = 0; Q.D = Q.ref * (Q.laps === 1 ? 1.7 : Q.gar ? (Q.segs.length === 1 ? 6.5 : Q.segs.length === 2 ? [5.5, 4.5][k] : [6.5, 5.5, 5.0][k] || 5.0) * (Q.sq ? 0.75 : 1) : k === 0 ? 3.4 : 3.2);          // A7 : parties plus longues, proches des vraies durées (Q1 ≈ 6,5 tours de référence, accélération du temps au garage)
     Q.best = new Map(); Q.evI = 0; Q.flash = new Map(); Q.runs = null; Q.fix = 0; Q.go = false;
     if (Q.phys && Q.pool.includes(G.player)) { Q.ev = []; planRuns(G, Q); } else Q.ev = genLaps(G, Q);          // lot A4 : en piste, ou simulée
   }
@@ -266,7 +267,7 @@
        sien : la course reste la même quelle que soit la durée de tes qualifications), ainsi que les statistiques de la course ; carburant,
        pneus et énergie des IA sont rendus à la fin */
     Q.phys = !Q.laps && !Track.dirt; Q.rng0 = G.rng; G.rng = mulberry32((((G.seed || 1) ^ 0x51a7e) >>> 0) || 1);
-    Q.gar = Q.phys && !!G.curDisc && G.curDisc.id !== 'kart';          // garage, choix des pneus et rentrée aux stands dans toutes les disciplines à tours libres, pas seulement en Grand Prix
+    Q.gar = Q.phys; Q.aiStock = new Map(pool.filter((c) => c !== p).map((c) => [c, { used: 0, wear: 0 }]));          // A3/A4 : garage, choix des pneus et RENTRER dans toutes les disciplines à tours libres, kart compris
     if (Q.gar) {
       const ses = G.wkQ != null && G.mode === 'career' && G.career ? Weekend.prog(G.career)[G.wkQ] : null; Q.sq = !!ses && ses.tag === 'sq';
       if (Q.sq) for (const S of Q.segs) S.name = 'S' + S.name;
@@ -287,7 +288,7 @@
     Q.me = { n: 0, base: 0, lap0: 0, cur: 0, sec: [], cls: [], bad: false, offT: 0, delta: null, info: '' };
     Object.assign(p, Q.keep); p.resetDamage(); if (!Q.gar) p.fuel = FUEL.tank * 0.5;          // charge de qualifications, comme les adversaires (rendue à la fin de la séance)
     placeMe(G, !Q.gar); ChaseCam.snap();
-    if (Q.gar) toGarage(G); else if (k === 0 && BoxQ.peut(G) && !auto(G)) attend(G);
+    if (Q.gar) toGarage(G); else if (!auto(G) && (Q.laps === 1 || (k === 0 && BoxQ.peut(G)))) attend(G);          // A3 : choix de gomme avant le tour unique (ovales, terre, stock-car…)
     if (Q.phase !== 'garage') G.flagBanner = { txt: Q.segs.length > 1 ? Q.segs[k].name : nom(), cls: 'fin', until: G.time + 2 };
     showBreak(G, null);
   }
@@ -346,6 +347,7 @@
     if (Q.phase === 'break') { placeMe(G, false); Q.brk -= dt; tickBreak(G); if (Q.brk <= 0) cont(G); render(G); return; }
     if (Q.phase === 'garage') { garageTick(G, dt); if (Q.phase === 'garage') render(G); return; }
     Q.clock += dt;
+    { const p = G.player; if (Q.phase === 'lap' && Q.runs) for (const [c, r] of Q.runs) { if (c.gone || (r.ph !== 'out' && r.ph !== 'in')) continue; const d = Track.wrapDelta(c.pj.s, p.pj.s); if (d > 0 && d < 45 && Math.abs(c.pj.lat - p.pj.lat) < 3 && Math.hypot(c.vx, c.vz) < 0.75 * Math.hypot(p.vx, p.vz)) { if (!Q._geneT || Q.clock - Q._geneT > 8) { Q._geneT = Q.clock; G.toast(T('Jaune local : voiture lente devant, tour gêné noté par la direction'), 2400); } c.restartLat = clamp(c.pj.lat + (p.pj.lat >= c.pj.lat ? -3.4 : 3.4), -Track.HW + 1.5, Track.HW - 1.5); if (c.ai) c.ai.lapK = Math.min(c.ai.lapK || 0.85, 0.7); } } }          // A10 : jaune local et gêne en qualifications, la voiture lente s'écarte
     timing(G, dt);
     if (Q.runs) runs(G, Q, dt);
     reveal(Q, Q.clock, true);
@@ -375,7 +377,7 @@
     if (Q.gar && (Q.phase === 'out' || Q.phase === 'lap') && Q.clock < Q.D) { toGarage(G); render(G); return; }          // en piste, le bouton dit RENTRER
     if (Q.phase === 'break') { cont(G); return; }
     const p = G.player;
-    if (Q.seg === 0 && !Q.best.has(p)) { leaveGarage(G); Q.pool = Q.pool.filter((c) => c !== p); Q.skipped = true; closeSeg(G); simRest(G); closeAll(G, true); return; }
+    if (Q.seg === 0 && !Q.best.has(p)) { if (G.tyreSets) for (const s of G.tyreSets) if (!Tyres.rain(s.k)) s.w = Math.max(s.w, 0.3); leaveGarage(G); Q.pool = Q.pool.filter((c) => c !== p); Q.skipped = true; closeSeg(G); simRest(G); closeAll(G, true); return; }          // A32 : qualifications sautées = stock entamé
     endSeg(G);
   }
 
@@ -388,9 +390,10 @@
   }
   /* sports sans gommes à choisir : la séance s'ouvre aussi dans ton box (ou sous ta tente) ; le chrono ne part que quand tu sors */
   const auto = (G) => !!G.player.ai || (!!G.ctrlJoueur && G.player.ctrl !== G.ctrlJoueur);          // ta voiture est conduite par l'IA (ctrlJoueur : 16-main.js)
-  function attend(G) { const Q = G.qualy, p = G.player; Q.phase = 'garage'; Q.att = true; Q.go = false; Q.ff = false; placeMe(G, false); p.gone = true; p.group.visible = false; drawGarage(G); }
+  function attend(G) { const Q = G.qualy, p = G.player; Q.phase = 'garage'; Q.att = true; Q.go = false; Q.ff = false; Q.attComp = Tyres.best(Weather.lineWet()) || Tyres.fold(p.comp); Q.gk = ''; placeMe(G, false); p.gone = true; p.group.visible = false; drawGarage(G); }
   function leaveGarage(G) { const p = G.player, el = document.getElementById('qGar'); p.gone = false; p.group.visible = true; if (el) el.classList.remove('on'); document.body.classList.remove('qgar'); }
-  const lastGo = (Q) => Q.D - 0.42 * Q.ref - Q.clock;          // temps restant pour passer la ligne avant le drapeau en partant maintenant
+  const outTime = (Q) => { const fs = flyStart(Game.player); return Math.max(0.25 * Q.ref, Track.wrap(-fs.s) / Math.max(12, fs.v * 1.15) + 2); };          // N-A8 : distance réelle du spawn à la ligne, à l'allure de sortie, plus une marge
+  const lastGo = (Q) => Q.D - outTime(Q) - Q.clock;          // temps restant pour passer la ligne avant le drapeau en partant maintenant
   /* sortie dégagée : personne sur le point de passer (2,5 s) ni juste devant */
   function clearOut(G) {
     const s = flyStart(G.player).s;
@@ -398,7 +401,7 @@
     return true;
   }
   function out(G) {
-    const Q = G.qualy; if (Q && Q.att && Q.phase === 'garage') { Q.att = false; leaveGarage(G); Object.assign(G.player, Q.keep); G.player.fuel = FUEL.tank * 0.5; placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; return; }
+    const Q = G.qualy; if (Q && Q.att && Q.phase === 'garage') { Q.att = false; leaveGarage(G); Object.assign(G.player, Q.keep); if (Q.attComp != null) { G.player.comp = Q.attComp; G.player.tire = 0; G.player.tt = COMP[Q.attComp].topt - 8; } G.player.fuel = FUEL.tank * 0.5; placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; return; }
     if (!Q || Q.phase !== 'garage' || !Q.pick || lastGo(Q) <= 0 || (Q.fix || 0) > Q.clock) return;
     if (!clearOut(G) && !(Q.go && Q.clock - Q.go > 10)) { if (!Q.go) Q.go = Q.clock || 0.01; Q.ff = false; drawGarage(G); return; }          // feu rouge en sortie des stands : on attend le trou
     const p = G.player; leaveGarage(G); p.resetDamage(); p.comp = Q.pick.k; p.tire = Trains.mount(G, p, p.comp, Q.pick); p.tt = COMP[p.comp].topt - 8; p.fuel = FUEL.tank * 0.5;
@@ -438,7 +441,7 @@
     document.body.appendChild(el);
     el.addEventListener('pointerdown', (e) => {
       const b = e.target.closest && e.target.closest('[data-g],[data-set]'), Q = G0.qualy; if (!b || !Q || Q.phase !== 'garage') return; e.preventDefault(); e.stopPropagation();
-      if (b.dataset.g === 'out') out(G0); else if (b.dataset.g === 'vue') { BoxQ.voit = !BoxQ.voit; drawGarage(G0); } else if (b.dataset.g === 'ff') { Q.ff = !Q.ff; drawGarage(G0); } else { Q.pick = G0.tyreSets[+b.dataset.set]; Q.gk = ''; drawGarage(G0); }
+      if (b.dataset.g === 'out') out(G0); else if (b.dataset.g === 'vue') { BoxQ.voit = !BoxQ.voit; drawGarage(G0); } else if (b.dataset.g === 'ff') { Q.ff = !Q.ff; drawGarage(G0); } else if (Q.att) { Q.attComp = +b.dataset.set; Q.gk = ''; drawGarage(G0); } else { Q.pick = G0.tyreSets[+b.dataset.set]; Q.gk = ''; drawGarage(G0); }
     });
     return el;
   }
@@ -454,8 +457,8 @@
       else { msg = T('P{n} · {t}', { n: pos, t: t3(b.t) }) + ' · ' + T('il te manque {d} s', { d: dec(b.t - cut, 3) }); cls = 'ko'; }
     } else { const pole = tOf(Q, ord[0]); msg = b ? T('P{n} · {t}', { n: pos, t: t3(b.t) }) + (pos > 1 ? ' · ' + T('{d} s de la pole', { d: dec(b.t - pole, 3) }) : '') : isFinite(pole) ? T('Pole provisoire : {t}', { t: t3(pole) }) : T('Personne n\'a encore de temps.'); cls = pos === 1 ? 'ok' : ''; }
     const pe = el.querySelector('.ps'); setT(pe, msg); setC(pe, 'ps ' + cls);
-    if (Q.att) { setT(el.querySelector('.tr'), Q.laps === 1 ? T('Un seul tour lancé. La séance commence quand tu sors.') : T('La séance commence quand tu sors.')); const go = el.querySelector('[data-g=out]'); setT(go, T('EN PISTE')); setC(go, 'btn'); return; }
-    const k = G.tyreSets.map((s) => s.k + ':' + Math.round(s.w * 100)).join() + '|' + G.tyreSets.indexOf(Q.pick);
+    if (Q.att) { setT(el.querySelector('.tr'), Q.laps === 1 ? T('Un seul tour lancé. Choisis tes pneus, la séance commence quand tu sors.') : T('La séance commence quand tu sors.')); const wetA = Weather.lineWet() > 0.15 || Weather.rain > 0.05, kk = 'att' + Q.attComp + wetA; if (Q.gk !== kk) { Q.gk = kk; el.querySelector('.sets').innerHTML = Tyres.list().filter((k2) => !Tyres.rain(k2) || wetA).map((k2) => '<div class="ts' + (k2 === Q.attComp ? ' on' : '') + '" data-set="' + k2 + '" role="button" aria-label="' + T(Tyres.info(k2).name) + '" style="--c:' + Tyres.info(k2).col + '"><b>' + Tyres.info(k2).letter + '</b><small>' + T(Tyres.info(k2).name) + '</small></div>').join(''); } const go = el.querySelector('[data-g=out]'); setT(go, T('EN PISTE')); setC(go, 'btn'); return; }
+    const k = G.tyreSets.map((s) => s.k + ':' + Math.round(s.w * 100)).join() + '|' + G.tyreSets.indexOf(Q.pick) + '|' + (Weather.lineWet() > 0.15 || Weather.rain > 0.05 ? 'wet' : 'dry');          // N-A7 : la pluie qui arrive fait apparaître les tuiles pluie
     if (Q.gk !== k) {
       Q.gk = k; const wet = Weather.lineWet() > 0.15 || Weather.rain > 0.05;
       el.querySelector('.sets').innerHTML = G.tyreSets.map((s, i) => (Tyres.rain(s.k) && !wet ? '' : '<div class="ts' + (s === Q.pick ? ' on' : '') + '" data-set="' + i + '" role="button" aria-label="' + T(Tyres.info(s.k).name) + '" style="--c:' + Tyres.info(s.k).col + '"><b>' + Tyres.info(s.k).letter + '</b><small>' + (s.w < 0.005 ? T('neuf') : Math.max(1, Math.round(s.w * 100)) + ' %') + '</small></div>')).join('');
@@ -488,6 +491,7 @@
       const slot = qs > 0 ? qs - 1 : rows.length;          // sans temps : fond de grille (sauf place de départ choisie dans le menu de course rapide)
       rows.splice(Math.min(rows.length, Math.max(0, slot)), 0, { c: p, t: Infinity, seg: -1 });
     }
+    if (G.curDisc && G.curDisc.id === 'gp' && rows.length && isFinite(rows[0].t)) { const lim = rows[0].t * 1.07, dnq = rows.filter((o) => isFinite(o.t) && o.t > lim); if (dnq.length && dnq.length < rows.length) { rows.splice(0, rows.length, ...rows.filter((o) => !dnq.includes(o)), ...dnq); if (dnq.some((o) => o.c === p)) G.toast(T('Hors des 107 % : tu pars du fond de la grille'), 3200); } }          // A11 : règle des 107 % en Grand Prix
     G.qualyRes = rows.map((o, i) => ({ id: o.c.id, name: o.c.name, num: o.c.num, t: o.t, pos: i + 1, seg: o.seg, segName: o.seg >= 0 && Q.segs.length > 1 ? Q.segs[o.seg].name : '' }));
     G.qualyInfo = { code: Q.code, segs: Q.segs.map((s) => s.name), last: Q.segs.length - 1 };
     Rules.regrid(G, rows.map((o) => o.c));

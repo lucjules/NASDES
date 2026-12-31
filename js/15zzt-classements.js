@@ -91,6 +91,7 @@ Object.assign(Game, {
           : '<b>' + defiTime(x.t / 1000) + '</b>' + (x.g && !me ? '<span class="chip olgh" data-q="olgh:' + key + '|' + x.p + '" role="button" title="' + T('Courir contre ce fantôme') + '">' + T('Fantôme') + '</span>' : '<span></span>');
         return '<div class="' + (me ? 'me' : '') + '"><em>' + x.r + '</em><span>' + escH(x.n) + '</span>' + right + '</div>';
       }).join('') + '</div>';
+      body += '<div class="qnote">' + T('Temps déclarés par les appareils des joueurs ; modes de conduite mélangés.') + '</div>';
       body += '<div class="qnote">' + (d.me ? T('Ta place : {r} sur {n}', { r: ord(d.me.r), n: d.total }) + (med ? '' : ' · ' + defiTime(d.me.t / 1000)) : T(med ? '{n} pilote(s) classé(s). Pas encore de médaille pour toi.' : '{n} pilote(s) classé(s). Pas encore de temps pour toi.', { n: d.total })) + '</div>';
     }
     return '<div class="qsec olb" data-olb="' + key + '">' + head + body + '</div>';

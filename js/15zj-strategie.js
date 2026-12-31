@@ -29,15 +29,16 @@ const Strat = {
     const R = G.race, D = G.curDisc, sp = G.special, q = typeof Save !== 'undefined' && Save.quick && Save.quick.last;
     const S = Sport.of(G), one = S.stops !== 'plan', w0 = G.mode === 'quick' && !sp && q ? q.wear | 0 : 0, mode = S.stops === 'none' && w0 === 1 ? 0 : w0;          // usure accélérée : pas dans un sport sans arrêt
     const sec = Math.max(60, (R.laps || 5) * lapRace(Track.def, D));
-    const n = S.stops === 'repair' && !(D && D.energy) && sec > 1200 ? (sec <= 2400 ? 2 : Math.ceil(sec / 1200))          // tourisme, formule régionale, petits ovales : en course longue, un train ne tient plus toute la course (électrique : pas d'arrêt, comme en vrai)
+    const n = S.stops === 'repair' && !(D && D.energy) && sec > 900 ? (sec <= 2400 ? 2 : Math.ceil(sec / 1200))          // A24 : tourisme, formule régionale, petits ovales : dès 15 min, un train ne tient plus toute la course (électrique : pas d'arrêt, comme en vrai)
       : one || sec <= 460 ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
     const sprint = !!(G.wkRun && G.wkRun.k === 'sprint');
-    const mstop = S.stops !== 'none' && !sp && !G.netRun && !sprint && (G.mode === 'quick' ? !!q && !!q.mstop          // course rapide : le choix du menu (Oui par défaut)
+    const mstop = S.stops !== 'none' && !(D && (D.energy || D.elec)) && !sp && !G.netRun && !sprint && (R.laps || 0) >= 4 && (G.mode === 'quick' ? !!q && !!q.mstop          // N-A2/N-A3 : jamais en électrique (pas d'arrêt, comme en vrai), jamais sous 4 tours (menu, IA et pénalité alignés) ; course rapide : le choix du menu (Oui par défaut)
       : !G.qm && !(D && D.twoComp) && sec >= 540 && (R.laps || 0) >= 6);          // carrière et course longue : un arrêt obligatoire (les deux gommes couvrent déjà Grand Prix et Formule Espoirs sur le sec)
-    Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D), mstop });
-    if (mode === 1) { RaceK.wear = clamp(2.4 * TYRE_SEC / sec, 1, 2.4); RaceK.fuel = clamp(1.8 * TANK_SEC / sec, 1, 1.8); }          // « même en course courte » : au moins un ou deux arrêts en 5 min (avant : le même rythme qu'en réaliste, aucun arrêt)
+    Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D) && !(sec >= 1800 && /^(tour|heavy|freg)$/.test(D.id)), mstop });          // A26 : tourisme, camions et formule régionale ravitaillent en très longue course (30 min et plus)
+    if (mode === 3) { RaceK.wear = 1; RaceK.fuel = RaceK.noRefuel ? clamp(0.8 * TANK_SEC / sec, 0.01, 1) : 1; }          // A25 « Durées réelles » : un train et un plein durent ce qu'ils durent, quelle que soit la course (arrêts en conséquence)
+    else if (mode === 1) { RaceK.wear = clamp(2.4 * TYRE_SEC / sec, 1, 2.4); RaceK.fuel = clamp(1.8 * TANK_SEC / sec, 1, 1.8); }          // « même en course courte » : au moins un ou deux arrêts en 5 min (avant : le même rythme qu'en réaliste, aucun arrêt)
     else if (mode === 2) { RaceK.wear = 0; RaceK.fuel = 0; RaceK.noRefuel = true; }
-    else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && D.nostop ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.8 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * (n > 1 ? 1.12 : 1.3)), 0.08, 1); }          // avec ravitaillement : 12 % de marge par relais, 30 % si aucun arrêt n'est prévu (à 5 %, l'écran annonçait sur la grille moins de tours d'essence que de tours de course, sans arrêt prévu) ; sans : un plein couvre la course avec 20 % de marge ; à 14 %, le drift finissait sur la réserve (neutralisations, prolongation)
+    else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && (D.nostop || D.energy) ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.8 * TANK_SEC / sec, 0.01, 1) : clamp(TANK_SEC / (stint * (n > 1 ? 1.12 : 1.3)), 0.08, 1); }          // N-A9 : plancher carburant abaissé (0,04 rendait une course de plus de 2 h impossible sans ravitaillement) ; électrique : l'usure suit la durée, un seul relais          // avec ravitaillement : 12 % de marge par relais, 30 % si aucun arrêt n'est prévu (à 5 %, l'écran annonçait sur la grille moins de tours d'essence que de tours de course, sans arrêt prévu) ; sans : un plein couvre la course avec 20 % de marge ; à 14 %, le drift finissait sur la réserve (neutralisations, prolongation)
     if (mode === 1) RaceK.noRefuel = false;          // rythme d'avant : on ravitaille partout (sinon on ne finirait pas)
     if (D && (D.energy || D.elec)) { RaceK.fuel = 0; RaceK.noRefuel = true; }          // électrique : une batterie, pas d'essence
   },
@@ -255,13 +256,13 @@ const Strat = {
     const pl = this.plan, L = this.profile.up.crew, U = CFG.eco.up.crew, ty = pl.tyres == null ? 4 : pl.tyres, rp = pl.rep | 0;
     const tyresN = c.flat && ty === 0 ? 2 : ty, base = Math.max(1.2, CFG.pit.base - U.stop * L), per = Math.max(0.04, CFG.pit.perPct - U.perPct * L) * (c.P.repairK || 1);          // repairK : voie « Précision » de l'équipe (13c-career2.js)
     const tT = tyresN === 4 ? base : tyresN === 2 ? base * 0.6 : 0.8, rT = rp === 0 ? per * c.dmg : rp === 1 ? per * c.dmg * 0.35 : 0;
-    return Math.max((tT + rT) * (c.P.pitK || 1), (add || 0) * FUEL.pitSec * (1 - 0.05 * L));
+    return Math.max((tT + rT) * (c.P.pitK || 1), (add || 0) * FUEL.pitSec * (1 - 0.05 * L), pitMinOf(this.curDisc && this.curDisc.id));          // N-A4 : le minimum d'arrêt vaut aussi pour 2 ou 0 pneus, et dans les estimations
   };
   const sv = G.serviceTime; G.serviceTime = function (c) {
     if (c !== this.player) return sv.call(this, c);
     const t0 = sv.call(this, c), plain = (() => { const L = this.profile.up.crew, U = CFG.eco.up.crew; return Math.max(Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * (c.P.repairK || 1) * c.dmg, 0) * (c.P.pitK || 1); })();
     const extra = Math.max(0, t0 - Math.max(plain, this.fuelAdd(c) * FUEL.pitSec * (1 - 0.05 * this.profile.up.crew)));          // ce que les règles ajoutent (relais en endurance…)
-    return this.planTime(c, this.fuelAdd(c)) + extra;
+    return Math.max(this.planTime(c, this.fuelAdd(c)) + extra, pitMinOf(this.curDisc && this.curDisc.id));
   };
   /* le joueur : ce que l'équipe fait vraiment selon le plan ; les adversaires : comme avant */
   const rp = G.repair; G.repair = function (c) {

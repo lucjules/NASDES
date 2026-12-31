@@ -171,7 +171,7 @@ const Inter = (() => {
     return out;
   }
   /* ---------- comptes de la saison ---------- */
-  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'goal', 'prize', 'car2', 'part', 'ctr', 'sale', 'inv'], FIN_OUT = ['garage', 'prep', 'agent', 'kit', 'seat', 'costs', 'wage', 'prim', 'share', 'staff', 'rd', 'fac', 'team', 'perso'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
+  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'goal', 'prize', 'car2', 'part', 'ctr', 'sale', 'inv', 'bonus'], FIN_OUT = ['garage', 'prep', 'agent', 'kit', 'seat', 'costs', 'wage', 'prim', 'share', 'staff', 'rd', 'fac', 'team', 'perso'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
   function fin(c) {
     if (!c.fin || c.fin.s !== c.season) { const f = { s: c.season, m0: Math.round(c.money || 0) }; for (const k of FIN_IN.concat(FIN_OUT)) f[k] = 0; c.fin = f; }
     return c.fin;
@@ -193,18 +193,20 @@ const Inter = (() => {
   /* volet C : un stage par compétence et par saison, et chaque stage de la saison coûte plus cher que le précédent
      (×1, ×1,5, ×2…) : l'XP ne s'achète plus en boucle le même jour. c.prepN = { s saison, ids compétences déjà travaillées } */
   const prepN = (c) => (c.prepN && c.prepN.s === c.season ? c.prepN : { s: c.season, ids: [] });
-  const prepOk = (c, id) => on(c) && SKILLS.some((s) => s.id === id) && Career2.skillLv(c, id) < XP_LV.length - 1 && !prepN(c).ids.includes(id);
+  const PREP_MAX = 3;          /* trois stages par saison au plus (C12) */
+  const prepWhy = (c, id) => !on(c) || !SKILLS.some((s) => s.id === id) ? 'off' : Career2.skillLv(c, id) >= XP_LV.length - 1 ? 'max' : prepN(c).ids.includes(id) ? 'done' : prepN(c).ids.length >= PREP_MAX ? 'cap' : !Argent.canSpend(c) ? 'debt' : '';
+  const prepOk = (c, id) => !prepWhy(c, id);
   const prepPrice = (c, id) => R50(0.06 * purse(c) * (1 + 0.5 * Career2.skillLv(c, id)) * (1 + 0.5 * prepN(c).ids.length));
   function buyPrep(c, id) {
     if (!prepOk(c, id)) return null;
-    const p = prepPrice(c, id); if (c.money < p) return null;
+    const p = prepPrice(c, id); if (!Argent.canSpend(c) || c.money < p) return null;
     c.money -= p; book(c, 'prep', p); c.prepN = prepN(c); c.prepN.ids.push(id); const before = Career2.skillLv(c, id); c.xp[id] = Math.min(9999, (c.xp[id] || 0) + PREP_XP);
     return { price: p, lv: Career2.skillLv(c, id), up: Career2.skillLv(c, id) > before };
   }
   const agentPrice = (c) => R50(0.12 * purse(c));
   const hasAgent = (c) => !!c.agent && c.agent === c.season;
   function buyAgent(c) {
-    if (!on(c) || hasAgent(c)) return false; const p = agentPrice(c); if (c.money < p) return false;
+    if (!Argent.pilot(c) || hasAgent(c)) return false; const p = agentPrice(c); if (!Argent.canSpend(c) || c.money < p) return false;          /* agent personnel : pilote sous contrat (N-C9) */
     c.money -= p; book(c, 'agent', p); c.agent = c.season; return true;
   }
   /* volant payant : une écurie plus forte que la tienne te prend comme 2e pilote, sans salaire, contre un apport (d'autant plus gros
@@ -250,5 +252,5 @@ const Inter = (() => {
     o.news = Array.isArray(m.news) ? m.news.slice(0, NT).filter((n) => n && typeof n === 'object').map((n) => ({ old: String(n.old || '').slice(0, 24), nu: String(n.nu || '').slice(0, 24), age: I(n.age, 16, 70, 36), titles: I(n.titles, 0, 99, 0) })) : [];
   }
   return { GENS, eraOf, on, famOf, gensOf, raceSpec, genOf, spec, specAt, next, left, label, prep, setPrep, aiPrep, apply, keyOf, stash, load, move, newCar, season,
-    fin, book, closeFin, FIN_IN, FIN_OUT, tot, purse, prepPrice, prepOk, buyPrep, PREP_XP, agentPrice, hasAgent, buyAgent, seatPrice, san, sanSm };
+    fin, book, closeFin, FIN_IN, FIN_OUT, tot, purse, prepPrice, prepOk, prepWhy, PREP_MAX, buyPrep, PREP_XP, agentPrice, hasAgent, buyAgent, seatPrice, san, sanSm };
 })();

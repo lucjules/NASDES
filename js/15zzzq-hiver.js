@@ -51,7 +51,7 @@ Object.assign(Game, {
     if (v === 'minino') { Epreuves.get(cr).mini = 99; this.persist(); this.enterHub(); return; }          // enterHub : la scène suivante du récit se joue
     const i = +v.slice(2); if (!Hiver.can(cr) || Hiver.get(cr).r[i] != null) return;
     this.persist(); this.daysStop(); this.hideHub(); $('results').classList.remove('on');
-    this.soir = null; this.soirGo(false, { i, track: Hiver.halls(cr)[i], skill: cr.skill, cfg: { phys: cr.phys, assist: cr.aids.assist, autogas: cr.aids.autogas, hint: cr.aids.hint, sky: ['dusk', 'night', 'grey'][i], weather: 1 } });
+    this.soir = null; this.soirGo(false, { i, track: Hiver.halls(cr)[i], skill: cr.skill, cfg: { phys: cr.phys, assist: cr.aids.assist, brakeA: cr.aids.brakeA, autogas: cr.aids.autogas, hint: cr.aids.hint, sky: ['dusk', 'night', 'grey'][i], weather: 1 } });
   },
   /* arrivée de la mini-course (Game.invSettle) */
   miniSettle(rank) {

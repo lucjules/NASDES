@@ -31,10 +31,10 @@ const MFD = (() => {
     const R = G.race, D = G.curDisc || {}, left = Strat.left(G, c), wet = Weather.lineWet() > 0.3 || Weather.rain > 0.1;
     if (R.laps < 3 || left < 1.5 || !Strat.stops || (Sport.of(G).stops !== 'plan' && RaceK.mode !== 1 && !RaceK.mstop)) return [];          // sport sans arrêt prévu : pas de plan
     const st = Strat.stops(G, c, left), nMin = st.later, lapT = lapRace(Track.def, D), now = c.lapNo;
-    const need2 = Tyres.two(G) && !wet && !(G.maxWet > 0.3) && !!c.compsUsed && c.compsUsed.size < 2 && R.laps >= 6;
+    const need2 = Tyres.twoDue(G, c) && !wet && !!c.compsUsed && c.compsUsed.size < 2, needStop = RaceK.mstop && R.laps >= 4 && !c.svcStops;          // N-A1/N-A5 : même règle que la pénalité, dès 5 tours
     const refuel = Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0, out = [], seen = new Set();
     for (let n of [nMin, nMin + 1, nMin + 2]) {
-      if (need2 && n === 0) n = 1;
+      if ((need2 || needStop) && n === 0) n = 1;          // jamais de plan « Sans arrêt » quand un arrêt est obligatoire
       if (n > 5 || seen.has(n)) continue; seen.add(n);
       if (n === 0) { out.push({ n: 0, laps: [], comps: [], litres: [] }); continue; }
       let first = left / (n + 1); if (st.reach < 99) first = Math.min(first, Math.max(1, st.reach - 0.5));
@@ -71,7 +71,7 @@ const MFD = (() => {
   /* temps perdu par un arrêt maintenant, et place estimée à la sortie */
   function exitEst(G, c) {
     const D = G.curDisc, v = Track.total / (lapOf(c) || lapRace(Track.def, D)), len = Math.max(120, CFG.pit.exitS - CFG.pit.entryS);
-    const lane = Math.max(0, len / CFG.pit.limit - len / v) + 3, svc = G.planTime ? G.planTime(c, G.fuelAdd(c)) : CFG.pit.base, loss = lane + svc;
+    const lane = Math.max(0, len / CFG.pit.limit - len / v) + 3, svc = G.serviceTime ? G.serviceTime(c) : G.planTime ? G.planTime(c, G.fuelAdd(c)) : CFG.pit.base, loss = lane + svc;          // N-A4 : estimation = durée réelle du service, minimum d'arrêt compris
     let pos = c.rank, fr = null, bk = null;          // fr, bk : les voitures juste devant et juste derrière à la sortie, et leur écart
     for (const o of G.order) {
       if (o === c || o.gone || o.out || o.finished) continue; const d = c.dist - o.dist, g = d / v - loss; if (d > 0 && g < 0) pos++;
@@ -197,7 +197,7 @@ const MFD = (() => {
   /* page Arrêt : ce qui décide de s'arrêter, juste sous la demande, visible sans défiler même au téléphone */
   function hautArret(G) {
     const c = G.player; let h = Sport.of(G).stops === 'plan' ? fenetre(G, c, plans(G, c)) : '';
-    if (!c.pit) { const e = exitEst(G, c); h += '<div class="mi' + (e.pos > c.rank ? '' : ' ok') + '"><span>' + T('Si tu rentres maintenant') + '</span><b>P' + c.rank + ' → P' + e.pos + ' · −' + e.loss.toFixed(1) + ' s</b></div>'; }
+    if (!c.pit) { const e = exitEst(G, c); h += '<div class="mi' + (e.pos > c.rank ? '' : ' ok') + '"><span>' + T('Si tu rentres maintenant') + '</span><b>P' + c.rank + ' → P' + e.pos + ' · −' + dec(e.loss, 1) + ' s</b></div>'; }
     return h;
   }
 
@@ -214,7 +214,7 @@ const MFD = (() => {
       h += line(T('Piste'), T(W.wet > 0.45 ? 'mouillée' : W.wet > 0.15 ? 'humide' : 'sèche') + ' · ' + pct(W.wet), W.wet > 0.45 ? 'warn' : '');
       if (W.wet > 0.05 && W.dry > 0.08) h += line(T('Trajectoire'), T(W.lineWet() > 0.45 ? 'mouillée' : W.lineWet() > 0.15 ? 'humide' : 'sèche') + ' · ' + pct(W.lineWet()), W.lineWet() < 0.2 ? 'on' : '');
       h += line(T('Air / piste'), Math.round(W.tAir) + ' °C / ' + Math.round(W.tTrack) + ' °C');
-      h += line(T('Vent'), Math.round(W.windSpd * 3.6) + ' km/h') + '</div></div><div class="mw">';
+      h += line(T('Vent'), G.profile.opt.units ? Math.round(W.windSpd * 2.23694) + ' mph' : Math.round(W.windSpd * 3.6) + ' km/h') + '</div></div><div class="mw">';
       for (let k = 0; k < n; k++) { const r = k === 0 ? Math.max(W.rain, at(rt + lt * 0.5)) : at(rt + (k + 0.5) * lt); h += '<i data-mf="w:' + k + '" class="' + (k === ahead ? 'on' : '') + '"' + (r > 0.08 ? ' style="background:rgba(77,181,255,' + (0.3 + 0.7 * r).toFixed(2) + ')"' : '') + '>' + T('T{l}', { l: c.lapNo + k }) + '</i>'; }
       h += '</div>';
       if (hasEng(G) && Radio.text) { const x = Radio.text(G, 'qWeather'); if (x) h += '<div class="ms">' + T('INGÉNIEUR') + '</div><div class="mqu">' + esc(x.t) + '</div>'; }
@@ -224,26 +224,26 @@ const MFD = (() => {
       const L = plans(G, c), P = G.stratPlan;
       if (L.length) h += '<div class="ms">' + T('PLANS DE L\'INGÉNIEUR') + '</div>' + L.map((p, i) => line('<i class="mp' + (P && P.i === i ? ' on' : '') + '">' + 'ABC'[i] + '</i>', planText(p), P && P.i === i ? 'on' : '')).join('');
       else h += '<div class="ms">' + T(Sport.of(G).stops === 'plan' ? 'Course trop courte pour un plan d\'arrêts' : 'Pas d\'arrêt prévu dans cette catégorie : les stands servent à réparer') + '</div>';
-      const svc = G.planTime(c, G.fuelAdd(c)), cost = planCost(G, c);
+      const svc = G.serviceTime ? G.serviceTime(c) : G.planTime(c, G.fuelAdd(c)), cost = planCost(G, c);
       if (!c.pit) {
-        const e = exitEst(G, c), g = (x) => esc(x.tag) + ' ' + x.g.toFixed(1) + ' s';
+        const e = exitEst(G, c), g = (x) => esc(x.tag) + ' ' + dec(x.g, 1) + ' s';
         h += '<div class="ms">' + T('SI TU RENTRES MAINTENANT') + '</div>';
         if (e.fr || e.bk) h += line(T('Autour de toi'), [e.fr ? T('devant {x}', { x: g(e.fr) }) : '', e.bk ? T('derrière {x}', { x: g(e.bk) }) : ''].filter(Boolean).join(' · '));
       }
-      h += line(T('Durée de l\'arrêt'), svc.toFixed(1) + ' s' + (cost > 0 ? ' · ' + fmtMoney(cost) : ''));
-      if (RaceK.mstop && !c.svcStops) h += line(T('Règle'), T('arrêt obligatoire à faire'), 'warn');
-      if (Tyres.two(G) && c.compsUsed && c.compsUsed.size < 2 && !(G.maxWet > 0.3)) h += line(T('Règle'), T('deuxième gomme à monter'), 'warn');
+      h += line(T('Durée de l\'arrêt'), dec(svc, 1) + ' s' + (cost > 0 ? ' · ' + fmtMoney(cost) : ''));
+      if (RaceK.mstop && R.laps >= 4 && !c.svcStops) h += line(T('Règle'), T('arrêt obligatoire à faire'), 'warn');
+      if (Tyres.twoDue(G, c) && c.compsUsed && c.compsUsed.size < 2) h += line(T('Règle'), T('deuxième gomme à monter'), 'warn');
     } else if (key === 'engine') {
       if (c.ers != null) h += line(T('Batterie hybride'), '<u class="mg"><i style="width:' + Math.round(c.ers) + '%"></i></u> ' + Math.round(c.ers) + ' %', c.ers < 10 ? 'warn' : '');
       if (D.energy && c.energy != null) h += line(T('Batterie'), '<u class="mg"><i style="width:' + Math.round(c.energy) + '%"></i></u> ' + Math.round(c.energy) + ' %', c.energy < 10 ? 'warn' : '');
       if (Phys.fuel && RaceK.fuel > 0 && !D.energy) {
         const per = Strat.lapFuel(G, c), left = Strat.left(G, c), can = per > 0 ? c.fuel / per : 99, m = can - left;
-        h += line(T('Carburant'), T('{f} L · {n} tours', { f: FUEL.txt(c.fuel), n: can.toFixed(1) }));
-        h += line(T('Marge à l\'arrivée'), (m >= 0 ? '+' : '') + m.toFixed(1) + ' ' + T('tour(s)'), m < 0 ? 'warn' : '');
+        h += line(T('Carburant'), T('{f} L · {n} tours', { f: FUEL.txt(c.fuel), n: dec(can, 1) }));
+        h += line(T('Marge à l\'arrivée'), (m >= 0 ? '+' : '') + dec(m, 1) + ' ' + T('tour(s)'), m < 0 ? 'warn' : '');
       }
       if (G._drsOn && D.active) h += line(T('Ailerons'), T(c.drs ? 'mode ligne droite' : 'mode virage'), c.drs ? 'ok' : '');          // époque 2026
       else if (G._drsOn) {
-        const C = G._drsC || Drs.cfg(G), st = c.drs ? T('OUVERT') : c.drsOk ? T(C.mode === 2 ? 'autorisé : appuie dans la zone' : 'disponible dans la zone') : c.lapNo < C.lap ? T('à partir du tour {n}', { n: C.lap }) : isFinite(c.drsGap) ? T('écart à la détection {g} s (il faut moins de {m} s)', { g: c.drsGap.toFixed(2), m: C.gap }) : '—';
+        const C = G._drsC || Drs.cfg(G), st = c.drs ? T('OUVERT') : c.drsOk ? T(C.mode === 2 ? 'autorisé : appuie dans la zone' : 'disponible dans la zone') : c.lapNo < C.lap ? T('à partir du tour {n}', { n: C.lap }) : isFinite(c.drsGap) ? T('écart à la détection {g} s (il faut moins de {m} s)', { g: dec(c.drsGap, 2), m: C.gap }) : '—';
         h += line(T('Aileron mobile'), st, c.drs ? 'ok' : ''); h += line(T('Zones'), String(Drs.zones().length));
       }
       if (G._p2p) h += line(T(G._push ? G._push.lab : 'Push-to-pass'), c.p2pT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.p2pT) }) : T('{s} s de réserve', { s: Math.ceil(c.p2pLeft || 0) }), c.p2pT > 0 ? 'ok' : '');

@@ -78,7 +78,7 @@ const Epreuves = (() => {
   const over = (e) => e.st === 'done' || e.st === 'no';
   /* dimanches libres où une épreuve peut se glisser : jamais avant la première course, jamais juste avant la finale, jamais dans un intervalle d'une semaine */
   function slots(c) { const o = [], n = Career.races(c); if (Temps.gap(c) < 14) return o; for (let r = 1; r <= n - 2; r++) o.push(r); return o; }
-  const month = (c, r) => new Date(Temps.dateOf(Temps.raceDay(c, r) - DAYS)).getUTCMonth();
+  const month = (c, r) => new Date(Temps.dateOf(Temps.raceDay(c, r) - DAYS, c.season)).getUTCMonth();          /* année de la saison (N-C5) */
   const level = (c) => (CAT_LV[c.cat] || 0) + (c.div >= 1 ? 1 : 0) + (c.season >= 4 ? 1 : 0);
   const open = (c, ev) => (ev.lv || 0) <= level(c) || (!!ev.conf && !!Compteurs.trustKey(c) && Compteurs.trust(c) >= ev.conf);
   /* les invitations de la saison : les mêmes si on recharge (graine de la carrière). D'abord les épreuves jamais vues, à la bonne époque de l'année */
@@ -133,16 +133,16 @@ const Epreuves = (() => {
   const kind = (e) => EPREUVE[e.id].kind || 'race', heats = (e) => kind(e) === 'heats', PARTS = { heats: EV_HEATS, climb: EV_RUNS, duels: EV_DUELS }, part = (e) => (PARTS[kind(e)] || [])[e.p] || null;          // la partie en cours : manche, montée ou duel
   /* ce que rapporte une place, en argent : une victoire vaut un sixième d'une saison ordinaire ; le mini-championnat ajoute une prime au classement final */
   const base = (c) => (Patron.on(c) ? Patron.W(c) * 0.34 : Argent.ref(c) * 0.12), PAY = [0, 1, 0.65, 0.45, 0.3, 0.25, 0.2, 0.18, 0.16, 0.14, 0.12];          // volet C : l'annexe ne rapporte plus plus que le championnat
-  const prize = (c, r, mini, min) => Argent.round(base(c) * (r > 0 ? PAY[r] || 0.1 : 0.02) * (mini ? 0.8 : 1) * Math.sqrt((min || 20) / 20));          // abandon presque non payé, prime de mini-championnat réduite, durée choisie comptée (10 min ×0,71 · 30 min ×1,22)
+  const prize = (c, r, mini, min) => Argent.round(base(c) * (r > 0 ? PAY[r] || 0.1 : 0.02) * (mini === 2 ? 0.45 : mini ? 0.8 : 1) * Math.sqrt((min || 20) / 20));          /* mini : manche à 45 %, prime de classement 80 % — total parfait 2,15× la base au lieu de 3,8× (C14) */          // abandon presque non payé, prime de mini-championnat réduite, durée choisie comptée (10 min ×0,71 · 30 min ×1,22)
   /* résultat d'une manche ; order : les numéros des voitures dans l'ordre d'arrivée (0 : le joueur). Rend ce qui a été gagné */
   function score(c, e, rank, order, show) {          // show : virages applaudis (prix du public : 4 % d'une victoire chacun, dix au plus)
     const ev = EPREUVE[e.id], I = get(c), r = { id: e.id, rank, k: e.k, n: rounds(e), money: 0, done: false, champ: 0, cup: 0, gift: false, ct: '' };
     e.res.push(rank); e.p = 0; e.g = 0; delete e.t;
-    if (order.length) { r.money += prize(c, rank, 0, e.min); if (show > 0) { r.show = Argent.round(prize(c, 1, 0, e.min) * 0.04 * Math.min(10, show)); r.money += r.show; } }
+    if (order.length) { r.money += prize(c, rank, e.mini ? 2 : 0, e.min); if (show > 0) { r.show = Argent.round(prize(c, 1, 0, e.min) * 0.04 * Math.min(10, show)); r.money += r.show; } }
     if (e.mini) order.forEach((id, i) => { if (PTS[i]) e.pts[id] = (e.pts[id] || 0) + PTS[i]; });
     const pay = () => { Inter.book(c, 'inv', r.money); c.money += r.money; return r; };          // sa ligne dans « Mon compte » et dans le bilan de la saison
     if (e.mini && e.k < 2) { e.k++; return pay(); }
-    r.done = true; e.st = 'done';
+    r.done = true; e.st = 'done'; if (typeof c.fit === 'number') { c.fit = clamp(c.fit - 3, 20, 100); r.fatigue = 3; }          /* coût d'opportunité : un peu de forme en moins (C14) */
     if (e.mini) { r.champ = table(e).findIndex((x) => x.id === 0) + 1; if (e.res.some((x) => x > 0)) r.money += prize(c, r.champ, 1, e.min); }
     const best = Math.min(...e.res.filter((x) => x > 0), 99), R = e.mini ? r.champ : rank, ran = e.res.some((x) => x > 0) || order.length > 0;
     if (ran) {
