@@ -18,8 +18,8 @@ const MOTEUR_K = {
   part: 0.65,          // part du poste « pièces » qui va au moteur loué, le reste est payé à la révision
   rev: 0.1,          // révision des deux moteurs, en victoires (W), pour un moteur au prix ordinaire
   two: 0.88,          // contrat de deux saisons : prix réduit
-  loyal: 0.08, loyalMax: 3,          // progrès par saison de fidélité, sur les quatre axes
-  works: 0.35, worksP: 0.8,          // moteur d'usine : crans en plus, prix
+  loyal: 0.04, loyalMax: 3,          // volet C : moitié moins (le choix du motoriste compte de nouveau)          // progrès par saison de fidélité, sur les quatre axes
+  works: 0.2, worksP: 0.8,          // moteur d'usine : crans en plus, prix
   frag: 2.5,          // casse d'un moteur ordinaire de client, face à celui d'une voiture du plateau
   over: 5, loss: 0.5          // révision dépassée : casse multipliée, crans de puissance perdus (pour un intervalle entier de retard)
 };

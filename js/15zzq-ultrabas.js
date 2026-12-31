@@ -33,7 +33,7 @@ const UltraLow = (() => {
     const a = R.getContextAttributes(), want = !on(G.profile && G.profile.opt);
     if (!a || a.antialias === want) { warned = null; return; }
     if (warned === want) return; warned = want;
-    if (G.race && G.toast) G.toast(T('Anticrénelage : changera au prochain lancement du jeu'), 2600);
+    if (G.race && G.toast && performance.now() > 8000) G.toast(T('Réglage graphique ajusté : il prendra effet au prochain lancement du jeu'), 2600);          // B10 : rien au premier lancement (test de performance automatique), vocabulaire simple ensuite
   }
   function after(G, b) { G.hemi.intensity = b; G.hemi.color.copy(KEEP); }
   return { on, before, after, check };
@@ -53,4 +53,4 @@ const UltraLow = (() => {
   Game.applyOptions = function () { const r = ao.apply(this, arguments); try { UltraLow.check(this); } catch (e) { /* rien */ } return r; };
 }
 
-Object.assign(I18N.en, { 'Anticrénelage : changera au prochain lancement du jeu': 'Anti-aliasing: will change the next time the game starts' });
+Object.assign(I18N.en, { 'Réglage graphique ajusté : il prendra effet au prochain lancement du jeu': 'Graphics setting adjusted: it will take effect next time the game starts' });

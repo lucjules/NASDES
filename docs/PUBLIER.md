@@ -1,6 +1,14 @@
 # Publier OVALIA gratuitement
 
-OVALIA est un site **statique** : aucun serveur, aucune base de données, aucun build. Il suffit d'héberger le contenu du dépôt (`index.html`, `css/`, `js/`, `vendor/`, `fonts/`, `icons/`, `manifest.webmanifest`, `sw.js`). Le jeu s'installe comme une application (PWA) et fonctionne **hors ligne** après la première visite.
+OVALIA est un **site statique** (aucun build) **plus un service en ligne** :
+comptes, amis, présence, salons, classements et sauvegarde en ligne passent
+par un projet **Supabase** (voir [`../supabase/EN-LIGNE.md`](../supabase/EN-LIGNE.md)),
+et les courses en ligne se jouent en direct entre navigateurs (WebRTC, avec
+des serveurs STUN de Google et Cloudflare). Héberger le jeu, c'est héberger
+le contenu du dépôt (`index.html`, `css/`, `js/`, `vendor/`, `fonts/`,
+`icons/`, `perso/`, `voix/`, les manifestes, `sw.js`) ; le jeu s'installe
+comme une application (PWA) et le jeu de base fonctionne **hors ligne**
+après la première visite (voix à la demande, en ligne = Internet requis).
 
 ## Option 1 — GitHub Pages (la plus simple)
 1. Dépôt GitHub → **Settings → Pages**.
@@ -19,17 +27,18 @@ Le service worker garde les fichiers en cache. Rien à changer à la main : à c
 
 ## Installer sur téléphone / PC
 - **Android (Chrome)** : menu ⋮ → « Installer l'application » (ou bandeau automatique).
-- **iPhone (Safari)** : Partager → « Sur l'écran d'accueil ».
+- **iPhone (Safari)** : Partager → « Sur l'écran d'accueil » (pas de vrai plein écran navigateur sur iPhone, et l'inclinaison redemande son autorisation à chaque ouverture).
 - **PC (Chrome / Edge)** : icône d'installation dans la barre d'adresse.
 Le jeu est servi en HTTPS par tous les hébergeurs ci-dessus, ce qui est **obligatoire** pour le service worker (sur `file://` il fonctionne mais sans installation ni mode hors ligne).
 
 ## Avant de publier : à vérifier toi-même
-- **Nom « OVALIA »** : vérifie la disponibilité (INPI / EUIPO / WIPO Global Brand Database, recherche web, stores d'applications) avant d'en faire un nom public. Le nom est défini à un seul endroit (`CFG.brand` dans `js/01-config.js`, + `manifest.webmanifest`, `index.html`, `README.md`).
-- **Marques** : les noms de sponsors, d'écuries et de pilotes sont fictifs ; ne pas y mettre de marques réelles.
-- **Licences** : Three.js r187 (MIT) est inclus dans `vendor/three.min.js` (regroupé en script classique, la mention de licence est en tête du fichier) ; les polices Barlow et Barlow Condensed (SIL Open Font License, texte dans `fonts/OFL.txt`) sont dans `fonts/` ; aucun autre asset externe (sons, formes et textures sont générés par le code).
-- **Public mineur** (ados) : le jeu ne collecte aucune donnée et n'affiche aucune publicité. Les sauvegardes restent dans le navigateur (`localStorage`) — elles peuvent être exportées/importées depuis **Réglages → Général**.
-- **Tester sur de vrais appareils** : fps sur téléphone d'entrée de gamme (et en qualité haute : ombres et reflets), inclinaison (gyroscope), manette / volant, écran partagé avec deux manettes, voix de synthèse (très variable selon les navigateurs).
-- **Logos et marques de la livrée** : les 24 marques de sponsors (Zourka, Voltigou… liste dans `docs/SPONSORS.md`) sont inventées ; vérifie qu'aucune ne ressemble trop à une marque réelle avant publication.
+- **Nom « OVALIA »** : disponibilité **non vérifiée** (INPI / EUIPO / WIPO Global Brand Database, recherche web, stores d'applications) — à faire avant d'en faire un nom public. Attention, le nom n'est pas défini à un seul endroit : `CFG.brand` (`js/01-config.js`), manifestes, `index.html`, README, clés `localStorage` (`ovalia.*`), codes de partage `OVT`/`OVG`, tables et fonctions Supabase `ovalia_*`, canaux Realtime. Renommer après publication casserait sauvegardes, codes partagés et comptes : trancher avant, garder les identifiants techniques stables si seul le nom affiché change.
+- **Marques et évocations** : sponsors, écuries et pilotes sont inventés (recherche du nom exact seulement, pas une vérification juridique — `docs/SPONSORS.md`) ; disciplines et circuits « inspirés de » séries et lieux célèbres : revue des évocations les plus proches à faire.
+- **Licences** : code du jeu sous MIT (`LICENSE`, choix à valider) ; éléments tiers dans [`../CREDITS.md`](../CREDITS.md) — Three.js (MIT), Tabler Icons (MIT), game-icons.net (CC BY 3.0), Barlow (OFL), corps MakeHuman (CC0), voix Supertonic (modèle OpenRAIL : **conditions d'usage des enregistrements à vérifier**). Il y a donc bien des assets externes ; ne pas annoncer le contraire.
+- **Vie privée et public mineur** : le jeu **collecte des données** dès qu'il y a un compte ou une course en ligne (pseudo, présence, amis, temps, sauvegarde, adresse IP visible des autres joueurs en WebRTC) ; voir [`VIE-PRIVEE.md`](VIE-PRIVEE.md). Avant ouverture publique : compléter responsable/contact/durées de conservation, faire relire, et décider l'âge et l'accord parental visés. Le chat a un filtre, un blocage et un signalement côté client ; le signalement serveur demande d'appliquer `docs/supabase/ovalia-5-moderation.sql` (non appliqué). Pas de publicité.
+- **En ligne** : projet Supabase **partagé avec Trackigami** (tables séparées, quotas/pannes/clé publique communs) — projet dédié recommandé avant ouverture publique. Pas de serveur TURN : certains réseaux fermés empêcheront les courses en ligne. Sessions sans expiration ni révocation globale pour l'instant.
+- **Workflows GitHub** (à faire par le propriétaire du dépôt) : ajouter les nouveaux bancs/tests aux workflows si besoin, et retirer ou documenter l'étape `node tools/sw-version.js` de `.github/workflows/voix.yml` (le service worker actuel compare les contenus, sans numéro de version).
+- **Tester sur de vrais appareils** : fps sur téléphone d'entrée de gamme (et en qualité haute : ombres et reflets), inclinaison (gyroscope), manette / volant, écran partagé avec deux manettes, voix de synthèse (très variable selon les navigateurs). La CI ne teste que Chromium en rendu logiciel.
 
 ## Paramètres d'URL utiles
-`?menu=0` démarre directement une course · `?track=short|inter|super|roval|dirt|tri|eight|road` force le circuit de la course rapide · `?seed=7` course reproductible · `?debug=1` affiche les fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
+`?menu=0` démarre directement une course · `?track=<identifiant>` force le circuit de la course rapide (tout identifiant de `TRACKS`, par ex. `short`, `inter`, `vallon`, `corniche`) · `?seed=7` graine de course (reproductible dans les conditions du banc de déterminisme, pas en général contre 29 voitures) · `?room=CODE` rejoint un salon (lien d'invitation) · `#defi=…` défi fantôme · `?online=off` coupe le jeu en ligne · `?debug=1` affiche les fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.

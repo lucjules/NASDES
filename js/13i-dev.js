@@ -251,7 +251,7 @@ const Dev = (() => {
   function bonusOf(c, r, s) {
     const P = prof(c), k = (d) => kOf(P, d);
     const ae = (r.aero | 0) * k('aero'), en = (r.engine | 0) * k('engine'), ch = (r.chassis | 0) * k('chassis'), re = (r.rel | 0) * k('rel'), cg = P ? P.chGrip : 0;
-    return { vMax: 0.25 * en, accel: 0.12 * en, grip: 0.12 * ae + cg * ch, brake: 0.1 * ae, armor: 0.015 * ch + 0.012 * re, wear: 0.015 * ch + 0.012 * re + 0.03 * (s.eng | 0) };
+    return { vMax: 0.25 * en, accel: 0.12 * en, grip: 0.12 * ae + cg * ch, brake: 0.1 * ae, armor: 0.015 * ch + 0.012 * re, wear: 0.015 * ch + 0.012 * re + 0.03 * (s.eng | 0), fragile: Math.max(0.55, 1 - 0.06 * re) };          // volet C : le département Fiabilité réduit enfin la casse moteur
   }
   const mail = (c, subj, body, p, info) => { if (typeof Career2 !== 'undefined' && c.inbox) Career2.mail(c, '{lab}', subj, body, Object.assign({ lab: prof(c).lab }, p || {}), info); };
   /* un jour passe (13o-temps.js) : chaque pièce avance ; renvoie celles qui arrivent : { k: 'ok' | 'fail', d, name, fx } */

@@ -116,5 +116,5 @@ Object.assign(NEW_BODIES, { kart: { sx: 0.565, y: 0.15, top: 0.21, sc: 0.2, tz: 
     B.addGeo(new THREE.BoxGeometry(2.6, 1.0, 0.1), M.makeTranslation(f.x + f.lx * lat, 2.5, f.z + f.lz * lat), () => CONE, 0);
   };
 }
-/* départs (OVALIA 4) : karting en file indienne, catégories de fête au drapeau */
-DISC.kart.start = 'standing'; DISC.mower.start = 'flag'; DISC.derby.start = 'flag'; DISC.monster.start = 'flag';
+/* départs : karting lancé deux par deux (mode single de 15n-race.js), catégories de fête au drapeau */
+DISC.kart.start = 'single'; DISC.mower.start = 'flag'; DISC.derby.start = 'flag'; DISC.monster.start = 'flag';

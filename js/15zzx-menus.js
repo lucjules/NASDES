@@ -13,16 +13,61 @@ const NET_QUICK = [['gg', 'GG'], ['rdy', 'Prêt !'], ['wait', 'Attendez-moi'], [
 const netQuickTxt = (q) => { const x = NET_QUICK.find((y) => y[0] === q); return x ? T(x[1]) : ''; };
 const netChatSan = (t) => String(t || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 const netHex = (c) => '#' + ((c | 0) >>> 0).toString(16).padStart(6, '0').slice(-6);
+
+/* ---------- modération minimale de la discussion (client) ----------
+   Le texte libre n'existe que dans les salons « avec le code ». Trois garde-fous, sans changer le protocole :
+   1. un filtre masque les insultes connues (FR/EN, variantes avec accents/chiffres/répétitions) et les
+      coordonnées personnelles (e-mail, téléphone, lien) — à l'envoi, au relais de l'hôte et à la réception,
+      donc aussi face à un client plus ancien. Aucun filtre n'est parfait : il ne remplace ni le blocage ni le signalement ;
+   2. bloquer un joueur (par pseudo, gardé sur l'appareil) masque ses messages et ses invitations ;
+   3. signaler garde le message sur l'appareil et tente l'envoi au serveur (fonction ovalia_report,
+      docs/supabase/ovalia-5-moderation.sql, à appliquer par l'auteur) ; l'écran dit honnêtement si l'envoi a eu lieu. */
+const NET_BAD = new Set(('merde putain connard connasse salope salaud enculé encule bâtard batard pédé pede tapette nègre negre bougnoule youpin chinetoque débile debile crétin cretin abruti fdp ntm con cul pute chienne enfoiré enfoire bordel couille couilles bite chatte nichons ' +
+  'fuck fucking shit bitch bastard asshole dickhead faggot nigger nigga retard whore slut cunt motherfucker pussy dick cock').split(' '));
+const NET_BAD_STEM = ['connard', 'encul', 'salope', 'putain', 'bougnoule', 'fuck', 'bitch', 'nigg', 'faggot', 'motherfuck'];
+const netNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[013457@$]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', '$': 's' }[c])).replace(/[^a-z0-9]/g, '');
+const netSqueeze = (t) => t.replace(/(.)\1{2,}/g, '$1$1');
+const netSqueeze1 = (t) => t.replace(/(.)\1+/g, '$1');
+const NET_BAD1 = new Set([...NET_BAD].map((w) => netSqueeze1(netNorm(w))));
+const netBadWord = (w) => { const n = netSqueeze(netNorm(w)); return !!n && (NET_BAD.has(n) || NET_BAD1.has(netSqueeze1(n)) || NET_BAD_STEM.some((x) => n.startsWith(x))); };
+const netFilter = (t) => {
+  let x = String(t || '');
+  const flat = ' ' + x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ') + ' ';
+  if (/ (kill yourself|tue toi|va mourir|je vais te tuer|i will kill you) /.test(flat)) return '***';
+  x = x.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '***').replace(/(?:https?:\/\/|www\.)\S+/gi, '***')
+    .replace(/(?:\+33|0033|0)\s*[1-9](?:[\s.-]*\d{2}){4}/g, '***');
+  return x.replace(/[^\s]+/g, (w) => {
+    if (netBadWord(w)) return '***';
+    const parts = w.split(/[^A-Za-zÀ-ÿ0-9]+/).filter(Boolean);
+    return parts.length > 1 && parts.some(netBadWord) ? '***' : w;
+  });
+};
+const netStore = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+const netStoreSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* pour cette visite */ } };
+const netBlockedList = () => { const l = netStore('ovalia.blocked.v1', []); return Array.isArray(l) ? l.filter((x) => x && x.n) : []; };
+const netBlocked = (name, id) => { const n = netNorm(name); return !!n && netBlockedList().some((x) => netNorm(x.n) === n || (id && x.id && String(x.id) === String(id))); };
+const netBlock = (name, id) => { const n = String(name || '').slice(0, 24); if (!n || netBlocked(n, id)) return false; const l = netBlockedList(); l.push({ n, id: id ? String(id).slice(0, 40) : '' }); netStoreSet('ovalia.blocked.v1', l.slice(-100)); return true; };
+const netUnblock = (name) => { const n = netNorm(name), l = netBlockedList().filter((x) => netNorm(x.n) !== n); netStoreSet('ovalia.blocked.v1', l); };
+/* signalement : toujours gardé sur l'appareil ; envoyé au serveur seulement si la fonction existe là-bas */
+const netReport = async (name, text, room) => {
+  const r = { at: new Date().toISOString(), n: String(name || '').slice(0, 24), x: String(text || '').slice(0, 80), room: String(room || '').slice(0, 8) };
+  const l = netStore('ovalia.reports.v1', []); if (Array.isArray(l)) { l.push(r); netStoreSet('ovalia.reports.v1', l.slice(-50)); }
+  if (typeof Online !== 'undefined' && Online.cfg && Online.me) {
+    try { await Online.rpc('ovalia_report', { p_secret: Online.me.s, p_name: r.n, p_text: r.x, p_room: r.room }); return true; } catch (e) { return false; }
+  }
+  return false;
+};
+
 const netPingTxt = (ms) => (!ms ? '' : ms < 60 ? T('connexion excellente') : ms < 120 ? T('connexion bonne') : ms < 250 ? T('connexion moyenne') : T('connexion faible'));
 
 /* ---------- discussion du salon ---------- */
 Object.assign(NetRoom, {
   chat: [], _chatT: new Map(),
-  chatAdd(o) { this.chat.push(Object.assign({ at: Date.now() }, o)); if (this.chat.length > 40) this.chat.splice(0, this.chat.length - 40); this.redraw(); },
+  chatAdd(o) { if (o.id && o.id !== this.self && netBlocked(o.n, o.id)) return; if (o.x) o = Object.assign({}, o, { x: netFilter(o.x) }); this.chat.push(Object.assign({ at: Date.now() }, o)); if (this.chat.length > 40) this.chat.splice(0, this.chat.length - 40); this.redraw(); },
   /* un message de soi : l'hôte le relaie à tous ; un invité l'envoie à l'hôte */
   say2(q, x) {
     if (!this.on) return;
-    const m = { t: 'chat' }; if (q) { if (!netQuickTxt(q)) return; m.q = q; } else { x = netChatSan(x); if (!x || this.pub) return; m.x = x; }
+    const m = { t: 'chat' }; if (q) { if (!netQuickTxt(q)) return; m.q = q; } else { x = netFilter(netChatSan(x)); if (!x || this.pub) return; m.x = x; }
     const now = Date.now(); if (now - (this._mine || 0) < 500) return; this._mine = now;
     if (this.host) this.chatOut(Object.assign({ id: this.self, n: netName() }, m));
     else if (this.hostPeer) this.hostPeer.send(m);
@@ -55,7 +100,7 @@ Object.assign(NetRoom, {
       if (!P.hi) return;
       const now = Date.now(); if (now - (this._chatT.get(P.id) || 0) < 450) return; this._chatT.set(P.id, now);
       const o = { t: 'chat', id: P.id, n: P.n };
-      if (m.q && netQuickTxt(m.q)) o.q = m.q; else if (m.x && !this.pub) { o.x = netChatSan(m.x); if (!o.x) return; } else return;
+      if (m.q && netQuickTxt(m.q)) o.q = m.q; else if (m.x && !this.pub) { o.x = netFilter(netChatSan(m.x)); if (!o.x) return; } else return;
       this.chatOut(o); return;
     }
     if (m && m.t === 'rdy' && P.hi && P.ready !== !!m.r && m.r && !this.locked()) { P.ready = true; this.sendRoom(); return; }
@@ -63,7 +108,7 @@ Object.assign(NetRoom, {
   };
   const gm = R0.guestMsg;
   R0.guestMsg = function (m) {
-    if (m && m.t === 'chat') { const q = m.q && netQuickTxt(m.q) ? m.q : null, x = q ? null : netChatSan(m.x); if (!q && !x) return; this.chatAdd({ id: String(m.id || '').slice(0, 40), n: netNameSan(m.n), q, x }); return; }
+    if (m && m.t === 'chat') { const q = m.q && netQuickTxt(m.q) ? m.q : null, x = q ? null : netFilter(netChatSan(m.x)); if (!q && !x) return; this.chatAdd({ id: String(m.id || '').slice(0, 40), n: netNameSan(m.n), q, x }); return; }
     if (m && m.t === 'room') {
       this._redrawOff = true;
       try { gm.call(this, m); } finally { this._redrawOff = false; }
@@ -196,6 +241,8 @@ Object.assign(M2S, {
           const st = x.h ? (R0.st === 'race' ? T('En course') : T('Hôte')) : x.r ? '✓ ' + T('Prêt') : T('Pas prêt');
           S += '<div class="m2slot' + (me ? ' me' : '') + (x.r || x.h ? ' rdy' : '') + '"><i style="background:' + (col != null ? netHex(col) : 'var(--line)') + '"></i><b class="m2num">' + (num != null ? num : '—') + '</b>' +
             '<span class="m2fn"><b>' + escH(x.n) + (x.h ? ' <em>' + T('HÔTE') + '</em>' : '') + '</b><span>' + escH(sub) + '</span></span><span class="m2rdy">' + st + '</span>' +
+            (me ? '' : netBlocked(x.n, x.id) ? '<span class="chip" data-m="runblock:' + encodeURIComponent(x.n) + '" role="button">' + T('Débloquer') + '</span>'
+              : '<span class="chip" data-m="rblock:' + encodeURIComponent(x.n) + '" role="button" title="' + T('Masquer ses messages et ses invitations') + '">' + T('Bloquer') + '</span>') +
             (host && !x.h ? '<span class="chip m2x" data-m="rkick:' + escH(x.id) + '" role="button" title="' + T('Retirer du salon') + '" aria-label="' + T('Retirer {n} du salon', { n: escH(x.n) }) + '">✕</span>' : '') + '</div>';
         } else S += Online.ready() ? '<div class="m2slot free" data-m="rinv" role="button">' + IC.plus + '<span>' + T('Inviter un ami') + '</span></div>' : '<div class="m2slot free off"><span>' + T('Place libre') + '</span></div>';
       }
@@ -211,9 +258,16 @@ Object.assign(M2S, {
           '<div class="qchips">' + m2Btn('rlink', T('Copier le lien du salon')) + '</div></div>';
       }
       /* la discussion */
-      const ch = R0.chat.slice(-7).map((m) => m.sys ? '<span class="sys">' + escH(m.sys) + '</span>' : '<span><b>' + escH(m.n) + '</b> ' + escH(m.q ? netQuickTxt(m.q) : m.x) + '</span>').join('');
-      S += '<div class="m2chat"><div class="m2cl" aria-live="polite">' + (ch || '<span class="sys">' + T('Dis bonjour !') + '</span>') + '</div><div class="m2cq">' + NET_QUICK.map(([q, t]) => '<span class="chip" data-m="rq:' + q + '" role="button">' + T(t) + '</span>').join('') +
-        (R0.pub ? '' : '<input id="m2Chat" class="m2in" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="' + T('Écrire…') + '" aria-label="' + T('Écrire un message') + '" data-enter="rsay">') + '</div></div>';
+      const chatOff = netStore('ovalia.chatoff.v1', 0) === 1, freeOff = netStore('ovalia.chatfree.v1', 0) === 1;
+      const vis = R0.chat.map((m, i) => [m, i]).filter(([m]) => m.sys || !netBlocked(m.n, m.id)).slice(-7);
+      const ch = vis.map(([m, i]) => m.sys ? '<span class="sys">' + escH(m.sys) + '</span>'
+        : '<span><b>' + escH(m.n) + '</b> ' + escH(m.q ? netQuickTxt(m.q) : m.x) +
+          (m.id && m.id !== R0.self ? ' <span class="chip" data-m="rreport:' + i + '" role="button" title="' + T('Signaler ce message') + '">⚑</span>' : '') + '</span>').join('');
+      S += '<div class="m2chat"><div class="qchips"><span class="chip" data-m="rchathide" role="button">' + T(chatOff ? 'Afficher la discussion' : 'Masquer la discussion') + '</span>' +
+        (R0.pub ? '' : '<span class="chip" data-m="rchatfree" role="button">' + T(freeOff ? 'Texte libre : coupé' : 'Texte libre : activé') + '</span>') + '</div>' +
+        (chatOff ? '<div class="m2cl"><span class="sys">' + T('Discussion masquée. Tu peux toujours courir et te dire prêt.') + '</span></div>'
+          : '<div class="m2cl" aria-live="polite">' + (ch || '<span class="sys">' + T('Dis bonjour !') + '</span>') + '</div><div class="m2cq">' + NET_QUICK.map(([q, t]) => '<span class="chip" data-m="rq:' + q + '" role="button">' + T(t) + '</span>').join('') +
+            (R0.pub || freeOff ? '' : '<input id="m2Chat" class="m2in" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="' + T('Écrire…') + '" aria-label="' + T('Écrire un message') + '" data-enter="rsay">') + '</div>') + '</div>';
       /* la course */
       const C = host ? (R0.champ ? { tracks: R0.champ.tracks, r: R0.champ.r, table: champNetTable(R0.champ).map((x) => ({ n: x.n, p: x.p, me: x.k === 'h:' + R0.self })) } : null) : R0.champ;
       const k = CAT[c.cat], W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), trk = C && C.r < C.tracks.length ? C.tracks[C.r] : c.track;
@@ -238,14 +292,23 @@ Object.assign(M2S, {
       if (!R0.on) return;
       if (k === 'rlink') {
         let u = R0.code; try { u = location.origin + location.pathname + '?room=' + R0.code; } catch (e) { /* */ }
-        m2Copy(G, u, T('Lien du salon copié : {c}', { c: R0.code })); return;
+        m2Copy(G, u, T('Lien du salon copié : {c}. Quiconque a ce lien peut entrer dans le salon.', { c: R0.code })); return;
       }
       if (k === 'rpub' && R0.host) { R0.pub = +v === 1; if (R0.pub) Lobby.announce(); else Lobby.unannounce(); R0.sendRoom(); return; }
-      if (k === 'rkick' && R0.host) { R0.kick(v); return; }
+      if (k === 'rkick' && R0.host) {
+        const x = R0.list.find((p) => String(p.id) === String(v)), who = x ? x.n : T('Pilote');
+        if (G._kickAsk !== v || performance.now() - (G._kickAskT || 0) > 5000) { G._kickAsk = v; G._kickAskT = performance.now(); Online.msg = { t: T('Retirer {n} du salon ? Touche encore ✕ pour confirmer.', { n: who }), bad: true }; G.m2Redraw(); return; }
+        G._kickAsk = null; R0.kick(v); return;
+      }
       if (k === 'rinv') { M2.ask = 'inv'; Social.loadFriends(G); G.m2Redraw(); return; }
       if (k === 'rinvx') { M2.ask = ''; G.m2Redraw(); return; }
       if (k === 'rfr') { G.showM2('friends', () => G.showM2('room')); return; }
       if (k === 'rinvf') { G.m2Run('rinvf:' + v, async () => { await G.sendInvite(v); return T('Invitation envoyée.'); }); return; }
+      if (k === 'rblock') { const n = decodeURIComponent(v); if (netBlock(n)) G.toast(T('{n} est bloqué : ses messages et invitations sont masqués sur cet appareil.', { n }), 3000); G.m2Redraw(); return; }
+      if (k === 'runblock') { netUnblock(decodeURIComponent(v)); G.m2Redraw(); return; }
+      if (k === 'rreport') { const m = R0.chat[+v]; if (!m || m.sys) return; netReport(m.n, m.q ? netQuickTxt(m.q) : m.x, R0.code).then((sent) => G.toast(sent ? T('Message signalé. Tu peux aussi bloquer ce joueur.') : T('Signalement gardé sur cet appareil (envoi au serveur pas encore activé). Tu peux aussi bloquer ce joueur.'), 3600)); return; }
+      if (k === 'rchathide') { netStoreSet('ovalia.chatoff.v1', netStore('ovalia.chatoff.v1', 0) === 1 ? 0 : 1); G.m2Redraw(); return; }
+      if (k === 'rchatfree') { netStoreSet('ovalia.chatfree.v1', netStore('ovalia.chatfree.v1', 0) === 1 ? 0 : 1); G.m2Redraw(); return; }
       if (k === 'rq') { R0.say2(v); return; }
       if (k === 'rsay') { const e = $('m2Chat'); if (!e) return; const t = e.value; e.value = ''; R0.say2(null, t); return; }
       if (k === 'rpaint') { G.hideM2(); G.openPanel('paint', () => G.showM2('room')); return; }
@@ -412,13 +475,20 @@ Object.assign(I18N.en, {
   'LA COURSE': 'THE RACE', 'CHAMPIONNAT · {n} MANCHES': 'CHAMPIONSHIP · {n} ROUNDS', 'UNE COURSE': 'ONE RACE', 'Ordinateur': 'Computer', 'Conduite': 'Driving',
   'Modifier la course': 'Edit the race', 'CHAMPIONNAT': 'CHAMPIONSHIP', 'après {a} manche(s) sur {b}': 'after {a} of {b} round(s)', 'LANCER': 'START',
   '{r} pilotes sur {n} sont prêts': '{r} of {n} drivers are ready', '{r} pilote sur {n} est prêt': '{r} of {n} drivers is ready', 'Seul pour l\'instant : l\'ordinateur complète la grille': 'Alone for now: the computer fills the grid',
-  'Tu entreras dans la suivante': 'You will join the next one', 'LA COURSE EST LANCÉE': 'THE RACE IS STARTING', 'Chargement de la piste…': 'Loading the track…', 'La course est partie depuis {s} s : à toi !': 'The race started {s} s ago: go!', 'L\'hôte lance la course': 'The host starts the race', 'Lien du salon copié : {c}': 'Room link copied: {c}',
+  'Tu entreras dans la suivante': 'You will join the next one', 'LA COURSE EST LANCÉE': 'THE RACE IS STARTING', 'Chargement de la piste…': 'Loading the track…', 'La course est partie depuis {s} s : à toi !': 'The race started {s} s ago: go!', 'L\'hôte lance la course': 'The host starts the race', 'Lien du salon copié : {c}. Quiconque a ce lien peut entrer dans le salon.': 'Room link copied: {c}. Anyone with this link can join the room.',
   'MODIFIER LA COURSE': 'EDIT THE RACE', 'Seul l\'hôte peut changer ces choix.': 'Only the host can change these.', 'Seul l\'hôte peut changer ces choix': 'Only the host can change these',
   'Durée de chaque manche': 'Length of each round', 'Voitures de l\'ordinateur': 'Computer cars', 'Niveau de l\'ordinateur': 'Computer level', 'puis les suivants': 'then the next ones',
   'Les pilotes du salon voient les changements en validant. Ceux qui étaient prêts devront confirmer à nouveau.': 'Room drivers see the changes once you confirm. Those who were ready will have to confirm again.',
   'VALIDER': 'CONFIRM', 'Recherche d\'une course…': 'Looking for a race…', 'ANNULER': 'CANCEL', 'Options': 'Options', 'Suivant': 'Next',
   'Course arrêtée pour tout le monde : relance quand ils sont prêts': 'Race stopped for everyone: restart when they are ready', 'Les autres roulent encore : si tu pars, leur course s\'arrête. Appuie encore pour partir.': 'The others are still racing: if you leave, their race stops. Press again to leave.',
   'RETOUR': 'BACK', 'REVANCHE': 'REMATCH', 'REVANCHE ?': 'REMATCH?', 'RETOUR AU SALON': 'BACK TO THE ROOM',
+  'Bloquer': 'Block', 'Débloquer': 'Unblock', 'Masquer ses messages et ses invitations': 'Hide their messages and invitations',
+  'Signaler ce message': 'Report this message', 'Masquer la discussion': 'Hide chat', 'Afficher la discussion': 'Show chat',
+  'Texte libre : coupé': 'Free text: off', 'Texte libre : activé': 'Free text: on',
+  'Discussion masquée. Tu peux toujours courir et te dire prêt.': 'Chat hidden. You can still race and mark yourself ready.',
+  '{n} est bloqué : ses messages et invitations sont masqués sur cet appareil.': '{n} is blocked: their messages and invitations are hidden on this device.',
+  'Message signalé. Tu peux aussi bloquer ce joueur.': 'Message reported. You can also block this player.',
+  'Signalement gardé sur cet appareil (envoi au serveur pas encore activé). Tu peux aussi bloquer ce joueur.': 'Report kept on this device (server reporting not enabled yet). You can also block this player.',
   'QG': 'HQ', 'Week-end': 'Weekend', 'Classement': 'Standings', 'Préparer': 'Prepare', 'Essais': 'Practice', '{n} amélioration à ta portée': '{n} upgrade within reach', '{n} améliorations à ta portée': '{n} upgrades within reach', 'Réglages et développement': 'Setup and development', 'La saison commence': 'The season starts', '{n} non lu': '{n} unread', 'Rien de nouveau': 'Nothing new', 'Forme, objectifs, trophées': 'Form, goals, trophies', 'Les journalistes t\'attendent': 'The journalists are waiting', 'Objectif : {g}': 'Goal: {g}',
   'MES CARRIÈRES': 'MY CAREERS', 'Menu principal': 'Main menu', 'En ligne': 'Online', 'Éditeur': 'Editor', 'Carrière': 'Career', 'Course rapide': 'Quick race', 'Garage': 'Garage', 'Réglages': 'Settings', 'Saison {s}': 'Season {s}',
   'Faciles': 'Easy', 'Normaux': 'Normal', 'Forts': 'Strong', 'Adversaires': 'Opponents', 'Plus d\'options': 'More options', 'Classement et fantôme': 'Leaderboard and ghost', '{n} voitures · environ {m} min': '{n} cars · about {m} min', 'écran partagé à {n}': 'split screen for {n}',

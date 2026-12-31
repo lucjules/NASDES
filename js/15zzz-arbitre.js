@@ -322,8 +322,8 @@ const Arbitre = (() => {
     if (w.g === 0) {          // l'hôte triche : chez moi, il est classé DSQ et la course ne compte pas
       hostBad = k; mark(G, G.cars[NetRace.loc(0)], k); NetRace.tr.delete(0); G.updateRanking();
       const n = (NetRace.hum[0] && NetRace.hum[0].n) || T('L\'hôte');
-      G.toast(T('🚫 {n} (l\'hôte) triche : {w}. Cette course ne compte pas.', { n, w: why(k) }), 5000);
-      sysLine(T('🚫 {n} (l\'hôte) triche : {w}. Course non valable.', { n, w: why(k) }));
+      G.toast(T('Course invalidée : {n} (l\'hôte), {w}. Cette course ne compte pas.', { n, w: why(k) }), 5000);
+      sysLine(T('Course invalidée : {n} (l\'hôte), {w}.', { n, w: why(k) }));
     }
   }
   function sysLine(txt) { const R0 = NetRoom; if (R0.on && Array.isArray(R0.chat)) { R0.chat.push({ at: Date.now(), sys: txt }); if (R0.chat.length > 40) R0.chat.splice(0, R0.chat.length - 40); } }
@@ -334,8 +334,8 @@ const Arbitre = (() => {
     const h = NetRace.hum[g], n = h ? h.n : c.name, me = c === G.player;
     mark(G, c, k); NetRace.tr.delete(g); G.updateRanking();
     if (me) G.toast(T('🚫 Disqualifié : {w}. Triche détectée.', { w: why(k) }), 5000);
-    else G.toast(T('🚫 {n} disqualifié : {w}', { n, w: why(k) }), 4200);
-    sysLine(T('🚫 {n} disqualifié : {w}', { n, w: why(k) }));
+    else G.toast(T('Course invalidée pour {n} : {w}', { n, w: why(k) }), 4200);
+    sysLine(T('Course invalidée pour {n} : {w}', { n, w: why(k) }));
     log.push({ g, k: 'dsq:' + k, t: +(clk() - t0).toFixed(1), by: fromHost ? 'host' : NetRoom.host ? 'me' : 'local' });
     if (!NetRoom.host) return;
     const msg = { t: 'dsq', g, w: k };

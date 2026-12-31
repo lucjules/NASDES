@@ -53,9 +53,12 @@ async function tryOpen(br, q, opts) {
   return { ctx, page, errs };
 }
 async function open(br, q, opts) {
-  try { return await tryOpen(br, q, opts); } catch (e) {
-    if (!e.load) throw e;
-    console.log('CHARGEMENT RELANCÉ : ' + e.load); return tryOpen(br, q, opts);
+  const tries = Math.min(2, Math.max(0, (opts && opts.retries) == null ? 1 : opts.retries | 0));          // réessais bornés : 1 par défaut, 2 au plus, jamais en boucle
+  for (let i = 0; ; i++) {
+    try { return await tryOpen(br, q, opts); } catch (e) {
+      if (!e.load || i >= tries) throw e;
+      console.log('CHARGEMENT RELANCÉ (' + (i + 1) + '/' + tries + ') : ' + e.load);
+    }
   }
 }
 /* fait avancer la simulation de `sec` secondes par pas fixes (sans attendre l'affichage) ; dessine une image toutes les `drawEvery` étapes */

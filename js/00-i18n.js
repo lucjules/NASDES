@@ -33,5 +33,5 @@ function translateDom(root) {
 function setLang(l) {
   I18N.lang = l === 'en' ? 'en' : 'fr'; if (I18N.lang === 'en' && !I18N.vals) I18N.vals = new Set(Object.values(I18N.en)); document.documentElement.lang = I18N.lang;
   { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.setAttribute('href', I18N.lang === 'en' ? 'manifest.en.webmanifest' : 'manifest.webmanifest'); }          // audit 6 : application installée en anglais aussi
-  try { translateDom(document.body); document.title = T('OVALIA — Course sur ovale'); } catch (e) {}
+  try { translateDom(document.body); document.title = T('OVALIA — Course automobile'); } catch (e) {}          // B59 : titre à jour (25 disciplines, pas que l'ovale)
 }

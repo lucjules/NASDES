@@ -373,3 +373,7 @@ const MFD = (() => {
 
   return { tick, plans, exitEst, adv, rowsOf, infoOf, screen: () => scr, toggle: (G, pg) => setOpen(G, !open, open ? null : pg == null ? utile(G) : pg), close: (G) => setOpen(G, false), nav, get open() { return open; }, get page() { return page; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); }, PAGES };
 })();
+
+Object.assign(I18N.en, {
+  'Intermédiaires au-dessus de 17 % d\'humidité, pluie au-dessus de 45 %. Sans choix de ta part, l\'équipe suit la piste': 'Intermediates above 17% dampness, wets above 45%. If you do not choose, the team follows the track'
+});          // B62

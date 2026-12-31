@@ -7,7 +7,11 @@
    C. index.html : chaque script, style, image et manifeste existe ; chaque js/*.js est chargé, une seule fois ; id uniques ;
    D. sw.js : chaque script et style chargé par la page est dans la liste mise en cache, chaque fichier de la liste existe ;
    E. manifestes et fixtures : JSON lisible ;
-   F. pas de code avalé par un commentaire de fin de ligne.
+   F. pas de code avalé par un commentaire de fin de ligne ;
+   G. anti-XSS : pas de puits dangereux (eval, document.write, outerHTML, gestionnaires en ligne), CSP stricte,
+      et les fonctions d'échappement/filtrage du chat sont exercées sur des charges d'injection ;
+   H. confiance/publication : licence, crédits et vie privée présents, aucune promesse fausse dans la vitrine,
+      et le banc de déterminisme échoue vraiment quand les courses diffèrent.
    Usage : node tools/harness/statique.js [--root=dossier]     Code de sortie 1 au premier défaut (tous sont listés). */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -81,5 +85,58 @@ step('F. code avalé par un commentaire', () => {
     if (CODE.some((re) => re.test(m[1]))) ko('F. ' + f + ':' + (i + 1) + ' : // ' + m[1].slice(-120));
   });
 });
+
+/* G : le jeton de session vit dans localStorage et l'interface est construite en innerHTML avec des données
+   d'autres joueurs (pseudos, chat, noms) : un seul oubli d'échappement peut voler le compte. Ce banc ne prouve
+   pas que chaque innerHTML est sûr ; il verrouille les puits interdits, la CSP, et le comportement réel des
+   fonctions qui protègent les entrées les plus exposées (chat, pseudos). */
+step('G. anti-XSS', () => {
+  for (const f of jsDir) {
+    const t = read(f);
+    /* outerHTML : deux usages connus, avec du HTML interne généré (titre échappé, blason) ; tout nouvel usage doit être relu */
+    const outerOk = ['js/15zzt-classements.js', 'js/15zzzd-ecurie.js'].includes(f);
+    for (const [re, nom] of [[/\beval\s*\(/, 'eval'], [/document\.write\s*\(/, 'document.write'], [/new Function\s*\(/, 'new Function'], [/on(click|error|load|mouseover)\s*=\s*\\?["']/, 'gestionnaire en ligne']])
+      if (re.test(t)) ko('G. ' + nom + ' dans ' + f + ' (puits XSS interdit, le jeton de session est en localStorage)');
+    if (!outerOk && /\.outerHTML\s*=/.test(t)) ko('G. outerHTML nouveau dans ' + f + ' : à relire (données externes échappées ?) puis à ajouter à la liste blanche du banc');
+  }
+  const csp = /Content-Security-Policy" content="([^"]+)"/.exec(html);
+  if (!csp) ko('G. CSP absente de index.html');
+  else {
+    if (!/script-src 'self'/.test(csp[1])) ko("G. CSP : script-src doit rester 'self'");
+    if (/script-src[^;]*(unsafe-inline|unsafe-eval)/.test(csp[1])) ko('G. CSP : unsafe-inline/unsafe-eval interdit dans script-src');
+    if (!/object-src 'none'/.test(csp[1])) ko("G. CSP : object-src 'none' attendu");
+  }
+  /* les fonctions réelles du jeu, extraites et exercées */
+  const menus = read('js/15h-menus.js'), chat = read('js/15zzx-menus.js');
+  const grab = (src, from, to) => { const i = src.indexOf(from), j = src.indexOf(to, i); return i >= 0 && j > i ? src.slice(i, j) : ''; };
+  const code = grab(menus, 'const escH', '\n') + '\n' + grab(chat, 'const netChatSan', '\n') + '\n' + grab(chat, 'const NET_BAD', 'const netPingTxt');
+  const ctx = { localStorage: { getItem: () => null, setItem: () => {} } };
+  try {
+    vm.runInNewContext(code + '\nthis.__f = { escH, netChatSan, netFilter };', ctx);
+    const { escH, netChatSan, netFilter } = ctx.__f;
+    const payloads = ['<script>alert(1)</script>', '"><img src=x onerror=alert(1)>', "';alert(1);//", '<svg onload=alert(1)>'];
+    for (const x of payloads) if (/[<>"']/.test(escH(x))) ko('G. escH laisse passer ' + x);
+    if (/[\u0000-\u001f\u202a-\u202e]/.test(netChatSan('a\u0000b\u202ec'))) ko('G. netChatSan laisse passer un caractère de contrôle/bidi');
+    for (const [x, doit] of [['salut les copains', 'salut'], ['espèce de connard', '***'], ['c0nn4rd', '***'], ['écris à moi@exemple.fr', '***'], ['appelle le 06 12 34 56 78', '***'], ['content de te voir', 'content']])
+      if (!netFilter(x).includes(doit)) ko('G. netFilter(' + JSON.stringify(x) + ') = ' + JSON.stringify(netFilter(x)) + ', attendu contenant ' + doit);
+  } catch (e) { ko('G. extraction des fonctions du chat impossible : ' + e.message); }
+  if (!/escH\(m\.n\)/.test(chat) || !/escH\(m\.q \? netQuickTxt\(m\.q\) : m\.x\)/.test(chat)) ko('G. la discussion du salon doit afficher pseudo et texte échappés (escH)');
+  return 'puits interdits absents, CSP stricte, échappement et filtre exercés';
+});
+
+/* H : les promesses de la vitrine (README, publication, manifestes, page) ne doivent pas contredire le jeu réel */
+step('H. confiance', () => {
+  for (const f of ['LICENSE', 'CREDITS.md', 'docs/VIE-PRIVEE.md']) if (!has(f)) ko('H. fichier de confiance absent : ' + f);
+  const vitrine = ['README.md', 'docs/PUBLIER.md', 'manifest.webmanifest', 'manifest.en.webmanifest', 'index.html'];
+  for (const f of vitrine) {
+    const t = read(f);
+    for (const re of [/aucune donnée (n'est )?collectée/i, /ne collecte aucune donnée/i, /aucun serveur/i, /no data (is )?collected/i, /collects no data/i])
+      if (re.test(t)) ko('H. promesse fausse dans ' + f + ' : ' + re.source + ' (le jeu a des comptes, une présence et des courses en ligne)');
+  }
+  if (!/process\.exit\(allErr\.length \|\| diff \? 1 : 0\)/.test(read('tools/harness/determinism.js')))
+    ko('H. determinism.js doit sortir en échec quand les courses diffèrent');
+  return 'licence, crédits, vie privée présents ; vitrine sans promesse fausse';
+});
+
 console.log(bad ? bad + ' défaut(s)' : 'Tout est bon');
 process.exit(bad ? 1 : 0);

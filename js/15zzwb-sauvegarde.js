@@ -41,7 +41,7 @@ const Cloud = (() => {
       else { S.okAt = Date.now(); S.err = 0; if (S.changedAt === at) { S.dirty = false; flag(false); } }
     } catch (e) {
       S.err++; S.retryAt = Date.now() + Math.min(300000, 10000 * Math.pow(2, S.err - 1));          // 10 s, 20 s, 40 s… au plus 5 min
-      if (e && e.code === 'size') S.retryAt = Date.now() + 3600000;
+      S.errCode = e && e.code; if (e && e.code === 'size') S.retryAt = Date.now() + 3600000;
     } finally { S.sending = false; G.homeBar(); }
   }
   /* une partie plus récente en ligne ? (lancement, retour dans le jeu après une minute) */
@@ -57,7 +57,7 @@ const Cloud = (() => {
     const c = S.conf; if (!c || S.asked || G.storyOpen || G.m2Open || !(G.titleOpen || G.hubOpen)) return;
     S.asked = true;
     const lab = Online.labelText(c.label) || '—', w = Online.when(Date.parse(c.at));
-    G.m3Pop(T('Ta partie a avancé ailleurs'), [T('Une partie plus récente est en ligne (envoyée {w} depuis un autre appareil) : {l}.', { w, l: lab }), T('Laquelle veux-tu garder ? L\'autre sera remplacée.')],
+    G.m3Pop(T('Ta partie a avancé ailleurs'), [T('Une partie plus récente est en ligne (envoyée {w} depuis un autre appareil) : {l}.', { w, l: lab }), T('Laquelle veux-tu garder ? L\'autre sera remplacée en ligne ; une copie de la partie de cet appareil est gardée sur l\'appareil avant tout remplacement.')],
       [['pull', T('REPRENDRE LA PARTIE EN LIGNE')], ['keep', T('GARDER CELLE DE CET APPAREIL'), 1], ['later', T('CHOISIR PLUS TARD'), 1]], (k) => {
         if (k === 'pull') resolve(G, 'pull'); else if (k === 'keep') resolve(G, 'keep');
         else G.toast(T('Envoi en pause : choisis ta partie dans Mon compte'), 3000);
@@ -84,7 +84,7 @@ const Cloud = (() => {
     if (S.conf) return { t: T('Partie différente en ligne · choisir'), c: 'warn' };
     if (!M.auto) return { t: T('Envoi automatique coupé'), c: '' };
     if (S.sending) return { t: T('Envoi de la sauvegarde…'), c: '' };
-    if (S.err && S.dirty) return { t: T('Pas de réseau · nouvel essai bientôt'), c: 'warn' };
+    if (S.err && S.dirty) return { t: S.errCode === 'size' ? T('Partie trop grosse pour l\'envoi en ligne · exporte-la depuis Réglages') : T('Pas de réseau · nouvel essai bientôt'), c: 'warn' };
     if (S.dirty) return { t: T('Sauvegarde dans un instant'), c: '' };
     const at = S.okAt || M.at; if (!at) return { t: T('Rien d\'envoyé pour l\'instant'), c: '' };
     const s = Math.max(0, Math.round((Date.now() - at) / 1000));
@@ -138,9 +138,10 @@ const Cloud = (() => {
   // une fois le jeu lancé : où en est la partie en ligne ? puis un coup d'œil toutes les 3 s (et le bandeau qui vieillit)
   setTimeout(() => { Cloud.look(); Cloud.check(G); }, 2500);
   setInterval(() => { try { Cloud.tick(G); if (G.titleOpen) G.homeBar(); } catch (e) { /* jamais bloquant */ } }, 3000);
-  // garder les données du jeu : demandé quand un compte est là (Firefox peut afficher une question ; les autres décident seuls)
+  // garder les données du jeu : demandé dès qu'une progression existe, compte ou non (le joueur local est
+  // celui que l'éviction du stockage, Safari notamment, menace le plus). Firefox peut afficher une question.
   const keepData = () => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist(); }).catch(() => {}); } catch (e) { /* rien */ } };
-  if (Online.me && Online.me.acc) keepData();
+  if ((Online.me && Online.me.acc) || Save.count > 0 || (G.root && G.root.meta && G.root.meta.tuto)) keepData();
   for (const f of ['login', 'signup', 'rescueIn']) { const f0 = Online[f]; Online[f] = async function () { const r = await f0.apply(this, arguments); keepData(); return r; }; }
   // vrais formulaires (gestionnaires de mots de passe) : l'envoi du formulaire ne recharge jamais la page
   document.addEventListener('submit', (e) => { if (e.target && e.target.closest && e.target.closest('#m2')) { e.preventDefault(); const b = e.target.querySelector('[data-m].m2go'); if (b && !M2.busy) G.m2Act(b.dataset.m, '', b); } }, true);
@@ -158,5 +159,7 @@ Object.assign(I18N.en, {
   'Sauvegarde dans un instant': 'Saving in a moment', 'Rien d\'envoyé pour l\'instant': 'Nothing uploaded yet',
   'Sauvegardé à l\'instant': 'Saved just now', 'Sauvegardé il y a {n} s': 'Saved {n} s ago', 'Sauvegardé il y a {n} min': 'Saved {n} min ago', 'Sauvegardé {w}': 'Saved {w}',
   'Après chaque changement (jamais pendant que tu roules) et quand tu quittes le jeu': 'After every change (never while driving) and when you leave the game',
-  'sauvegarde automatique': 'automatic save'
+  'sauvegarde automatique': 'automatic save',
+  'Partie trop grosse pour l\'envoi en ligne · exporte-la depuis Réglages': 'Save too large to upload · export it from Settings',
+  'Laquelle veux-tu garder ? L\'autre sera remplacée en ligne ; une copie de la partie de cet appareil est gardée sur l\'appareil avant tout remplacement.': 'Which one do you want to keep? The other will be replaced online; a copy of this device\'s game is kept on the device before any replacement.'
 });

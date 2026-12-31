@@ -10,7 +10,7 @@ const Avant = (() => {
   let el = null, O = null, L = [], pick = 0;          // O : la course calculée (Previ.race) ; L : les plans montrés, conseil de l'ingénieur en premier
   const SKY = { night: 'Nuit', grey: 'Couvert', dusk: 'Crépuscule', dawn: 'Aube', golden: 'Fin d\'après-midi', hot: 'Canicule' };
   const tyre = (k) => { const i = Tyres.info(k); return '<i class="aqt" style="--c:' + i.col + '" title="' + escH(T(i.name)) + '">' + i.letter + '</i>'; };
-  const dur = (s) => { s = Math.round(s); return s >= 3600 ? Math.floor(s / 3600) + ' h ' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const dur = (s) => s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + dec(s % 60, 1).padStart(4, '0') : fmtTime(s);          // B40 : même format que le HUD (dixièmes, virgule en français)
   /* courses où l'on choisit : pas en ligne, ni à plusieurs sur le même écran, ni dans les défis (règles imposées) */
   const inv = (G) => !!G.qm && G.qm.id === 'inv' && !G.qm.tr;          // épreuve sur invitation (13p-epreuves.js) : une vraie course, donc un vrai choix
   const open4 = (G) => !G.special && !G.netRun && (!G.qm || inv(G)) && !(typeof Endu !== 'undefined' && Endu.on) && !(typeof Duo !== 'undefined' && Duo.on) && !(typeof Tuto !== 'undefined' && Tuto.on) && Sport.of(G).laps && !(G.mgrRace && G.mgrRace());
@@ -36,7 +36,7 @@ const Avant = (() => {
     el.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('[data-av]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const [k, v] = b.dataset.av.split(':'), G = Game;
       if (k === 'go') return go(G);
-      if (k === 'p') { if (pick === +v && !Input.state.touch) return go(G); pick = +v; }
+      if (k === 'p') pick = +v;          // B15 : recliquer un plan ne lance plus la course ; départ uniquement par « Sur la grille », partout pareil
       if (k === 's') { const x = O.all.find((y) => y.start === +v); const i = L.findIndex((y) => y === x); if (i >= 0) pick = i; else { L[2] = x; pick = 2; } }
       draw(G); poser(b.dataset.av);
     });
@@ -77,21 +77,22 @@ const Avant = (() => {
     const best = O.all[0].t, d = x.t - best, C = Tyres.info(x.start), seul = O.lock || (!x.n && O.max === 0), nm = i === 2 ? T('Ton choix') : seul ? '' : T('Plan {p}', { p: 'AB'[i] });
     const seule = L.length < 2, slick = !Tyres.dry() && x.start < 3 && !x.n ? O.sky.filter((q) => q.lw > 0.3).length : 0, sec = Tyres.rain(x.start) && !x.n ? O.sky.filter((q) => q.lw < 0.17).length : 0;
     const bits = [];
+    bits.push([T('Gommes'), [x.start].concat(x.comps).map((k) => T(Tyres.info(k).name)).join(' → ')]);          // B41 : noms en toutes lettres, pas seulement la lettre en info-bulle
     if (!seul) bits.push([T('Arrêts'), x.n ? T('tour {l}', { l: x.laps.join(', ') }) : T('aucun')]);
     if (O.wm > 0) bits.push([T('Usure la plus forte'), Math.min(100, Math.round(x.w * 100)) + ' %']);
     if (O.refuel) bits.push([T('Essence'), x.n ? T('à chaque arrêt') : T('un plein suffit')]);
     if (slick) bits.push([T('Sur piste mouillée'), T(slick > 1 ? '{n} tours en slicks' : '{n} tour en slicks', { n: slick })]);
     if (sec && O.wet) bits.push([T('Sur piste sèche'), T(x.start === 4 ? (sec > 1 ? '{n} tours en intermédiaires' : '{n} tour en intermédiaires') : sec > 1 ? '{n} tours en pneus pluie' : '{n} tour en pneus pluie', { n: sec })]);
-    return '<div class="aqc' + (i === pick ? ' on' : '') + '" data-av="p:' + i + '" role="button"' + (i === pick ? ' data-nav="first"' : '') + ' tabindex="0" aria-pressed="' + (i === pick) + '"><div class="aqh"><b>' + (nm || T(C.name)) + '</b>' + (d < 0.5 && !seule ? '<u>★ ' + T('Conseil de l\'ingénieur') + '</u>' : '') + '</div>' + barre(x) +
-      '<div class="aqd"><strong>' + dur(x.t) + '</strong><span class="' + (d < 0.5 ? 'ok' : '') + '">' + (seule ? '' : d < 0.5 ? T('le plus rapide') : '+' + (d < 10 ? d.toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') : Math.round(d)) + ' s') + '</span></div>' +
+    return '<div class="aqc' + (i === pick ? ' on' : '') + '" data-av="p:' + i + '" role="button"' + (i === pick ? ' data-nav="first"' : '') + ' tabindex="0" aria-pressed="' + (i === pick) + '"><div class="aqh"><b>' + (nm || T(C.name)) + '</b>' + (i === 0 && !seule ? '<u>★ ' + T('Conseil de l\'ingénieur') + '</u>' : '') + '</div>' + barre(x) +          // B39 : un seul plan conseillé, le plus rapide
+      '<div class="aqd"><strong>' + dur(x.t) + '</strong><span class="' + (d < 0.5 ? 'ok' : '') + '">' + (seule ? '' : i === 0 ? T('le plus rapide') : d < 0.5 ? T('quasi équivalent ({d})', { d: fmtGap(d) }) : fmtGap(d)) + '</span></div>' +
       bits.map(([a, b]) => '<div class="aql"><span>' + a + '</span><b>' + b + '</b></div>').join('') + '</div>';
   }
   function draw(G) {
     const W = Weather, sky = G.raceSky ? G.raceSky() : 'day', wx = O.sky[0].rain > 0.08 ? 'Pluie' : SKY[sky] || 'Ensoleillé', S = L[pick].start, v = G.mode === 'career' && G.venue ? T(G.venue.name) + ' · ' : '';
     const autres = O.lock || O.comps.length < 2 || (O.comps.length < 3 && O.max === 0) ? '' : '<div class="aqa"><span>' + T('Pneus du départ') + '</span>' + O.comps.map((k) => '<div class="aqk' + (k === S ? ' on' : '') + '" data-av="s:' + k + '" role="button" aria-pressed="' + (k === S) + '">' + tyre(k) + escH(T(Tyres.info(k).name)) + (G.tyreSets ? ' <small>' + Trains.state(G, k) + '</small>' : '') + '</div>').join('') + '</div>';
     el.innerHTML = '<div class="aqx"><header><h2>' + T('Avant la course') + '</h2><p>' + escH(v + T((Track.def || {}).name || '')) + ' · ' + T('{n} tours', { n: O.n }) + ' · ' + T('départ {r}', { r: ord(G.player.rank) }) + '</p></header>' +
-      '<section class="aqw"><div class="aqs"><b>' + T(wx) + '</b><span>' + T('Air {a} °C, piste {p} °C', { a: Math.round(W.tAir), p: Math.round(W.tTrack) }) + '</span><span>' + T('Vent {v} km/h', { v: Math.round(W.windSpd * 3.6) }) + '</span></div><div class="aqp"><b>' + phrase() + '</b>' + pluie() + '</div></section>' +
-      (note() ? '<p class="aqn">' + note() + '</p>' : '') +
+      '<section class="aqw"><div class="aqs"><b>' + T(wx) + '</b><span>' + (G.profile.opt.units ? T('Air {a} °F, piste {p} °F', { a: Math.round(W.tAir * 9 / 5 + 32), p: Math.round(W.tTrack * 9 / 5 + 32) }) : T('Air {a} °C, piste {p} °C', { a: Math.round(W.tAir), p: Math.round(W.tTrack) })) + '</span><span>' + (G.profile.opt.units ? T('Vent {v} mph', { v: Math.round(W.windSpd * 2.23694) }) : T('Vent {v} km/h', { v: Math.round(W.windSpd * 3.6) })) + '</span></div><div class="aqp"><b>' + phrase() + '</b>' + pluie() + '</div></section>' +
+      (note() ? '<p class="aqn">' + note() + '</p>' : '') + (L.length > 1 && L[1].t - L[0].t < 0.5 ? '<p class="aqn">' + T('Les deux plans se valent à une demi-seconde près : choisis celui qui te plaît, l\'ingénieur ne boudera pas.') + '</p>' : '') +
       '<section class="aqq">' + L.map(carte).join('') + '</section>' + autres +
       '<div class="aqg"><div class="btn" data-av="go" role="button">' + T('Sur la grille') + (document.body.classList.contains('touch') ? '' : ' <small>(' + T('Entrée') + ')</small>') + '</div></div></div>';
   }
@@ -111,3 +112,12 @@ const Avant = (() => {
   function go(G) { if (!G.avantOpen) return; mount(G, L[pick]); G.prepDone = true; close(); Tele.want(G); }
   return { on, want, go, close, reset(G) { G.tyLock = false; G.prepDone = false; if (G.avantOpen) close(); }, get plans() { return L; }, get race() { return O; }, choose: (i) => { pick = i; if (Game.avantOpen) draw(Game); } };
 })();
+
+Object.assign(I18N.en, {
+  'Gommes': 'Tyres', 'quasi équivalent ({d})': 'almost identical ({d})',
+  'Air {a} °F, piste {p} °F': 'Air {a} °F, track {p} °F', 'Vent {v} mph': 'Wind {v} mph', 'sec': 'dry'
+});          // B39/B40/B41/B62
+
+Object.assign(I18N.en, {
+  'Les deux plans se valent à une demi-seconde près : choisis celui qui te plaît, l\'ingénieur ne boudera pas.': 'Both plans are within half a second: pick the one you like, the engineer will not sulk.'
+});          // surprise avant-course

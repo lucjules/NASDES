@@ -10,12 +10,18 @@ des résultats, jamais du compte en banque. Logique : `js/13n-argent.js` ; écra
 | Gain | Quand | Combien |
 |---|---|---|
 | Salaire | chaque manche, quoi qu'il arrive (rien de plus pour le sprint) | selon la catégorie, l'écurie et le statut |
-| Prime de résultat | de la 1re à la 10e place | la moitié pour un 3e, 5 % pour un 10e |
+| Prime de résultat | de la 1re à la 13e place | la moitié pour un 3e, 5 % pour un 10e, 1 % pour un 13e |
 | Sponsor | un peu par course, une prime si l'objectif est tenu | selon les fans |
 | Objectif de l'écurie | fin de saison, s'il est tenu | trois salaires |
 
 Repères en première division, difficulté moyenne (salaire / victoire) : karting 200 / 500, late model 1 500 / 2 500, GT 8 000 / 10 000,
-Grand Prix 60 000 / 50 000. Les montants ne dépendent plus de la durée choisie pour les courses.
+Grand Prix 60 000 / 50 000. Depuis le volet C (31 décembre 2026), salaire et primes suivent la durée choisie pour les courses
+(`Argent.durK` : courtes ×0,77, moyennes ×1, longues ×1,32) ; les prix, eux, ne suivent pas, et `ref` ne suit la longueur de
+saison qu'à moitié (racine carrée). Ce qui se garde toute la carrière (installations, casques de créateur) a un prix plancher
+à l'échelle d'une catégorie moyenne (`REF_FLOOR` = 25 000 € de `ref`) : l'acheter en karting ne le rend plus presque gratuit
+pour le Grand Prix. Le préparateur est limité à un stage par compétence et par saison, chaque stage de la saison coûtant
+plus cher que le précédent. Une dette de fin de saison n'est plus effacée : elle est reportée avec 10 % d'intérêts, bloque
+la promotion et les dépenses dans la voiture jusqu'à remboursement.
 
 **Ce qu'il s'offre** (Contrat et argent → Mon argent) : un agent, des séances de préparation, quatre casques de créateur gardés pour toutes ses
 carrières. Et ce qui sert à la voiture, dès la première saison (`PERSO`, `js/13n-argent.js`) : **accélérer une amélioration** (moitié du temps) ou réparer
@@ -35,13 +41,14 @@ confiance de 60. Les volants payants n'existent plus.
 `W` = la prime d'une victoire de sa saison. Tout est à cette échelle (`PATRON_K`, `js/13m-patron.js`).
 
 - **Rachat** : le prix comprend une caisse de départ (1,5 W), pour ne pas commencer à sec.
-- **Plafond de dépenses** : pièces de la voiture, usine et personnel, 1,2 W par course. La paie des courses restantes est réservée
+- **Caisse de départ** : 2,7 W à la fondation (3,5 W avant le volet C : la ruine était quasi impossible).
+- **Plafond de dépenses** : pièces de la voiture, usine et personnel, 1,05 W par course. La paie des courses restantes est réservée
 - **Moteur** (`js/13p-moteurs.js`) : son prix remplace 65 % du poste « pièces » d’une course ; le reste part dans les révisions (10 % de W chacune). Du moins cher au plus cher, une saison varie de moins de 10 %.
   d'avance : on ne peut donc pas le dépasser. Les salaires des pilotes et les frais de course n'y comptent pas.
 - **Primes de l'équipe** : une part de chaque prime revient aux mécaniciens et aux pilotes (40 % d'une victoire, 12 % d'une 10e place). Gagner
   rapporte donc toujours, mais une bonne écurie ne s'enrichit plus sans fin.
-- **Monter de sport** : le droit d'entrée ne dépasse jamais 60 % de la caisse, et une avance du sponsor complète jusqu'à 2,5 W (`K.entryMax`, `K.entryCash`).
-- **Partage des bénéfices** : en fin de saison, l'écurie garde 8 W de réserve (plus s'il le faut pour monter de catégorie) et partage 60 % du
+- **Monter de sport** : le droit d'entrée ne dépasse jamais 75 % de la caisse, et une avance du sponsor complète jusqu'à 1,9 W (`K.entryMax`, `K.entryCash`).
+- **Partage des bénéfices** : en fin de saison, l'écurie garde 6 W de réserve (plus s'il le faut pour monter de catégorie) et partage 60 % du
   reste avec l'équipe. Le moral du coéquipier monte de 5 points.
 
 ## Anciennes sauvegardes

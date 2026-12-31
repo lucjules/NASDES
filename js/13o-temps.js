@@ -15,19 +15,19 @@ const Temps = (() => {
   const begun = (c) => !!(c.wk && c.wk.s === c.season && c.wk.r === c.round && c.wk.done && c.wk.done.length);          // week-end commencé
   /* jours avant la prochaine course ; 0 : le week-end est là */
   const left = (c) => (!c || !c.started || c.summary || c.round >= Career.races(c) || begun(c) ? 0 : Math.max(0, raceDay(c, c.round) - get(c).d));
-  const date = (d) => new Date(BASE + d * 864e5);
+  const date = (d, season) => new Date(Date.UTC(2026 + Math.max(0, (season | 0) - 1), 2, 5) + d * 864e5);          // volet C : l'année avance avec les saisons (2026, 2027…) au lieu de rester figée
   /* « mar. 17 mars » ; long : « mardi 17 mars » */
-  function label(d, long) { const x = date(d), w = T(DAYS[x.getUTCDay()]), n = x.getUTCDate(), m = T(MONTHS[x.getUTCMonth()]); return I18N.lang === 'en' ? (long ? w : w.slice(0, 3)) + ' ' + n + ' ' + m : (long ? w : w.slice(0, 3) + '.') + ' ' + n + ' ' + m; }
-  const dateOf = (d) => date(d).getTime(), today = (c, long) => label(get(c).d, long), endOf = (c, p) => label(get(c).d + p.l);
+  function label(d, long, season) { const x = date(d, season), w = T(DAYS[x.getUTCDay()]), n = x.getUTCDate(), m = T(MONTHS[x.getUTCMonth()]); return I18N.lang === 'en' ? (long ? w : w.slice(0, 3)) + ' ' + n + ' ' + m : (long ? w : w.slice(0, 3) + '.') + ' ' + n + ' ' + m; }
+  const dateOf = (d, season) => date(d, season).getTime(), today = (c, long) => label(get(c).d, long, c.season), endOf = (c, p) => label(get(c).d + p.l, false, c.season);
 
   /* ---------- la journée libre : une par course, à peu près à mi-chemin ; le pilote choisit ce qu'il en fait ---------- */
   const freeDay = (c) => raceDay(c, c.round) - Math.max(3, Math.round(gap(c) * 0.45));
   const free = (c) => !c.storyKey && !c.mgr && !(c.ez && c.season === 1 && c.round === 0) && left(c) > 0 && get(c).d === freeDay(c) && get(c).a !== c.round + 1;
-  const promo = (c) => Argent.round(Patron.on(c) ? Patron.W(c) * 0.08 : Argent.ref(c) * 0.03);
+  const promo = (c) => Argent.round(Patron.on(c) ? Patron.W(c) * 0.05 : Argent.ref(c) * 0.02);          // volet C : la journée sponsor rapporte, sans valoir un demi-salaire
   function choices(c) {
     return [
       { id: 'spon', name: 'Journée avec le sponsor', fx: '+' + fmtMoney(promo(c)) },
-      { id: 'work', name: 'Journée à l\'atelier', fx: Dev.jobs(c).length ? T('toutes les améliorations avancent de {n} jours', { n: 2 }) : Dev.pts(c) ? T('+{n} pièces à dépenser', { n: 5 }) : '+' + fmtMoney(Argent.round(promo(c) / 2)) },
+      { id: 'work', name: 'Journée à l\'atelier', fx: Dev.jobs(c).length ? T('toutes les améliorations avancent de {n} jours', { n: 2 }) : Dev.pts(c) ? T('+{n} pièces à dépenser', { n: 3 }) : '+' + fmtMoney(Argent.round(promo(c) / 2)) },
       { id: 'fans', name: 'Rencontre avec les fans', fx: T('ta popularité monte') }
     ];
   }
@@ -36,8 +36,8 @@ const Temps = (() => {
     if (id === 'spon') { const n = promo(c); c.money += n; Inter.book(c, 'spon', n); }
     else if (id === 'work') {
       if (Dev.jobs(c).length) for (const p of Dev.jobs(c)) p.l = Math.max(1, p.l - 2);
-      else if (Dev.pts(c)) Pilote.dcOf(c).dev.pts += 5; else { const n = Argent.round(promo(c) / 2); c.money += n; Inter.book(c, 'spon', n); }
-    } else if (id === 'fans') { Career2.addFans(c, { pct: 0.03, add: 150 }); if (Patron.on(c)) Patron.fans(c, 2); }
+      else if (Dev.pts(c)) Pilote.dcOf(c).dev.pts += 3; else { const n = Argent.round(promo(c) / 2); c.money += n; Inter.book(c, 'spon', n); }
+    } else if (id === 'fans') { Career2.addFans(c, { pct: 0.02, add: 100 }); if (Patron.on(c)) Patron.fans(c, 2); }
     return true;
   }
 

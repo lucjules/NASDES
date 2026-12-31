@@ -56,7 +56,9 @@ const Starts = {
     const st = G.qm && G.qm.old ? 'flag' : D.start || 'rolling';          // Ronde des Anciennes : le starter et son drapeau
     if (st === 'single') return 'single';
     if (st === 'flag') return 'flag';
-    return st === 'standing' ? (Save.opt.formation ? 'formation' : 'standing') : (Save.opt.formation ? 'rollform' : 'rolling');
+    const form = Save.opt.formation && (G.race.laps || 0) >= 3;          // pas de tour de formation sur une course éclair
+    if (st === 'standing') return form && /^(gp|fesp|freg|fe|gt|tour|heavy)$/.test(D.id) ? 'formation' : 'standing';          // monoplaces, GT, tourisme, camions : la vraie procédure ; rallycross et drift partent aux feux
+    return form && /^(proto|hyper|indy)$/.test(D.id) ? 'rollform' : 'rolling';          // endurance et monoplaces ovales : un vrai tour de lancement ; les ovales courts gardent le leur
   },
   arrested: (m) => m === 'standing' || m === 'formation' || m === 'flag',          // départ arrêté (feux ou drapeau)
   /* une seule règle pour toutes les grilles (départ, après les qualifications, défis). Départ arrêté : en quinconce, chaque place un peu derrière la
@@ -68,7 +70,7 @@ const Starts = {
   WIDE_LAT: 4.6,
   wide: (G) => !!(G.qm && G.qm.rows === 3 && !G.qm.tr) && Track.HW >= 11,
   laneOf: (G, lat) => (Starts.wide(G) && Math.abs(lat) < Starts.WIDE_LAT / 2 ? 2 : lat >= 0 ? 1 : -1),
-  preDist: () => clamp(Track.total * 0.4, 220, 420),
+  preDist: () => clamp(Track.total * 0.32, 160, 320),          // pré-grille kart : assez loin pour se ranger deux par deux, pas un tour entier
   slot(G, k) {
     const m = Starts.mode(G), kart = !!G.curDisc && G.curDisc.id === 'kart', row = Math.floor(k / 2), odd = k % 2, side = odd ? -1 : 1;
     if (m === 'single') return { s: -(Starts.preDist() + 6 * row), lat: side * Starts.PAIR_LAT, lane: side, base: side * Starts.PAIR_LAT };
@@ -128,7 +130,7 @@ Object.assign(Game, {
     for (const g of this.gridSlots) {
       const c = g.c; if (c.gone || c.out) continue;
       c.place(g.s, g.lat); c.dist = g.s; c.prevS = c.pj.s; c.lapIdx = -1; c.lapStart = 0; c.lastLap = c.bestLap = NaN; c.lapNo = 1; c.rank = g.k;
-      c.capV = 0; c.restartLat = null; c.finished = false; c.finishPos = 0; c.pit = null; c.compsUsed = new Set([c.comp]);
+      c.capV = 0; c.restartLat = null; c.finished = false; c.finishPos = 0; c.pit = null; c.compsUsed = new Set([c.comp]); if (c.tt != null && COMP[c.comp]) c.tt = Math.max(c.tt, COMP[c.comp].topt - 14);          // pneus chauffés pendant la formation
     }
     R.flag = 'green'; R.cphase = ''; R.formation = false; R.rolling = false; PaceCar.hide(); Caution.cap = 0; this.passes = 0; this.passCool = {};
     R.state = 'grid'; R.t = 1.2; R.goTime = Starts.lightsGo(this); R.finishCount = 0;
@@ -177,7 +179,7 @@ Object.assign(Game, {
         if (blue) {
           if (!this._blueShown || this.time - this._blueShown > 6) { this._blueShown = this.time; this.flagBanner = { txt: T('DRAPEAU BLEU'), cls: 'blue', until: this.time + 2 }; this.detail(T('Drapeau bleu : laisse passer {n}', { n: blue.name }), 2200); }
           if (Math.hypot(c.vx, c.vz) > 6) c.blueHold = (c.blueHold || 0) + step;          // arrêté ou coincé : il ne gêne pas exprès, le compteur attend
-          if (c.blueHold > 9 && !c.pen && !this.noPen && Sport.of(this).blue === 'pen') { c.blueHold = 0; Rules.penalize(this, c, 'blue'); }
+          if (c.blueHold > 5 && !c.pen && !this.noPen && Sport.of(this).blue === 'pen') { c.blueHold = 0; Rules.penalize(this, c, 'blue'); }
         } else c.blueHold = Math.max(0, (c.blueHold || 0) - step * 0.5);
       }
     }
@@ -284,12 +286,12 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   /* départ lancé : la grille part derrière la voiture de sécurité (ou deux par deux en karting), avant que la grille ne passe au décompte */
   G.racePre = function (dt) {
     const R = this.race;
-    if (R.state === 'grid' && R.t + dt >= 2 && !R.startDone && this.startMode !== 'grid' && this.startMode !== 'standing' && this.startMode !== 'flag') {          // avant que la grille ne passe au décompte
+    if (R.state === 'grid' && !this.avantOpen && !this.intro && R.t + dt >= 2 && !R.startDone && this.startMode !== 'grid' && this.startMode !== 'standing' && this.startMode !== 'flag') {          // avant que la grille ne passe au décompte
       R.startDone = true; R.state = 'green'; R.greenTime = this.time; R.wxT0 = this.time; R.rolling = true; R.goTime = Math.min(R.goTime, R.t);          // greenTime est remis au feu vert (Rules.greenFlag) ; les IA suivent tout de suite (avant : 3 à 6 s sur place pendant que le joueur roulait déjà)
       for (const c of this.cars) if (!c.absent) c.startLane = Starts.laneOf(this, c.pj.lat);          // chacun garde la file de sa place de grille
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
-      const paceT = Math.min(this.startMode === 'rollform' ? 25 : 6, (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed);          // la relance se prépare à mi-tour, au plus 6 s (25 s avec formation) : audit 6, le lancement durait 70 à 110 s sur les grands circuits
+      const paceT = Math.min(this.startMode === 'rollform' || this.startMode === 'formation' ? 25 : 10, (this.startMode === 'rollform' || this.startMode === 'formation' ? 1.0 : 0.65) * Track.total / CFG.race.paceSpeed);          // la relance se prépare à mi-tour, au plus 6 s (25 s avec formation) : audit 6, le lancement durait 70 à 110 s sur les grands circuits
       R.flagT = CFG.race.cautionMin - paceT; R.clearT = 8;          // (cette ligne était restée dans le commentaire : le lancement durait 35 s de plus)
       this.flagBanner = { txt: T(form ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), cls: 'yel', until: this.time + 3 };
       if (this.startMode === 'single') { PaceCar.hide(); R.cphase = 'restart'; R.restartT = 0; R.single = true; this.flagBanner = { txt: T('LANCEMENT : DEUX PAR DEUX'), cls: 'yel', until: this.time + 3 }; }          // karting : pas de voiture de sécurité
@@ -300,9 +302,10 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     const R = this.race;
     if (R.state === 'green' || R.state === 'finished') this.raceAids(dt);
     // Grand Prix, Formule Espoirs : règle des deux gommes (sur le sec), vérifiée en entrant dans le dernier tour
-    if (Tyres.two(this) && R.state === 'green' && R.laps >= 6 && Weather.wet < 0.3 && !(this.maxWet > 0.3) && !R.formation) for (const c of this.cars) {
+    if (Tyres.two(this) && R.state === 'green' && R.laps >= 5 && Weather.wet < 0.3 && !R.formation) for (const c of this.cars) {
       if (c.gone || c.out || c._twoChecked || c.lapNo < R.laps) continue; c._twoChecked = true;
-      if (c.compsUsed && c.compsUsed.size < 2) Rules.penalize(this, c, 'twoComp', { fin: true });          // audit 8 (lot E) : ce que coûte un arrêt, plus 10 s (avant : un tour entier)
+      const used = c.compsUsed ? [...c.compsUsed] : [];          // une averse brève ne dispense pas : seuls des pneus pluie vraiment montés dispensent
+      if (used.filter((k) => k < 3).length < 2 && !used.some((k) => k >= 3)) Rules.penalize(this, c, 'twoComp', { fin: true });
     }
   };
   /* départ arrêté : 5 feux rouges, sur le portique et dans l'encart des feux (audit 8 : avant, une ligne de ●○ dans le bandeau) */
@@ -378,7 +381,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   };
   const ap = G.aiWantsPit; G.aiWantsPit = function (c) {
     const want = ap.call(this, c); if (want) return true; const R = this.race;
-    if (!Tyres.two(this) || !c.ai || c.pit || c.out || c.gone || c.finished || Weather.wet > 0.3 || this.maxWet > 0.3 || R.laps < 6) return false;
+    if (!Tyres.two(this) || !c.ai || c.pit || c.out || c.gone || c.finished || Weather.wet > 0.3 || R.laps < 5) return false;
     return c.compsUsed && c.compsUsed.size < 2 && c.lapNo > R.laps * (0.4 + 0.25 * ((c.idx * 37) % 10) / 10) && c.lapNo < R.laps - 1 && c.lapNo - c.lastPitLap >= 2;
   };
   const sv = G.serviceTime; G.serviceTime = function (c) {

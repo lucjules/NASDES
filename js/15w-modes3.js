@@ -58,7 +58,9 @@ const GhostShare = (() => {
   const list = () => (Save.quick.gh || (Save.quick.gh = []));
   function add(r) {
     const L = list(), i = L.findIndex((x) => x.cat === r.cat && x.track === r.track && x.name === r.name); if (i >= 0) L.splice(i, 1);
-    L.unshift({ cat: r.cat, track: r.track, t: r.t, name: r.name, g: r.g }); if (L.length > MAX) L.length = MAX;
+    L.unshift({ cat: r.cat, track: r.track, t: r.t, name: r.name, g: r.g });
+    const dropped = L.length > MAX ? L[MAX].name : ''; if (L.length > MAX) L.length = MAX;
+    return dropped;          // nom du fantôme écarté (6 au plus) : l'écran le dit au lieu de le perdre en silence
   }
   /* le dernier reçu ou choisi (avant : le plus rapide, même quand on en avait choisi un autre dans la liste) */
   const pick = (cat, track) => list().find((x) => x.cat === cat && x.track === track) || null;
@@ -349,9 +351,13 @@ Object.assign(Game, {
     }
     if (k === 'ghimp') {
       const ta = $('ghCode'), txt = ta ? ta.value : '', r = Defi.decode(Defi.find(txt)) || GhostShare.decode(txt); if (!r) { this.toast(T('Code de fantôme invalide'), 1800); return; }
-      GhostShare.add(r); q.ghost = 2; this.toast(T('Fantôme importé : {n} · {t}', { n: r.name || T('Anonyme'), t: fmtTime(r.t) }), 2400); return redraw();
+      const dropped = GhostShare.add(r); q.ghost = 2; this.toast(T('Fantôme importé (non vérifié) : {n} · {t}', { n: r.name || T('Anonyme'), t: fmtTime(r.t) }) + (dropped ? ' ' + T('Le plus ancien ({n}) a été écarté : 6 fantômes au plus.', { n: dropped }) : ''), 3200); return redraw();
     }
-    if (k === 'ghdel') { GhostShare.list().splice(+v, 1); return redraw(); }
+    if (k === 'ghdel') {
+      const g = GhostShare.list()[+v]; if (!g) return;
+      if (this._ghAsk !== v || performance.now() - (this._ghAskT || 0) > 5000) { this._ghAsk = v; this._ghAskT = performance.now(); this.toast(T('Retirer le fantôme de {n} ? Touche encore × pour confirmer.', { n: g.name || T('Anonyme') }), 3600); return; }
+      this._ghAsk = null; GhostShare.list().splice(+v, 1); this.toast(T('Fantôme retiré'), 1400); return redraw();
+    }
     if (k === 'ghuse') {
       const g = GhostShare.list()[+v]; if (!g) return;
       if (!catFree(CAT[g.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }

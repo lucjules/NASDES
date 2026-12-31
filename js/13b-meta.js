@@ -120,10 +120,10 @@ const Meta = (() => {
 
   /* bonus de développement (R&D + personnel) appliqués à la voiture du joueur */
   function devBonus(c) {
-    if (!c || !c.rd) return { vMax: 0, accel: 0, grip: 0, brake: 0, armor: 0, wear: 0 };
+    if (!c || !c.rd) return { vMax: 0, accel: 0, grip: 0, brake: 0, armor: 0, wear: 0, fragile: 1 };
     if (typeof Dev !== 'undefined' && Dev.on(c)) return Dev.bonus(c);          // finitions : poids des départements selon la catégorie (13i-dev.js)
     const r = c.rd, s = c.staff;
-    return { vMax: 0.25 * r.engine, accel: 0.12 * r.engine, grip: 0.12 * r.aero, brake: 0.1 * r.aero, armor: 0.015 * r.chassis, wear: 0.015 * r.chassis + 0.03 * s.eng };
+    return { vMax: 0.25 * r.engine, accel: 0.12 * r.engine, grip: 0.12 * r.aero, brake: 0.1 * r.aero, armor: 0.015 * r.chassis, wear: 0.015 * r.chassis + 0.03 * s.eng, fragile: Math.max(0.55, 1 - 0.06 * (r.rel | 0)) };
   }
   /* audit 8 (lot A4) : ce que vaut la force de l'écurie (±0,32 autour de 0,6) en vitesse de pointe et en adhérence, la même pour le joueur
      et pour les IA : deux coéquipiers ont la même voiture (avant : 1,6 et 0,5 pour le joueur, 1,6 et 0,5 plus 0,8 à 0,9 de vitesse selon
@@ -304,6 +304,8 @@ const Ach = {
     if (p) { c.laps += Math.max(0, Math.min(p.lapNo, Game.race.laps) - 1) + (p.finished ? 1 : 0); c.vmax = Math.max(c.vmax, p.topSpeed || 0); }
   },
   paintOk: (meta, i) => !PAINTS[i].need || !!meta.ach[PAINTS[i].need],
+  /* volet C : une couleur libre trop proche d'une peinture verrouillée est refusée (distance RGB < 48) */
+  freeColOk: (meta, hex) => !PAINTS.some((p, i) => !Ach.paintOk(meta, i) && Math.hypot(((hex >> 16) & 255) - ((p.c >> 16) & 255), ((hex >> 8) & 255) - ((p.c >> 8) & 255), (hex & 255) - (p.c & 255)) < 48),
   classOk: (meta, i) => !CAR_CLASSES[i].need || !!meta.ach[CAR_CLASSES[i].need]
 };
 

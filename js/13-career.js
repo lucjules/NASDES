@@ -11,7 +11,7 @@ const Career = (() => {
      progresser les adversaires et les primes d'une bonne saison à l'autre */
   const WORLD = { gp: 1, fe: 1, hyper: 1 };
   const divOf = (cat, i) => { const dv = C.divs[i] || C.divs[0]; return WORLD[cat] ? Object.assign({}, dv, { name: 'Championnat du monde', short: 'MONDE', col: C.divs[C.divs.length - 1].col, promote: 0, relegate: 0, flat: true }) : dv; };
-  const divName = (cat, i) => { const dv = divOf(cat, i); return dv.flat ? '' : T(dv.name); };          // vide : la catégorie suffit
+  const divName = (cat, i) => { const dv = divOf(cat, i); return dv.flat ? T('Championnat du monde') + ' · ' + T((C.divs[i] || C.divs[0]).name) : T(dv.name); };          // volet C : en GP/FE/Hyper, le niveau interne (qui change primes et adversaires) est affiché, plus caché
   /* une ligne de l'historique : la division de la catégorie courue cette saison-là */
   const histCat = (c, h) => { const s = c.dc && (c.dc.seasons || []).find((x) => x.season === h.season); return s && CAT[s.cat] ? s.cat : c.cat; };
   const histDiv = (c, h) => divOf(histCat(c, h), h.div);
@@ -129,7 +129,7 @@ const Career = (() => {
     const k = d.contract, reward = ok && k ? k.reward : 0;
     const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, mate: Pilote.on(d) && d.drivers[Meta.mateOf(d)] ? d.drivers[Meta.mateOf(d)].name : '', top: st.map((r) => ({ id: r.id, p: r.p, w: r.w, n: r.id && d.drivers[r.id] ? d.drivers[r.id].name : '' /* le nom de la saison finie : ce pilote peut partir à la retraite */ })), teams: d.owner ? [] : Meta.teamStandings(d).map((r) => ({ t: r.t, p: r.p, w: r.w })), mt: d.owner ? -1 : Meta.ptOf(d) };          // audit 8 (lot A3) : classement des constructeurs, et ton écurie
     const ctr = Patron.on(d) ? Patron.ctrPrize(d) : null; if (ctr) { summary.boss = { cr: ctr.rank, cp: ctr.n, name: d.boss.name }; d.money += ctr.n; Inter.book(d, 'ctr', ctr.n); }          // audit 8 (lot G) : la prime des constructeurs va à l'écurie, donc au pilote-patron
-    d.money += prize + reward + promo; if (broke) { d.money -= Math.min(d.money, d.debt); d.debt = 0; }      // les primes de fin de saison épongent la dette ; le reste est effacé
+    d.money += prize + reward + promo; if (broke) { const paid = Math.min(Math.max(0, d.money), d.debt); d.money -= paid; d.debt = Math.round((d.debt - paid) * 1.1); }      // volet C : les primes remboursent ce qu'elles peuvent ; le reste est reporté avec 10 % d'intérêts (avant : effacé)
     if (typeof Inter !== 'undefined') { Inter.book(d, 'prize', prize + reward + promo); summary.trBefore = Array.isArray(d.tr) ? d.tr.map((x) => Math.round(x * 1000) / 1000) : null; }          // audit 8 (lot J) : comptes de la saison, hiérarchie d'avant
     if (ctr) Patron.shareOut(d, nd);          // le pilote-patron partage ses bénéfices avec son équipe, toutes primes reçues
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();

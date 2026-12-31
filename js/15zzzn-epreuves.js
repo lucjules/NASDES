@@ -29,7 +29,7 @@ Object.assign(Game, {
   invLetter(cr, e) {
     const ev = EPREUVE[e.id], D = Epreuves, chip = (k, t, on, c) => '<div class="chip' + (on ? ' on' : '') + (c || '') + '" data-hx="inv:' + e.id + ':' + k + '" role="button">' + t + '</div>', row = (n, h) => '<div class="evrow"><small>' + T(n) + '</small><div class="qchips">' + h + '</div></div>';
     const mini = ev.mini && D.miniOk(cr, e);
-    return '<div class="hnew evcard lettre" style="--ev:' + ev.col + '">' + evIcon(ev.ico) + '<small>' + T('Invitation') + ' · ' + escH(Temps.label(D.day(cr, e, 0), true)) + '</small><b>' + escH(T(ev.name)) + '</b><span class="evtxt">' + escH(T(ev.txt)) + '</span><span class="evrule">' + escH(T(ev.rule)) + '</span>' +
+    return '<div class="hnew evcard lettre" style="--ev:' + ev.col + '">' + evIcon(ev.ico) + '<small>' + T('Invitation') + ' · ' + escH(Temps.label(D.day(cr, e, 0), true, cr.season)) + '</small><b>' + escH(T(ev.name)) + '</b><span class="evtxt">' + escH(T(ev.txt)) + '</span><span class="evrule">' + escH(T(ev.rule)) + '</span>' +
       (ev.cats.length > 1 ? row('Voiture prêtée', ev.cats.map((x, i) => chip('cat' + i, escH(this.invCatName(x)), i === e.cat)).join('')) : '') +
       (ev.dur === false ? '' : row('Durée', D.DUR.map((m) => chip('min' + m, T('{n} min', { n: m }), m === e.min)).join(''))) +
       '<span class="evwin">' + escH(this.invWin(cr, ev)) + '</span>' +
@@ -50,7 +50,7 @@ Object.assign(Game, {
     const cr = this.career, I = Epreuves.get(cr), L = Epreuves.list(cr), ask = Epreuves.asked(cr), chip = (q, t) => '<div class="chip' + (I.q === q ? ' on' : '') + '" data-hx="invq:' + q + '" role="button">' + T(t) + '</div>';
     if (!Epreuves.can(cr)) return '<div class="hcard"><div class="note">' + T('Pas d\'invitation dans cette carrière.') + '</div></div>';
     const run = L.filter((e) => e.st === 'yes' || e.st === 'done'), rows = run.map((e) => {
-      const ev = EPREUVE[e.id], d = e.st === 'yes' ? Temps.label(Epreuves.day(cr, e)) : '', r = e.res.map((x) => (x ? ord(x) : '—')).join(' · ');
+      const ev = EPREUVE[e.id], d = e.st === 'yes' ? Temps.label(Epreuves.day(cr, e), false, cr.season) : '', r = e.res.map((x) => (x ? ord(x) : '—')).join(' · ');
       return '<div class="evline" style="--ev:' + ev.col + '">' + evIcon(ev.ico) + '<div><b>' + escH(T(ev.name)) + '</b><small>' + escH(e.st === 'yes' ? d + ' · ' + this.invStage(e) : T('Courue cette saison')) + (r ? ' · ' + r : '') + '</small></div></div>' + (e.mini && e.res.length ? this.invTable(cr, e, 5) : '');
     }).join('');
     const h = I.h.map((x) => { const ev = EPREUVE[x.id]; return '<div class="evline' + (x.r === 1 || x.m === 1 ? ' win' : '') + '" style="--ev:' + ev.col + '">' + evIcon(x.r === 1 || x.m === 1 ? 'cup' : ev.ico) + '<div><b>' + escH(T(ev.name)) + '</b><small>' + T('Saison {s}', { s: x.s }) + '</small></div><em>' + (x.m ? escH(T(ev.mini ? ev.mini.name : ev.name)) + ' : ' + ord(x.m) : x.r ? ord(x.r) : T('abandon')) + '</em></div>'; }).join('');
@@ -70,7 +70,7 @@ Object.assign(Game, {
     if (/^cat\d+$/.test(k)) e.cat = clamp(+k.slice(3), 0, EPREUVE[id].cats.length - 1); else if (/^min\d+$/.test(k)) e.min = +k.slice(3);          // « mini » (le mini-championnat) commence aussi par « min » : lu comme une durée, il donnait une course sans nombre de tours
     else if (k === 'try') { this.invGo(e, true); return; }
     else if (k === 'drop') { if (this._evAsk !== id) { this._evAsk = id; this.renderHub(); return; } Epreuves.drop(cr, e); this.toast(T('Forfait déclaré : rien ne change dans ta carrière'), 2200); }
-    else if (Epreuves.answer(cr, e, k)) { Sound.chime(); this.toast(k === 'no' ? T('Invitation déclinée') : T('Rendez-vous {d}', { d: Temps.label(Epreuves.day(cr, e), true) }), 2600); this.dayEv = this.dayEv.filter((x) => x.k !== 'inv'); }
+    else if (Epreuves.answer(cr, e, k)) { Sound.chime(); this.toast(k === 'no' ? T('Invitation déclinée') : T('Rendez-vous {d}', { d: Temps.label(Epreuves.day(cr, e), true, cr.season) }), 2600); this.dayEv = this.dayEv.filter((x) => x.k !== 'inv'); }
     this._evAsk = ''; this.persist(); this.renderHub();
   },
 

@@ -9,12 +9,12 @@
 const Trains = {
   reset(G) { G.tyreSets = null; },
   /* gommes sèches qui existent à cette époque, de la plus tendre à la plus dure */
-  dry() { const E = Epoques.now('gp'), n = E ? E.rules.comps : 3, L = Tyres.list().filter((k) => !Tyres.rain(k)); return n >= 3 ? L : n === 2 ? L.filter((k) => k < 2) : L.filter((k) => k === 1); },
+  dry() { return Tyres.list().filter((k) => !Tyres.rain(k)); },          // gommes sèches de la discipline en cours (époques comprises, via Tyres.n)
   /* sprint : les qualifications sprint ont leur propre petit stock ; celui de la course est ouvert ensuite */
   open(G, sprint) {
     const L = this.dry(), n = L.length === 1 ? [6] : L.length === 2 ? [5, 3] : sprint ? [3, 3, 1] : [5, 2, 2];
     G.tyreSets = []; L.forEach((k, i) => { for (let j = 0; j < n[i]; j++) G.tyreSets.push({ k, w: 0, on: false }); });
-    for (let j = 0; j < 3; j++) { G.tyreSets.push({ k: 3, w: 0, on: false }); if (Tyres.inter()) G.tyreSets.push({ k: 4, w: 0, on: false }); }
+    if (!Tyres.dry()) for (let j = 0; j < 3; j++) { G.tyreSets.push({ k: 3, w: 0, on: false }); if (Tyres.inter()) G.tyreSets.push({ k: 4, w: 0, on: false }); }          // pas de pneus pluie là où il n'y en a pas (électrique, terre)
   },
   of(G, k) { return (G.tyreSets || []).filter((s) => s.k === k).sort((a, b) => a.w - b.w); },
   /* le train démonté garde l'usure de la voiture */

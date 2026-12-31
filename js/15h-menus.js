@@ -10,6 +10,9 @@ const CREDITS = [
   ['Tabler Icons', 'icônes des menus', 'MIT · © Paweł Kuna · tabler.io/icons'],
   ['game-icons.net', 'logos des catégories et emblème', 'CC BY 3.0 · Lorc, Delapouite et contributeurs · game-icons.net'],
   ['Barlow', 'polices de caractères', 'SIL Open Font License 1.1 · © Jeremy Tribby'],
+  ['MakeHuman', 'corps, peaux et cheveux des personnages', 'CC0 (domaine public) · données ara3d-data 1.4.0'],
+  ['Supertonic (Supertone)', 'voix enregistrées de l\'ingénieur et des commentateurs', 'code MIT, modèle OpenRAIL · seuls les enregistrements sont dans le jeu'],
+  ['OVALIA', 'code du jeu', 'MIT · voir LICENSE et CREDITS.md dans le dépôt'],
 ];
 
 /* ---------- vignettes des circuits : le tracé réel, calculé une fois au chargement ---------- */
@@ -183,7 +186,7 @@ Object.assign(Game, {
     const round = c.summary ? T('Bilan') : (c.round + 1) + '/' + Career.races(c), num = c.driver && c.driver.num != null ? c.driver.num : 24;
     return '<div class="ccard" data-cr="open" data-id="' + c.id + '" role="button" tabindex="0">' +
       '<div class="cart" style="--cc:' + k.col + '"><span class="ctag">' + catLogo(c.cat, 'sm') + escH(T(k.name)) + '</span>' + carArt(this) +
-      '<span class="cdel" data-cr="del" data-id="' + c.id + '" role="button" aria-label="' + T('Supprimer cette carrière') + '">' + ICON.trash + '</span></div>' +
+      '<span class="cdel" data-cr="del" data-id="' + c.id + '" role="button" tabindex="0" aria-label="' + escH(T('Supprimer la carrière de {n}', { n: (c.driver && c.driver.name) || T('Pilote') })) + '">' + ICON.trash + '</span></div>' +
       '<div class="cbody"><b class="cname">#' + num + ' ' + escH(c.driver && c.driver.name ? c.driver.name : T('Toi')) + '</b>' +
       '<span class="cdiv">' + escH(T(dv.name) + (team ? ' · ' + team : '')) + (c.retired ? ' · ' + T('retraité') : '') + '</span>' +
       '<div class="cstats"><div><small>' + T('Saison') + '</small><b>' + c.season + '</b></div><div><small>' + T('Manche') + '</small><b>' + round + '</b></div><div><small>' + T('Classement') + '</small><b' + (rank === ord(1) ? ' class="gold"' : '') + '>' + rank + '</b></div></div></div></div>';
@@ -196,19 +199,20 @@ Object.assign(Game, {
     $('crList').innerHTML = h;
     $('crCount').textContent = list.length ? (list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours')) : T('Aucune carrière pour l\'instant');
     const CATS = CATEGORIES.filter((k) => !k.fun), n = CATS.filter((k) => Save.unlocked(k.id)).length;
-    $('crCats').innerHTML = '<b>' + T('Catégories débloquées {n} / {t}', { n, t: CATS.length }) + '</b>' + CATS.map((k) => { const ok = Save.unlocked(k.id); const pg = ok ? null : CatCareer.progress(this.root.meta, k.id); return '<span class="kchip' + (ok ? ' ok' : '') + '" title="' + escH(ok ? T(k.desc) : T(k.cond) + ' · ' + pg[0] + ' / ' + pg[1]) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + (ok ? '' : ' <small>' + pg[0] + '/' + pg[1] + '</small>') + '</span>'; }).join('');
+    $('crCats').innerHTML = '<b>' + T('Catégories de carrière débloquées {n} / {t} — hors carrière, tout est ouvert', { n, t: CATS.length }) + '</b>' + CATS.map((k) => { const ok = Save.unlocked(k.id); const pg = ok ? null : CatCareer.progress(this.root.meta, k.id); return '<span class="kchip' + (ok ? ' ok' : '') + '" title="' + escH(ok ? T(k.desc) : T(k.cond) + ' · ' + pg[0] + ' / ' + pg[1]) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + (ok ? '' : ' <small>' + pg[0] + '/' + pg[1] + '</small>') + '</span>'; }).join('');
   },
   careerAct(act, id, el) {
     if (act === 'open') { this.openCareerId(id); return; }
     if (act === 'new') { if (Save.count >= Save.MAX_CAREERS) { this.toast(T('Nombre maximal de carrières atteint : supprimes-en une'), 2400); return; } this.persist(); Save.newDraft('stock'); this.linkCareer(); this.hideCareers(); this.setMode('career'); this.showNewc(); return; }
     if (act === 'del') {
-      if (el._t && performance.now() - el._t < 3000) {
+      const c = Save.careers().find((x) => x.id === id), who = (c && c.driver && c.driver.name) || T('Pilote');
+      if (el._t && performance.now() - el._t < 6000) {
         const cur = this.career && this.career.id === id; Save.deleteCareer(id); if (cur) this.linkCareer();
-        this.toast(T('Carrière supprimée'), 1600); this.renderCareers(); return;
+        this.toast(T('Carrière de {n} supprimée', { n: who }), 2000); this.renderCareers(); return;
       }
-      el._t = performance.now(); el.classList.add('ask'); el.setAttribute('aria-label', T('Toucher encore pour confirmer'));
-      this.toast(T('Toucher encore pour supprimer cette carrière'), 2200);
-      setTimeout(() => { if (el.isConnected) { el._t = 0; el.classList.remove('ask'); } }, 3000);
+      el._t = performance.now(); el.classList.add('ask'); el.setAttribute('aria-label', T('Toucher encore pour confirmer la suppression de la carrière de {n}', { n: who }));
+      this.toast(T('Supprimer la carrière de {n} ? Touche encore la corbeille pour confirmer.', { n: who }), 4200);
+      setTimeout(() => { if (el.isConnected) { el._t = 0; el.classList.remove('ask'); } }, 6000);
     }
   },
   openCareerId(id) {
@@ -226,11 +230,11 @@ Object.assign(Game, {
     const g = this.setGroup, race = this.paused && this.race.state !== 'menu'; let h = '';
     if (g === 'game') {
       h = this.optRows(['game']) +
-        row('Comment jouer', 'Commandes, règles de course, stands, carrière', chip('how', 'Ouvrir ▸') + chip('tuto', 'Tutoriel ▸')) +
-        row('Sauvegarde', 'Exporter pour garder une copie ou changer d\'appareil ; importer pour restaurer.', chip('export', 'Exporter') + chip('import', 'Importer')) +
+        row('Comment jouer', 'Commandes, règles de course, stands, carrière, en ligne et tes données', chip('how', 'Ouvrir ▸') + chip('tuto', 'Tutoriel ▸')) +
+        row('Sauvegarde', 'Exporter ta partie (carrières, réglages, trophées, circuits créés ; ni le compte en ligne, ni les replays) ou importer une copie : confirmation demandée avant tout remplacement.', chip('export', 'Exporter') + chip('import', 'Importer')) +
         '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
-        row('Tout effacer', 'Carrières, trophées, livrée, réglages et replays gardés : repartir de zéro.', chip('wipe', 'Effacer', 'danger')) +
-        row('Crédits', 'Les outils, polices et pictogrammes utilisés par le jeu.', chip('credits', 'Voir')) + '<div class="credits" id="slCred" hidden></div>';
+        row('Tout effacer', 'Efface sur cet appareil : carrières, trophées, livrée, réglages, replays, pseudo d\'invité et session connectée. Ton compte et ta sauvegarde en ligne ne sont pas effacés (Mon compte → Supprimer mon compte).', chip('wipe', 'Effacer', 'danger')) +
+        row('Crédits', 'Les outils, polices, pictogrammes, personnages et voix utilisés par le jeu, avec leurs licences.', chip('credits', 'Voir')) + '<div class="credits" id="slCred" hidden></div>';
     } else if (g === 'ctrl') h = row('Touches et essai en direct', 'Choisis tes touches, règle ta manette, ton volant ou le tactile, et essaie tout de suite', chip('calib', 'Ouvrir ▸', 'on')) + this.optRows(['ctrl']);
     else if (g === 'race') h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>' + this.optRows(['start']) + this.optRows(['foes']);
     else if (g === 'gfx') h = this.optRows(['gfx']) + (document.fullscreenEnabled || document.webkitFullscreenEnabled ? row('Plein écran', '', chip('fs', 'Basculer')) : '') + (race ? row('Photo de la course', 'Tourne autour de la voiture et enregistre l\'image', chip('photo', 'Ouvrir ▸')) : '');
@@ -287,18 +291,42 @@ Object.assign(Game, {
     return b;
   },
   wipeAll() {
+    /* déconnexion locale d'abord : sinon l'envoi automatique renverrait la partie vide par-dessus la sauvegarde en ligne.
+       Le compte en ligne lui-même n'est pas supprimé (Mon compte → Supprimer mon compte). */
+    try { if (typeof Online !== 'undefined') { if (NetRoom.on) NetRoom.leave(); Online.me = null; Online.guest = null; } } catch (e) { /* déjà hors ligne */ }
     this.root = Save.wipe(); Rejeux.clear().catch(() => {}); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
     Input.setKeys(Save.keys); for (const k of ['steer', 'gas', 'brake']) delete Input.padMap[k];
     this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(volOf(Save.opt.vol, 60));
-    this.persist(); this.renderSettings(); this.toast(T('Tout a été effacé'), 2000);
+    this.persist(); this.renderSettings(); this.homeBar && this.homeBar(); this.toast(T('Données de cet appareil effacées et session déconnectée. Ton compte en ligne, lui, existe toujours.'), 3600);
   },
   slotMsg(t) { const m = $('slMsg'); if (m) m.textContent = t; else if (t) this.toast(t, 2600); },
   importSave() { const ta = $('slText'), t = ta ? ta.value.trim() : ''; if (t.length > 20 && t[0] === '{') this.doImport(t); else $('slFile').click(); },
   doImport(text) {
-    const r = Save.importText(text);
-    if (!r.ok) { this.slotMsg(r.error === 'size' ? T('Fichier trop gros') : r.error === 'old' ? T('Sauvegarde de l\'ancienne version : elle ne peut pas être reprise') : T('Sauvegarde invalide : rien n\'a été modifié')); return; }
-    this.root = Save.load(); this.linkCareer(); this.setMode('quick'); this.gridMode = null; Input.setKeys(Save.keys);
-    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint();
-    const ta = $('slText'); if (ta) ta.value = ''; this.slotMsg(T('Sauvegarde importée'));
+    const info = Save.importInfo(text);
+    if (!info.ok) { this.slotMsg(info.error === 'size' ? T('Fichier trop gros') : info.error === 'old' ? T('Sauvegarde de l\'ancienne version : elle ne peut pas être reprise') : info.error === 'sum' ? T('Sauvegarde abîmée (somme de contrôle fausse) : rien n\'a été modifié') : T('Sauvegarde invalide : rien n\'a été modifié')); return; }
+    const apply = () => {
+      const r = Save.importText(text);
+      if (!r.ok) { this.slotMsg(r.error === 'write' ? T('Import impossible : le navigateur a refusé d\'écrire (stockage plein ou bloqué). Ta partie actuelle est intacte.') : T('Sauvegarde invalide : rien n\'a été modifié')); return; }
+      this.root = Save.load(); this.linkCareer(); this.setMode('quick'); this.gridMode = null; Input.setKeys(Save.keys);
+      this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint();
+      const ta = $('slText'); if (ta) ta.value = '';
+      this.slotMsg(T('Sauvegarde importée. Une copie de l\'ancienne partie reste sur cet appareil.') + (r.over ? ' ' + T('{n} carrière(s) au-delà de la limite de 60 n\'ont pas été reprises.', { n: r.over }) : ''));
+    };
+    /* confirmation chiffrée avant de remplacer la partie actuelle (une copie de l'ancienne est gardée sur l'appareil) */
+    const cur = Save.count;
+    if (this.m3Pop) this.m3Pop(T('Importer cette sauvegarde ?'),
+      [T('Elle contient {c} carrière(s), {t} trophée(s) et {k} circuit(s) créé(s).', { c: info.careers, t: info.trophies, k: info.tracks }),
+       T('Elle remplace ta partie actuelle ({c} carrière(s)). Une copie de l\'ancienne partie est gardée sur cet appareil.', { c: cur })],
+      [['ok', T('IMPORTER ET REMPLACER')], ['no', T('ANNULER'), 1]], (k) => { if (k === 'ok') apply(); else this.slotMsg(T('Import annulé : rien n\'a été modifié')); });
+    else apply();
   }
 });
+
+Object.assign(I18N.en, {
+  'Supprimer la carrière de {n}': 'Delete {n}\'s career',
+  'Carrière de {n} supprimée': '{n}\'s career deleted',
+  'Toucher encore pour confirmer la suppression de la carrière de {n}': 'Tap again to confirm deleting {n}\'s career',
+  'Supprimer la carrière de {n} ? Touche encore la corbeille pour confirmer.': 'Delete {n}\'s career? Tap the bin again to confirm.',
+  'Carrières, trophées, livrée, réglages et replays seront effacés : repartir de zéro.': 'Careers, trophies, livery, settings and replays will be erased: start from scratch.',
+  'Importer cette sauvegarde ({a} carrière(s), {b} course(s){n}) remplacera ta partie actuelle ({c} carrière(s), {d} course(s)). Touche encore Importer pour confirmer.': 'Importing this save ({a} career(s), {b} race(s){n}) will replace your current game ({c} career(s), {d} race(s)). Tap Import again to confirm.'
+});          // B16/B17/B18

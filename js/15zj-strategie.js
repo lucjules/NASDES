@@ -29,8 +29,12 @@ const Strat = {
     const R = G.race, D = G.curDisc, sp = G.special, q = typeof Save !== 'undefined' && Save.quick && Save.quick.last;
     const S = Sport.of(G), one = S.stops !== 'plan', w0 = G.mode === 'quick' && !sp && q ? q.wear | 0 : 0, mode = S.stops === 'none' && w0 === 1 ? 0 : w0;          // usure accélérée : pas dans un sport sans arrêt
     const sec = Math.max(60, (R.laps || 5) * lapRace(Track.def, D));
-    const n = one || sec <= 460 ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
-    Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D), mstop: G.mode === 'quick' && !sp && !!q && !!q.mstop && S.stops !== 'none' });
+    const n = S.stops === 'repair' && !(D && D.energy) && sec > 1200 ? (sec <= 2400 ? 2 : Math.ceil(sec / 1200))          // tourisme, formule régionale, petits ovales : en course longue, un train ne tient plus toute la course (électrique : pas d'arrêt, comme en vrai)
+      : one || sec <= 460 ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
+    const sprint = !!(G.wkRun && G.wkRun.k === 'sprint');
+    const mstop = S.stops !== 'none' && !sp && !G.netRun && !sprint && (G.mode === 'quick' ? !!q && !!q.mstop          // course rapide : le choix du menu (Oui par défaut)
+      : !G.qm && !(D && D.twoComp) && sec >= 540 && (R.laps || 0) >= 6);          // carrière et course longue : un arrêt obligatoire (les deux gommes couvrent déjà Grand Prix et Formule Espoirs sur le sec)
+    Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D), mstop });
     if (mode === 1) { RaceK.wear = clamp(2.4 * TYRE_SEC / sec, 1, 2.4); RaceK.fuel = clamp(1.8 * TANK_SEC / sec, 1, 1.8); }          // « même en course courte » : au moins un ou deux arrêts en 5 min (avant : le même rythme qu'en réaliste, aucun arrêt)
     else if (mode === 2) { RaceK.wear = 0; RaceK.fuel = 0; RaceK.noRefuel = true; }
     else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && D.nostop ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.8 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * (n > 1 ? 1.12 : 1.3)), 0.08, 1); }          // avec ravitaillement : 12 % de marge par relais, 30 % si aucun arrêt n'est prévu (à 5 %, l'écran annonçait sur la grille moins de tours d'essence que de tours de course, sans arrêt prévu) ; sans : un plein couvre la course avec 20 % de marge ; à 14 %, le drift finissait sur la réserve (neutralisations, prolongation)

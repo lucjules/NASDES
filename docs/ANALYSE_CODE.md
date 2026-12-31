@@ -1,5 +1,12 @@
 # OVALIA — Analyse du code et du rendu
 
+> **Document daté, à ne pas prendre comme référence actuelle** (bannière ajoutée le 31 décembre 2026).
+> Il décrit un dépôt bien plus petit que le jeu actuel : 99–112 fichiers JS à l'époque contre 242
+> aujourd'hui, 51–79 circuits contre 87, 22 disciplines/catégories contre 25, 6 niveaux graphiques
+> contre Auto + 7, service worker de 116 fichiers contre 280, éditeur `OVT1` contre `OVT2`, et
+> « aucune image, aucun son » alors que `perso/` (≈ 2,5 Mo) et `voix/` (≈ 16,8 Mo) existent.
+> Pour l'état actuel : encadré en tête du README. Le texte ci-dessous est conservé comme historique.
+
 Document de **compréhension** (pas un audit : rien n'est jugé ni corrigé ici). Il explique comment le jeu est assemblé, ce que fait chaque grande fonction ou constante, et — pour le visuel — ce qui est chargé, par quoi, et comment la carte graphique est prise en compte.
 
 Méthode : lecture du code (99 fichiers JS à l'origine, 112 après la refonte 2027, `index.html`, `css/style.css`, `sw.js`, `tools/`) et **mesures dans un vrai Chromium** (WebGL 2, Three.js r187) en lançant le jeu et en interrogeant `renderer.info`. Les chiffres de rendu viennent de ces mesures ; ceux de temps CPU sont des ordres de grandeur pour la machine de test (pas pour la vôtre).

@@ -20,12 +20,14 @@ const PauseMenu = (() => {
     const R = G.race, p = G.player, L = []; if (Track.def && Track.def.name) L.push(escH(T(Track.def.name)));
     if (R.state === 'qualy') L.push(T('Qualifications'));
     else if (R.state === 'green' && p) { if (R.laps && Sport.of(G).laps) L.push(T('Tour {a}/{b}', { a: clamp(p.lapNo, 1, R.laps), b: R.laps })); if (p.rank && G.order.length > 1) L.push(T('Place : {r}', { r: ord(p.rank) })); }
+    if (R.state === 'green' && p && p.rank === 1) L.push(T('Tu mènes la course')); else if (R.state === 'green' && p && p.rank <= 3 && G.order.length > 3) L.push(T('Podium provisoire, tiens bon'));
+    if (careerMain()) L.push(T('En carrière, une manche ne se recommence pas'));          // B23 : l'absence de Recommencer s'explique
     return L.join(' · ');
   }
   function render() {
     const box = $('pzMain'); if (!box) return;
     const cm = careerMain(), run = ['grid', 'countdown', 'green', 'qualy'].includes(G.race.state), net = !!G.netRun; let h = '';
-    if (ask === 'restart') h = '<p class="pzq">' + T('Recommencer la course depuis le départ ?') + '</p>' + btn('btnRestartOk', T('RECOMMENCER')) + btn('btnStay', T('ANNULER'), '', 'alt', ' data-nav="back"');
+    if (ask === 'restart') h = '<p class="pzq">' + T('Recommencer la course depuis le départ ?') + '</p>' + btn('btnStay', T('ANNULER'), '', '', ' data-nav="back"') + btn('btnRestartOk', T('RECOMMENCER'), '', 'alt red');          // B14 : l'option sûre d'abord, comme pour Quitter
     else if (ask === 'leave') h = '<p class="pzq">' + T('Quitter la course ?') + (net && NetRoom.host ? '<small>' + T('Tu es l\'hôte : la course s\'arrête pour tout le monde.') + '</small>' : '') + '</p>' +
       btn('btnStay', T('RESTER EN COURSE'), '', '', ' data-nav="back"') +
       (cm || run ? btn('btnQuit', T('ABANDONNER'), T(cm ? 'Tu es classé parmi les abandons, et la course compte au championnat' : 'La course s\'arrête là et tu vois les résultats'), 'alt red') : '') +
@@ -41,7 +43,7 @@ const PauseMenu = (() => {
     }
     $('pauseObj').innerHTML = c;
   }
-  function go(v) { ask = v; render(); if (Nav.dev === 'kb' || Nav.dev === 'pad') { const e = document.querySelector('#pzMain .btn:not(.alt)'); if (e) Nav.focus(e); } }
+  function go(v) { ask = v; render(); if (Nav.dev === 'kb' || Nav.dev === 'pad') { const e = document.getElementById('btnStay') || document.querySelector('#pzMain .btn:not(.alt)'); if (e) Nav.focus(e); } }          // B14 : Entrée par réflexe ne détruit jamais la course
   const ACT = {
     btnResume: () => G.setPause(false), btnPauseSet: () => G.showSettings(), btnRestart: () => go('restart'), btnLeave: () => go('leave'), btnStay: () => go(''),
     btnRestartOk: () => G.restartRace(), btnQuit: () => G.retirePlayer(), btnPauseHome: () => G.goHome(),
@@ -112,3 +114,8 @@ Object.assign(I18N.en, {
   '<b>Jaune</b> : accident devant. Ralentis, interdit de doubler.': '<b>Yellow</b>: crash ahead. Slow down, no overtaking.', '<b>Bleu</b> : une voiture qui te prend un tour arrive. Laisse-la passer.': '<b>Blue</b>: a car lapping you is coming. Let it through.',
   '<b>Rouge</b> : course arrêtée, puis nouveau départ.': '<b>Red</b>: race stopped, then a new start.', '<b>Noir</b> : trop de fautes, disqualifié.': '<b>Black</b>: too many fouls, disqualified.'
 });
+
+Object.assign(I18N.en, {
+  'En carrière, une manche ne se recommence pas': 'In career mode, a round cannot be restarted',
+  'Tu mènes la course': 'You are leading the race', 'Podium provisoire, tiens bon': 'Provisional podium, hang in there'
+});          // B23 + surprise pause

@@ -108,7 +108,7 @@ const PRESS_TONE = ['Modeste', 'Ambitieux', 'Esquive'];
 const POSTS = [
   { id: 'thanks', name: 'Remercier les fans', text: 'Merci à tous pour le soutien, on continue !', fx: { fans: 0.02, conf: 1 } },
   { id: 'tease', name: 'Chambrer le rival', text: '{rv}, je t\'attends à la prochaine.', fx: { fans: 0.04, heat: 1, conf: -2 } },
-  { id: 'spon', name: 'Mettre le sponsor en avant', text: 'Grosse semaine avec {b} : rendez-vous à la prochaine course 👀', fx: { fans: 0.015, cash: 0.6 } }
+  { id: 'spon', name: 'Mettre le sponsor en avant', text: 'Grosse semaine avec {b} : rendez-vous à la prochaine course 👀', fx: { fans: 0.015, cash: 0.35 } }          // volet C : 60 % du sponsor par manche écrasait les autres posts
 ];
 const MGR_STRAT = [{ name: 'Attaque', hint: 'Plus agressif, pneus plus sollicités' }, { name: 'Normal', hint: 'Course équilibrée' }, { name: 'Préservation', hint: 'Économise pneus et carburant, moins de risques' }];
 const PAR_PRIZE = [0, 8000, 5000, 3000, 1500];
@@ -278,8 +278,10 @@ const Career4 = (() => {
   function canPost(c) { return c.started && c.posted !== c.season * 100 + c.round && c.totals.races > 0; }
   function doPost(c, i, rv) {          // renvoie les effets ; une publication peut devenir virale
     const P = POSTS[i]; if (!P || !canPost(c)) return null;
-    const rng = mulberry32((c.seed + c.season * 53 + c.round * 3 + i) | 0), viral = rng() < 0.1, fx = { fans: P.fx.fans * (viral ? 3 : 1), conf: P.fx.conf || 0, heat: P.fx.heat || 0, cash: 0, viral };
-    if (P.fx.cash && c.contract) fx.cash = Math.round((c.contract.per || 400) * P.fx.cash / 10) * 10;
+    const repN = c.postLast && c.postLast.id === P.id && c.postLast.at === c.season * 100 + c.round - 1 ? Math.min(3, (c.postLast.n | 0) + 1) : 0, lasse = Math.pow(0.5, repN);          // volet C : répéter le même post manche après manche rapporte moitié moins à chaque fois
+    const rng = mulberry32((c.seed + c.season * 53 + c.round * 3 + i) | 0), viral = rng() < 0.1, fx = { fans: P.fx.fans * lasse * (viral ? 3 : 1), conf: P.fx.conf || 0, heat: P.fx.heat || 0, cash: 0, viral, lasse };
+    if (P.fx.cash && c.contract) fx.cash = Math.round((c.contract.per || 400) * P.fx.cash * lasse / 10) * 10;
+    c.postLast = { id: P.id, at: c.season * 100 + c.round, n: repN };
     Career2.addFans(c, { pct: fx.fans }); Compteurs.trustAdd(c, fx.conf); c.heat = clamp(c.heat + fx.heat, 0, 10); c.money += fx.cash;
     c.posted = c.season * 100 + c.round;
     post(c, 'you', P.text, { rv: rv || '', b: c.contract ? c.contract.brand : 'OVALIA' }, viral ? 25 : 1, rng);
@@ -298,7 +300,7 @@ const Career4 = (() => {
   }
   const pressQs = (w) => PRESS_Q.filter((q) => q.when === w);
   function pressAnswer(c, q, tone) {
-    const base = [{ conf: 2, fans: 0.01 }, { conf: -1, fans: 0.03, heat: 1 }, { conf: -1, fans: 0 }][tone], ex = q.fx && q.fx[tone] || {}, fx = {};
+    const base = [{ conf: 2, fans: 0.01 }, { conf: -1, fans: 0.03, heat: 1 }, { conf: 0, fans: 0 }][tone], ex = q.fx && q.fx[tone] || {}, fx = {};          // volet C : esquiver est neutre, pas puni
     for (const k of ['conf', 'fans', 'heat', 'rd']) fx[k] = (base[k] || 0) + (ex[k] || 0);
     Compteurs.trustAdd(c, fx.conf); c.heat = clamp(c.heat + fx.heat, 0, 10); if (fx.fans) Career2.addFans(c, { pct: fx.fans }); if (fx.rd) { fx.rd = Argent.pilot(c) ? Math.round(fx.rd / 3) : 0; if (fx.rd) Pilote.dcOf(c).dev.pts += fx.rd; }
     return fx;
@@ -333,7 +335,7 @@ const Career4 = (() => {
     const CATS = Object.keys(CAT), TIDS = TECH.map((t) => t.id), list = (a, n, f) => (Array.isArray(a) ? a.slice(0, n).filter((x) => x && typeof x === 'object').map(f) : []);
     if (c.tech && typeof c.tech === 'object') for (const k of CATS) if (Array.isArray(c.tech[k])) o.tech[k] = c.tech[k].filter((id, i, a) => TIDS.includes(id) && a.indexOf(id) === i);
     o.feed = list(c.feed, 40, (f) => ({ w: ['fan', 'press', 'rival', 'team', 'you'].includes(f.w) ? f.w : 'fan', t: str(f.t, 160, ''), p: f.p && typeof f.p === 'object' ? Object.fromEntries(Object.keys(f.p).slice(0, 6).map((k) => [str(k, 8, 'x'), str(String(f.p[k]), 40, '')])) : {}, l: int(f.l, 0, 1e9, 0), s: int(f.s, 1, 999, 1), r: int(f.r, 0, 99, 0) }));
-    o.posted = int(c.posted, -1, 1e6, -1); o.pressN = int(c.pressN, 0, 1e5, 0); o.viral = c.viral === true;
+    o.posted = int(c.posted, -1, 1e6, -1); o.postLast = c.postLast && POSTS.some((p) => p.id === c.postLast.id) ? { id: c.postLast.id, at: int(c.postLast.at, -1, 1e6, -1), n: int(c.postLast.n, 0, 3, 0) } : null; o.pressN = int(c.pressN, 0, 1e5, 0); o.viral = c.viral === true;
     if (c.press && typeof c.press === 'object') o.press = { s: int(c.press.s, 0, 999, 0), done: Array.isArray(c.press.done) ? c.press.done.filter((w) => ['open', 'mid', 'final'].includes(w)).slice(0, 3) : [] };
     o.mercato = list(c.mercato, 40, (m) => ({ s: int(m.s, 1, 999, 1), d: str(m.d, 24, ''), from: int(m.from, 0, TEAMS.length - 1, 0), to: int(m.to, 0, TEAMS.length - 1, 0) }));
     o.rumors = list(c.rumors, 3, (m) => ({ d: str(m.d, 24, ''), to: int(m.to, 0, TEAMS.length - 1, 0) }));
@@ -369,7 +371,7 @@ ACH.push(
   { id: 'seasons20', name: 'Une vie de course', desc: 'Terminer 20 saisons dans une carrière.', ok: (m, x) => x.seasonsDone >= 20 },
   { id: 'titles3', name: 'Triple couronne', desc: 'Remporter 3 titres dans une carrière.', ok: (m, x) => !!x.cr && x.cr.totals.titles >= 3 },
   { id: 'titles5', name: 'Règne', desc: 'Remporter 5 titres dans une carrière.', ok: (m, x) => !!x.cr && x.cr.totals.titles >= 5 },
-  { id: 'young_champ', name: 'Jeune prodige', desc: 'Être champion à 23 ans ou moins.', ok: (m, x) => !!x.cr && !!x.champion && !x.cr.mgr && x.cr.age <= 24 },
+  { id: 'young_champ', name: 'Jeune prodige', desc: 'Être champion à 24 ans ou moins.', ok: (m, x) => !!x.cr && !!x.champion && !x.cr.mgr && x.cr.age <= 24 },          // volet C : description alignée sur le code (l'âge est incrémenté avant le contrôle)
   { id: 'old40', name: 'Toujours là', desc: 'Prendre un départ à 40 ans ou plus.', ok: (m, x) => !!x.cr && !!x.rep && !x.cr.mgr && x.cr.age >= 40 },
   { id: 'relay', name: 'Passage de témoin', desc: 'Confier le volant à la relève.', ok: (m, x) => !!x.cr && x.cr.gen >= 2 },
   { id: 'dynasty3', name: 'Dynastie', desc: 'Atteindre la 3e génération de pilotes dans une carrière.', ok: (m, x) => !!x.cr && x.cr.gen >= 3 },
@@ -379,7 +381,7 @@ ACH.push(
   { id: 'par_title', name: 'Double casquette', desc: 'Remporter le mini-championnat d\'une épreuve sur invitation.', ok: (m, x) => !!x.cr && x.cr.parTitles >= 1 },
   { id: 'par_double', name: 'Doublé', desc: 'Être champion de ta catégorie et d\'un mini-championnat la même saison.', ok: (m, x) => !!x.cr && !!x.cr._double },
   { id: 'owner', name: 'Patron', desc: 'Avoir ta propre écurie.', ok: (m, x) => !!x.cr && (!!x.cr.owner || Patron.on(x.cr)) },
-  { id: 'rich', name: 'Millionnaire', desc: 'Avoir 1 000 000 € d\'argent.', ok: (m, x) => !!x.cr && x.cr.money >= 1e6 },
+  { id: 'rich', name: 'Millionnaire', desc: 'Avoir 1 000 000 € d\'argent, ou 25 saisons ordinaires de ta catégorie de côté.', ok: (m, x) => !!x.cr && (x.cr.money >= 1e6 || x.cr.money >= 25 * Argent.ref(x.cr)) },          // volet C : atteignable hors Grand Prix, à l'échelle de la catégorie
   { id: 'tech_full', name: 'Laboratoire', desc: 'Terminer l\'arbre technologique d\'une catégorie.', ok: (m, x) => !!x.cr && Career4.techFull(x.cr) },
   { id: 'tech_cap', name: 'Gestion au cordeau', desc: 'Monter huit améliorations sur ta voiture dans la même saison.', ok: (m, x) => !!x.cr && x.cr.techCapHit },
   { id: 'mgr_win', name: 'Patron gagnant', desc: 'Gagner une course avec ta propre écurie.', ok: (m, x) => !!x.cr && Patron.on(x.cr) && !!x.rep && x.rep.rank === 1 && !x.rep.out },

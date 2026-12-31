@@ -190,11 +190,15 @@ const Inter = (() => {
   const R50 = (x) => Argent.round(x);
   const purse = (c) => (Patron.on(c) ? Patron.W(c) * Math.max(6, Career.races(c)) * 0.3 : Argent.ref(c));
   const PREP_XP = 120;
-  const prepPrice = (c, id) => R50(0.06 * purse(c) * (1 + 0.5 * Career2.skillLv(c, id)));
+  /* volet C : un stage par compétence et par saison, et chaque stage de la saison coûte plus cher que le précédent
+     (×1, ×1,5, ×2…) : l'XP ne s'achète plus en boucle le même jour. c.prepN = { s saison, ids compétences déjà travaillées } */
+  const prepN = (c) => (c.prepN && c.prepN.s === c.season ? c.prepN : { s: c.season, ids: [] });
+  const prepOk = (c, id) => on(c) && SKILLS.some((s) => s.id === id) && Career2.skillLv(c, id) < XP_LV.length - 1 && !prepN(c).ids.includes(id);
+  const prepPrice = (c, id) => R50(0.06 * purse(c) * (1 + 0.5 * Career2.skillLv(c, id)) * (1 + 0.5 * prepN(c).ids.length));
   function buyPrep(c, id) {
-    if (!on(c) || !SKILLS.some((s) => s.id === id) || Career2.skillLv(c, id) >= XP_LV.length - 1) return null;
+    if (!prepOk(c, id)) return null;
     const p = prepPrice(c, id); if (c.money < p) return null;
-    c.money -= p; book(c, 'prep', p); const before = Career2.skillLv(c, id); c.xp[id] = Math.min(9999, (c.xp[id] || 0) + PREP_XP);
+    c.money -= p; book(c, 'prep', p); c.prepN = prepN(c); c.prepN.ids.push(id); const before = Career2.skillLv(c, id); c.xp[id] = Math.min(9999, (c.xp[id] || 0) + PREP_XP);
     return { price: p, lv: Career2.skillLv(c, id), up: Career2.skillLv(c, id) > before };
   }
   const agentPrice = (c) => R50(0.12 * purse(c));
@@ -225,6 +229,7 @@ const Inter = (() => {
     o.cgen = {};
     if (c.cgen && typeof c.cgen === 'object') for (const k of Object.keys(c.cgen).slice(0, 24)) { const g = c.cgen[k]; if (typeof CAT !== 'undefined' && CAT[k] && g && typeof g === 'object') o.cgen[k] = { n: I(g.n, 0, 99, 0), from: I(g.from, 1, 999, 1), len: I(g.len, 3, 5, 4), prep: clamp(typeof g.prep === 'number' && isFinite(g.prep) ? g.prep : 0, 0, 0.5) }; }
     o.agent = I(c.agent, 0, 999, 0);
+    o.prepN = c.prepN && typeof c.prepN === 'object' ? { s: I(c.prepN.s, 0, 999, 0), ids: Array.isArray(c.prepN.ids) ? c.prepN.ids.filter((id) => SKILLS.some((s) => s.id === id)).slice(0, SKILLS.length) : [] } : null;
     { const e = Epoques.keep(Epoques.catOf(c.era), c.era); if (e) o.era = e; }
   }
   /* le résumé de fin de saison : ce que l'intersaison affiche (statut, duel, objectif, comptes, voiture, hiérarchie) */
@@ -245,5 +250,5 @@ const Inter = (() => {
     o.news = Array.isArray(m.news) ? m.news.slice(0, NT).filter((n) => n && typeof n === 'object').map((n) => ({ old: String(n.old || '').slice(0, 24), nu: String(n.nu || '').slice(0, 24), age: I(n.age, 16, 70, 36), titles: I(n.titles, 0, 99, 0) })) : [];
   }
   return { GENS, eraOf, on, famOf, gensOf, raceSpec, genOf, spec, specAt, next, left, label, prep, setPrep, aiPrep, apply, keyOf, stash, load, move, newCar, season,
-    fin, book, closeFin, FIN_IN, FIN_OUT, tot, purse, prepPrice, buyPrep, PREP_XP, agentPrice, hasAgent, buyAgent, seatPrice, san, sanSm };
+    fin, book, closeFin, FIN_IN, FIN_OUT, tot, purse, prepPrice, prepOk, buyPrep, PREP_XP, agentPrice, hasAgent, buyAgent, seatPrice, san, sanSm };
 })();

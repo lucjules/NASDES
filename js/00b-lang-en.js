@@ -1,7 +1,7 @@
 'use strict';
 /* Traductions anglaises : clé = texte français du code. */
 Object.assign(I18N.en, {
-"OVALIA — Course sur ovale": "OVALIA — Oval racing",
+"OVALIA — Course automobile": "OVALIA — Racing",
 "COURSE SUR OVALE · ARCADE ET SIMULATION": "OVAL RACING · ARCADE & SIMULATION",
 "Chargement…": "Loading…",
 "Toi": "You",
@@ -1159,7 +1159,7 @@ Object.assign(I18N.en, {
 "Taille du texte": "Text size",
 "Menus et affichage en course": "Menus and race display",
 "Réduire les mouvements": "Reduce motion",
-"Pas de tremblements de caméra, de traînées ni de flashs": "No camera shake, streaks or flashes",
+"Pas de tremblements de caméra, de traînées ni de flashs. Par défaut, suit le réglage de ton appareil": "No camera shake, streaks or flashes. By default, follows your device setting",
 "Jouer d'une main": "One-handed play",
 "Gaz automatique, direction seule ; le frein reste disponible en petit": "Automatic throttle, steering only; a small brake stays available",
 "ACCESSIBILITÉ": "ACCESSIBILITY",
@@ -2621,5 +2621,13 @@ Object.assign(I18N.en, {
   'Sur la grille': 'To the grid',
   'L\'averse est passée, la piste est sèche. Nouveau départ aux feux.': 'The shower has passed, the track is dry. Restart from the lights.',
   'Averse : la course attend, la terre est retassée': 'Shower: the race waits while the dirt is packed again',
-  'Averse : la course attend, la piste est séchée': 'Shower: the race waits while the track is dried'
+  'Averse : la course attend, la piste est séchée': 'Shower: the race waits while the track is dried',
+  'Aucune aide : ni direction, ni freinage, ni ligne au sol, ni stabilité, ni ABS, ni antipatinage. C\'est toi qui conduis, contre des adversaires rapides.': 'No aids at all: no steering help, no braking help, no racing line, no stability, no ABS, no traction control. You drive, against fast rivals.',
+  'Tes améliorations coûtent 15 % de moins, toute ta carrière.': 'Your upgrades cost 15% less, for your whole career.',
+  'Stage déjà fait cette saison': 'Already trained this season',
+  'Championnat du monde': 'World championship',
+  'Catégories de carrière débloquées {n} / {t} — hors carrière, tout est ouvert': 'Career categories unlocked {n} / {t} — outside career mode, everything is open',
+  'Teinte réservée : peinture à débloquer': 'Reserved shade: unlock that paint first',
+  'Être champion à 24 ans ou moins.': 'Be champion at 24 or younger.',
+  'Avoir 1 000 000 € d\'argent, ou 25 saisons ordinaires de ta catégorie de côté.': 'Have €1,000,000 in the bank, or 25 ordinary seasons of your category put aside.'
 });

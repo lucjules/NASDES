@@ -19,7 +19,7 @@ const ONLINE_CFG = (() => {
 const ONLINE_ERR = {
   off: 'Le jeu en ligne est coupé.', net: 'Pas de connexion : réessaie un peu plus tard.', rate: 'Trop de demandes : réessaie dans un moment.',
   mod: 'Jeu modifié : recharge la page pour rejouer en ligne.', secret: 'Code personnel invalide : vérifie les lettres.', unknown: 'Ce code ne correspond à aucun pilote.',
-  name: 'Pseudo refusé : de 2 à 20 lettres, chiffres, espaces, points ou tirets.', 'name-taken': 'Ce pseudo est déjà pris : essaie une variante.',
+  name: 'Pseudo refusé : 2 à 20 caractères : lettres (accents acceptés), chiffres, espaces, points, tirets, apostrophes ou _ — commence par une lettre ou un chiffre.', 'name-taken': 'Ce pseudo est déjà pris : essaie une variante.',
   board: 'Pas de classement pour ce circuit.', week: 'Cette semaine est terminée.', time: 'Temps refusé.', ghost: 'Temps refusé : le tour enregistré ne tient pas debout.', medals: 'Médailles refusées.',
   size: 'Ta partie est trop grosse pour être envoyée.', full: 'Plus de place en ligne pour le moment.', format: 'Sauvegarde en ligne illisible.',
   server: 'Le serveur ne répond pas comme prévu : réessaie plus tard.'
@@ -155,7 +155,7 @@ Object.assign(Game, {
       const L = note + this.qSection(T('Ton pilote en ligne'),
         '<p class="olp">' + T('Choisis un pseudo pour courir avec tes amis, entrer dans les classements du monde et garder ta partie en ligne. Rien n\'est envoyé avant.') + '</p>' +
         '<div class="olrow"><input id="olName" class="qinput" maxlength="20" autocomplete="off" spellcheck="false" placeholder="' + T('Ton pseudo') + '" aria-label="' + T('Ton pseudo') + '">' + this.olBtn('olreg', T('Créer mon pilote')) + '</div>' +
-        '<div class="qnote">' + T('De 2 à 20 caractères. Il sera visible de tous les joueurs.') + '</div>') +
+        '<div class="qnote">' + T('2 à 20 caractères : lettres (accents acceptés), chiffres, espaces, points, tirets, apostrophes ou _ — commence par une lettre ou un chiffre. Il sera visible de tous les joueurs.') + '</div>') +
         this.qSection(T('Déjà un pilote ?'),
           '<p class="olp">' + T('Entre ton code personnel pour le retrouver sur cet appareil, avec ta partie.') + '</p>' +
           '<div class="olrow"><input id="olCode" class="qinput olmono" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXXX" aria-label="' + T('Code personnel') + '">' + this.olBtn('olrest', T('Retrouver'), 1) + '</div>');
@@ -300,7 +300,7 @@ Object.assign(I18N.en, {
   'En ligne': 'Online', 'EN LIGNE': 'ONLINE', 'Sauvegarde en ligne': 'Online save',
   'Le jeu en ligne est coupé.': 'Online play is switched off.', 'Pas de connexion : réessaie un peu plus tard.': 'No connection: try again a bit later.',
   'Trop de demandes : réessaie dans un moment.': 'Too many requests: try again in a moment.', 'Code personnel invalide : vérifie les lettres.': 'Invalid personal code: check the letters.',
-  'Ce code ne correspond à aucun pilote.': 'This code matches no driver.', 'Pseudo refusé : de 2 à 20 lettres, chiffres, espaces, points ou tirets.': 'Name refused: 2 to 20 letters, digits, spaces, dots or dashes.',
+  'Ce code ne correspond à aucun pilote.': 'This code matches no driver.', 'Pseudo refusé : 2 à 20 caractères : lettres (accents acceptés), chiffres, espaces, points, tirets, apostrophes ou _ — commence par une lettre ou un chiffre.': 'Name refused: 2 to 20 characters: letters (accents allowed), digits, spaces, dots, dashes, apostrophes or _ — starts with a letter or a digit.',
   'Ce pseudo est déjà pris : essaie une variante.': 'This name is taken: try a variant.', 'Pas de classement pour ce circuit.': 'No leaderboard for this track.',
   'Cette semaine est terminée.': 'This week is over.', 'Temps refusé.': 'Time refused.', 'Temps refusé : le tour enregistré ne tient pas debout.': 'Time refused: the recorded lap does not add up.', 'Médailles refusées.': 'Medals refused.',
   'Ta partie est trop grosse pour être envoyée.': 'Your game is too big to upload.', 'Plus de place en ligne pour le moment.': 'No room left online for now.',
@@ -308,7 +308,7 @@ Object.assign(I18N.en, {
   'Aucune carrière': 'No career', '{n} carrière': '{n} career', '{n} carrières': '{n} careers', 'saison {s}': 'season {s}',
   'aujourd\'hui à {h}': 'today at {h}', 'le {d} à {h}': 'on {d} at {h}',
   'Ton pilote en ligne': 'Your online driver', 'Choisis un pseudo pour courir avec tes amis, entrer dans les classements du monde et garder ta partie en ligne. Rien n\'est envoyé avant.': 'Pick a name to race with friends, enter the world leaderboards and keep your game online. Nothing is sent before.',
-  'Ton pseudo': 'Your name', 'Créer mon pilote': 'Create my driver', 'De 2 à 20 caractères. Il sera visible de tous les joueurs.': '2 to 20 characters. Every player will see it.',
+  'Ton pseudo': 'Your name', 'Créer mon pilote': 'Create my driver', '2 à 20 caractères : lettres (accents acceptés), chiffres, espaces, points, tirets, apostrophes ou _ — commence par une lettre ou un chiffre. Il sera visible de tous les joueurs.': '2 to 20 characters: letters (accents allowed), digits, spaces, dots, dashes, apostrophes or _ — starts with a letter or a digit. Every player will see it.',
   'Déjà un pilote ?': 'Already have a driver?', 'Entre ton code personnel pour le retrouver sur cet appareil, avec ta partie.': 'Enter your personal code to get it back on this device, with your game.',
   'Code personnel': 'Personal code', 'Retrouver': 'Restore',
   'Course entre amis : un code de salon, la même grille, l\'IA complète le plateau': 'Race with friends: a room code, the same grid, AI fills the field',

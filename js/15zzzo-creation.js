@@ -50,9 +50,9 @@ const Blason = (() => {
 
 /* ton passé : un seul avantage, simple à dire, valable dès le premier jour */
 const PASTS = {
-  meca: { n: 'Enfant de mécano', d: 'Tu as grandi sous les capots, les mains dans la graisse.', f: 'Tes améliorations coûtent 10 % de moins, toute ta carrière.', part: 0.9 },
+  meca: { n: 'Enfant de mécano', d: 'Tu as grandi sous les capots, les mains dans la graisse.', f: 'Tes améliorations coûtent 15 % de moins, toute ta carrière.', part: 0.85 },
   club: { n: 'Champion du club', d: 'Tout le karting du coin connaît ton casque.', f: 'Les fans et les autres écuries te connaissent déjà.', fan: 15, rec: 12 },
-  comm: { n: 'Aidé par un commerçant', d: 'Le boulanger de ta rue croit en toi depuis le début.', f: 'Tu pars avec plus d\'argent.', cash: 2 }
+  comm: { n: 'Aidé par un commerçant', d: 'Le boulanger de ta rue croit en toi depuis le début.', f: 'Tu pars avec plus d\'argent.', cash: 0.6 }          // volet C : +2 W écrasait les deux autres passés
 };
 const Passe = {
   is: (v) => Object.prototype.hasOwnProperty.call(PASTS, v),
@@ -86,9 +86,9 @@ const Passe = {
     /* ---------- l'état de l'écran ---------- */
     ncNew() {
       const col = COLS[(Math.random() * 9) | 0], c2 = col === 0xffc400 || col === 0x84cc16 ? 0x111827 : 0xffffff, d = Career2.defaults().driver;
-      /* « Et au volant ? » : un nouveau joueur part avec un petit coup de main ; qui a déjà une carrière ou touché à ses aides garde ses réglages (−1) */
-      const o = this.root.opt, o0 = Save.sanOpt(null), LV = CFG.career.levels, lv = Save.careers().length || Object.keys(LV[1].opt).some((k) => o[k] !== o0[k]) ? -1 : 1;
-      return { cat: 'kart', step: 0, tab: 'face', look: Toi.def((Math.random() * 1e9) | 0), age: 12, lv, skill: lv < 0 ? 50 : LV[lv].skill, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0, seed: (Math.random() * 2147483000 + 1) | 0, past: 'meca', drv: { name: '', nat: d.nat, num: d.num }, hc1: col, hc2: c2, hpat: 1, suit: col,
+      /* « Et au volant ? » : un nouveau joueur part en « Je débute » ; qui a déjà une carrière ou touché à ses aides garde ses réglages (−1) */
+      const o = this.root.opt, o0 = Save.sanOpt(null), LV = CFG.career.levels, lv = Save.careers().length || Object.keys(LV[1].opt).some((k) => o[k] !== o0[k]) ? -1 : 0;          // B22 : un nouveau profil débute (« Je débute »), pas « J'ai déjà joué »
+      return { cat: 'kart', step: 0, tab: 'face', look: Toi.def((Math.random() * 1e9) | 0), age: 12, lv, skill: lv < 0 ? 50 : LV[lv].skill, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0, seed: (Math.random() * 2147483000 + 1) | 0, past: 'meca', drv: { name: (typeof Online !== 'undefined' ? (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || '' : ''), nat: d.nat, num: d.num }, hc1: col, hc2: c2, hpat: 1, suit: col,
         name: '', sig: '', crest: Object.assign({}, Blason.DEF, { s: (Math.random() * 5) | 0, m: (Math.random() * 8) | 0 }), col, c2, pat: 1, eng: '', ch: '', two: false, spon: -1, open: false, touched: false };
     },
     showNewc() {
@@ -126,7 +126,7 @@ const Passe = {
       return tabs + h('Casque') + sw('hc1', n.hc1) + chips([0, 1, 2, 3].map((i) => btn('hpat:' + i, T(CUSTOM.HPAT[i]), n.hpat === i))) + (n.hpat ? h('Décor du casque') + sw('hc2', n.hc2) : '') + h('Combinaison') + sw('suit', n.suit);
     },
     ncStep1(n) { return Object.keys(PASTS).map((id) => '<div class="ncpast' + (n.past === id ? ' on' : '') + '" data-nc="past:' + id + '" role="button" tabindex="0"><b>' + T(PASTS[id].n) + '</b><p>' + T(PASTS[id].d) + '</p><em>' + T(PASTS[id].f) + '</em></div>').join('') +
-      h('Et au volant ?') + chips(CFG.career.levels.map((l, i) => btn('lv:' + i, T(l.name), n.lv === i)).concat([btn('lv:-1', T('Mes réglages'), n.lv < 0)])) + '<div class="qnote">' + T(n.lv < 0 ? 'Tes aides à la conduite restent comme dans les Réglages.' : CFG.career.levels[n.lv].hint) + ' ' + T('Tout se change plus tard.') + '</div>'; },
+      h('Et au volant ?') + chips(CFG.career.levels.map((l, i) => btn('lv:' + i, T(l.name), n.lv === i)).concat([btn('lv:-1', T('Mes réglages'), n.lv < 0)])) + '<div class="qnote">' + T(n.lv < 0 ? 'Tes aides à la conduite restent comme dans les Réglages.' : CFG.career.levels[n.lv].hint) + ' ' + T(n.lv < 0 ? 'Tout se change plus tard.' : 'Ces aides vaudront aussi hors carrière (course rapide). Tout se change plus tard dans Réglages.') + '</div>'; },          // B22 : l'effet global est dit
     /* le niveau choisi pose les aides dans les Réglages ; rend les valeurs d'avant (l'essai du châssis les remet en partant) */
     ncAids(n) { const L = CFG.career.levels[n.lv], o = this.root.opt, was = {}; if (L) for (const k in L.opt) { was[k] = o[k]; o[k] = L.opt[k]; } return was; },
     ncStep2(n) {
@@ -145,7 +145,7 @@ const Passe = {
       if (n.pull && !n.shown) return '';
       const seg = (key, list, cur) => chips(list.map(([v, t]) => btn(key + ':' + v, t, v === cur))), rule = CAREER_RULES.find((r) => r[0] === n.rules.rules) || CAREER_RULES[0];
       let o = '<div class="nccard"><div class="nccrest">' + Blason.svg(n.crest, n.col, n.c2, 60) + '<div><b>' + escH(this.ncTeam(n)) + '</b><small>' + escH(this.ncSig(n)) + ' · ' + T('Karting') + ' · ' + T('{n} manches', { n: Career.races(c) }) + '</small></div></div>' +
-        row(T('Pilote'), '#' + n.drv.num + ' ' + escH(n.drv.name || T('Toi'))) + row(T('Moteur'), T(e.n)) + row(T('Châssis'), T(f.n)) + row(T('Partenaire'), escH(c.contract.brand)) + row(T('Ton argent'), fmtMoney(c.money)) + '</div>';
+        row(T('Pilote'), '#' + n.drv.num + ' ' + escH(n.drv.name || T('Sans nom — à choisir à la première étape'))) + row(T('Moteur'), T(e.n)) + row(T('Châssis'), T(f.n)) + row(T('Partenaire'), escH(c.contract.brand)) + row(T('Ton argent'), fmtMoney(c.money)) + '</div>';
       if (n.shown) return o;
       /* réglages de la partie : repliés, les valeurs de départ conviennent à tout le monde */
       const sum = [skillName(n.skill), T(SEASON_LEN[n.seasonLen].name), T(rule[1])].join(' · ');
@@ -206,7 +206,7 @@ const Passe = {
 
     /* ---------- la carrière commence ---------- */
     startNewCareer() {
-      const n = this.nc || (this.showNewc(), this.nc); this.ncRead(); if (n.spon < 0) n.spon = 0; this.ncAids(n);
+      const n = this.nc || (this.showNewc(), this.nc); this.ncRead(); if (n.spon < 0) n.spon = 0; if (!n.drv.name) n.drv.name = (typeof Online !== 'undefined' ? (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || '' : '') || T('Pilote'); this.ncAids(n);          // B6 : jamais « Toi » comme nom de pilote
       const c = this.ncMake(n), P = this.root.meta.paint; this.root.career = c; this.linkCareer(); const cr = this.career;
       Object.assign(P, { num: n.drv.num, bc: n.col, ac: n.c2, pat: n.pat, hc1: n.hc1, hc2: n.hc2, hpat: n.hpat, suit: n.suit }); if (this.root.meta.livs && this.root.meta.livs.cat) delete this.root.meta.livs.cat.kart;          // la livrée gardée pour le karting d'avant l'aurait recouverte
       this.nc = null; if (this.applyPaint) this.applyPaint();
@@ -237,3 +237,8 @@ const Passe = {
     else if (t.id === 'ncName' || t.id === 'ncNum') G.ncRead();
   });
 }
+
+Object.assign(I18N.en, {
+  'Sans nom — à choisir à la première étape': 'No name yet — pick one in the first step',
+  'Ces aides vaudront aussi hors carrière (course rapide). Tout se change plus tard dans Réglages.': 'These assists will also apply outside career mode (quick race). Everything can be changed later in Settings.'
+});          // B6/B22

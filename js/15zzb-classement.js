@@ -25,7 +25,7 @@ const Classement = (() => {
   const special = (G) => !!(G.derby || (G.curDisc && G.curDisc.scoring === 'drift'));        // derby, drift : écarts propres au mode (15zd-modes.js)
   const letter = (c) => { const k = Tyres.info(c.comp); return I18N.lang === 'en' ? (k.single ? 'S' : LETTER_EN[k.id]) || k.letter : k.letter; };
   const tyreAge = (c) => Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastPitLap));
-  const t3 = (t) => { if (!isFinite(t) || t <= 0) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return (m ? m + ':' + (s < 10 ? '0' : '') : '') + s.toFixed(3); };
+  const t3 = (t) => { if (!isFinite(t) || t <= 0) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return (m ? m + ':' + (s < 10 ? '0' : '') : '') + dec(s, 3); };          // B45
   const lapsDone = (G, c) => (c.finished ? G.race.laps : Math.max(0, Math.min(G.race.laps, c.lapIdx | 0)));
 
   /* ---------- écarts ---------- */
@@ -35,15 +35,16 @@ const Classement = (() => {
     if (c.dsq) return T('DSQ');
     if ((c.gone || c.out) && !c.finished) return T('ABD');
     if (!a) return G.gapText(c);
-    if (c.finished) return '+' + Math.max(0, c.finishTime - a.finishTime).toFixed(1);
+    if (c.finished) return fmtGap(Math.max(0, c.finishTime - a.finishTime));          // B44
     const v = vRef(G);
     if (a.finished) {
       const d = (isFinite(a.finishDist) ? a.finishDist : a.dist) - c.dist;
-      if (d >= L) return '+' + Math.floor(d / L) + ' ' + T('T');
-      return '+' + Math.max(0, G.time - R.greenTime + (R.tOff || 0) - a.finishTime + Math.max(0, d) / v).toFixed(1);
+      if (d >= L) { const n = Math.floor(d / L); return '+' + n + ' ' + T(n > 1 ? 'tours' : 'tour'); }
+      return fmtGap(Math.max(0, G.time - R.greenTime + (R.tOff || 0) - a.finishTime + Math.max(0, d) / v));
     }
     const d = a.dist - c.dist;
-    return d >= L ? '+' + Math.floor(d / L) + ' ' + T('T') : '+' + Math.max(0, d / v).toFixed(1);
+    if (d >= L) { const n = Math.floor(d / L); return '+' + n + ' ' + T(n > 1 ? 'tours' : 'tour'); }
+    return fmtGap(Math.max(0, d / v));          // B44
   }
   /* colonne de la tour : 0 écart au leader, 1 intervalle, 2 dernier tour, 3 secteurs (audit 8, lot D) */
   const colMode = (G) => (special(G) ? 0 : (G.profile.opt.twGap | 0) % (noSec(G) ? 3 : 4));
@@ -126,7 +127,7 @@ const Classement = (() => {
       '<small class="d' + (dd > 0 ? ' up">▲' + dd : dd < 0 ? ' dn">▼' + (-dd) : '">') + '</small>' +
       '<i style="background:' + hex6(c.color) + '"></i><small class="n">' + c.num + '</small>' +
       '<span>' + (c.id === rv ? '★ ' : '') + angry(G, c) + esc(c.tag) + '</span>' + (cm === 2 ? lastCell(G, c) : cm === 3 ? secCell(c) : '<em>' + (cm === 1 ? interval(G, o, i) : G.gapText(c)) + '</em>') +
-      (M.tyres ? '<small class="y" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub><u' + ((c.tire || 0) > CFG.tire.cliff ? ' class="cl"' : '') + ' style="width:' + Math.round(20 * (1 - (c.tire || 0))) + 'px"></u></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +          // audit 8 (lot B) : trait d'usure sous la gomme (vie restante), rouge passé la falaise
+      (M.tyres ? '<small class="y" title="' + esc(T(cp.name)) + '" aria-label="' + esc(T(cp.name)) + '" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub><u' + ((c.tire || 0) > CFG.tire.cliff ? ' class="cl"' : '') + ' style="width:' + Math.round(20 * (1 - (c.tire || 0))) + 'px"></u></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +          // audit 8 (lot B) : trait d'usure sous la gomme (vie restante), rouge passé la falaise
       '<small class="x ' + sc + '">' + st + '</small></div>';
   }
   /* qualifications, façon télé (Qualy.board, js/15zzy-qualifs.js) : la partie en cours (chrono, ligne d'élimination, tour lancé en cours ●,
@@ -171,7 +172,7 @@ const Classement = (() => {
     const behind = relBuf.filter((x) => x[1] < 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const line = ([c, d]) => {
       const lap = Math.round(((c.dist - p.dist) - d) / L), cls = lap > 0 ? ' up' : lap < 0 ? ' dn' : '';
-      return '<div class="rl' + cls + '"><b>' + c.rank + '</b><span>' + angry(G, c) + esc(c.tag) + (c.pit ? ' <small>' + stand() + '</small>' : '') + '</span><em>' + (Math.abs(d / v) < 0.05 ? '0.0' : (d >= 0 ? '+' : '−') + Math.abs(d / v).toFixed(1)) + '</em></div>';
+      return '<div class="rl' + cls + '"><b>' + c.rank + '</b><span>' + angry(G, c) + esc(c.tag) + (c.pit ? ' <small>' + stand() + '</small>' : '') + '</span><em>' + fmtGap(d / v) + '</em></div>';          // B44
     };
     let h = ''; for (const x of ahead) h += line(x);
     h += '<div class="rl me"><b>' + p.rank + '</b><span>' + T('TOI') + '</span><em></em></div>';
@@ -184,7 +185,7 @@ const Classement = (() => {
     const o = G.order, p = G.player, R = G.race, M = marks(G, o), rv = G.mode === 'career' && G.career ? G.career.rival : -1, sp = special(G);
     const sb = [Infinity, Infinity, Infinity];
     for (const c of o) if (c.secBest) for (let k = 0; k < 3; k++) if (c.secBest[k] < sb[k]) sb[k] = c.secBest[k];
-    const sec = (c, k) => { const t = c.secLast ? c.secLast[k] : NaN; if (!isFinite(t)) return '<td>—</td>'; return '<td class="' + (t <= sb[k] ? 'ob' : t <= c.secBest[k] ? 'pb' : 'sl') + '">' + t.toFixed(3) + '</td>'; };          // lot D : plus lent en jaune
+    const sec = (c, k) => { const t = c.secLast ? c.secLast[k] : NaN; if (!isFinite(t)) return '<td>—</td>'; return '<td class="' + (t <= sb[k] ? 'ob' : t <= c.secBest[k] ? 'pb' : 'sl') + '">' + dec(t, 3) + '</td>'; };          // B45          // lot D : plus lent en jaune
     let h = '<div class="sh"><b>' + T('CLASSEMENT') + '</b><span>' + T('Tour {a}/{b}', { a: Math.min(R.laps, Math.max(1, p.lapNo || 1)), b: R.laps }) + '</span></div><table><thead><tr>' +
       ['P', '±', 'N°', 'Pilote', 'Tours', sp ? '' : 'Écart', sp ? '' : 'Intervalle', 'Meilleur tour', 'Dernier tour', 'S1', 'S2', 'S3', 'Gomme', 'Arrêts', 'État'].map((x, i) => '<th' + (i === 3 ? ' class="l"' : '') + '>' + (x ? T(x) : '') + '</th>').join('') + '</tr></thead><tbody>';
     for (let i = 0; i < o.length; i++) {
@@ -196,7 +197,7 @@ const Classement = (() => {
         '<td>' + G.gapText(c) + '</td><td>' + (sp ? '' : i === 0 ? '' : interval(G, o, i)) + '</td>' +
         '<td' + (c === M.fl ? ' class="ob"' : '') + '>' + t3(c.bestLap) + '</td><td>' + t3(c.lastLap) + '</td>' +
         sec(c, 0) + sec(c, 1) + sec(c, 2) +
-        '<td style="color:' + cp.col + '">' + letter(c) + ' <small>' + tyreAge(c) + '</small></td><td>' + (c.pitStops || 0) + '</td>' +
+        '<td style="color:' + cp.col + '">' + letter(c) + ' ' + esc(T(cp.name)) + ' <small>' + tyreAge(c) + '</small></td><td>' + (c.pitStops || 0) + '</td>' +
         '<td class="x ' + sc + '">' + (sc === 'fl' ? '' : st) + '</td></tr>';
     }
     return h + '</tbody></table><div class="sf">' + T('Tab ou L3 maintenu · G ou R3 : écart, intervalle, dernier tour, secteurs') + '</div>';
@@ -241,7 +242,7 @@ const Classement = (() => {
     const fl = R.fl, mi = isFinite(me[0]) && isFinite(me[1]) && isFinite(me[2]) ? me[0] + me[1] + me[2] : 0;
     h += '<div class="cr fl"><u>' + T('TOUR') + '</u><em class="ob">' + (fl ? t3(fl.t) : '—') + '</em>' + (fl ? who(G, fl.c) : '<span></span>') + '</div>';
     if (ideal > 0) h += '<div class="cr id"><u>' + T('IDÉAL') + '</u><em>' + t3(ideal) + '</em><span></span></div>';
-    if (mi > 0) h += '<div class="cr id"><u>' + T('TON IDÉAL') + '</u><em>' + t3(mi) + '</em><span>' + (ideal > 0 ? '+' + (mi - ideal).toFixed(3) : '') + '</span></div>';
+    if (mi > 0) h += '<div class="cr id"><u>' + T('TON IDÉAL') + '</u><em>' + t3(mi) + '</em><span>' + (ideal > 0 ? '+' + dec(mi - ideal, 3) : '') + '</span></div>';          // B45
     put(el, h);
   }
   /* tes secteurs sous ton chrono : ceux du tour en cours en couleur (violet, vert, jaune), le secteur en cours souligné,
@@ -255,7 +256,7 @@ const Classement = (() => {
     for (let k = 0; k < 3; k++) {
       const i = el.children[k], n = p.secLap ? p.secLap[k] : -1, v = p.secLast[k], show = isFinite(v) && n >= 0;
       const thisLap = n === lap || (fresh && n === lap - 1), cls = !show ? (k === cur && R.state === 'green' && p.dist > 0 ? 'run' : '') : thisLap ? p.secCls[k] : (k === cur && R.state === 'green' ? 'run od' : 'od');
-      const txt = show ? v.toFixed(3) : 'S' + (k + 1);
+      const txt = show ? dec(v, 3) : 'S' + (k + 1);          // B45
       if (i._t !== txt) { i._t = txt; i.textContent = txt; } if (i._c !== cls) { i._c = cls; i.className = cls; }
     }
   }

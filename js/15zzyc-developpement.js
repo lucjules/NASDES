@@ -164,3 +164,8 @@ Object.assign(I18N.en, {
   'Lame avant': 'Front splitter', 'Ouïes': 'Louvres', 'Canards': 'Canards', 'Rétroviseurs': 'Mirrors', 'Kit aéro': 'Aero kit', 'Hybride': 'Hybrid', 'Moteur évolution': 'Engine upgrade',
   'Freins endurance': 'Endurance brakes', 'Radiateurs': 'Radiators', 'Phares de nuit': 'Night lights', 'Spécification 24 heures': '24-hour spec'
 });
+
+Object.assign(I18N.en, {
+  'Ton local': 'Your base', 'Voir ton local ▸': 'See your base ▸',
+  'Plus il est grand, moins les améliorations coûtent, et mieux elles se montent.': 'The bigger it is, the cheaper upgrades are, and the better they fit.'
+});          // B62

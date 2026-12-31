@@ -220,8 +220,8 @@ function carPerf(car, out) {
      Avant, un choc à l'avant coûtait 30 % de vitesse de pointe même quand le moteur était à l'arrière */
   const eng = Q.eng / 100, gbx = Q.gbx / 100, aero = (Q.fw + Q.rw) / 200, fl = Q.floor / 100, sus = (Q.sFL + Q.sFR + Q.sRL + Q.sRR) / 400, sd = (Q.sideL + Q.sideR) / 200;
   const dK = P.draftK || 1;
-  out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
-  out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
+  out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * clamp(dK, 0.5, 1.3));          // volet C : bonus d'aspiration plafonnés
+  out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk * clamp(dK, 0.5, 1.3)) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);          // volet C : draftK compte aussi en accélération, plafonné
   out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk * (P.dirty == null ? 1 : P.dirty)) * tireWearGrip(car.tire) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent

@@ -67,11 +67,11 @@ const CFG = {
     levels: [   // « Et au volant ? », à la création de la carrière (15zzzo-creation.js) : niveau des adversaires (skill) et aides de conduite posées dans les Réglages
       { name: 'Je débute', hint: 'Le jeu t\'aide à tourner et à freiner, la bonne ligne est dessinée sur la piste, et les adversaires roulent doucement.', skill: 25, opt: { assist: 2, brakeA: 2, rline: 2, esp: 2, abs: 1, tc: 2, hint: 1 } },
       { name: 'J\'ai déjà joué', hint: 'Un petit coup de main, la bonne ligne dans les virages, et des adversaires de bon niveau.', skill: 45, opt: { assist: 1, brakeA: 1, rline: 1, esp: 1, abs: 1, tc: 2, hint: 1 } },
-      { name: 'Je gère tout', hint: 'Ni direction, ni freinage, ni ligne au sol : c\'est toi qui conduis, contre des adversaires rapides.', skill: 65, opt: { assist: 0, brakeA: 0, rline: 0, esp: 1, abs: 1, tc: 2, hint: 0 } }
+      { name: 'Je gère tout', hint: 'Aucune aide : ni direction, ni freinage, ni ligne au sol, ni stabilité, ni ABS, ni antipatinage. C\'est toi qui conduis, contre des adversaires rapides.', skill: 65, opt: { assist: 0, brakeA: 0, rline: 0, esp: 0, abs: 0, tc: 0, hint: 0 } }
     ],
     divs: [     // 3 divisions par catégorie · pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
-      { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.96, mist: 1.3, prog: 0, pay: 0.5, promote: 5, relegate: 0, col: '#38e07b' },
-      { name: 'Division Nationale', short: 'NATIONALE', pace: 0.98, mist: 1.15, prog: 10, pay: 0.72, promote: 4, relegate: 4, col: '#4db5ff' },
+      { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.96, mist: 1.3, prog: 0, pay: 0.58, promote: 5, relegate: 0, col: '#38e07b' },
+      { name: 'Division Nationale', short: 'NATIONALE', pace: 0.98, mist: 1.15, prog: 10, pay: 0.8, promote: 4, relegate: 4, col: '#4db5ff' },
       { name: 'Division Élite', short: 'ÉLITE', pace: 1.0, mist: 1.05, prog: 20, pay: 1.0, promote: 0, relegate: 5, col: '#ffb020' }
     ],
     venues: [   // laps : tours · sky : ambiance · grip/wear/mist/pay/pts : multiplicateurs de la manche · note : ce que le joueur doit savoir
@@ -95,7 +95,7 @@ const CFG = {
       grey: { bg: 0xb4c0ca, hemi: 0.78, sun: 0.22, sunCol: 0xe0e8f0, tint: 0xb4c0cc },
       night: { bg: 0x141c36, hemi: 0.4, sun: 0.15, sunCol: 0x8fa6ff, tint: 0x222c52, fog: 0.62 }          // vraie nuit : le décor s'assombrit, les projecteurs et les phares ressortent
     },
-    ptsDnf: 4, pointsTop: 40,           // points : 1er 40, puis 37 − rang (2e 35 … 22e 15), abandon 4
+    ptsDnf: 2, pointsTop: 42,           // points : 1er 42, puis 37 − rang (2e 35 … 22e 15), abandon 2 (volet C : gagner compte davantage, abandonner ne paie presque plus)
     rivalPay: 500, seasonPay: 4500,     // prime pour avoir devancé le rival ; prime de fin de saison (1er) × gains de division, −15 % par place
     contracts: [  // contrat principal de la saison
       { id: 'top', make: (d) => { const n = [10, 8, 6][d] || 6; return { target: n, reward: 3500, text: 'Finir dans les ' + n + ' premiers du championnat' }; } },
@@ -104,7 +104,7 @@ const CFG = {
       { id: 'clean', make: () => ({ target: 0, reward: 3000, text: 'Aucun abandon de toute la saison' }) },
       { id: 'rival', make: () => ({ target: 1, reward: 4000, text: 'Finir devant ton rival au championnat' }) }
     ],
-    coach: { step: 0.004, cap: 0.02 }   // adaptation automatique : ± 0,4 % d'allure adverse par manche, plafonnée à ± 2 %
+    coach: { step: 0.003, cap: 0.015 }   // adaptation automatique : ± 0,3 % d'allure adverse par manche, plafonnée à ± 1,5 %
   },
   car: { length: 4.8, width: 1.96, wheelbase: 2.9, mass: 1500 },
   phys: {
@@ -120,7 +120,7 @@ const CFG = {
     counterLoss: 0.5,   // perte d'autorité du volant en glissade quand on contre-braque (0.92 sinon)
     steerTau: 0.06, steerTauV: 0.11,   // inertie de la direction du joueur : 0,06 s à l'arrêt, 0,17 s à pleine vitesse
     yawAcc: 4, yawAccLow: 12,   // accélération angulaire max que les pneus peuvent imposer (rad/s²), plus grande à basse vitesse
-    draftV: 0.07, draftA: 0.45, draftGrip: 0.045, draftRange: 30, draftTrain: 0.2,   // aspiration : vitesse max, accélération, perte d'appui, portée (m), bonus des trains de voitures
+    draftV: 0.07, draftA: 0.32, draftGrip: 0.045, draftRange: 30, draftTrain: 0.2,   // aspiration : vitesse max, accélération, perte d'appui, portée (m), bonus des trains de voitures
     wallE: 0.25, wallMu: 0.3,
     carE: 0.25, carMu: 0.25   // rebond et frottement voiture/voiture
   }

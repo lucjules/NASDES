@@ -637,7 +637,9 @@ Object.assign(Game, {
     if (k === 'newdraw') { if (this.cedNew(1)) { C.tool = 'draw'; this.cedRender(); this.toast(T('Dessine ta boucle sur le plan'), 2000); } return; }
     if (k === 'pick') { if (L.some((x) => x.id === p[1])) { E.id = p[1]; E.undo = []; C.sel = -1; C.osel = -1; C.view = null; C.ask = ''; this.cedSync(); this.cedRender(); this.cedDraw(); } return; }
     if (k === 'imp') {
-      const ta = $('cedCode'), r = CircShare.decode(ta ? ta.value : ''); if (!r) { this.toast(T('Code de circuit invalide'), 1800); return; }
+      const ta = $('cedCode'), raw = ta ? ta.value.trim() : '', r = CircShare.decode(raw);
+      if (!r) { this.toast(T(!raw ? 'Colle d\'abord un code de circuit' : !/^OVT[12]\./.test(raw) ? 'Ce code ne commence pas par OVT1. ou OVT2. : ce n\'est pas un code de circuit' : raw.length > 6000 ? 'Code trop long : il a peut-être été collé deux fois' : 'Code de circuit invalide ou abîmé : recopie-le en entier'), 2600); return; }
+      if (typeof netFilter === 'function') r.name = netFilter(r.name);          // nom partagé : pas d'insulte ni de coordonnées
       if (L.length >= CE.MAXC) { this.toast(T('{n} circuits au maximum', { n: CE.MAXC }), 1600); return; }
       r.id = CE.newId(L); L.push(r); E.id = r.id; E.undo = []; C.code = ''; C.view = null; this.m3Award('ed_share'); this.toast(T('Circuit importé : {n}', { n: r.name }), 2400);
       CE.register(r); this.persist(); this.cedSync(); this.cedRender(); this.cedDraw(); return;
