@@ -18,7 +18,9 @@ légales (responsable, contact, durées de conservation) — voir
   demandes d'ami, « X a battu ton temps »), ta présence, tes temps et
   fantômes de classement, et — si l'envoi automatique est activé — une
   copie complète de ta partie sont stockés sur le serveur du jeu
-  (Supabase). Aucun e-mail n'est demandé. Il n'y a pas de publicité et
+  (Supabase). L'envoi automatique est **coupé par défaut** : il ne
+  s'active que si tu coches la case à la création du compte ou dans
+  Mon compte. Aucun e-mail n'est demandé. Il n'y a pas de publicité et
   pas de traqueur publicitaire dans le jeu.
 - **En course en ligne** : les autres joueurs du salon voient ton pseudo,
   ta livrée, tes messages, et ton **adresse IP** (la course se joue en
@@ -35,8 +37,9 @@ légales (responsable, contact, durées de conservation) — voir
 ### Sur ton appareil
 
 Partie, réglages, touches, replays, pseudo d'invité, jeton de session si tu
-es connecté, liste de joueurs bloqués et signalements faits depuis cet
-appareil. « Tout effacer » (Réglages → Partie) efface ces données locales
+es connecté, liste de joueurs bloqués, signalements faits depuis cet
+appareil, et un petit journal des dernières erreurs du jeu (jamais envoyé ;
+copiable depuis Réglages → Partie si tu signales un bug). « Tout effacer » (Réglages → Partie) efface ces données locales
 et te déconnecte sur cet appareil ; il n'efface **pas** ton compte ni ta
 sauvegarde en ligne (ça se fait dans Mon compte → Supprimer mon compte).
 
@@ -47,9 +50,10 @@ session (empreintes), présence (en ligne / en course / dans un salon,
 envoyée environ chaque minute ; le code du salon n'est montré qu'à tes
 amis), amis et demandes, messages système, temps et fantômes envoyés aux
 classements, médailles, et la copie de ta partie si tu actives l'envoi
-automatique (tu peux le couper dans Mon compte). Le mode invisible
-(Mon compte) arrête l'envoi de ta présence : tes amis te voient hors
-ligne, et tu ne reçois plus les invitations en direct.
+automatique (coupé par défaut, activable dans Mon compte). Le mode
+invisible (Mon compte ou Réglages → En ligne) arrête l'envoi de ta
+présence et demande l'effacement de celle déjà publiée : tes amis te
+voient hors ligne, et tu ne reçois plus les invitations en direct.
 
 Le projet Supabase est **partagé avec un autre projet du même auteur**
 (Trackigami) : les tables du jeu sont séparées (préfixe `ovalia_`), mais
@@ -102,7 +106,17 @@ publier par l'auteur** avant ouverture publique.
   password), a hash of your rescue code, device sessions, friends, system
   messages, presence, leaderboard times/ghosts and — if auto-upload is
   on — a full copy of your save are stored on the game's server
-  (Supabase). No e-mail is asked. No ads, no ad trackers.
+  (Supabase). Auto-upload is **off by default**: it only turns on if you
+  tick the box when creating the account or in My account. No e-mail is
+  asked. No ads, no ad trackers.
+- **On this device**: game, settings, keys, replays, guest name, session
+  token if signed in, blocked players, reports made from this device,
+  and a small log of the game's latest errors (never sent; copyable from
+  Settings → Game if you report a bug).
+- **Shared server project**: the Supabase project is shared with another
+  project by the same author (Trackigami): the game's tables are
+  separate (`ovalia_` prefix), but quotas, outages and the project's
+  public key are common.
 - **Online races**: other players in the room see your username, livery,
   messages and your **IP address** (peer-to-peer WebRTC). Your browser
   also contacts Google and Cloudflare STUN servers, which see your IP.
@@ -112,14 +126,20 @@ publier par l'auteur** avant ouverture publique.
 - Public rooms only allow preset messages; code rooms allow free text
   (anyone with the code/link can join). A filter masks known insults and
   contact details, but no filter is perfect. You can hide chat, block a
-  player (locally) and report a message.
+  player and report a message. Blocking and reports are kept on this
+  device; sending them to the server (so blocking also cuts friend
+  requests and invitations) is prepared in the code but not enabled on
+  the server yet. Invisible mode (My account or Settings → Online)
+  stops presence updates and asks for the published presence to be
+  cleared: friends see you offline and live invitations stop.
 - If you are a minor, talk to a parent or trusted adult before creating
   an account or racing online; never share your real name, school,
   address or phone number.
 - Choices: play without an account; turn off auto-upload; invisible mode
   (My account); export your save (Settings → Game; account and replays
   are not included); delete your account online (My account) and wipe
-  local data (Settings → Game → Erase everything — this does not delete
-  your online account).
+  local data (Settings → Game → Erase everything — this signs you out on
+  this device and does not delete your online account or online save;
+  account deletion is in My account, password required).
 - Retention periods and the publisher's contact still have to be set and
   published by the author before a public launch.

@@ -156,7 +156,7 @@
         const no = x.fan && (!o.cr || o.cr.boss.fan < x.fan), q = Motoriste.gauges(x), k = o.cr ? Patron.W(o.cr) : 0;
         const price = slot === 'a' ? (k ? fmtMoney(Math.round(k * 2 * PATRON_K.parts * MOTEUR_K.part * x.p / 10) * 10) + ' ' + T('par course') : '') : x.p === 1 ? '' : T(x.p < 1 ? 'moins cher' : 'plus cher');
         return '<div class="engc' + (x.id === cur ? ' on' : '') + (no ? ' off' : '') + '" ' + (no ? 'aria-disabled="true"' : at + '="' + o.act + ':' + x.id + '" role="button" tabindex="0"') + '>' + (slot === 'a' ? this.engBadge(x, 40) : '') + '<div class="engt"><b>' + escH(T(x.n)) + '</b>' + (price ? '<em>' + price + '</em>' : '') + '<p>' + escH(T(x.d)) + '</p>' +
-          (slot === 'a' ? '<div class="engg">' + G4.map(([g, t]) => '<span>' + T(t) + '<i><u style="width:' + Math.round(q[g] * 100) + '%"></u></i></span>').join('') + '</div>' : Motoriste.chipsOf(x.s, dId)) + (no ? '<small>' + T('Cote auprès des fans demandée : {n}', { n: x.fan }) + '</small>' : '') + '</div></div>';
+          (slot === 'a' ? '<div class="engg">' + G4.map(([g, t]) => '<span>' + T(t) + '<i><u style="width:' + Math.round(q[g] * 100) + '%"></u></i></span>').join('') + '</div>' : Motoriste.chipsOf(x.s, dId)) + (slot === 'a' ? '<small>' + T('Fragilité moteur ×{k} (plateau : ×1)', { k: String(Math.round(2.5 * x.k * 10) / 10).replace('.', ',') }) + '</small>' : '') + (no ? '<small>' + T('Cote auprès des fans demandée : {n}', { n: x.fan }) + '</small>' : '') + '</div></div>';
       }).join('') + '</div>';
     },
     bossEd: false, bossAsk: false, teSel: 0, teCode: '',

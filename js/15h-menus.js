@@ -4,14 +4,15 @@
    réglages rangés en 5 groupes, options de course, vignettes (circuits dessinés d'après leur géométrie,
    voiture du joueur rendue en 3D). Sauvegarde : un seul joueur, plusieurs carrières (js/12-save.js).
    ===================================================================== */
-/* crédits (Réglages → Affichage) : la licence CC BY 3.0 des pictogrammes game-icons demande de citer leurs auteurs */
+/* crédits (Réglages → Partie) : la licence CC BY 3.0 des pictogrammes game-icons demande de citer leurs auteurs */
 const CREDITS = [
   ['three.js', 'moteur 3D', 'MIT · © 2010-2025 three.js authors · threejs.org'],
   ['Tabler Icons', 'icônes des menus', 'MIT · © Paweł Kuna · tabler.io/icons'],
   ['game-icons.net', 'logos des catégories et emblème', 'CC BY 3.0 · Lorc, Delapouite et contributeurs · game-icons.net'],
   ['Barlow', 'polices de caractères', 'SIL Open Font License 1.1 · © Jeremy Tribby'],
   ['MakeHuman', 'corps, peaux et cheveux des personnages', 'CC0 (domaine public) · données ara3d-data 1.4.0'],
-  ['Supertonic (Supertone)', 'voix enregistrées de l\'ingénieur et des commentateurs', 'code MIT, modèle OpenRAIL · seuls les enregistrements sont dans le jeu'],
+  ['Supertonic (Supertone)', 'voix enregistrées de l\'ingénieur et des commentateurs', 'code MIT, modèle OpenRAIL · seuls les enregistrements sont dans le jeu · conditions d\'usage des enregistrements à vérifier avant publication'],
+  ['meshoptimizer', 'fabrication des personnages (pas dans le jeu livré)', 'MIT'],
   ['OVALIA', 'code du jeu', 'MIT · voir LICENSE et CREDITS.md dans le dépôt'],
 ];
 
@@ -92,7 +93,9 @@ const SET_GROUPS = [
   { id: 'race', name: 'Course', desc: 'Départ, règles, DRS, adversaires' },
   { id: 'hud', name: 'Affichage', desc: 'Écran de course, texte, couleurs' },
   { id: 'gfx', name: 'Graphismes', desc: 'Qualité, fluidité, photo' },
-  { id: 'snd', name: 'Son', desc: 'Volumes, musique, voix' }
+  { id: 'snd', name: 'Son', desc: 'Volumes, musique, voix' },
+  { id: 'online', name: 'En ligne', desc: 'Discussion, invisible, bloqués' },
+  { id: 'acc', name: 'Accessibilité', desc: 'Texte, couleurs, mouvements, une main' }
 ];
 /* thèmes repliés de chaque page : [liste de SET_REGROUP, titre, ce qu'on y trouve] */
 const SET_FOLDS = {
@@ -119,11 +122,13 @@ const SET_REGROUP = {
   snd: ['vol', 'veng', 'vfx', 'vvent', 'vmus', 'vvoice'],
   voix: ['radio', 'chat', 'cast', 'vrate'],
   mus: ['station', 'racemusic', 'music'],
-  hud: ['hud', 'msgs', 'map', 'ckhud', 'txt', 'cb', 'motion'],
+  acc: ['txt', 'cb', 'motion', 'onehand'],
+  dur: ['laps'],
+  hud: ['hud', 'msgs', 'map', 'ckhud'],
   hudc: ['tower', 'twGap', 'chrono', 'relative', 'delta'],
   hudv: ['tyres', 'carmap', 'spot'],
   tv: ['prep', 'tvintro', 'tvgfx', 'irep'],
-  ctrl: ['onehand'],
+  ctrl: [],
   ffb: ['ffb', 'ffbv', 'ffbi'],          // dans la page des commandes, sous MANETTE / VOLANT (08b-volant.js)
   vib: ['vib', 'vibHit', 'vibKerb', 'vibLand', 'vibGear', 'vibAlert']
 };
@@ -193,7 +198,7 @@ Object.assign(Game, {
   },
   renderCareers() {
     const list = Save.careers();
-    let h = list.map((c) => this.careerCard(c)).join('');
+    let h = (this._delUndo && performance.now() < this._delUndo.until ? '<div class="ccard cnew" data-cr="undo" role="button" tabindex="0"><b>' + T('Annuler la suppression') + '</b><span>' + escH((this._delUndo.c.driver && this._delUndo.c.driver.name) || T('Pilote')) + '</span></div>' : '') + list.map((c) => this.careerCard(c)).join('');
     const full = list.length >= Save.MAX_CAREERS;
     h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Crée ton écurie : ton kart, ton moteur, tes couleurs')) + '</span></div>';
     $('crList').innerHTML = h;
@@ -202,13 +207,15 @@ Object.assign(Game, {
     $('crCats').innerHTML = '<b>' + T('Catégories de carrière débloquées {n} / {t} — hors carrière, tout est ouvert', { n, t: CATS.length }) + '</b>' + CATS.map((k) => { const ok = Save.unlocked(k.id); const pg = ok ? null : CatCareer.progress(this.root.meta, k.id); return '<span class="kchip' + (ok ? ' ok' : '') + '" title="' + escH(ok ? T(k.desc) : T(k.cond) + ' · ' + pg[0] + ' / ' + pg[1]) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + (ok ? '' : ' <small>' + pg[0] + '/' + pg[1] + '</small>') + '</span>'; }).join('');
   },
   careerAct(act, id, el) {
+    if (act === 'undo') { if (this._delUndo && performance.now() < this._delUndo.until && Save.restoreCareer(this._delUndo.c)) { this._delUndo = null; this.toast(T('Carrière récupérée.'), 2000); } this.renderCareers(); return; }
     if (act === 'open') { this.openCareerId(id); return; }
     if (act === 'new') { if (Save.count >= Save.MAX_CAREERS) { this.toast(T('Nombre maximal de carrières atteint : supprimes-en une'), 2400); return; } this.persist(); Save.newDraft('stock'); this.linkCareer(); this.hideCareers(); this.setMode('career'); this.showNewc(); return; }
     if (act === 'del') {
       const c = Save.careers().find((x) => x.id === id), who = (c && c.driver && c.driver.name) || T('Pilote');
       if (el._t && performance.now() - el._t < 6000) {
-        const cur = this.career && this.career.id === id; Save.deleteCareer(id); if (cur) this.linkCareer();
-        this.toast(T('Carrière de {n} supprimée', { n: who }), 2000); this.renderCareers(); return;
+        const cur = this.career && this.career.id === id, copy = JSON.parse(JSON.stringify(c)); Save.deleteCareer(id); if (cur) this.linkCareer();
+        this._delUndo = { c: copy, until: performance.now() + 15000 };
+        this.toast(T('Carrière de {n} supprimée — touche Annuler dans la liste pour la récupérer (15 s).', { n: who }), 5000); this.renderCareers(); return;
       }
       el._t = performance.now(); el.classList.add('ask'); el.setAttribute('aria-label', T('Toucher encore pour confirmer la suppression de la carrière de {n}', { n: who }));
       this.toast(T('Supprimer la carrière de {n} ? Touche encore la corbeille pour confirmer.', { n: who }), 4200);
@@ -233,12 +240,28 @@ Object.assign(Game, {
         row('Comment jouer', 'Commandes, règles de course, stands, carrière, en ligne et tes données', chip('how', 'Ouvrir ▸') + chip('tuto', 'Tutoriel ▸')) +
         row('Sauvegarde', 'Exporter ta partie (carrières, réglages, trophées, circuits créés ; ni le compte en ligne, ni les replays) ou importer une copie : confirmation demandée avant tout remplacement.', chip('export', 'Exporter') + chip('import', 'Importer')) +
         '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
+        (Save.ok ? '' : row('Sauvegarde indisponible', 'Le navigateur refuse d\'écrire : la progression sera perdue à la fermeture. Exporte ta partie maintenant pour garder une copie.', chip('export', 'Exporter maintenant', 'danger'))) +
+        (Save.avantImportInfo && Save.avantImportInfo() ? row('Copie d\'avant import', 'La partie gardée avant le dernier import ou remplacement. La restaurer échange les deux parties : rien n\'est perdu.', chip('restoreimp', 'Restaurer')) : '') +
+        row('Hors ligne et voix', 'État de la copie hors ligne et des voix enregistrées sur cet appareil. Les voix se téléchargent à la demande (environ 8 Mo par langue) ; sans elles, la synthèse du navigateur prend le relais.', chip('voixdl', 'Télécharger les voix') + chip('majcheck', 'Vérifier les mises à jour')) +
+        '<div class="note" id="pwaEtat"></div>' +
+        row('Journal technique', 'Les dernières erreurs vues par le jeu sur cet appareil (jamais envoyées). À copier si tu signales un bug.', chip('journal', 'Copier')) +
         row('Tout effacer', 'Efface sur cet appareil : carrières, trophées, livrée, réglages, replays, pseudo d\'invité et session connectée. Ton compte et ta sauvegarde en ligne ne sont pas effacés (Mon compte → Supprimer mon compte).', chip('wipe', 'Effacer', 'danger')) +
         row('Crédits', 'Les outils, polices, pictogrammes, personnages et voix utilisés par le jeu, avec leurs licences.', chip('credits', 'Voir')) + '<div class="credits" id="slCred" hidden></div>';
+    } else if (g === 'online') {
+      const chatOff = typeof netStore === 'function' && netStore('ovalia.chatoff.v1', 0) === 1;
+      const freeOff = typeof netStore === 'function' && netStore('ovalia.chatfree.v1', 0) === 1;
+      const invis = typeof Social !== 'undefined' && Social.invisible();
+      const bl = typeof netBlockedList === 'function' ? netBlockedList() : [];
+      h = '<div class="note lead">' + T('Discussion des salons en ligne. « Bavardage radio » (Réglages → Son) concerne les commentateurs, pas les autres joueurs.') + '</div>' +
+        row('Discussion du salon', 'Masquée : tu ne vois plus les messages des autres joueurs.', chip('chathide', chatOff ? 'Masquée' : 'Affichée', chatOff ? '' : 'on')) +
+        row('Texte libre (salons avec code)', 'Coupé : seuls les messages tout faits partent de ton appareil. Les salons publics sont toujours en messages tout faits.', chip('chatfree', freeOff ? 'Coupé' : 'Autorisé', freeOff ? '' : 'on')) +
+        row('Mode invisible', 'Tes amis te voient hors ligne ; tu ne reçois plus les invitations en direct.', chip('invis', invis ? 'Activé' : 'Coupé', invis ? 'on' : '')) +
+        row('Joueurs bloqués', bl.length ? bl.map((x) => escH(x.n)).join(', ') : 'Personne pour l\'instant. Le blocage se fait dans le salon, sur un message.', bl.map((x) => chip('unblock:' + encodeURIComponent(x.n), 'Débloquer')).join('')) +
+        row('Compte et vie privée', 'Sauvegarde en ligne, mot de passe, suppression du compte : dans Mon compte.', chip('account', 'Ouvrir Mon compte ▸'));
     } else if (g === 'ctrl') h = row('Touches et essai en direct', 'Choisis tes touches, règle ta manette, ton volant ou le tactile, et essaie tout de suite', chip('calib', 'Ouvrir ▸', 'on')) + this.optRows(['ctrl']);
-    else if (g === 'race') h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>' + this.optRows(['start']) + this.optRows(['foes']);
+    else if (g === 'race') h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>' + this.optRows(['dur']) + '<div class="note">' + T('La durée ci-dessus est celle de la course rapide ; en carrière, elle se choisit à la création et dans le QG.') + '</div>' + this.optRows(['start']) + this.optRows(['foes']);
     else if (g === 'gfx') h = this.optRows(['gfx']) + (document.fullscreenEnabled || document.webkitFullscreenEnabled ? row('Plein écran', '', chip('fs', 'Basculer')) : '') + (race ? row('Photo de la course', 'Tourne autour de la voiture et enregistre l\'image', chip('photo', 'Ouvrir ▸')) : '');
-    else h = this.optRows([g]) + (g !== 'drive' ? '' : race && !Duo.on ? row('Régler les vues', 'Champ, distance, hauteur, angle et secousses de chaque caméra, avec le résultat sous les yeux', chip('views', 'Ouvrir ▸')) : row('Régler les vues', 'Champ, distance, hauteur, angle et secousses : ouvre ce réglage en pause, pendant une course, pour voir le résultat', ''));
+    else h = this.optRows([g]) + (g === 'hud' ? '<div class="note">' + T('Affichage en course : taille × texte = ×{n} (plafond ×1,35 pour ne pas couvrir la piste).', { n: dec(hudScale(this.profile.opt), 2) }) + '</div>' : '') + (g !== 'drive' ? '' : race && !Duo.on ? row('Régler les vues', 'Champ, distance, hauteur, angle et secousses de chaque caméra, avec le résultat sous les yeux', chip('views', 'Ouvrir ▸')) : row('Régler les vues', 'Champ, distance, hauteur, angle et secousses : ouvre ce réglage en pause, pendant une course, pour voir le résultat', ''));
     for (const [id, t, d] of SET_FOLDS[g] || []) {
       let b = this.optRows([id]); if (id === 'gfx2') b += this.benchRow();
       if (id === 'post' && Gfx.conf(this.profile.opt).look < 3) b += '<div class="note">' + T('Effets d\'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.') + '</div>';
@@ -247,6 +270,7 @@ Object.assign(Game, {
     }
     $('setRows').innerHTML = h;
     $('setNote').textContent = Save.ok ? T('Les réglages sont enregistrés automatiquement.') : T('Sauvegarde indisponible : les réglages seront perdus à la fermeture.');
+    if (g === 'game') this.pwaEtatMaj();
   },
   /* un thème replié s'ouvre à sa place, un seul à la fois */
   foldSetting(id) {
@@ -273,6 +297,30 @@ Object.assign(Game, {
       if (!box.innerHTML) box.innerHTML = CREDITS.map((c) => '<p><b>' + c[0] + '</b> — ' + T(c[1]) + '<br><small>' + c[2] + '</small></p>').join('');
       box.hidden = !box.hidden; el.setAttribute('aria-expanded', String(!box.hidden)); el.textContent = box.hidden ? T('Voir') : T('Masquer');
     }
+    else if (a === 'restoreimp') {
+      if (el._t && performance.now() - el._t < 4000) {
+        const r = Save.restoreAvantImport();
+        if (!r.ok) { this.toast(T('Restauration impossible : ta partie actuelle est intacte.'), 3000); return; }
+        this.root = Save.load(); this.linkCareer(); this.setMode('quick'); this.gridMode = null; Input.setKeys(Save.keys);
+        this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint();
+        this.renderSettings(); this.toast(T('Copie d\'avant import restaurée. L\'autre partie est gardée à sa place.'), 3400); return;
+      }
+      el._t = performance.now(); el.textContent = T('CONFIRMER ?');
+      setTimeout(() => { if (el.isConnected && el._t) { el._t = 0; el.textContent = T('Restaurer'); } }, 4000);
+    }
+    else if (a === 'voixdl') this.voixDownload(el);
+    else if (a === 'majcheck') { if (window.PWA && PWA.verifier()) this.toast(T('Vérification des mises à jour…'), 2000); else this.toast(T('Hors ligne non disponible ici (page ouverte depuis le disque ?).'), 3000); setTimeout(() => this.pwaEtatMaj(), 2500); }
+    else if (a === 'journal') {
+      const txt = (window.OVALIA_JOURNAL && OVALIA_JOURNAL.text()) || '';
+      if (!txt) { this.toast(T('Journal vide : aucune erreur enregistrée.'), 2200); return; }
+      const done = () => this.toast(T('Journal copié'), 2000);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => this.toast(T('Copie impossible sur ce navigateur.'), 2400));
+    }
+    else if (a === 'chathide') { netStoreSet('ovalia.chatoff.v1', netStore('ovalia.chatoff.v1', 0) === 1 ? 0 : 1); this.renderSettings(); }
+    else if (a === 'chatfree') { netStoreSet('ovalia.chatfree.v1', netStore('ovalia.chatfree.v1', 0) === 1 ? 0 : 1); this.renderSettings(); }
+    else if (a === 'invis') { Social.setInvisible(!Social.invisible()); this.renderSettings(); this.homeBar && this.homeBar(); }
+    else if (a.startsWith('unblock:')) { netUnblock(decodeURIComponent(a.slice(8))); this.renderSettings(); }
+    else if (a === 'account') { this.closeSettings(); this.showM2('account', null); }
     else if (a === 'tuto') { this.closeSettings(); if (this.paused) this.setPause(false); Tuto.start(this); }
     else if (a === 'wipe') {
       if (el._t && performance.now() - el._t < 3000) { this.wipeAll(); return; }
@@ -285,19 +333,50 @@ Object.assign(Game, {
     const o = Save.opt, b = this.benchRes, lv = Gfx.level(Object.assign({}, o, { quality: 0 }));
     return '<div class="srow"><div class="sl"><b>' + T('Test de performance') + '</b><small>' + T('Auto utilise le niveau {l}.', { l: T(GFX_NAMES[lv]) }) + (b && b.ms > 0 ? ' ' + T('Mesure : {n} ms par image.', { n: String(b.ms).replace('.', I18N.lang === 'en' ? '.' : ',') }) : '') + '</small></div><div class="chips"><div class="chip" data-sa="bench" role="button">' + T('Relancer le test') + '</div></div></div>';
   },
-  runBench(say) {
-    const b = this.benchRes = Gfx.bench(this); Save.opt.autoLv = b.lv; Save.opt.autoTop = b.lv; this.persist(); this.applyOptions();          // autoTop : plafond pour remonter (15m-perf.js)
-    if (say) this.toast(T('Niveau proposé : {l}', { l: T(GFX_NAMES[b.lv]) }), 2200);
-    return b;
+  async runBench(say) {
+    if (this._benchBusy) return this.benchRes; this._benchBusy = true;
+    try {
+      const b = this.benchRes = await Gfx.benchAsync(this); Save.opt.autoLv = b.lv; Save.opt.autoTop = b.lv; this.persist(); this.applyOptions();          // autoTop : plafond pour remonter (15m-perf.js)
+      if (say) { this.toast(T('Niveau proposé : {l}', { l: T(GFX_NAMES[b.lv]) }), 2200); if (this.settingsOpen) this.renderSettings(); }
+      return b;
+    } finally { this._benchBusy = false; }
+  },
+  /* état hors ligne / voix, rempli après le rendu (lectures asynchrones du cache) */
+  async pwaEtatMaj() {
+    const el = $('pwaEtat'); if (!el) return;
+    const parts = [];
+    if (!window.PWA || !PWA.etat.dispo) parts.push(T('Copie hors ligne : non disponible ici (il faut le jeu servi en https).'));
+    else {
+      const c = await PWA.demanderEtat();
+      parts.push(c && c.copie ? T('Copie hors ligne : {n} fichiers sur cet appareil.', { n: c.fichiers }) : T('Copie hors ligne : pas encore créée (première visite en cours ?).'));
+      if (PWA.etat.echec) parts.push(T('Dernière vérification de mise à jour : échec.'));
+    }
+    if (typeof Voix !== 'undefined' && Voix.cacheEtat) {
+      const v = await Voix.cacheEtat();
+      parts.push(v.total ? T('Voix : {a}/{b} paquets sur cet appareil.', { a: v.cached, b: v.total }) : T('Voix : liste non chargée (ouvre une course ou télécharge-les).'));
+    }
+    if (el.isConnected) el.textContent = parts.join(' ');
+  },
+  async voixDownload(el) {
+    if (typeof Voix === 'undefined' || !Voix.downloadAll) return;
+    el.textContent = T('Téléchargement…');
+    const r = await Voix.downloadAll((a, b) => { if (el.isConnected) el.textContent = T('Voix {a}/{b}…', { a, b }); });
+    this.toast(r.ok ? T('Voix téléchargées : elles marcheront hors ligne.') : T('Voix incomplètes ({a}/{b}) : réessaie avec du réseau.', { a: r.cached, b: r.total }), 3400);
+    this.renderSettings();
   },
   wipeAll() {
     /* déconnexion locale d'abord : sinon l'envoi automatique renverrait la partie vide par-dessus la sauvegarde en ligne.
        Le compte en ligne lui-même n'est pas supprimé (Mon compte → Supprimer mon compte). */
     try { if (typeof Online !== 'undefined') { if (NetRoom.on) NetRoom.leave(); Online.me = null; Online.guest = null; } } catch (e) { /* déjà hors ligne */ }
-    this.root = Save.wipe(); Rejeux.clear().catch(() => {}); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
+    this.root = Save.wipe(); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
     Input.setKeys(Save.keys); for (const k of ['steer', 'gas', 'brake']) delete Input.padMap[k];
     this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(volOf(Save.opt.vol, 60));
-    this.persist(); this.renderSettings(); this.homeBar && this.homeBar(); this.toast(T('Données de cet appareil effacées et session déconnectée. Ton compte en ligne, lui, existe toujours.'), 3600);
+    /* pas de persist() ici : « tout effacer » ne réécrit pas aussitôt une sauvegarde neuve ;
+       elle naîtra au premier vrai changement. Les replays (IndexedDB) sont attendus, échec dit. */
+    this.renderSettings(); this.homeBar && this.homeBar();
+    Rejeux.clear().then(
+      () => this.toast(T('Reparti de zéro sur cet appareil, session déconnectée. Ton compte en ligne, lui, existe toujours.'), 3600),
+      () => this.toast(T('Données effacées, mais les replays n\'ont pas pu être supprimés sur cet appareil.'), 4200));
   },
   slotMsg(t) { const m = $('slMsg'); if (m) m.textContent = t; else if (t) this.toast(t, 2600); },
   importSave() { const ta = $('slText'), t = ta ? ta.value.trim() : ''; if (t.length > 20 && t[0] === '{') this.doImport(t); else $('slFile').click(); },
@@ -316,7 +395,8 @@ Object.assign(Game, {
     const cur = Save.count;
     if (this.m3Pop) this.m3Pop(T('Importer cette sauvegarde ?'),
       [T('Elle contient {c} carrière(s), {t} trophée(s) et {k} circuit(s) créé(s).', { c: info.careers, t: info.trophies, k: info.tracks }),
-       T('Elle remplace ta partie actuelle ({c} carrière(s)). Une copie de l\'ancienne partie est gardée sur cet appareil.', { c: cur })],
+       T('Elle remplace ta partie actuelle ({c} carrière(s)). Une copie de l\'ancienne partie est gardée sur cet appareil.', { c: cur }),
+       ...(info.over ? [T('Attention : {n} carrière(s) au-delà de la limite de 60 ne seront pas reprises.', { n: info.over })] : [])],
       [['ok', T('IMPORTER ET REMPLACER')], ['no', T('ANNULER'), 1]], (k) => { if (k === 'ok') apply(); else this.slotMsg(T('Import annulé : rien n\'a été modifié')); });
     else apply();
   }
@@ -330,3 +410,9 @@ Object.assign(I18N.en, {
   'Carrières, trophées, livrée, réglages et replays seront effacés : repartir de zéro.': 'Careers, trophies, livery, settings and replays will be erased: start from scratch.',
   'Importer cette sauvegarde ({a} carrière(s), {b} course(s){n}) remplacera ta partie actuelle ({c} carrière(s), {d} course(s)). Touche encore Importer pour confirmer.': 'Importing this save ({a} career(s), {b} race(s){n}) will replace your current game ({c} career(s), {d} race(s)). Tap Import again to confirm.'
 });          // B16/B17/B18
+
+Object.assign(I18N.en, { 'Accessibilité': 'Accessibility', 'Texte, couleurs, mouvements, une main': 'Text, colours, motion, one hand', 'La durée ci-dessus est celle de la course rapide ; en carrière, elle se choisit à la création et dans le QG.': 'The length above is the quick-race length; in career it is chosen at creation and in the HQ.', 'Carrière de {n} supprimée — touche Annuler dans la liste pour la récupérer (15 s).': '{n}\u2019s career deleted \u2014 tap Undo in the list to get it back (15s).', 'Carrière récupérée.': 'Career restored.', 'Annuler la suppression': 'Undo deletion' });
+
+Object.assign(I18N.en, { 'Tutoriel reporté : on te le reproposera après ta première course (ou Réglages, Partie).': 'Tutorial postponed: we will offer it again after your first race (or Settings, Game).' });
+
+Object.assign(I18N.en, { 'Affichage en course : taille × texte = ×{n} (plafond ×1,35 pour ne pas couvrir la piste).': 'Race display: size \u00d7 text = \u00d7{n} (capped at \u00d71.35 so it does not cover the track).' });

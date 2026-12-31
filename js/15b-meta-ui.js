@@ -88,7 +88,7 @@ Object.assign(Game, {
     } else if (k === 'special') {
       const m = this.root.meta; $('pnTitle').textContent = T('MODES SPÉCIAUX'); $('pnSub').textContent = T('Défis sans argent ni contrats : médailles bronze, argent et or, enregistrées par circuit.');
       L.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('CIRCUIT') + '</h3><div class="chips">' + TRACK_ORDER.map((id) => '<div class="chip' + (this.spTrack === id ? ' on' : '') + '" data-pn="sptrack:' + id + '" role="button">' + T(TRACKS[id].name) + '</div>').join('') + '</div>' +
-        SPECIAL.map((s) => { const md = m.medals[s.id + ':' + this.spTrack] || 0; return '<div class="kcard' + (this.spMode === s.id ? ' on' : '') + '" data-pn="spmode:' + s.id + '" role="button"><b>' + T(s.name) + '</b> <span style="float:right">' + [1, 2, 3].map((q) => '<span class="medal' + (md >= q ? ' m' + md : '') + '"></span>').join('') + '</span><br>' + T(s.desc) + '</div>'; }).join('');
+        SPECIAL.map((s) => { const md = m.medals[s.id + ':' + this.spTrack] || 0; return '<div class="kcard' + (this.spMode === s.id ? ' on' : '') + '" data-pn="spmode:' + s.id + '" role="button"><b>' + T(s.name) + '</b> <span style="float:right">' + [1, 2, 3].map((q) => '<span class="medal' + (md >= q ? ' m' + q : '') + '"></span>').join('') + '</span><br>' + T(s.desc) + '</div>'; }).join('');
       R.innerHTML = '<div class="pcard"><h3>' + T(SPECIAL.find((s) => s.id === this.spMode).name).toUpperCase() + '</h3><div class="note" style="opacity:.9">' + T(this.specialGoal(this.spMode)) + '</div><div class="btn" style="margin-top:10px" data-pn="spgo" role="button">' + T('LANCER LE DÉFI') + '</div></div>';
     }
   },

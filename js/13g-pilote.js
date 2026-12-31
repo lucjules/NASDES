@@ -92,7 +92,7 @@ const Pilote = (() => {
     const pts = kind === 'q' ? q : Weekend.qualyCode(c.cat) ? r : q + r;
     dcOf(c).dev.pts += pts; return pts;
   }
-  const KEEP = 15;          // confiance de l'écurie sous laquelle elle ne garde pas son pilote
+  const KEEP = 15, TH = { keep: 15, first: 60, academy: 70, up: 60 };          /* seuils affichés dans l'intersaison (C30) */          // confiance de l'écurie sous laquelle elle ne garde pas son pilote
   /* ---------- fin de saison : bilan, statut, confiance, offres ---------- */
   function endSeason(c, sm) {
     if (!on(c)) return; const d = dcOf(c), rank = sm.rank, h = h2hOf(c), rng = mulberry32(((c.seed ^ (c.season * 104729)) >>> 0) || 1);
@@ -148,6 +148,15 @@ const Pilote = (() => {
     const d = dcOf(c), rng = mulberry32(((c.seed ^ (c.season * 7919) ^ cat.length * 131) >>> 0) || 1), t = TEAMS.map((q, i) => i).sort((a, b) => d.recog[b] - d.recog[a])[kind === 'recitO' ? 1 : 0];
     return { team: t, years: 2, salary: salaryFor(c, t, 2, cat, 0), bonus: 0, renew: false, status: 2, goal: goalFor(c, t, 2, rng), cat, kind: kind || 'promo' };
   }
+  /* contre-offre, une seule fois par offre : salaire contre durée, durée contre salaire, ou prime de signature (C30) */
+  function counter(c, o, mode) {
+    if (!o || o.neg || o.kind === 'bossup' || o.kind === 'bosssell' || o.kind === 'seat') return false;
+    if (mode === 'sal') { o.salary = Argent.round(o.salary * 1.1); o.years = Math.max(1, o.years - 1); }
+    else if (mode === 'long') { if (o.years >= 3) return false; o.years++; o.salary = Argent.round(o.salary * 0.95); }
+    else if (mode === 'bonus') { o.bonus = Argent.round(o.salary * 2); o.salary = Argent.round(o.salary * 0.95); }
+    else return false;
+    o.neg = 1; return true;
+  }
   function accept(c, o) {
     if (o.kind === 'seat' && !(c.money >= (o.price | 0))) return false;          // audit 8 (lot J) : volant payant, l'apport d'abord
     if (o.kind === 'bossup') return Patron.on(c) && Patron.enter(c, o);          // audit 8 (lot G) : l'écurie du patron s'engage dans une autre catégorie
@@ -156,7 +165,7 @@ const Pilote = (() => {
     if (car) Inter.stash(c);          // audit 8 (lot J) : la voiture reste à l'écurie qu'on quitte (garage et R&D)
     if (o.kind === 'seat') { c.money -= o.price | 0; if (typeof Inter !== 'undefined') Inter.book(c, 'seat', o.price | 0); }
     if (typeof Recit !== 'undefined') Recit.onMove(c, o, change);          // R6 : la voie de l'histoire suit la filière
-    d.team = c.team = o.team; d.years = c.contractLeft = o.years; d.salary = c.salary = o.salary; d.status = o.status || 2; d.goal = o.goal || null;
+    d.team = c.team = o.team; d.years = c.contractLeft = o.years; d.salary = c.salary = o.salary; d.status = o.status || 2; d.goal = o.goal || null; if (o.bonus) { c.money += o.bonus; if (typeof Inter !== 'undefined') Inter.book(c, 'bonus', o.bonus); }
     if (change) { c.sat = 55; d.recog[o.team] = Math.max(d.recog[o.team], 40); }
     if (o.team !== was && typeof Career2 !== 'undefined' && c.drivers) {          // audit 8 (lot A3) : deux pilotes par écurie ; ton coéquipier, et le pilote dont tu prends le baquet
       const m = c.drivers[mateOf(c)], x = o.team < Meta.LAST ? c.drivers[2 * o.team + 2] : null;
@@ -190,5 +199,5 @@ const Pilote = (() => {
     d.legacy.from = Math.min(d.legacy.from || 5, 4);
     return credits;
   }
-  return { WINTER, KEEP, LADDERS, GOALS, offerFor, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, devGain, endSeason, accept, moveCat, migrate };
+  return { WINTER, KEEP, TH, counter, LADDERS, GOALS, offerFor, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, devGain, endSeason, accept, moveCat, migrate };
 })();

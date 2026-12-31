@@ -43,17 +43,17 @@ const Weekend = (() => {
     freg: { pts: 'gp', dnf: 0, parc: true, ses: [q('ko'), run('sprint', { pts: 'freg', dist: 0.6, rev: 10 }), RACE] },
     tour: { pts: 'tour', dnf: 0, parc: true, ses: [q('ko'), run('sprint', { pts: 'tour', dist: 0.7, rev: 10 }), RACE] },          // deux courses, la première avec les dix premiers à l'envers
     heavy: { pts: 'heavy', dnf: 0, parc: true, ses: [q('ko'), run('sprint', { pts: 'stage', dist: 0.7, rev: 8 }), RACE] },          // points du sprint : 10, 9, 8… et huit premiers à l'envers
-    fe: { pts: 'gp', dnf: 0, parc: true, ses: [q('ko'), RACE] },
-    gt: { pts: 'gp', dnf: 0, ses: [q('hp'), RACE], sprint: { every: 4, at: 2, ses: [q('hp'), run('sprint', { pts: 'gp', dist: 0.5 }), RACE] } },
+    fe: { pts: 'gp', dnf: 0, parc: true, ses: [q('grp'), RACE] },          // A8 : groupes puis duels, comme en électrique
+    gt: { pts: 'gp', dnf: 0, ses: [q('hp'), RACE] },          // A12 : pas de week-end sprint inventé en GT
     proto: { pts: 'gp', dnf: 0, endu: true, ses: [q('hp'), RACE] },
-    hyper: { pts: 'gp', dnf: 0, endu: true, ses: [q('hp', { tag: 'hp' }), RACE], sprint: { every: 4, at: 2, ses: [q('hp'), run('sprint', { pts: 'gp', dist: 0.5 }), RACE] } },
-    indy: { pts: 'indy', dnf: 'class', ses: [q('fast'), RACE], sprint: { every: 4, at: 2, ses: [q('fast'), run('sprint', { pts: 'sprint8', dist: 0.35 }), RACE] } },
+    hyper: { pts: 'gp', dnf: 0, endu: true, ses: [q('hp', { tag: 'hp' }), RACE] },          // A12 : pas de sprint en endurance
+    indy: { pts: 'indy', dnf: 'class', ses: [q('fast'), RACE] },          // A12 : pas de sprint inventé en monoplace ovale
     stock: { pts: 'cup', dnf: 'class', stages: true, playoffs: true, ses: [q('two'), RACE] },
     truck: { pts: 'cup', dnf: 'class', stages: true, playoffs: true, ses: [q('two'), RACE] },
     retro: { pts: 'cup', dnf: 'class', ses: [q('two'), RACE] },          // R14 : pas de manches à points (elles datent de 2017)
     late: { pts: 'cup', dnf: 'class', ses: [q('two'), run('heats', { n: 2 }), RACE] },
     legends: { pts: 'cup', dnf: 'class', ses: [run('heats', { n: 2 }), RACE] },
-    kart: { pts: 'kart', dnf: 0, ses: [q('ko'), run('heats', { n: 3 }), run('prefinal', { dist: 0.5 }), RACE] },
+    kart: { pts: 'kart', dnf: 0, ses: [q('time'), run('heats', { n: 3 }), run('prefinal', { dist: 0.5 }), RACE] },          // A8 : séance unique chronométrée, puis manches et préfinale
     mower: { pts: 'kart', dnf: 0, ses: [run('heats', { n: 2 }), RACE] },
     dirt: { pts: 'dirt', dnf: 'class', ses: [q('two'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
     sprint: { pts: 'dirt', dnf: 'class', ses: [q('two'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
@@ -75,9 +75,9 @@ const Weekend = (() => {
   function program(cat, round, nRounds) { const f = fmtOf(cat), sp = isSprint(cat, round, nRounds); return (sp ? f.sprint.ses : f.ses).map((s, i) => Object.assign({ i, sprintWk: sp }, s, s.k === 'q' ? { f: eraQ(cat, s.f) } : {})); }
   /* format des qualifications (la séance en direct : js/15zzy-qualifs.js ; simulée : simQualy) : les parties, dans l'ordre ; QLAPS : tours
      chronométrés par partie (0 : autant que le chrono le permet ; ovales et terre : un seul, seul en piste) */
-  const QPLAN = { ko: ['Q1', 'Q2', 'Q3'], fast: ['Q1', 'FAST 12', 'FAST 6'], hp: ['Q1', 'HYPERPOLE'], two: ['MANCHE 1', 'MANCHE 2'], one: ['TOUR LANCÉ'], time: ['QUALIFICATIONS'] };
+  const QPLAN = { ko: ['Q1', 'Q2', 'Q3'], fast: ['Q1', 'FAST 12', 'FAST 6'], hp: ['Q1', 'HYPERPOLE'], two: ['MANCHE 1', 'MANCHE 2'], one: ['TOUR LANCÉ'], time: ['QUALIFICATIONS'], grp: ['GROUPES', 'DUELS', 'FINALE'] };          // grp : électrique, groupes puis duels (simplifié : les 8 meilleurs en duels, les 4 meilleurs en finale)
   const QLAPS = { two: 1, one: 1 };
-  const qCode = (f) => (QPLAN[f] ? f : f === 'sess' || f === 'grp' ? 'ko' : 'one');          // anciens codes (séance, groupes) : élimination
+  const qCode = (f) => (QPLAN[f] ? f : f === 'sess' ? 'ko' : 'one');
   function qualyCode(cat) { const s = fmtOf(cat).ses.find((x) => x.k === 'q'); return s ? eraQ(cat, s.f) : null; }
   /* points d'une place : kind = race · sprint · stage ; les abandons : 0, ou classés après les arrivants selon la série */
   function points(cat, kind, rank, out) {
@@ -96,6 +96,7 @@ const Weekend = (() => {
     const c = qCode(f);
     if (c === 'ko') { const k = cutoffs(n); return [k.q2, k.q3]; }
     if (c === 'fast') return n >= 18 ? [12, 6] : [Math.max(3, Math.round(n * 0.6)), Math.max(2, Math.round(n * 0.3))];
+    if (c === 'grp') return [Math.min(8, Math.max(4, Math.round(n / 2))), 4];
     if (c === 'hp' || c === 'two') return [n >= 14 ? 10 : Math.max(2, Math.round(n / 2))];
     return [];
   }
@@ -193,7 +194,7 @@ const Weekend = (() => {
   /* noms des séances (affichage) */
   const NAMES = { q: 'Qualifications', sq: 'Qualifications sprint', hp: 'Qualifications et hyperpole', sprint: 'Course sprint', prefinal: 'Préfinale', semi: 'Demi-finales', race: 'Course',
     heats: 'Manches qualificatives', rxq: 'Manches qualificatives (4)', mrace: 'Courses à élimination', lcq: 'Repêchage', dq: 'Qualifications notées', duels: 'Duels', survival: 'Manches de survie', freestyle: 'Freestyle noté' };
-  const QNAMES = { one: 'un tour lancé', time: 'une séance, le meilleur tour compte', two: 'deux manches d\'un tour (les 10 meilleurs en 2e manche)', hp: 'Q1 puis hyperpole (les 10 meilleurs)', fast: 'Q1, Fast 12 puis Fast 6', ko: 'élimination Q1, Q2, Q3', sess: 'élimination Q1, Q2, Q3', grp: 'élimination Q1, Q2, Q3' };
+  const QNAMES = { one: 'un tour lancé', time: 'une séance, le meilleur tour compte', two: 'deux manches d\'un tour (les 10 meilleurs en 2e manche)', hp: 'Q1 puis hyperpole (les 10 meilleurs)', fast: 'Q1, Fast 12 puis Fast 6', ko: 'élimination Q1, Q2, Q3', sess: 'élimination Q1, Q2, Q3', grp: 'groupes, puis duels entre les 8 meilleurs' };
   const name = (s) => T(NAMES[s.tag] || NAMES[s.k] || s.k);
   /* jouables au volant : qualifications, course sprint, course (et les duels du drift, joués comme la course) ; le reste est simulé */
   const playable = (s) => s.k === 'q' || !!RUN[s.k];

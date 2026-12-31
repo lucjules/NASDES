@@ -144,7 +144,7 @@ const Modes = (() => {
 const specialName = (id) => { const a = SPECIAL.find((q) => q.id === id) || MODE2[id]; return a ? a.name : id === 'daily' ? 'Défi du jour' : id === 'cup' ? 'Coupe' : id === 'duo' ? 'À deux' : id; };
 (() => {
   const G = Game, CATS = [['defi', 'Défis'], ['scen', 'Scénarios'], ['ecole', 'École'], ['jour', 'Défi du jour'], ['coupe', 'Coupes'], ['duo', 'À deux']];
-  const medalRow = (n) => [1, 2, 3].map((q) => '<span class="medal' + (n >= q ? ' m' + n : '') + '"></span>').join('');
+  const medalRow = (n) => [1, 2, 3].map((q) => '<span class="medal' + (n >= q ? ' m' + q : '') + '"></span>').join('');
   const rp = G.renderPanel;
   G.renderPanel = function () {
     if (this.panelKind !== 'special') return rp.call(this);

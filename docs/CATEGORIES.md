@@ -111,3 +111,14 @@ Le récit de la voie Vitesse (`js/15zv-voie-vitesse.js`) suit la même route : F
 Comme pour les deux catégories précédentes, les records restent sur l'appareil : la base en ligne n'a pas de ligne pour elle.
 
 Sources : fiche publique de la voiture de promotion de 2024 (V6 turbo de 3,4 L, 620 ch, 5,28 m, 795 kg avec pilote) et règlement sportif de la série.
+
+## Correspondance catégorie → discipline
+
+Une catégorie (carrière, voitures) roule sur une discipline (règles, circuits, physique) ; les deux listes comptent 25 entrées mais ne se correspondent pas toujours nom pour nom. Les cas où l'identifiant diffère, d'après `js/13d-cats.js` :
+
+| Catégorie | Discipline |
+|---|---|
+| `mod` (Modifieds) | `dirt` |
+| `endu` (Endurance) | `proto` |
+
+Les autres catégories portent l'identifiant de leur discipline. Catégories ajoutées après la liste initiale : notamment `freg`, `fesp`, `tour`, `heavy` (voir `js/13d-cats.js` et les fichiers qui les inscrivent).

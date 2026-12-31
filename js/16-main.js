@@ -1,6 +1,7 @@
 'use strict';
 /* démarrage : initialisation du jeu, boucle principale, accès console / tests */
 const gameReady = Game.init();
+if (gameReady && Save.truncated) setTimeout(() => { Game.toast(T('{n} carrière(s) au-delà de la limite de 60 n\'ont pas pu être reprises sur cet appareil. Exporte ta partie pour garder une copie.', { n: Save.truncated }), 6000); Save.clearTruncated(); }, 2500);
 Game.ctrlJoueur = Game.playerCtrl;          // les commandes d'une vraie personne : tout autre pilote de ta voiture est automatique (15zzy-qualifs.js)
 if (gameReady) GLGuard.install(Game);          // refonte R15 : perte du contexte WebGL (15zzk-robustesse.js)
 let last = performance.now(), running = true;
@@ -17,7 +18,17 @@ function frame(now) {
   } catch (err) { running = false; console.error(err); fatal(T('Erreur : ') + err.message); }
 }
 /* premier lancement : test de performance pour le niveau graphique Auto (pas en test automatique à résolution fixe) */
-if (gameReady && !Save.opt.autoLv && !/[?&]fixedres=1/.test(location.search)) setTimeout(() => { try { Game.runBench(false); } catch (e) {} }, 700);
+if (gameReady && !Save.opt.autoLv && !/[?&]fixedres=1/.test(location.search)) {
+  /* pas de test graphique pendant l'écran de bienvenue, le compte ou le tutoriel :
+     on attend que l'écran soit libre (au plus ~2 minutes, puis on laisse Auto prudent) */
+  let tries = 0;
+  const benchWhenFree = () => {
+    const busy = Game.m2Open || Game.settingsOpen || Game.calibOpen || (typeof Tuto !== 'undefined' && Tuto.on);
+    if (busy && ++tries < 60) { setTimeout(benchWhenFree, 2000); return; }
+    if (!busy) { try { Game.runBench(false); } catch (e) {} }
+  };
+  setTimeout(benchWhenFree, 700);
+}
 /* la boucle ne part qu'une fois la page lue en entier (ce fichier est le dernier script) : partie avant, elle dessinait sans arrêt et, sur un appareil lent,
    la fin de la page attendait son tour ; l'événement « load » tardait, et avec lui la copie hors ligne et le contrôle des records (15zzz-arbitre.js) */
 const demarre = () => requestAnimationFrame((t) => { last = t; frame(t); const l = $('loading'); if (l) { l.classList.add('off'); setTimeout(() => l.remove(), 500); } });

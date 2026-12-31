@@ -140,8 +140,27 @@ const Cloud = (() => {
   setInterval(() => { try { Cloud.tick(G); if (G.titleOpen) G.homeBar(); } catch (e) { /* jamais bloquant */ } }, 3000);
   // garder les données du jeu : demandé dès qu'une progression existe, compte ou non (le joueur local est
   // celui que l'éviction du stockage, Safari notamment, menace le plus). Firefox peut afficher une question.
-  const keepData = () => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist(); }).catch(() => {}); } catch (e) { /* rien */ } };
-  if ((Online.me && Online.me.acc) || Save.count > 0 || (G.root && G.root.meta && G.root.meta.tuto)) keepData();
+  /* demander au navigateur de ne pas effacer les données du jeu, dès qu'il y a une partie
+     locale à protéger. Un refus est dit une seule fois (Chrome refuse souvent selon ses
+     propres critères) : exporter reste la vraie copie de secours. */
+  const keepData = () => {
+    try {
+      if (!navigator.storage || !navigator.storage.persist) return;
+      navigator.storage.persisted().then((p) => {
+        if (p) return;
+        return navigator.storage.persist().then((ok) => {
+          if (ok) return;
+          try {
+            if (localStorage.getItem('ovalia.persistrefus.v1')) return;
+            localStorage.setItem('ovalia.persistrefus.v1', '1');
+          } catch (e) { return; }
+          if (G.toast) G.toast(T('Le navigateur peut effacer les données du jeu en cas de manque de place : exporte ta partie de temps en temps (Réglages → Partie).'), 5200);
+        });
+      }).catch(() => {});
+    } catch (e) { /* rien */ }
+  };
+  let hasLocal = false; try { hasLocal = !!localStorage.getItem('ovalia.save.v3'); } catch (e) {}
+  if (hasLocal || (Online.me && Online.me.acc) || Save.count > 0 || (G.root && G.root.meta && G.root.meta.tuto)) keepData();
   for (const f of ['login', 'signup', 'rescueIn']) { const f0 = Online[f]; Online[f] = async function () { const r = await f0.apply(this, arguments); keepData(); return r; }; }
   // vrais formulaires (gestionnaires de mots de passe) : l'envoi du formulaire ne recharge jamais la page
   document.addEventListener('submit', (e) => { if (e.target && e.target.closest && e.target.closest('#m2')) { e.preventDefault(); const b = e.target.querySelector('[data-m].m2go'); if (b && !M2.busy) G.m2Act(b.dataset.m, '', b); } }, true);

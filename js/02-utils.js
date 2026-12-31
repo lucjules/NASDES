@@ -32,7 +32,7 @@ const Diff = { pace: 1, mist: 1, prog: 1, pay: 1, dmg: 1, line: 0.7 };          
 const Cond = { grip: 1, wear: 1, mist: 1, pay: 1, pts: 1 };
 /* décimales selon la langue : virgule en français, point en anglais (B45) ; un seul format d'écart signé avec unité (B44) */
 const dec = (x, n) => (+x).toFixed(n == null ? 1 : n).replace('.', I18N.lang === 'en' ? '.' : ',');
-const fmtGap = (s) => { const a = Math.abs(s), sg = s < 0 ? '−' : '+'; return a >= 60 ? sg + Math.floor(a / 60) + ':' + String(Math.floor(a % 60)).padStart(2, '0') : sg + dec(a, 1) + ' s'; };          // B44 : signé, avec unité, jamais masqué
+const fmtGap = (s) => { const a = Math.abs(s), sg = s < 0 ? '−' : '+'; return a >= 60 ? sg + Math.floor(a / 60) + ':' + String(Math.floor(a % 60)).padStart(2, '0') + ' s' : sg + dec(a, 1) + ' s'; };          // B44 : signé, avec unité, jamais masqué
 function fmtTime(t) {
   if (!isFinite(t) || t < 0) return '—';
   const m = Math.floor(t / 60), s = t - m * 60;

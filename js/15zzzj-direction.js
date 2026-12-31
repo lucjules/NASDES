@@ -62,7 +62,7 @@ const RedFlag = {
   /* averse sur un ovale ou sur la terre : personne n'y court mouillé. La course attend, la piste est séchée (ou la terre retassée), puis on repart.
      averse : probabilité, posée par startRace ; at : instant de l'averse (s de course), null s'il n'y en a pas. Sans tirage du hasard de la course */
   plan(G) {
-    const h = mulberry32((G.seed ^ 0x2a1d5eed) >>> 0); this.at = this.averse > 0 && Save.raceOpt(G).redflag && !G.noCautions && G.race.laps >= 5 && h() < this.averse ? (0.3 + 0.35 * h()) * G.race.laps * lapRace(Track.def, G.curDisc) : null;
+    const h = mulberry32((G.seed ^ 0x2a1d5eed) >>> 0); this.at = this.averse > 0 && Save.raceOpt(G).redflag && !G.noCautions && G.race.laps >= 5 && h() < this.averse ? (0.2 + 0.55 * h()) * G.race.laps * lapRace(Track.def, G.curDisc) : null;          // A41 : averse à un moment variable
   },
   pluie(G) {
     const R = G.race, W = Weather; if (this.at == null || R.state !== 'green' || R.rolling || R.red || R.redGrid) return;
@@ -101,7 +101,7 @@ const RedFlag = {
     const R = G.race, p = G.player; let el = $('redPanel'); if (!el) { el = document.createElement('div'); el.id = 'redPanel'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('[data-rf]'); if (b) this.act(Game, b.dataset.rf); }); }
     const O = this.opts(G), tile = (k, n, name, sub, i) => '<button type="button" class="ts' + (this.pick === k ? ' on' : '') + '" data-rf="' + k + '" style="--c:' + i.col + '"><kbd>' + n + '</kbd><b>' + i.letter + '</b><span>' + escH(name) + '</span><small>' + sub + '</small></button>';
     const cur = Tyres.info(p.comp);
-    el.innerHTML = '<h3>' + T('DRAPEAU ROUGE') + '</h3><p>' + T(R.redRain ? 'L\'averse est passée, la piste est sèche. Nouveau départ aux feux.' : 'Course interrompue. Voiture réparée, nouveau départ aux feux.') + '</p><p class="ps">' + T('Tu repars P{r}', { r: p.rank }) + ' · ' + T('{n} tours restants', { n: R.laps - p.lapIdx - 1 }) + '</p><div class="sets">'
+    el.innerHTML = '<h3>' + T('DRAPEAU ROUGE') + '</h3><p>' + T(R.redRain ? 'L\'averse est passée, la piste est sèche. Nouveau départ aux feux.' : 'Course interrompue. Voiture réparée, nouveau départ aux feux.') + ' ' + T('Changement de pneus gratuit ici : il ne compte ni pour l\'arrêt obligatoire ni pour les deux gommes.') + '</p>          // N-A11<p class="ps">' + T('Tu repars P{r}', { r: p.rank }) + ' · ' + T('{n} tours restants', { n: R.laps - p.lapIdx - 1 }) + '</p><div class="sets">'
       + tile('keep', 1, T('Garder'), T('usés à {n} %', { n: Math.round((p.tire || 0) * 100) }), cur)
       + O.map((k, i) => { const I = Tyres.info(k); return tile(String(k), i + 2, T(I.name), Trains.state(G, k) || T('neuf'), I); }).join('')
       + '</div><div class="gb"><div class="btn" role="button" data-rf="go">' + T('REPARTIR') + ' <span id="redT"></span></div></div>';

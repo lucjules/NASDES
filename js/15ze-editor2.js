@@ -574,7 +574,7 @@ Object.assign(Game, {
         (S.issues.length ? '<div class="qnote edissues">' + S.issues.map((x) => '⚠ ' + T(x[0], x[1])).join('<br>') + '</div>' : '') +
         (S.warns.length ? '<div class="qnote">' + S.warns.slice(0, 3).map((x) => '• ' + T(x[0], x[1])).join('<br>') + '</div>' : '') +
         '<div class="btn qgo' + (S.ok ? '' : ' off') + '" data-ce="try" role="button">' + T('ESSAYER') + '</div>' +
-        '<div class="chips">' + chip(false, 'race', T('Faire une course'), S.ok ? '' : ' off') + chip(false, 'undo', '↶ ' + T('Annuler'), E.undo.length ? '' : ' off') + chip(false, 'fit', '⤢ ' + T('Tout voir')) + '</div></div>';
+        '<div class="chips">' + chip(false, 'race', T('Faire une course'), S.ok ? '' : ' off') + chip(false, 'undo', '↶ ' + T('Annuler le dernier trait'), E.undo.length ? '' : ' off') + chip(false, 'fit', '⤢ ' + T('Tout voir')) + '</div></div>';
     }
     h += '<div class="cedtools" role="toolbar" aria-label="' + T('Outils') + '">' + CED_TOOLS.map(([id, ic, n]) => '<div class="cedtool' + (C.tool === id ? ' on' : '') + '" data-ce="tool:' + id + '" role="button" aria-pressed="' + (C.tool === id) + '"><i aria-hidden="true">' + ic + '</i>' + T(n) + '</div>').join('') + '</div>';
     if (!c) { side.innerHTML = h; return; }
@@ -622,7 +622,8 @@ Object.assign(Game, {
         '<div class="qh">' + T('Nouveau circuit') + '</div><div class="chips">' + CE2.TPL.map((t, i) => chip(false, 'new:' + i, T(t.n))).join('') + chip(false, 'newdraw', '✎ ' + T('Dessin libre')) + '</div>' +
         '<div class="chips" style="margin-top:8px">' + chip(false, 'dup', T('Dupliquer')) + chip(C.ask === c.id, 'del', C.ask === c.id ? T('Confirmer la suppression') : T('Supprimer'), ' danger') + chip(false, 'champ', T('Championnat avec mes circuits'), L0.length > 1 ? '' : ' off') + '</div>');
       h += card(T('Code de partage'), '<textarea id="cedCode" class="qinput ghcode" rows="3" spellcheck="false" autocomplete="off" placeholder="OVT2.…" aria-label="' + T('Code de circuit') + '">' + escH(C.code || '') + '</textarea>' +
-        '<div class="chips">' + chip(false, 'copy', T('Copier le code du circuit')) + chip(false, 'imp', T('Importer ce code')) + '</div>');
+        '<div class="chips">' + chip(false, 'copy', T('Copier le code du circuit')) + chip(false, 'share', T('Partager le lien')) + chip(false, 'imp', T('Importer ce code')) + '</div>' +
+        '<p class="qnote">' + T('Les circuits créés se partagent par code ou par lien ; ils ne sont pas encore proposables dans un salon en ligne.') + '</p>');
     }
     side.innerHTML = h; side.scrollTop = keep;
     const hn = $('cedHint'), ht = T(CED_HINT[C.tool] || ''); if (hn.textContent !== ht) { hn.textContent = ht; hn.classList.remove('off'); }          // l'aide revient à chaque changement d'outil
@@ -640,7 +641,16 @@ Object.assign(Game, {
       const ta = $('cedCode'), raw = ta ? ta.value.trim() : '', r = CircShare.decode(raw);
       if (!r) { this.toast(T(!raw ? 'Colle d\'abord un code de circuit' : !/^OVT[12]\./.test(raw) ? 'Ce code ne commence pas par OVT1. ou OVT2. : ce n\'est pas un code de circuit' : raw.length > 6000 ? 'Code trop long : il a peut-être été collé deux fois' : 'Code de circuit invalide ou abîmé : recopie-le en entier'), 2600); return; }
       if (typeof netFilter === 'function') r.name = netFilter(r.name);          // nom partagé : pas d'insulte ni de coordonnées
-      if (L.length >= CE.MAXC) { this.toast(T('{n} circuits au maximum', { n: CE.MAXC }), 1600); return; }
+      if (L.length >= CE.MAXC) {
+        /* plein : proposer de remplacer le circuit choisi, en deux temps (confirmation) */
+        if (C.ask !== 'imp-replace') { C.ask = 'imp-replace'; this.toast(T('{n} circuits au maximum : touche encore Importer pour remplacer « {c} » par celui-ci.', { n: CE.MAXC, c: c ? c.name : '' }), 4200); return; }
+        C.ask = '';
+        const old = this.edCur(); if (!old) return;
+        this.edScrub(old.id); CE.unregister(old.id);
+        r.id = old.id; L[L.findIndex((x) => x.id === old.id)] = r; E.id = r.id; E.undo = []; C.code = ''; C.view = null;
+        this.m3Award('ed_share'); this.toast(T('Circuit importé : {n} (remplace « {c} »)', { n: r.name, c: old.name }), 2800);
+        CE.register(r); this.persist(); this.cedSync(); this.cedRender(); this.cedDraw(); return;
+      }
       r.id = CE.newId(L); L.push(r); E.id = r.id; E.undo = []; C.code = ''; C.view = null; this.m3Award('ed_share'); this.toast(T('Circuit importé : {n}', { n: r.name }), 2400);
       CE.register(r); this.persist(); this.cedSync(); this.cedRender(); this.cedDraw(); return;
     }
@@ -662,6 +672,14 @@ Object.assign(Game, {
       const code = CircShare.encode(c); C.code = code; const ta = $('cedCode'); if (ta) { ta.value = code; ta.select && ta.select(); }
       const ok = () => this.toast(T('Code copié : envoie-le à un ami'), 2000), ko = () => this.toast(T('Code affiché : copie-le à la main'), 2200);
       try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, ko); else ko(); } catch (e) { ko(); }
+      return;
+    }
+    if (k === 'share') {
+      const code = CircShare.encode(c), url = location.origin + location.pathname + '#circuit=' + encodeURIComponent(code);
+      const ok = () => this.toast(T('Lien copié : envoie-le à un ami'), 2000), ko = () => this.toast(T('Partage impossible ici : copie le code'), 2400);
+      if (navigator.share) navigator.share({ title: 'OVALIA', text: T('Mon circuit OVALIA : {n}', { n: c.name }), url }).catch(() => {});
+      else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, ko);
+      else ko();
       return;
     }
     if (k === 'dup') {
@@ -847,7 +865,7 @@ Object.assign(Game, {
     $('cedBack').addEventListener('click', () => { this_.hideEditor(); this_.showTitle(); });
     root.addEventListener('click', (e) => { const t = e.target.closest('[data-ce]'); if (!t || t.classList.contains('off')) return; this_.cedAct(t.getAttribute('data-ce')); });
     root.addEventListener('input', (e) => { const t = e.target; if (t.id === 'cedNameIn') { G.edRename(t.value); $('cedName').textContent = t.value; return; } if (t.dataset && t.dataset.cei) G.cedSlide(t.dataset.cei, +t.value, false); });
-    root.addEventListener('change', (e) => { const t = e.target; if (t.id === 'cedNameIn') { G.edRename(t.value); G.persist(); G.cedRender(); return; } if (t.dataset && t.dataset.cei) G.cedSlide(t.dataset.cei, +t.value, true); });
+    root.addEventListener('change', (e) => { const t = e.target; if (t.id === 'cedNameIn') { G.edRename(t.value, true); G.persist(); G.cedRender(); return; } if (t.dataset && t.dataset.cei) G.cedSlide(t.dataset.cei, +t.value, true); });
     cv.addEventListener('pointerdown', (e) => G.cedDown(e)); cv.addEventListener('pointermove', (e) => G.cedMove(e));
     cv.addEventListener('pointerup', (e) => G.cedUp(e)); cv.addEventListener('pointercancel', (e) => { G.ced.pts.delete(e.pointerId); if (G.ced.drag && G.ced.drag.old) G.cedDragEnd(true); G.ced.drag = null; G.ced.stroke = null; G.cedDraw(); });
     cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); G.cedZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -857,6 +875,19 @@ Object.assign(Game, {
   };
   const this_ = G;
   const se = G.showEditor; G.showEditor = function () { wire(); return se.apply(this, arguments); };
+  /* lien #circuit=OVT2.… : on ouvre l'éditeur sur l'onglet Fichiers, code prérempli ;
+     l'import reste un geste explicite (rien n'est ajouté tout seul) */
+  const readCircuitLink = () => {
+    const m = /[#?&]circuit=([^&]+)/.exec(location.hash || ''); if (!m) return false;
+    let code = ''; try { code = decodeURIComponent(m[1]); } catch (e) { code = m[1]; }
+    if (!/^OVT[12]\./.test(code) || code.length > 6000) return false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    G.showEditor(); G.ced.tool = 'files'; G.ced.code = code; G.cedRender(); G.cedDraw();
+    G.toast(T('Circuit reçu par lien : touche « Importer ce code » pour l\'ajouter.'), 4200);
+    return true;
+  };
+  window.addEventListener('hashchange', readCircuitLink);
+  setTimeout(readCircuitLink, 600);
   // après un essai : retour au nouvel éditeur
   G.backEditor = function () {          // R9 : appelé par Game.resultsBack
     const sp = this.special;
@@ -865,3 +896,5 @@ Object.assign(Game, {
   };
   // pendant un essai, « RETOUR À L'ÉDITEUR » est dans le menu pause (15zzzl-pause.js)
 }
+
+Object.assign(I18N.en, { 'Annuler le dernier trait': 'Undo last stroke' });

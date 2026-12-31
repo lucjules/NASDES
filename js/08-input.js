@@ -106,7 +106,12 @@ const Input = (() => {
 
     window.addEventListener('touchstart', () => setTouch(true), { passive: true });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
-    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    /* zoom par pincement : libre dans les menus et en pause (accessibilité), bloqué
+       seulement en course active avec commandes tactiles, où il volerait la direction */
+    document.addEventListener('gesturestart', (e) => {
+      const racing = typeof Game !== 'undefined' && Game.race && Game.race.state !== 'menu' && !Game.paused && !document.body.classList.contains('inmenu');
+      if (racing && state.touch) e.preventDefault();
+    });
     if (coarse || /[?&]touch=1/.test(location.search)) setTouch(true);
   }
 

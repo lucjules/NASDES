@@ -26,15 +26,15 @@ Object.assign(Game, {
   /* ---------- limites de piste (circuits routiers) ---------- */
   trackLimits(dt) {          // audit 6 : la même règle pour les adversaires (avant : joueur seulement)
     const R = this.race, o = Save.raceOpt(this), E = Rules.era(this);
-    if (!o.limits || (E && !E.limits) || this.noPen || R.state !== 'green' || R.flag === 'yellow' || !(Track.def.apronOuter > 0) || Track.dirt) { for (const c of this.cars) c._offT = 0; return; }
+    if (!o.limits || (E && !E.limits) || this.noPen || R.state !== 'green' || R.flag === 'yellow' || Track.dirt || (Track.def.apron && !(Track.def.apronOuter > 0))) { for (const c of this.cars) c._offT = 0; return; }          // A38 : aussi sans accotement extérieur, hors ovales
     for (const c of this.cars) {
       if (c.gone || c.out || c.absent || c.pit || c.finished) { c._offT = 0; continue; }
       const off = Math.abs(c.pj.lat) > Track.HW + 1.1;
       if (off && (c._offT || 0) === 0 && (Math.hypot(c.vx, c.vz) <= 22 || !isFinite(Track.cornerRadius(c.pj.s, 0)))) continue;
       if (off) c._offT = (c._offT || 0) + dt;
       else if (c._offT > 0.3) {
-        c._offT = 0; c.limitsN = (c.limitsN || 0) + 1;
-        if (c.limitsN >= 4) { c.limitsN = 0; Rules.penalize(this, c, 'limits'); }
+        c._offT = 0; c.limitsN = (c.limitsN || 0) + 1; const bk = Math.floor(Track.wrap(c.pj.s) / 250); c.limitsBk = c.limitsBk || {}; c.limitsBk[bk] = (c.limitsBk[bk] || 0) + 1;          // A38 : compteur par virage
+        if (c.limitsN >= 4 || c.limitsBk[bk] >= 3) { c.limitsN = 0; c.limitsBk[bk] = 0; Rules.penalize(this, c, 'limits'); }
         else { if (c.limitsN === 3 && E) Rules.rc(this, 'bw', c); if (c === this.player) this.toast(c.limitsN === 3 ? T('Limites de piste : dernier avertissement, la prochaine sera punie') : T('Limites de piste : avertissement {n}/3', { n: c.limitsN }), 2000); }
       } else c._offT = 0;
     }
@@ -99,6 +99,7 @@ Rules.WHY.limits = 'limites de piste';
       else this.toast(T('Bon départ !'), 1000);
     }
     if (p._stallT > 0) { p._stallT -= dt; if (p._stallT <= 0) p.hold = false; }
+    for (const c of this.cars) if (c !== p && c._stallT > 0) { c._stallT -= dt; if (c._stallT <= 0) c.hold = false; }          // A20 : redémarrage des IA calées
     if (p._spinT > 0) { p._spinT -= dt; const k = Math.exp(-1.6 * dt); p.vx *= k; p.vz *= k; }
   };
   /* week-end sprint : R4, moteur du week-end (15zze-weekend.js) ; les surcouches Rules.laps, Career.record et beginRace sont retirées */

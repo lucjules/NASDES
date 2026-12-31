@@ -11,7 +11,7 @@ const KIT_COLS = [0xffc400, 0xd62828, 0x1d4ed8, 0x0f9d58, 0xf97316, 0x7c3aed, 0x
 const HELMET_PAT = ['Uni', 'Bande', 'Damier', 'Éclair', 'Étoiles', 'Flammes'];
 /* compétences : 6 axes, 5 niveaux ; l'expérience vient de ce que tu fais en course */
 const SKILLS = [
-  { id: 'pass', name: 'Dépassement', hint: '+0,4 % de vitesse de pointe par niveau dans l\'aspiration' },
+  { id: 'pass', name: 'Dépassement', hint: 'Dans l\'aspiration : +0,4 % de vitesse de pointe et +6 % d\'efficacité du sillage par niveau (plafond +30 %)' },
   { id: 'tyre', name: 'Gestion des pneus', hint: '−4 % d\'usure des pneus par niveau' },
   { id: 'restart', name: 'Relances', hint: '+3 % d\'accélération par niveau pendant 15 s après chaque drapeau vert' },
   { id: 'rain', name: 'Pluie', hint: '+1,5 % d\'adhérence par niveau sur piste mouillée' },
@@ -66,13 +66,13 @@ const Career2 = (() => {
   /* chaque sport a son public (docs/CONCEPTION.md, lot 4) : le meilleur pilote de tondeuse du monde n'a pas 130 000 fans. La vente de produits dérivés suit la
      part du plafond : l'argent gagné reste celui de la catégorie. Celui qui dépasse déjà le plafond garde ses fans */
   const FANS_CAP = 250000, FANS_OF = { mower: 12000, kart: 20000, derby: 25000, legends: 25000, midget: 40000, mod: 40000, smod: 40000, freg: 40000, late: 50000, tour: 60000, sprint: 80000, heavy: 80000, rx: 80000,
-    truck: 100000, fesp: 100000, monster: 120000, drift: 120000, retro: 120000, fe: 120000, gt: 120000, endu: 150000, indy: 180000, hyper: 200000 };
+    truck: 100000, stock: 180000, gp: 250000, fesp: 100000, monster: 120000, drift: 120000, retro: 120000, fe: 120000, gt: 120000, endu: 150000, indy: 180000, hyper: 200000 };
   const fansCap = (c) => (c.storyKey ? FANS_CAP : FANS_OF[c.cat] || FANS_CAP);
   function addFans(c, k) {
     const cap = fansCap(c), room = Math.max(0, 1 - c.fans / cap), pct = k.pct || 0, add = (k.add || 0) * Math.max(0.15, cap / FANS_CAP);
     c.fans = Math.max(100, Math.round(c.fans * (1 + (pct > 0 ? pct * room : pct)) + (add > 0 ? add * room : add))); c.fansMax = Math.max(c.fansMax, c.fans);
   }
-  const merch = (c) => (c.storyKey ? Math.round(Math.min(c.fans, FANS_CAP) * 0.02 / 10) * 10 : Argent.round(Math.min(1, c.fans / fansCap(c)) * 0.35 * CFG.eco.payTop * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c)));          // volet C : plafond à 35 % d'une victoire (avant 50 %, plus qu'un salaire en karting)
+  const merch = (c) => Argent.round(Math.min(1, c.fans / fansCap(c)) * 0.35 * CFG.eco.payTop * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c) * Argent.durK(c));          /* même formule en histoire, suit la durée des courses (N-C20, C8) */          // volet C : plafond à 35 % d'une victoire (avant 50 %, plus qu'un salaire en karting)
   /* ---------- expérience gagnée à chaque course ---------- */
   function gainXp(c, r) {
     const x = c.xp, add = { pass: r.passes * 6, tyre: r.finished ? r.laps * 2 : r.laps, restart: r.restarts * 14, rain: r.wet > 0.3 ? 60 : r.wet > 0.1 ? 20 : 0, tough: (r.out ? 0 : 30) + (r.dmg < 20 ? 30 : 0), fuel: r.sim ? r.laps * 2 : 0 };
@@ -135,11 +135,13 @@ const Career2 = (() => {
     if (id === 'pass' && ['mower', 'derby', 'monster', 'drift'].includes(D.id)) return 'Sans effet ici : on n\'y roule pas dans l\'aspiration.';
     return '';
   }
-  function answer(c, iv, tone) {
-    const fx = { conf: 0, fans: 0, heat: 0, rec: 0 };
+  const ivFx = (key, tone) => { const fx = { conf: 0, fans: 0, heat: 0, rec: 0 };
     if (tone === 0) { fx.conf = 2; fx.fans = 0.01; }
-    else if (tone === 1) { fx.fans = 0.04; fx.conf = iv.key === 'bad' ? -6 : -3; if (iv.key === 'rival' || iv.key === 'out' || iv.key === 'win') fx.heat = 2; }
-    else { fx.conf = 3; if (iv.key === 'rival') fx.rec = 1; }          // volet C : provocateur moins dominant, diplomate enfin le meilleur pour la confiance
+    else if (tone === 1) { fx.fans = 0.04; fx.conf = key === 'bad' ? -6 : -3; if (key === 'rival' || key === 'out' || key === 'win') fx.heat = 2; }
+    else { fx.conf = 3; if (key === 'rival') fx.rec = 1; }
+    return fx; };          /* effets affichés avant le choix, même source que l'application (C16) */
+  function answer(c, iv, tone) {
+    const fx = ivFx(iv.key, tone);
     Compteurs.trustAdd(c, fx.conf); c.heat = clamp(c.heat + fx.heat, 0, 10); c.reconcile += fx.rec; c.interviews++;
     if (fx.fans) addFans(c, { pct: fx.fans, add: 0 });
     let ended = false;
@@ -160,9 +162,9 @@ const Career2 = (() => {
     const out = [], seen = new Set();
     for (let i = 0; i < 3 && !(!all && Patron.on(c) && i && !Patron.fanAt(c, i === 1 ? 10 : 40)); i++) {          // écurie : la cote auprès des fans ouvre les gros sponsors
       const g = GOALS_BY[i].filter((x) => !seen.has(x[0])), [id, n, base] = g[(rng() * g.length) | 0], target = Array.isArray(n) ? n[Math.min(c.div, 2)] : n; seen.add(id);          // du plus sûr au plus dur : la prime monte avec l'objectif
-      const k = Career.pickContract(c, rng), per = all ? Argent.round(Patron.title(c, 0) * [1.08, 1, 0.9][i]) : Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
+      const k = Career.pickContract(c, rng), per = all ? Argent.round(Patron.title(c, 0) * [1.08, 1, 0.9][i]) : Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c) * Argent.durK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
       if (out.some((o) => o.brand === k.brand)) { const L = Marques.pool(c.cat).map((m) => MARQUES[m].n).filter((n) => !out.some((o) => o.brand === n)); k.brand = L[(c.season * 3 + i) % L.length]; }          // trois marques différentes
-      out.push({ id, brand: k.brand, target, reward: Argent.round(base * dv.pay * ecoOf(c) * Argent.seasonK(c) * fansK), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
+      out.push({ id, brand: k.brand, target, reward: Argent.round(base * dv.pay * ecoOf(c) * Argent.seasonK(c) * fansK * Math.sqrt(Math.max(5, Career.races(c)) / Math.max(5, typeof CatCareer !== 'undefined' && CatCareer.baseRaces ? CatCareer.baseRaces(c) : Career.races(c)))), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
     }
     c.sponsorOffers = out; return out;
   }
@@ -191,10 +193,11 @@ const Career2 = (() => {
   }
   const mateSalary = (c) => (c.owner && c.owner.mate ? Math.round(400 * (1 + 2 * (c.drivers[c.owner.mate] ? c.drivers[c.owner.mate].skill : 0.5)) / 10) * 10 : 0);
   /* ---------- retraite : bilan et Hall of Fame ---------- */
-  const canRetire = (c) => c.started && !c.retired && (c.age >= 30 || c.season >= 20);          // volet C : plus de « retraite » à 22 ans après 12 saisons
+  const canRetire = (c) => c.started && !c.retired && c.age >= 30;          /* l'âge seul décide (C27) */          // volet C : plus de « retraite » à 22 ans après 12 saisons
+  const legacy = (c) => { const t = c.totals; return t.titles * 100 + t.wins * 10 + t.podiums * 3 + c.season + Math.round(50 * Math.min(1, c.fansMax / fansCap(c))); };          /* une seule formule, fans normalisés par le plafond de la catégorie (C29) */
   function retire(c, meta) {
-    const t = c.totals, legacy = t.titles * 100 + t.wins * 10 + t.podiums * 3 + c.season + Math.min(50, Math.round(c.fansMax / 4000));          // volet C : les fans valent au plus un demi-titre (avant : 125 pts en GP, plus qu'un titre)
-    const e = { name: ownName(c), nat: c.driver.nat, num: c.driver.num, seasons: c.season, titles: t.titles, wins: t.wins, podiums: t.podiums, races: t.races, fans: c.fansMax, legacy, owner: c.owner ? c.owner.name : '' };
+    const t = c.totals, leg = legacy(c);          // volet C : les fans valent au plus un demi-titre (avant : 125 pts en GP, plus qu'un titre)
+    const e = { name: ownName(c), nat: c.driver.nat, num: c.driver.num, seasons: c.season, titles: t.titles, wins: t.wins, podiums: t.podiums, races: t.races, fans: c.fansMax, legacy: leg, owner: c.owner ? c.owner.name : '' };
     meta.hall = (meta.hall || []).concat([e]).sort((a, b) => b.legacy - a.legacy).slice(0, 12);
     c.retired = true; c.started = false;
     return e;
@@ -220,5 +223,5 @@ const Career2 = (() => {
     if (c.contract && o.contract) { o.contract.per = int(c.contract.per, 0, 1e6, 0); o.contract.col = str(c.contract.col, 9, ''); }
   }
   function sanHall(h) { return Array.isArray(h) ? h.slice(0, 12).filter((e) => e && typeof e === 'object').map((e) => ({ name: String(e.name || '').replace(/[<>]/g, '').slice(0, 20), nat: NATS.some((n) => n[0] === e.nat) ? e.nat : 'FR', num: Math.round(clamp(+e.num || 0, 0, 99)), seasons: Math.round(clamp(+e.seasons || 0, 0, 999)), titles: Math.round(clamp(+e.titles || 0, 0, 999)), wins: Math.round(clamp(+e.wins || 0, 0, 1e5)), podiums: Math.round(clamp(+e.podiums || 0, 0, 1e5)), races: Math.round(clamp(+e.races || 0, 0, 1e6)), fans: Math.round(clamp(+e.fans || 0, 0, 1e9)), legacy: Math.round(clamp(+e.legacy || 0, 0, 1e7)), owner: String(e.owner || '').replace(/[<>]/g, '').slice(0, 28) })) : []; }
-  return { defaults, mark, gains, useless, lvl, skillLv, nameOf, ownName, applySkills, applyBranches, addFans, fansCap, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, sanitize, sanHall };
+  return { defaults, mark, gains, useless, lvl, skillLv, nameOf, ownName, applySkills, applyBranches, addFans, fansCap, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, legacy, ivFx, sanitize, sanHall };
 })();

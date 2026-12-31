@@ -25,7 +25,8 @@ const Career = (() => {
   const cmp = (a, b) => b.p - a.p || b.w - a.w || b.t - a.t || a.d - b.d || tie(a.id) - tie(b.id);
   function standings(d) { const a = []; for (let id = 0; id < NC; id++) { const r = d.table[id] || { p: 0, w: 0, t: 0, d: 0 }; a.push({ id, p: r.p, w: r.w, t: r.t, d: r.d }); } return a.sort(cmp); }
   const rankOf = (d, id) => standings(d).findIndex((r) => r.id === id) + 1;
-  const racePoints = (rank, out, mult) => (out ? C.ptsDnf : Math.round((rank === 1 ? C.pointsTop : 37 - rank) * mult));
+  const PTS = [42, 36, 32, 29, 26, 23, 20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1];          /* barème lisible, écarts décroissants, abandon 0 (C18) */
+  const racePoints = (rank, out, mult) => (out ? C.ptsDnf : Math.round((PTS[rank - 1] || 0) * mult));
   const aiAge = (d) => Math.min(30, dm(d).prog + d.round * 0.5 + (d.sid - 1) * 1.0);   // « âge » des adversaires : leur voiture progresse avec la division, la saison et les manches
 
   const CONTRACT_TXT = { top: 'Finir dans les {n} premiers du championnat', win: 'Gagner au moins une course', podiums: 'Monter {n} fois sur le podium', clean: 'Aucun abandon de toute la saison', rival: 'Finir devant ton rival au championnat' };
@@ -115,7 +116,8 @@ const Career = (() => {
     return '';
   }
   /* prime du classement final, et celle de la division au-dessus */
-  const seasonPrize = (d, rank) => Argent.round(C.seasonPay * dm(d).pay * ecoOf(d) * Argent.seasonK(d) * Math.pow(0.85, rank - 1));
+  const seasonPrize = (d, rank) => Argent.round(C.seasonPay * dm(d).pay * ecoOf(d) * Argent.seasonK(d) * Math.sqrt(Math.max(5, races(d)) / Math.max(5, CatCareer.baseRaces ? CatCareer.baseRaces(d) : races(d))) * Math.pow(0.85, rank - 1));          /* suit la longueur de saison en racine (C4) */
+  const divInfo = (d) => { const dv = dm(d), nx = C.divs[d.div + 1], pv = C.divs[d.div - 1]; return { name: divName(d.cat, d.div), pay: dv.pay, promote: dv.promote, relegate: dv.relegate, flat: !!divOf(d.cat, d.div).flat, upK: nx ? nx.pay / dv.pay : 0, downK: pv ? pv.pay / dv.pay : 0 }; };          /* seuils et écart de primes affichables, monde compris (C6, C7) */
   /* fin de saison : prime, contrat, montée / descente ; prépare la saison suivante ; renvoie le résumé affiché */
   function endSeason(d) {
     const other = Patron.lead(d);          // écurie : la saison se juge sur le mieux classé des deux pilotes
@@ -129,7 +131,7 @@ const Career = (() => {
     const k = d.contract, reward = ok && k ? k.reward : 0;
     const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, mate: Pilote.on(d) && d.drivers[Meta.mateOf(d)] ? d.drivers[Meta.mateOf(d)].name : '', top: st.map((r) => ({ id: r.id, p: r.p, w: r.w, n: r.id && d.drivers[r.id] ? d.drivers[r.id].name : '' /* le nom de la saison finie : ce pilote peut partir à la retraite */ })), teams: d.owner ? [] : Meta.teamStandings(d).map((r) => ({ t: r.t, p: r.p, w: r.w })), mt: d.owner ? -1 : Meta.ptOf(d) };          // audit 8 (lot A3) : classement des constructeurs, et ton écurie
     const ctr = Patron.on(d) ? Patron.ctrPrize(d) : null; if (ctr) { summary.boss = { cr: ctr.rank, cp: ctr.n, name: d.boss.name }; d.money += ctr.n; Inter.book(d, 'ctr', ctr.n); }          // audit 8 (lot G) : la prime des constructeurs va à l'écurie, donc au pilote-patron
-    d.money += prize + reward + promo; if (broke) { const paid = Math.min(Math.max(0, d.money), d.debt); d.money -= paid; d.debt = Math.round((d.debt - paid) * 1.1); }      // volet C : les primes remboursent ce qu'elles peuvent ; le reste est reporté avec 10 % d'intérêts (avant : effacé)
+    d.money += prize + reward + promo; if (broke) { const paid = Math.min(Math.max(0, d.money), d.debt); d.money -= paid; d.debt = Math.round((d.debt - paid) * 1.1); } d.crisis = d.debt > 0 ? 1 : 0; summary.crisis = d.crisis;          /* crise : sponsor principal réduit la saison suivante (C1) */      // volet C : les primes remboursent ce qu'elles peuvent ; le reste est reporté avec 10 % d'intérêts (avant : effacé)
     if (typeof Inter !== 'undefined') { Inter.book(d, 'prize', prize + reward + promo); summary.trBefore = Array.isArray(d.tr) ? d.tr.map((x) => Math.round(x * 1000) / 1000) : null; }          // audit 8 (lot J) : comptes de la saison, hiérarchie d'avant
     if (ctr) Patron.shareOut(d, nd);          // le pilote-patron partage ses bénéfices avec son équipe, toutes primes reçues
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
@@ -137,7 +139,7 @@ const Career = (() => {
     summary.news = (newsK || []).filter((n) => n.k === 'retire').map((n) => ({ old: n.p.old, nu: n.p.nu, age: n.p.age, titles: n.p.titles }));          // audit 8 (lot J) : retraites et nouveaux pilotes, pour l'intersaison
     if (Pilote.on(d)) Pilote.endSeason(d, summary);          // R5 : statut, objectif d'écurie, reconnaissance, offres (dont la catégorie au-dessus)
     Recit.endSeason(d, summary);          // R6 : bilan de la saison d'histoire, scènes d'après la finale, gala
-    const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
+    const near = st[rank > 1 ? rank - 2 : 1]; if (!((d.heat || 0) >= 2 && d.drivers[d.rival])) d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);          /* rivalité chaude : le rival reste (C32) */   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
     if (typeof Inter !== 'undefined' && Inter.on(d)) Inter.closeFin(d, summary);          // audit 8 (lot J) : bilan financier de la saison finie
     d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; if (typeof Inter !== 'undefined' && Inter.on(d)) Inter.fin(d); /* audit 8 (lot G) : le compte de la saison s'ouvre tout de suite ; ouvert au premier mouvement, il partait de la caisse déjà entamée */ d.round = 0; d.table = emptyTable(); d.last = null; d.rr = [];
     if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;
@@ -151,6 +153,6 @@ const Career = (() => {
     d.summary = summary;
     return summary;
   }
-  return { divOf, divName, histDiv, races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, seasonPrize, endSeason, pickContract };
+  return { divOf, divName, divInfo, PTS, histDiv, races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, seasonPrize, endSeason, pickContract };
 })();
 

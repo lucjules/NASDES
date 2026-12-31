@@ -19,8 +19,8 @@ const PauseMenu = (() => {
   function info() {
     const R = G.race, p = G.player, L = []; if (Track.def && Track.def.name) L.push(escH(T(Track.def.name)));
     if (R.state === 'qualy') L.push(T('Qualifications'));
-    else if (R.state === 'green' && p) { if (R.laps && Sport.of(G).laps) L.push(T('Tour {a}/{b}', { a: clamp(p.lapNo, 1, R.laps), b: R.laps })); if (p.rank && G.order.length > 1) L.push(T('Place : {r}', { r: ord(p.rank) })); }
-    if (R.state === 'green' && p && p.rank === 1) L.push(T('Tu mènes la course')); else if (R.state === 'green' && p && p.rank <= 3 && G.order.length > 3) L.push(T('Podium provisoire, tiens bon'));
+    else if (R.state === 'green' && p) { if (R.laps && Sport.of(G).laps) L.push(T('Tour {a}/{b}', { a: clamp(p.lapNo, 1, R.laps), b: R.laps })); const rk = G._rkS || p.rank; if (rk && G.order.length > 1) L.push(T('Place : {r}', { r: ord(rk) })); }
+    const rk2 = G._rkS || (p && p.rank); if (R.state === 'green' && p && rk2 === 1) L.push(T('Tu mènes la course')); else if (R.state === 'green' && p && rk2 <= 3 && G.order.length > 3) L.push(T('Podium provisoire, tiens bon'));
     if (careerMain()) L.push(T('En carrière, une manche ne se recommence pas'));          // B23 : l'absence de Recommencer s'explique
     return L.join(' · ');
   }

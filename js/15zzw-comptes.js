@@ -47,15 +47,21 @@ Object.assign(Online, {
   fmtRescue(c) { return String(c || '').match(/.{1,4}/g).join('-'); },
   /* appel qui peut répondre { err } (un essai raté est compté : la base ne peut pas lever d'erreur sans l'annuler) */
   async call(fn, args) { const r = await this.rpc(fn, args); if (r && typeof r === 'object' && !Array.isArray(r) && r.err) throw this.err(String(r.err)); return r; },
-  meFrom(s, r) { this.me = { s, id: String(r.id), name: String(r.name), acc: r.acc ? 1 : 0, auto: 1, rev: 0, at: 0, pushT: 0 }; this.store(); return this.me; },
+  meFrom(s, r) {
+    /* envoi automatique : le choix déjà fait sur cet appareil pour ce compte est gardé ;
+       un nouveau contexte part à Non (opt-in explicite). Les comptes déjà en Oui ne changent pas. */
+    let auto = 0;
+    try { const old = JSON.parse(localStorage.getItem('ovalia.online.me') || 'null'); if (old && String(old.id) === String(r.id) && old.auto) auto = 1; } catch (e) {}
+    this.me = { s, id: String(r.id), name: String(r.name), acc: r.acc ? 1 : 0, auto, rev: 0, at: 0, pushT: 0 }; this.store(); return this.me;
+  },
   async nameFree(n) { const c = this.cleanName(n); if (!c) return null; return !!(await this.rpc('ovalia_name_free', { p_name: c })); },
-  async signup(name, pass) {
+  async signup(name, pass, keep) {
     const n = this.cleanName(name); if (!n) throw this.err('name'); if (!this.passOkNew(pass)) throw this.err('pass');
     if (this.me && this.me.acc) throw this.err('has-pass');
     const s = this.me ? this.me.s : this.newSecret();
     const r = await this.call('ovalia_account_create', { p_secret: s, p_name: n, p_pass: pass });
     const was = this.me; this.meFrom(s, r); if (was) { this.me.rev = was.rev; this.me.at = was.at; }
-    this.me.acc = 1; this.me.auto = 1; this.store(); this.setGuest(null);
+    this.me.acc = 1; this.me.auto = keep ? 1 : 0; this.store(); this.setGuest(null);          // automatique seulement si la case était cochée
     return r;
   },
   async login(name, pass) {
@@ -105,7 +111,14 @@ const Social = {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.ping(); });
   },
   invisible() { try { return localStorage.getItem('ovalia.invisible.v1') === '1'; } catch (e) { return false; } },
-  setInvisible(on) { try { if (on) localStorage.setItem('ovalia.invisible.v1', '1'); else localStorage.removeItem('ovalia.invisible.v1'); } catch (e) { /* pour cette visite */ } if (!on) this.ping(true); },
+  setInvisible(on) {
+    try { if (on) localStorage.setItem('ovalia.invisible.v1', '1'); else localStorage.removeItem('ovalia.invisible.v1'); } catch (e) { /* pour cette visite */ }
+    if (on) {
+      /* effacer la présence déjà publiée (statut, salon) : fonction fournie dans le SQL de
+         modération ; tant qu'elle n'est pas appliquée, l'ancienne présence expire seule. */
+      try { if (Online.me && Online.rpc) Online.rpc('ovalia_presence_clear', { p_secret: Online.me.s }).catch(() => {}); } catch (e) {}
+    } else this.ping(true);
+  },
   async ping(force) {
     /* mode invisible : on n'envoie plus la présence (les amis voient « hors ligne ») ; en échange, plus
        d'invitations ni de nouvelles en direct. Le ping forcé des écrans de compte respecte aussi ce choix. */
@@ -268,7 +281,7 @@ Object.assign(Game, {
     const el = $('tTop'); if (!el) return;
     const O = Online, M = O.me, N = Social.news, on = !!O.cfg;
     const who = M ? M.name : O.guest ? O.guest.name : T('Invité');
-    const sub = !on ? T('Hors ligne') : M && M.acc ? (M.auto ? T('Compte · synchronisé') : T('Compte')) : M ? T('Pilote en ligne · sans mot de passe') : T('Invité · créer un compte');
+    const sub = !on ? T('Hors ligne') : M && M.acc ? (M.auto ? T('Compte · synchronisé') : T('Compte')) : M ? T('Compte sans mot de passe (ancien)') : T('Invité · créer un compte');
     let h = '';
     if (on && M) {
       h += '<div class="hbf" id="hbFriends" role="button" aria-label="' + T('Amis') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.6c2.7.2 4.6 2 5.4 5.4"/></svg>' + T('Amis') + (N.on ? '<span class="hbon"><i></i>' + T('{n} en ligne', { n: N.on }) + '</span>' : '') + '</div>';
@@ -281,7 +294,7 @@ Object.assign(Game, {
 });
 
 /* ---------- les écrans du compte ---------- */
-const m2Keep = () => '<label class="m2chk"><input type="checkbox" id="m2Keep" checked><span><b>' + T('Garder la partie de cet appareil') + '</b><small>' + T('Ta carrière, tes records, ta livrée et tes réglages passent dans le compte.') + '</small></span></label>';
+const m2Keep = () => '<label class="m2chk"><input type="checkbox" id="m2Keep"><span><b>' + T('Garder la partie de cet appareil') + '</b><small>' + T('Ta carrière, tes records, ta livrée et tes réglages passent dans le compte, puis sont envoyés automatiquement. Décoché : rien ne part, tu pourras l\'activer plus tard dans Mon compte.') + '</small></span></label>';
 const m2RescueCard = (code, done) => '<div class="m2card m2resc"><small class="m2k">' + T('IMPORTANT · MONTRÉ UNE SEULE FOIS') + '</small><b>' + T('Ton code de secours') + '</b><div class="m2code olmono" id="m2Resc">' + Online.fmtRescue(code) + '</div>' +
   '<p>' + T('Note-le ou fais une capture : il te rend ton compte si tu oublies ton mot de passe.') + '</p><div class="qchips">' + m2Btn('rcopy', T('Copier')) + m2Btn(done, T('C\'est noté'), 'on') + '</div></div>';
 const m2Gains = () => '<div class="m2card m2gain"><b>' + T('Ce que ton compte garde, partout') + '</b><ul><li>' + T('Carrières et saisons') + '</li><li>' + T('Records et fantômes') + '</li><li>' + T('Livrée et garage') + '</li><li>' + T('Amis et invitations') + '</li></ul><small>' + T('Pas d\'e-mail demandé. Pseudo : 2 à 20 caractères : lettres (accents acceptés), chiffres, espaces, points, tirets, apostrophes ou _ — commence par une lettre ou un chiffre.') + '</small></div>';
@@ -289,7 +302,7 @@ const m2Gains = () => '<div class="m2card m2gain"><b>' + T('Ce que ton compte ga
 /* après connexion : la partie en ligne remplace-t-elle celle de l'appareil ? */
 async function m2AfterLogin(G, r) {
   if (r && r.save) { const g = await Online.pull(); if (g) { M2.data.got = g; M2.ask = 'pull'; return ''; } }
-  try { await Online.push(true); } catch (e) { /* plus tard, automatiquement */ }
+  if (Online.me && Online.me.auto) { try { await Online.push(true); } catch (e) { /* plus tard, automatiquement */ } }          // sans opt-in, la connexion n'envoie rien
   return '';
 }
 function m2Import(G, g) {
@@ -300,27 +313,35 @@ function m2Import(G, g) {
   Online.me.rev = g.rev; Online.me.at = g.at || Date.now(); Online.store();
 }
 
+const m2GuestName = () => T(['Pilote', 'Fusée', 'Éclair', 'Comète', 'Tornade'][(Math.random() * 5) | 0]) + ' ' + (100 + Math.floor(Math.random() * 900));          // B5 : proposition visible, modifiable, relançable au dé
 Object.assign(M2S, {
   /* premier lancement : compte, connexion ou invité */
   welcome: {
     back(G) { G.welcomeDone(); return true; },
     render() {
       const g = Online.guest;
+      if (!g && !M2.data.guestSug) M2.data.guestSug = m2GuestName();          // B5 : pseudo proposé visible et modifiable, jamais tiré en cachette
+      const sug = g ? g.name : M2.data.guestSug;
       return '<div class="m2wel"><div class="m2wl"><div class="logo" role="heading" aria-level="1">OVALIA</div><div class="tag">' + T('Ovales, circuits, karting, rallycross et drift') + '</div>' +
+        '<div class="qchips" role="group" aria-label="' + T('Langue') + '"><div class="chip' + (I18N.lang === 'fr' ? ' on' : '') + '" data-m="lang:fr" role="button" aria-pressed="' + (I18N.lang === 'fr') + '">Français</div><div class="chip' + (I18N.lang === 'en' ? ' on' : '') + '" data-m="lang:en" role="button" aria-pressed="' + (I18N.lang === 'en') + '">English</div></div>' +
         '<h2>' + T('Bienvenue ! Comment veux-tu jouer ?') + '</h2><p>' + T('Tu pourras changer d\'avis à tout moment. Un invité peut créer son compte plus tard en gardant sa partie ; se connecter à un compte existant peut en revanche demander de choisir entre la partie de cet appareil et celle en ligne.') + '</p></div>' +
         '<div class="m2wr">' + m2Note() +
-        '<div class="m2opt main" data-m="go:signup" role="button"><span class="m2ot"><b>' + T('CRÉER UN COMPTE') + '</b><em>' + T('CONSEILLÉ') + '</em></span><span>' + T('Ta partie sauvegardée et retrouvée sur tous tes appareils. Un pseudo et un mot de passe, sans e-mail.') + '</span></div>' +
+        '<div class="m2opt" data-m="go:signup" role="button"><span class="m2ot"><b>' + T('CRÉER UN COMPTE') + '</b></span><span>' + T('Ta partie sauvegardée et retrouvée sur tous tes appareils. Un pseudo et un mot de passe, sans e-mail.') + '</span></div>' +
         '<div class="m2opt" data-m="go:login" role="button"><span class="m2ot"><b>' + T('SE CONNECTER') + '</b></span><span>' + T('Tu as déjà un compte : retrouve ta carrière, tes records et tes amis.') + '</span></div>' +
         '<div class="m2opt flat"><span class="m2ot"><b>' + T('JOUER EN INVITÉ') + '</b></span><span>' + T('Tout de suite, sans mot de passe. Ta partie reste sur cet appareil ; en course en ligne, ton pseudo, tes messages et ton adresse IP sont visibles des autres joueurs du salon.') + '</span>' +
         '<p class="m2small">' + T('En ligne, les autres joueurs voient ton pseudo et ton adresse IP. Ne partage jamais d\'informations personnelles. Si tu es mineur, parles-en à un parent.') + ' <span class="tlink" data-m="go:privacy" role="button">' + T('Vie privée : ce qui est gardé et envoyé') + '</span></p>' +
-        '<div class="olrow"><input id="m2Guest" class="m2in" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="' + T('Ton pseudo') + '" aria-label="' + T('Ton pseudo d\'invité') + '" data-enter="guest"' + (g ? ' value="' + escH(g.name) + '"' : '') + '>' + m2Btn('guest', T('JOUER'), 'm2play') + '</div></div>' +
+        '<div class="olrow"><input id="m2Guest" class="m2in" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="' + T('Ton pseudo') + '" aria-label="' + T('Ton pseudo d\'invité') + '" data-enter="guest" data-fixed value="' + escH(sug) + '">' + '<div class="chip" data-m="dice" role="button" aria-label="' + T('Proposer un autre pseudo') + '" title="' + T('Proposer un autre pseudo') + '">⚄</div>' + m2Btn('guest', T('JOUER'), 'm2play') + '</div>' +
+        '<p class="m2small">' + T('Ce pseudo est gardé sur cet appareil. Tu peux le changer ici ou plus tard dans Mon compte.') + '</p></div>' +
         '</div></div>';
     },
     act(G, k, v) {
+      if (k === 'lang') { const cur = m2Val('m2Guest').trim(); if (cur) M2.data.guestSug = cur; G.profile.opt.lang = v === 'en' ? 2 : 1; G.applyOptions(); G.persist(); G.m2Redraw(); return; }          // B9 : la langue dès la bienvenue, gardée dans les réglages
+      if (k === 'dice') { M2.data.guestSug = m2GuestName(); M2.msg = null; G.m2Redraw(); const e = $('m2Guest'); if (e) { e.focus(); e.select(); } return; }          // surprise : un dé pour un autre pseudo, rien n'est imposé
       if (k === 'go' && v === 'privacy') { G.showM2('privacy', () => G.showM2('welcome')); return; }
       if (k === 'guest') {
         const v = m2Val('m2Guest').trim();
-        try { Online.setGuest(v || T('Pilote') + ' ' + (100 + Math.floor(Math.random() * 900))); } catch (e) { M2.msg = { t: Online.say(e), bad: true }; G.m2Redraw(); return; }
+        if (!v) { M2.msg = { t: T('Choisis un pseudo, ou touche le dé pour en proposer un.'), bad: true }; G.m2Redraw(); return; }          // B5 : plus de pseudo aléatoire invisible
+        try { Online.setGuest(v); } catch (e) { M2.msg = { t: Online.say(e), bad: true }; G.m2Redraw(); return; }
         G.welcomeDone();
       }
     }
@@ -337,7 +358,7 @@ Object.assign(M2S, {
         L = m2Note() + (up ? '<p class="olp">' + T('Ton pilote en ligne {n} devient un compte : garde ton pseudo ou changes-en, et choisis un mot de passe.', { n: '<b>' + escH(M.name) + '</b>' }) + '</p>' : '') +
           '<form class="m2form" method="post" action="#" autocomplete="on" novalidate>' +          // vrai formulaire : les gestionnaires de mots de passe proposent d'enregistrer
           m2In('m2Name', T('Pseudo'), { v: up ? M.name : (Online.guest ? Online.guest.name : null), hint: nh, ac: 'username', enter: 'create' }) +
-          m2In('m2Pass', T('Mot de passe'), { type: 'password', max: 72, ac: 'new-password', enter: 'create', hint: T('10 caractères au moins. Sans e-mail : le code de secours montré ensuite est le seul moyen de récupérer le compte.') }) +
+          m2In('m2Pass', T('Mot de passe'), { type: 'password', max: 72, ac: 'new-password', enter: 'create', hint: T('De 10 à 72 caractères. Sans e-mail : le code de secours montré ensuite est le seul moyen de récupérer le compte.') }) +
           '<p class="m2small">' + T('Le compte garde sur le serveur : pseudo, empreinte du mot de passe, amis, présence, temps, et ta partie si tu la gardes ci-dessous (envoi automatique ensuite, coupable dans Mon compte).') + ' <span class="tlink" data-m="go:privacy" role="button">' + T('Vie privée') + '</span></p>' +
           m2Keep() + m2Big('create', up ? T('AJOUTER LE MOT DE PASSE') : T('CRÉER MON COMPTE')) + '</form>';
       }
@@ -352,11 +373,11 @@ Object.assign(M2S, {
       if (k === 'rcopy') { m2Copy(G, Online.fmtRescue(d.rescue), T('Code copié')); return; }
       if (k === 'noted') { d.rescue = null; if (G._welcome) { G._welcome = false; G.welcomeDone(); return; } G.showM2('account', null); return; }
       if (k !== 'create') return;
-      const n = m2Val('m2Name'), p = m2Val('m2Pass'), keep = $('m2Keep') ? $('m2Keep').checked : true;
+      const n = m2Val('m2Name'), p = m2Val('m2Pass'), keep = $('m2Keep') ? $('m2Keep').checked : false;
       if (!Online.cleanName(n)) { M2.msg = { t: T(ONLINE_ERR.name), bad: true }; G.m2Redraw(); return; }
       if (!Online.passOkNew(p)) { M2.msg = { t: T(ONLINE_ERR.pass), bad: true }; G.m2Redraw(); return; }
       G.m2Run('create', async () => {
-        const r = await Online.signup(n, p);
+        const r = await Online.signup(n, p, keep);
         d.kept = keep; if (keep) { try { await Online.push(true); } catch (e) { d.kept = false; } }
         d.rescue = String(r.rescue || ''); ['m2Pass'].forEach((id) => { const e = $(id); if (e) e.value = ''; });
         Social.ping(true); return '';
@@ -414,7 +435,7 @@ Object.assign(M2S, {
       if (d.rescue) return m2Head(T('MOT DE PASSE OUBLIÉ')) + '<div class="m2body m2two"><div class="m2col"><div class="m2card"><b class="m2ok">' + T('C\'est réglé : nouveau mot de passe enregistré.') + '</b><p>' + T('Ton ancien code de secours ne marche plus : voici le nouveau.') + '</p></div></div><div class="m2col">' + m2RescueCard(d.rescue, 'noted') + '</div></div>';
       return m2Head(T('MOT DE PASSE OUBLIÉ')) + '<div class="m2body m2two"><div class="m2col">' + m2Note() +
         m2In('m2RName', T('Pseudo'), { ac: 'username', enter: 'go' }) + m2In('m2RCode', T('Code de secours'), { max: 24, mono: true, ph: 'XXXX-XXXX-XXXX-XXXX', enter: 'go' }) +
-        m2In('m2RPass', T('Nouveau mot de passe'), { type: 'password', max: 72, ac: 'new-password', enter: 'go', hint: T('De 6 à 72 caractères') }) +
+        m2In('m2RPass', T('Nouveau mot de passe'), { type: 'password', max: 72, ac: 'new-password', enter: 'go', hint: T('De 10 à 72 caractères') }) +
         m2Big('rgo', T('CHANGER LE MOT DE PASSE')) + '</div><div class="m2col"><div class="m2card"><b>' + T('Le code de secours') + '</b><p>' + T('16 lettres et chiffres, montrés une seule fois à la création du compte. Sans lui, un mot de passe oublié ne peut pas être changé : il n\'y a pas d\'e-mail.') + '</p></div></div></div>';
     },
     back() { return !!M2.data.rescue; },
@@ -440,7 +461,7 @@ Object.assign(M2S, {
       const O = Online, M = O.me, d = M2.data, c = (G.root.meta && G.root.meta.cnt) || {};
       const head = m2Head(T('MON COMPTE'), O.cfg && M ? '<div class="chip m2hr" data-m="friends" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.6c2.7.2 4.6 2 5.4 5.4"/></svg>' + T('Mes amis') + '</div>' : '');
       const name = O.displayName();
-      const card = '<div class="m2card m2pilot"><div class="m2who">' + m2Ava(name, M && O.cfg) + '<span><b>' + escH(name) + '</b><small>' + (M && M.acc ? T('Compte OVALIA') : M ? T('Pilote en ligne · sans mot de passe') : T('Invité · ta partie reste sur cet appareil')) + '</small></span></div>' +
+      const card = '<div class="m2card m2pilot"><div class="m2who">' + m2Ava(name, M && O.cfg) + '<span><b>' + escH(name) + '</b><small>' + (M && M.acc ? T('Compte OVALIA') : M ? T('Compte sans mot de passe (ancien)') : T('Invité · ta partie reste sur cet appareil')) + '</small></span></div>' +
         '<div class="m2car">' + carArt(G) + '<span>#' + (G.root.meta.paint ? G.root.meta.paint.num : 24) + '</span><div class="chip" data-m="paint" role="button">' + T('Modifier la livrée') + '</div></div>' +
         '<div class="m2stats"><div><b>' + (c.races | 0) + '</b><span>' + T('courses') + '</span></div><div><b>' + (c.wins | 0) + '</b><span>' + T('victoires') + '</span></div><div><b>' + (c.podiums | 0) + '</b><span>' + T('podiums') + '</span></div><div><b>' + (c.laps | 0) + '</b><span>' + T('tours') + '</span></div></div>' +
         (M ? '<small class="m2small">' + T('Ta carte de pilote est visible par tes amis et dans les salons.') + '</small>' : '') + '</div>';
@@ -459,6 +480,7 @@ Object.assign(M2S, {
         R += '<div class="srow"><div class="sl"><b>' + T('Envoi automatique') + '</b><small>' + T('Après chaque changement (jamais pendant que tu roules) et quand tu quittes le jeu') + '</small></div>' + G.qChips('auto', [[0, T('Non')], [1, T('Oui')]], M.auto ? 1 : 0).replace(/data-q=/g, 'data-m=') + '</div>' +
           '<div class="qchips">' + m2Btn('pull', T('Récupérer ma partie')) + '</div></div>';
         R += '<div class="m2rows">';
+        if (M.acc) R += '<div class="m2row"><div><b>' + T('Autres appareils') + '</b><span>' + T('Déconnecte ton compte partout ailleurs ; cet appareil reste connecté.') + '</span></div>' + m2Btn('revoke', T('Déconnecter les autres')) + '</div>';
         R += '<div class="m2row"><div><b>' + T('Mode invisible') + '</b><span>' + T('Tes amis te voient hors ligne ; tu ne reçois plus les invitations en direct.') + '</span></div>' + G.qChips('invis', [[0, T('Non')], [1, T('Oui')]], Social.invisible() ? 1 : 0).replace(/data-q=/g, 'data-m=') + '</div>';
         R += '<div class="m2row"><div><b>' + T('Vie privée') + '</b><span>' + T('Ce qui est gardé sur cet appareil, sur le serveur, et vu par les autres joueurs.') + '</span></div>' + m2Btn('go:privacy', T('Lire')) + '</div>';
         { const bl = typeof netBlockedList === 'function' ? netBlockedList() : [];
@@ -493,6 +515,14 @@ Object.assign(M2S, {
       if (k === 'no') { M2.ask = ''; d.conf = null; d.got = null; G.m2Redraw(); return; }
       if (k === 'go' && v === 'privacy') { G.showM2('privacy', () => G.showM2('account')); return; }
       if (k === 'invis') { Social.setInvisible(+v === 1); G.m2Redraw(); G.homeBar(); return; }
+      if (k === 'revoke') {
+        G.m2Run('revoke', async () => {
+          try { await Online.rpc('ovalia_sessions_revoke_others', { p_secret: Online.me.s }); M2.msg = { t: T('Autres appareils déconnectés.'), bad: false }; }
+          catch (e) { M2.msg = { t: T('Pas encore activé sur le serveur : les autres appareils restent connectés pour l\'instant.'), bad: true }; }
+          return '';
+        });
+        return;
+      }
       if (k === 'unblock') { if (typeof netUnblock === 'function') netUnblock(decodeURIComponent(v)); G.m2Redraw(); return; }
       if (k === 'gsave') { try { O.setGuest(m2Val('m2GName')); M2.ask = ''; M2.msg = null; } catch (e) { M2.msg = { t: O.say(e), bad: true }; } G.m2Redraw(); G.homeBar(); return; }
       if (!M) return;
@@ -705,7 +735,7 @@ Object.assign(I18N.en, {
   'Rejoindre': 'Join', 'Plus tard': 'Later', 'Veut être ton ami': 'Wants to be your friend', 'Demande envoyée': 'Request sent', 'Hors ligne · vu {w}': 'Offline · seen {w}', 'Hors ligne': 'Offline',
   'Dans le salon {c}': 'In room {c}', 'Dans un salon': 'In a room', 'En course': 'Racing', 'Joue en solo': 'Playing solo', 'Dans les menus': 'In the menus',
   'Retour': 'Back', 'Amis': 'Friends', '{n} en ligne': '{n} online', 'Messages, {n} nouveaux': 'Messages, {n} new', 'Messages': 'Messages', 'Mon compte': 'My account',
-  'Compte · synchronisé': 'Account · synced', 'Compte': 'Account', 'Pilote en ligne · sans mot de passe': 'Online driver · no password', 'Invité · créer un compte': 'Guest · create an account',
+  'Compte · synchronisé': 'Account · synced', 'Compte': 'Account', 'Compte sans mot de passe (ancien)': 'Account without a password (legacy)', 'Invité · créer un compte': 'Guest · create an account',
   '{n} amis en ligne': '{n} friends online', '{n} ami en ligne': '{n} friend online',
   'Garder la partie de cet appareil': 'Keep this device\'s game', 'Ta carrière, tes records, ta livrée et tes réglages passent dans le compte.': 'Your career, records, livery and settings move into the account.',
   'IMPORTANT · MONTRÉ UNE SEULE FOIS': 'IMPORTANT · SHOWN ONLY ONCE', 'Ton code de secours': 'Your recovery code',
@@ -737,7 +767,7 @@ Object.assign(I18N.en, {
   'courses': 'races', 'victoires': 'wins', 'podiums': 'podiums', 'tours': 'laps', 'Ta carte de pilote est visible par tes amis et dans les salons.': 'Your driver card is visible to your friends and in rooms.',
   'Crée ton compte': 'Create your account', 'Ta partie sauvegardée et retrouvée sur tous tes appareils, des amis, des invitations. Un pseudo et un mot de passe, sans e-mail.': 'Your game saved and found on all your devices, friends, invites. A name and a password, no e-mail.',
   'Pseudo d\'invité': 'Guest name', 'Affiché dans les salons en ligne': 'Shown in online rooms', 'Changer': 'Change', 'automatique après chaque course': 'automatic after each race', 'Synchroniser': 'Sync',
-  'Nouveau pseudo': 'New name', 'De 6 à 72 caractères': '6 to 72 characters', 'Mot de passe actuel': 'Current password', 'Changer le mot de passe': 'Change the password',
+  'Nouveau pseudo': 'New name', 'De 10 à 72 caractères': '10 to 72 characters', 'Mot de passe actuel': 'Current password', 'Changer le mot de passe': 'Change the password',
   'Sert si tu oublies ton mot de passe': 'For when you forget your password', 'Nouveau code': 'New code', 'L\'ancien code ne marchera plus.': 'The old code will stop working.', 'Ton mot de passe': 'Your password',
   'Cet appareil': 'This device', 'Connecté · ta partie reste aussi sur cet appareil': 'Logged in · your game also stays on this device', 'Se déconnecter': 'Log out',
   'Ajoute-le pour faire de ton pilote un vrai compte': 'Add one to turn your driver into a real account', 'Ajouter': 'Add', 'Il retrouve ton pilote sur un autre appareil. Garde-le pour toi.': 'It brings your driver back on another device. Keep it to yourself.',
@@ -762,7 +792,7 @@ Object.assign(I18N.en, {
   'En ligne, les autres joueurs voient ton pseudo et ton adresse IP. Ne partage jamais d\'informations personnelles. Si tu es mineur, parles-en à un parent.':
     'Online, other players see your username and IP address. Never share personal information. If you are a minor, talk to a parent.',
   'Vie privée : ce qui est gardé et envoyé': 'Privacy: what is kept and sent', 'Vie privée': 'Privacy', 'VIE PRIVÉE': 'PRIVACY', 'Lire': 'Read',
-  '10 caractères au moins. Sans e-mail : le code de secours montré ensuite est le seul moyen de récupérer le compte.':
+  'De 10 à 72 caractères. Sans e-mail : le code de secours montré ensuite est le seul moyen de récupérer le compte.':
     'At least 10 characters. No e-mail: the rescue code shown next is the only way to recover the account.',
   'Le compte garde sur le serveur : pseudo, empreinte du mot de passe, amis, présence, temps, et ta partie si tu la gardes ci-dessous (envoi automatique ensuite, coupable dans Mon compte).':
     'The account keeps on the server: username, password hash, friends, presence, times, and your game if you keep it below (auto-upload afterwards, can be turned off in My account).',
@@ -823,3 +853,13 @@ Object.assign(I18N.en, {
   'voix enregistrées de l\'ingénieur et des commentateurs': 'recorded engineer and commentator voices',
   'code du jeu': 'game code'
 });
+
+Object.assign(I18N.en, {
+  'Fusée': 'Rocket', 'Éclair': 'Lightning', 'Comète': 'Comet', 'Tornade': 'Tornado',
+  'Proposer un autre pseudo': 'Suggest another name',
+  'Ce pseudo est gardé sur cet appareil. Tu peux le changer ici ou plus tard dans Mon compte.': 'This name is kept on this device. You can change it here or later in My account.',
+  'Choisis un pseudo, ou touche le dé pour en proposer un.': 'Pick a name, or tap the dice to get a suggestion.',
+  'Langue': 'Language'
+});          // B5/B9 (deuxième passe volet B)
+
+Object.assign(I18N.en, { '2 à 20 caractères : lettres (accents acceptés), chiffres, espaces, points, tirets, apostrophes ou _ — commence par une lettre ou un chiffre': '2 to 20 characters: letters (accents allowed), digits, spaces, dots, dashes, apostrophes or _ — starts with a letter or a digit' });

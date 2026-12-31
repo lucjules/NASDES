@@ -1,7 +1,7 @@
 {
   "name": "OVALIA — 3D racing",
   "short_name": "OVALIA",
-  "description": "3D racing: 25 disciplines, 87 tracks, career, split screen and online races with friends.",
+  "description": "3D racing: 25 disciplines, 87 tracks, career, split screen and online races. Optional account; online, your name, messages and IP address are visible to other players in the room (see privacy in the game).",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
@@ -42,6 +42,19 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quick race",
+      "url": "./index.html?menu=0",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

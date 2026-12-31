@@ -250,6 +250,13 @@ body:not(.notower) :is(#pos,#gaps){display:none}body.notower.touch #pos{pointer-
 @media (max-height:460px){.logo{font-size:44px}.tag{margin:2px 0 8px}.tbtn{margin:6px auto;padding:9px}}
 #loading{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1020;z-index:8;transition:opacity .35s}
 #loading.off{opacity:0;pointer-events:none}
+#loadTrack{width:min(420px,80vw);height:10px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+#loadBar{display:block;height:100%;width:0;background:#ffd23f;transition:width .25s}
+#loadTxt{margin-top:10px;font-size:13px;font-weight:700;opacity:.8;min-height:18px}
+#fatal{flex-direction:column;gap:16px}
+#fatal .fbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#fatal .fbtn{padding:12px 18px;border-radius:12px;background:#2fbf71;color:#06210f;font-weight:900;cursor:pointer}
+#fatal .fbtn.alt{background:rgba(255,255,255,.14);color:#e9eef6}
 body.inmenu #hud,body.inmenu #touch,body.inmenu #help{visibility:hidden}
 #settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story{background:rgba(5,8,18,.92)}
 #settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box,#setup .box,#panel .box,#story .box{background:#0c1222}
@@ -591,7 +598,7 @@ h2{font-weight:800;letter-spacing:.01em}
 .sl b{font-size:15px;font-weight:600}.sl small{font-weight:500;color:var(--mute);opacity:1;font-size:12.5px}
 .sech{font-family:var(--fd);font-weight:800;font-size:18px;letter-spacing:.02em;opacity:1;color:var(--ink)}
 .note{color:var(--mute);opacity:1}.hcard .note+.qchips{margin-top:8px}
-body.cb1 .btn{background:var(--y)}
+body.cb1 .btn{background:#2f7fd6;color:#fff}
 #hubOpt{flex:0 1 auto}
 
 /* ---------- écrans plein cadre (carrières, réglages) ---------- */
@@ -2415,5 +2422,17 @@ body.dev-kb #hub.lieu .scr,body.dev-pad #hub.lieu .scr{padding-bottom:46px}
   .tag{max-width:100%}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  body:not(.motion-ok) *,body:not(.motion-ok) *::before,body:not(.motion-ok) *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* volet B, deuxième passe */
+.srow.off{opacity:.55}.chip.off{cursor:default}
+#btnPit.ctx-lim{background:rgba(255,176,32,.95);color:#111}
+#btnPit.ctx-game{background:rgba(61,220,132,.95);color:#06280f;outline:3px solid #fff;outline-offset:2px}
+body.cb1 #btnPit.ctx-game{background:rgba(47,127,214,.95);color:#fff}
+.qsum{white-space:normal;line-height:1.45}
+.chip,.btn{overflow-wrap:anywhere}
+@media (max-height:520px){#chrono{display:block!important;transform:scale(.82);transform-origin:top right}}
+@media (max-height:460px){#minimap{display:block;width:84px;height:84px;opacity:.9}}
+@media (pointer:coarse){.qsb{min-width:44px;min-height:44px}#quick.stage .qpick .qsb,#quick.stage .qmdl .qsb{min-width:44px;min-height:44px}}
+@media (max-width:480px){.chip{max-width:100%}.srow{gap:6px}.sl{min-width:min(180px,55vw)}}

@@ -14,7 +14,7 @@
   const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtMoney(Math.abs(n));
   /* les lignes d'un compte, dans l'ordre où on les lit ; own : la caisse d'un pilote-patron */
   const LINES = {
-    in: [['sal', 'Salaire'], ['race', 'Primes de course'], ['goal', 'Objectif de l\'écurie tenu'], ['car2', 'Primes de la deuxième voiture'], ['spon', 'Sponsors'], ['part', 'Partenaires'], ['merch', 'Produits dérivés'], ['ctr', 'Prime des constructeurs'], ['sale', 'Vente de l\'écurie'], ['inv', 'Épreuves sur invitation']],
+    in: [['sal', 'Salaire'], ['race', 'Primes de course'], ['goal', 'Objectif de l\'écurie tenu'], ['car2', 'Primes de la deuxième voiture'], ['spon', 'Sponsors'], ['part', 'Partenaires'], ['merch', 'Produits dérivés'], ['ctr', 'Prime des constructeurs'], ['sale', 'Vente de l\'écurie'], ['inv', 'Épreuves sur invitation'], ['bonus', 'Prime de signature']],
     out: [['garage', 'Améliorations de la voiture'], ['wage', 'Salaires des pilotes'], ['prim', 'Primes de l\'équipe'], ['share', 'Bénéfices partagés avec l\'équipe'], ['staff', 'Personnel'], ['fac', 'Usine'], ['team', 'Achat d\'écurie et droits d\'entrée'], ['prep', 'Préparateur et simulateur'], ['agent', 'Agent'], ['perso', 'Essais, mécanicien et installations'], ['kit', 'Casques'], ['seat', 'Volant payant'], ['costs', 'Frais de course']]
   };
   /* un achat du pilote : le nom, ce que ça change, le bouton avec son prix */
@@ -28,7 +28,7 @@
       const N = Argent.next(cr), at = (r) => fmtMoney(N.at(r)), k = cr.contract, g = cr.dc.goal, sp = (n) => '+' + fmtMoney(Career.seasonPrize(cr, n));
       const pod = Math.min(3, N.last), low = N.last > 3 ? row(T('De la 4e à la {n}e place', { n: N.last }), '+' + at(N.last) + ' ' + T('à') + ' ' + at(4)) : '';
       return card(T('CE QUE RAPPORTE LA PROCHAINE COURSE'), row(T('Salaire, quoi qu\'il arrive'), '<b>' + fmtMoney(cr.salary) + '</b>') + row(T('Victoire'), '+' + at(1)) + (pod > 1 ? row(T('Podium'), pod > 2 ? '+' + at(3) + ' ' + T('à') + ' ' + at(2) : '+' + at(2)) : '') + low +
-        row(T('Devancer ton rival'), '+' + fmtMoney(N.rival)) + (k && k.per ? row(T('Sponsor') + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.per)) : '') + (N.sprint ? note(T('Course sprint de ce week-end : {p} % de ces primes, sans salaire.', { p: Math.round(N.sprint * 100) })) : '') +
+        row(T('Devancer ton rival'), '+' + fmtMoney(N.rival)) + row(T('Produits dérivés (fans)'), '+' + fmtMoney(Career2.merch(cr))) + (k && k.per ? row(T('Sponsor') + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.per)) : '') + (N.sprint ? note(T('Course sprint de ce week-end : {p} % de ces primes, quart de salaire.', { p: Math.round(N.sprint * 100) })) : '') +
         '<h4>' + T('EN FIN DE SAISON') + '</h4>' + (g ? row(escH(Pilote.goalText(g)), '+' + fmtMoney(Argent.goalPay(cr))) : '') + (k ? row(escH(k.text) + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.reward)) : '') + row(T('Classement final, du champion au dernier'), sp(1) + ' ' + T('à') + ' ' + sp(CFG.race.cars)) +
         note(T('Les réparations, les pneus et les améliorations sont payés par ton écurie.')));
     },
@@ -38,6 +38,7 @@
       let L = card(T('ARGENT · SAISON {s}', { s: cr.season }), '<div class="purse">' + fmtMoney(cr.money) + '</div>' + row(T('Au début de la saison'), fmtMoney(f.m0)) +
         (none ? note(T('Les lignes arrivent après ta première course.')) : this.finLines(f, 'in') + (oth > 0 ? row(T('Autres rentrées'), signed(oth)) : '') + this.finLines(f, 'out') + (oth < 0 ? row(T('Autres dépenses'), signed(oth)) : '')));
       if (!own) L += this.payCard(cr);
+      L += card(T('COMMENT L\'ARGENT MARCHE'), note(T('Salaire et primes suivent la catégorie, la division, le niveau choisi (primes {d} %) et la durée des courses (×{k}). Un patron brasse environ {b} fois les primes d\'un pilote ; le sponsor de saison d\'un pilote pèse {s} fois. Seul l\'objectif sponsor le plus haut validé paie. En dette, pas de dépense discrétionnaire ; en crise, le sponsor principal paie 30 % de moins.', { d: Math.round(diffFromSkill(cr.skill).pay * 100), k: Argent.durK(cr).toFixed(2).replace('.', ','), b: Argent.BOSS, s: Argent.SEASON })) + (cr.debt > 0 ? note(T('Dette en cours : {m}. Les primes de fin de saison la rembourseront d\'abord.', { m: fmtMoney(cr.debt) })) : '') + (cr.crisis ? note(T('Crise financière : sponsor principal réduit cette saison.')) : ''));
       let R = '';
       const d = own ? null : Argent.dream(cr);
       if (d) R += card(T('LE GRAND BUT : TON ÉCURIE'), '<div class="bar2 dream"><i style="width:' + Math.round(100 * d.k) + '%"></i></div>' + row(fmtMoney(cr.money), fmtMoney(d.price)) +
@@ -50,15 +51,15 @@
           (Argent.hasMech(cr) ? done(T('Mécanicien personnel'), T('Engagé pour la saison')) : deal('perso:mech', T('Mécanicien personnel'), T('Pour la saison : améliorations prêtes 15 % plus vite, montages plus sûrs'), Argent.mechPrice(cr), cr.money)) +
           '<h4>' + T('TES INSTALLATIONS') + '</h4>' + Argent.PERSO.map((q) => { const n = T(q.name) + ' · ' + T('niv. {l}/{m}', { l: lv(q.id), m: mx }); return lv(q.id) >= mx ? done(n, T(q.fx)) : deal('perso:' + q.id, n, T(q.fx), Argent.persoPrice(cr, q.id), cr.money); }).join('') + note(T('Tes installations te suivent d\'une écurie à l\'autre.')));
       }
-      R += card(T('POUR TOI'), h + '<h4>' + T('PRÉPARATEUR ET SIMULATEUR') + '</h4>' + SKILLS.map((s) => { const lv = Career2.skillLv(cr, s.id), mx = XP_LV.length - 1, n = T(s.name) + ' · ' + T('niv. {l}/{m}', { l: lv, m: mx }); const no = Career2.useless(cr, s.id); return lv >= mx ? done(n, T('Niveau maximal')) : no ? done(n, T(no)) : !Inter.prepOk(cr, s.id) ? done(n, T('Stage déjà fait cette saison')) : deal('prep:' + s.id, n, '+' + Inter.PREP_XP + ' XP', Inter.prepPrice(cr, s.id), cr.money); }).join('') +
-        '<h4>' + T('CASQUES DE CRÉATEUR') + '</h4>' + Argent.KIT.map((q) => (Argent.hasKit(meta, q.id) ? done(T(q.name), T('À toi, dans toutes tes carrières · se choisit dans Livrée')) : deal('kit:' + q.id, T(q.name), T('Gardé pour toutes tes carrières'), Argent.kitPrice(cr, q), cr.money))).join(''));
+      R += card(T('POUR TOI'), h + '<h4>' + T('PRÉPARATEUR ET SIMULATEUR') + '</h4>' + SKILLS.map((s) => { const lv = Career2.skillLv(cr, s.id), mx = XP_LV.length - 1, n = T(s.name) + ' · ' + T('niv. {l}/{m}', { l: lv, m: mx }); const no = Career2.useless(cr, s.id); return lv >= mx ? done(n, T('Niveau maximal')) : no ? done(n, T(no)) : !Inter.prepOk(cr, s.id) ? done(n, T({ max: 'Niveau maximal', done: 'Stage déjà fait cette saison', cap: 'Trois stages déjà faits cette saison', debt: 'Dette en cours : stage impossible', off: 'Indisponible' }[Inter.prepWhy(cr, s.id)] || 'Stage déjà fait cette saison')) : deal('prep:' + s.id, n, '+' + Inter.PREP_XP + ' XP', Inter.prepPrice(cr, s.id), cr.money); }).join('') +
+        '<h4>' + T('CASQUES DE CRÉATEUR') + '</h4>' + Argent.KIT.map((q) => (Argent.hasKit(meta, q.id) ? done(T(q.name), T('À toi, dans toutes tes carrières · se choisit dans Livrée')) : own ? done(T(q.name), T('Casque personnel : s\'achète en pilote sous contrat, pas avec la caisse')) : deal('kit:' + q.id, T(q.name), T('Gardé pour toutes tes carrières'), Argent.kitPrice(cr, q), cr.money))).join(''));
       return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
     },
     /* agent, préparation, casque ; vrai si l'action est la sienne */
     purseAct(k, v) {
-      const cr = this.career, poor = () => this.toast(T('Pas assez d\'argent'), 1400);
+      const cr = this.career, poor = () => this.toast(T(cr.debt > 0 ? 'Dette en cours : dépense impossible' : 'Pas assez d\'argent'), 1400);
       if (k === 'prep') {
-        const r = Inter.buyPrep(cr, v), s = SKILLS.find((q) => q.id === v); if (!r) { this.toast(T(Inter.prepOk(cr, v) ? 'Pas assez d\'argent' : 'Stage déjà fait cette saison'), 1400); return true; }
+        const r = Inter.buyPrep(cr, v), s = SKILLS.find((q) => q.id === v); if (!r) { this.toast(T(Inter.prepOk(cr, v) ? 'Pas assez d\'argent' : { max: 'Niveau maximal', done: 'Stage déjà fait cette saison', cap: 'Trois stages déjà faits cette saison', debt: 'Dette en cours : stage impossible' }[Inter.prepWhy(cr, v)] || 'Stage déjà fait cette saison'), 1400); return true; }
         this.toast(r.up ? T('{s} passe au niveau {l}', { s: T(s.name), l: r.lv }) : T('{s} : +{n} XP', { s: T(s.name), n: Inter.PREP_XP }), 1800);
       } else if (k === 'perso') {
         const ok = v === 'test' ? Argent.buyTest(cr) : v === 'mech' ? Argent.buyMech(cr) : Argent.buyPerso(cr, v); if (!ok) { poor(); return true; }

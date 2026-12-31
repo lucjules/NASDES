@@ -109,7 +109,7 @@ const Patron = (() => {
   }
   /* image de l'écurie (0 à 1) : sa cote, sa force, la division */
   const image = (c) => clamp(0.5 * c.boss.fan / 100 + 0.35 * clamp((tr(c) - 0.25) / 0.65, 0, 1) + 0.15 * c.div / Math.max(1, C.divs.length - 1), 0, 1);
-  const title = (c, risk) => R10(W(c) * (K.title[0] + K.title[1] * image(c)) * (1 + 0.15 * (risk | 0)) * (1 + 0.06 * c.boss.com));
+  const title = (c, risk) => R10(W(c) * (K.title[0] + K.title[1] * image(c)) * (1 + 0.15 * (risk | 0)) * (1 + 0.06 * c.boss.com) * (c.crisis ? 0.7 : 1));          /* crise financière : sponsor principal −30 % (C1) */
 
   /* ---------- coéquipier ---------- */
   const drvK = (d) => 0.05 + 0.24 * d.skill * d.skill + 0.01 * Math.min(6, d.titles | 0);          // salaire par course, en W
@@ -200,7 +200,7 @@ const Patron = (() => {
     if (!canHire(c) || c.boss.av >= 0) return false; const b = c.boss, old = drv(c, s); if (b.cand.length < 8) b.cand.push({ id: 0, d: old });
     if (s) { c.drivers[mid(c)] = self(c); b.mate = { n: '', k: 0, y: 5, mo: 70 }; } else { b.d0 = null; b.m0 = null; } b.av = s; return true;
   }
-  /* moral du coéquipier : 0 à 100, un peu d'allure en plus ou en moins (±0,5 %), et il part s'il tombe trop bas */
+  /* moral du coéquipier : 0 à 100, un peu d'allure en plus ou en moins (±1 %), et il part s'il tombe trop bas */
   const paceK = (c) => 1 + ((c.boss.mate ? c.boss.mate.mo : 60) - 60) / 100 * 0.024;          // volet C : effet doublé, perceptible (±1 % environ)
   const mood = (c, n, s) => { const m = s === 0 ? c.boss.m0 : c.boss.mate; if (m && c.boss.av !== (s === 0 ? 0 : 1)) m.mo = Math.round(clamp(m.mo + n, 0, 100) * 10) / 10; };          // s : place du pilote (1 par défaut) ; ton propre pilote n'a pas de moral à gérer
 

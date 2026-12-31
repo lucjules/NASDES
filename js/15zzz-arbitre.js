@@ -333,7 +333,10 @@ const Arbitre = (() => {
     const w = W.get(g); if (w) w.dsq = k;
     const h = NetRace.hum[g], n = h ? h.n : c.name, me = c === G.player;
     mark(G, c, k); NetRace.tr.delete(g); G.updateRanking();
-    if (me) G.toast(T('🚫 Disqualifié : {w}. Triche détectée.', { w: why(k) }), 5000);
+    if (me) {
+      G.toast(T('Course invalidée pour toi : {w}. Si c\'est une erreur, le journal technique (Réglages → Partie) garde la trace.', { w: why(k) }), 5000);
+      if (window.OVALIA_JOURNAL) OVALIA_JOURNAL.add('arbitre: ' + k, 'course en ligne');
+    }
     else G.toast(T('Course invalidée pour {n} : {w}', { n, w: why(k) }), 4200);
     sysLine(T('Course invalidée pour {n} : {w}', { n, w: why(k) }));
     log.push({ g, k: 'dsq:' + k, t: +(clk() - t0).toFixed(1), by: fromHost ? 'host' : NetRoom.host ? 'me' : 'local' });
