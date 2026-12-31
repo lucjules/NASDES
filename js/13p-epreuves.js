@@ -132,18 +132,18 @@ const Epreuves = (() => {
   const track = (e) => { const ev = EPREUVE[e.id]; return ev.tracks[e.mini ? e.k % ev.tracks.length : 0]; }, sky = (e) => { const ev = EPREUVE[e.id]; return (ev.skies || [])[e.mini ? e.k % ev.tracks.length : 0] || 'day'; };
   const kind = (e) => EPREUVE[e.id].kind || 'race', heats = (e) => kind(e) === 'heats', PARTS = { heats: EV_HEATS, climb: EV_RUNS, duels: EV_DUELS }, part = (e) => (PARTS[kind(e)] || [])[e.p] || null;          // la partie en cours : manche, montée ou duel
   /* ce que rapporte une place, en argent : une victoire vaut un sixième d'une saison ordinaire ; le mini-championnat ajoute une prime au classement final */
-  const base = (c) => (Patron.on(c) ? Patron.W(c) * 0.45 : Argent.ref(c) * 0.16), PAY = [0, 1, 0.65, 0.45, 0.3, 0.25, 0.2, 0.18, 0.16, 0.14, 0.12];
-  const prize = (c, r, mini) => Argent.round(base(c) * (r > 0 ? PAY[r] || 0.1 : 0.05) * (mini ? 1.2 : 1));
+  const base = (c) => (Patron.on(c) ? Patron.W(c) * 0.34 : Argent.ref(c) * 0.12), PAY = [0, 1, 0.65, 0.45, 0.3, 0.25, 0.2, 0.18, 0.16, 0.14, 0.12];          // volet C : l'annexe ne rapporte plus plus que le championnat
+  const prize = (c, r, mini, min) => Argent.round(base(c) * (r > 0 ? PAY[r] || 0.1 : 0.02) * (mini ? 0.8 : 1) * Math.sqrt((min || 20) / 20));          // abandon presque non payé, prime de mini-championnat réduite, durée choisie comptée (10 min ×0,71 · 30 min ×1,22)
   /* résultat d'une manche ; order : les numéros des voitures dans l'ordre d'arrivée (0 : le joueur). Rend ce qui a été gagné */
   function score(c, e, rank, order, show) {          // show : virages applaudis (prix du public : 4 % d'une victoire chacun, dix au plus)
     const ev = EPREUVE[e.id], I = get(c), r = { id: e.id, rank, k: e.k, n: rounds(e), money: 0, done: false, champ: 0, cup: 0, gift: false, ct: '' };
     e.res.push(rank); e.p = 0; e.g = 0; delete e.t;
-    if (order.length) { r.money += prize(c, rank); if (show > 0) { r.show = Argent.round(prize(c, 1) * 0.04 * Math.min(10, show)); r.money += r.show; } }
+    if (order.length) { r.money += prize(c, rank, 0, e.min); if (show > 0) { r.show = Argent.round(prize(c, 1, 0, e.min) * 0.04 * Math.min(10, show)); r.money += r.show; } }
     if (e.mini) order.forEach((id, i) => { if (PTS[i]) e.pts[id] = (e.pts[id] || 0) + PTS[i]; });
     const pay = () => { Inter.book(c, 'inv', r.money); c.money += r.money; return r; };          // sa ligne dans « Mon compte » et dans le bilan de la saison
     if (e.mini && e.k < 2) { e.k++; return pay(); }
     r.done = true; e.st = 'done';
-    if (e.mini) { r.champ = table(e).findIndex((x) => x.id === 0) + 1; if (e.res.some((x) => x > 0)) r.money += prize(c, r.champ, 1); }
+    if (e.mini) { r.champ = table(e).findIndex((x) => x.id === 0) + 1; if (e.res.some((x) => x > 0)) r.money += prize(c, r.champ, 1, e.min); }
     const best = Math.min(...e.res.filter((x) => x > 0), 99), R = e.mini ? r.champ : rank, ran = e.res.some((x) => x > 0) || order.length > 0;
     if (ran) {
       I.h.unshift({ s: c.season, id: e.id, r: best > 98 ? 0 : best, m: r.champ }); I.h = I.h.slice(0, 40);

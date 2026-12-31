@@ -30,10 +30,13 @@ function hash2(a, b) {
 const Diff = { pace: 1, mist: 1, prog: 1, pay: 1, dmg: 1, line: 0.7 };          // line (lot 7) : fidélité des adversaires à la ligne de course et engagement au freinage
 /* conditions de piste de la manche en cours (carrière) : adhérence, usure des pneus, erreurs des adversaires, gains, points */
 const Cond = { grip: 1, wear: 1, mist: 1, pay: 1, pts: 1 };
+/* décimales selon la langue : virgule en français, point en anglais (B45) ; un seul format d'écart signé avec unité (B44) */
+const dec = (x, n) => (+x).toFixed(n == null ? 1 : n).replace('.', I18N.lang === 'en' ? '.' : ',');
+const fmtGap = (s) => { const a = Math.abs(s), sg = s < 0 ? '−' : '+'; return a >= 60 ? sg + Math.floor(a / 60) + ':' + String(Math.floor(a % 60)).padStart(2, '0') : sg + dec(a, 1) + ' s'; };          // B44 : signé, avec unité, jamais masqué
 function fmtTime(t) {
   if (!isFinite(t) || t < 0) return '—';
   const m = Math.floor(t / 60), s = t - m * 60;
-  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+  return m + ':' + (s < 10 ? '0' : '') + dec(s, 1);
 }
 
 /* R12 : matière d'une couleur de pièce, reconnue à sa valeur exacte (les couleurs de peinture viennent d'un code hexadécimal, k/255, et ne tombent jamais sur ces valeurs) :

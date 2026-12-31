@@ -10,7 +10,7 @@ Object.assign(Game, {
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
     $('panel').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-pn]') : null; if (c) { e.preventDefault(); this.panelAct(c.dataset.pn); } });
     tap('pnBack', () => this.closePanel());
-    $('panel').addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.col) { this.root.meta.paint[t.dataset.col] = parseInt(t.value.slice(1), 16); this.applyPaint(); this.persist(); } });
+    $('panel').addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.col) { const hex = parseInt(t.value.slice(1), 16); if (t.dataset.col === 'bc' && !Ach.freeColOk(this.root.meta, hex)) { this.toast(T('Teinte réservée : peinture à débloquer'), 1400); return; } this.root.meta.paint[t.dataset.col] = hex; this.applyPaint(); this.persist(); } });          // volet C : pas de contournement des peintures verrouillées par la couleur libre
   },
 
   /* ---------- récit : une séquence à la fois, jouée en 3D (storyScene, 15zqc-recits-familles.js), avec éventuellement un choix ---------- */

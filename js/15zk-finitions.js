@@ -184,20 +184,24 @@ const Loader = (() => {
   };
 
   /* ---------- départ libre : faux départ ---------- */
-  const freeStart = (G2) => !!(G2.profile && G2.profile.opt.startLock === 1 && Starts.arrested(G2.startMode) && !G2.special && Sport.of(G2).chrono && !(typeof Tuto !== 'undefined' && Tuto.on));
+  const freeStart = (G2) => !!(G2.profile && G2.profile.opt.startLock === 1 && Starts.arrested(G2.startMode) && !G2.special && Sport.of(G2).chrono && !(typeof Tuto !== 'undefined' && Tuto.on) && !G2.avantOpen && !G2.intro && !G2.paused && !(G2.race && G2.race.redGrid));          // avant-course, présentation télé, choix du drapeau rouge : voiture verrouillée sur sa place
   Rules.WHY.jump = 'faux départ';
   const gi = G.init; G.init = function () {
     const r = gi.apply(this, arguments); if (!r && r !== undefined) return r;
     const pc = this.playerCtrl, self = this;
     this.playerCtrl = function (car, dt) {
       const R = self.race;
+      if ((R.state === 'grid' || R.state === 'countdown') && car === self.player && (self.avantOpen || self.intro || R.redGrid)) {          // écran d'avant-course ou présentation : on ne roule pas derrière
+        car.thr = 0; car.brk = 0; car.hold = true; car._bh = true; car._gx = null; car._jump = false; car._jumpD = 0; return;
+      }
       if ((R.state === 'grid' || R.state === 'countdown') && freeStart(self) && car === self.player) {
-        if (car._gx == null) { car._gx = car.x; car._gz = car.z; }
+        if (car._gx == null) { car._gx = car.x; car._gz = car.z; car._gs = car.pj.s; car._glat = car.pj.lat; car._gd = car.dist; car._jumpD = 0; }
         const st = R.state; R.state = 'green'; try { pc(car, dt); } finally { R.state = st; }          // les commandes passent : rien ne retient la voiture au feu rouge
         // audit 8 : frein + gaz = la voiture reste sur place et garde ses tours ; on lâche le frein à l'extinction (frein de parking : à
         // l'arrêt, le frein seul passerait la marche arrière)
         const bh = (Input.state.brake || 0) > 0.5; if (bh) { car.thr = 0; car.brk = 0; car.hold = true; car._bh = true; } else if (car._bh) { car.hold = false; car._bh = false; }
-        if (!car._jump && Math.hypot(car.x - car._gx, car.z - car._gz) > 0.25) {          // audit 8 : 0,25 m, comme un capteur de grille (avant 0,9 m : 0,3 s d'avance passaient inaperçues)
+        car._jumpD = Math.max(car._jumpD || 0, Math.hypot(car.x - car._gx, car.z - car._gz));
+        if (!car._jump && car._jumpD > 0.25) {          // audit 8 : 0,25 m, comme un capteur de grille (avant 0,9 m : 0,3 s d'avance passaient inaperçues)
           car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; { const E = Rules.era(self); self.toast(E && E.pen !== 'sec' ? T('Faux départ ! Tu seras puni') : T('Faux départ ! {s} s de pénalité', { s: Rules.PEN.jump }), 3000); }          // audit 8 (lot E) : en secondes dans toutes les catégories (avant : passage par les stands hors monoplaces)
         }
         return;
@@ -296,7 +300,10 @@ const Loader = (() => {
     if (prev === 'grid' && R.state === 'grid' && R.t < 0.1 && freeStart(this) && this.startMode === 'flag' && !this._fsSaid) { this._fsSaid = true; this[(this.root.meta.cnt.races || 0) < 3 ? 'toast' : 'detail'](T('Départ au drapeau : attends qu\'il s\'abaisse, un faux départ est pénalisé'), 2600); }
     if (R.state !== 'grid') this._fsSaid = false;
     if (prev !== 'green' && R.state === 'green' && p && p._jump) {
-      p._jump = false; Rules.penalize(this, p, 'jump'); this.flagBanner = { txt: T('FAUX DÉPART : PÉNALITÉ'), cls: 'red', until: this.time + 4 };          // visible juste après « GO ! » ; puni même en règles simplifiées (Rules.penalize), c'est le principe de l'option
+      const d = p._jumpD || 0; p._jump = false;
+      if (d > 12 && p._gs != null) { p.place(p._gs, p._glat); p.dist = p._gd; p.prevS = p.pj.s; p.vx = p.vz = 0; }          // départ volé : remis sur sa place, l'avance ne se garde pas
+      Rules.penalize(this, p, 'jump', { k: d > 12 ? 10 : d > 4 ? 10 : Rules.PEN.jump });          // proportionné à l'avance prise
+      this.flagBanner = { txt: T('FAUX DÉPART : PÉNALITÉ'), cls: 'red', until: this.time + 4 };          // visible juste après « GO ! » ; puni même en règles simplifiées (Rules.penalize), c'est le principe de l'option
     }
   };
 

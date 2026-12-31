@@ -6,13 +6,14 @@
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const jobs = arg('jobs', 'stock:short,stock:road,truck:dirt,gt:col,gp:riviera,kart:kart2,proto:sarthe,rx:rx2,derby:derbyarena,indy:super').split(',').map((j) => j.split(':'));
-const laps = +arg('laps', 2), phys = +arg('phys', 0), seed = +arg('seed', 7), maxSec = +arg('secmax', 600), fresh = arg('fresh', '') === '1';          // --fresh=1 : chaque course dans une page neuve
+const laps = +arg('laps', 2), phys = +arg('phys', 0), seed = +arg('seed', 7), maxSec = +arg('secmax', 600), fresh = arg('fresh', '') === '1', deadline = +arg('deadline', 420) * 1000;          // borne dure : le banc dit pourquoi il s'arrête au lieu d'être tué par le temps limite de tout.js          // --fresh=1 : chaque course dans une page neuve
 (async () => {
   const br = await L.browser();
   const opener = () => L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, phys } }) } });
   let { page, errs } = await opener(); const allErr = errs;
-  let same = 0, diff = 0;
+  let same = 0, diff = 0; const t0 = Date.now();
   for (const [disc, tid] of jobs) {
+    if (Date.now() - t0 > deadline) { console.log('ÉCHEC  délai du banc dépassé (' + Math.round(deadline / 1000) + ' s) avant ' + disc + ' · ' + tid); diff++; break; }
     const runs = [];
     for (let k = 0; k < 2; k++) {
       if (fresh) { await page.context().close(); ({ page, errs } = await opener()); allErr.push(...errs); }
@@ -38,5 +39,5 @@ const laps = +arg('laps', 2), phys = +arg('phys', 0), seed = +arg('seed', 7), ma
   }
   console.log('\n' + same + ' identiques, ' + diff + ' différentes' + (allErr.length ? ' · ERREURS ' + allErr[0] : ''));
   await br.close(); L.close();
-  process.exit(allErr.length ? 1 : 0);
+  process.exit(allErr.length || diff ? 1 : 0);          // des courses différentes = un échec, pas un simple affichage
 })().catch((e) => { console.error(e); process.exit(2); });

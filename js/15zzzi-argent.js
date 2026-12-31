@@ -50,7 +50,7 @@
           (Argent.hasMech(cr) ? done(T('Mécanicien personnel'), T('Engagé pour la saison')) : deal('perso:mech', T('Mécanicien personnel'), T('Pour la saison : améliorations prêtes 15 % plus vite, montages plus sûrs'), Argent.mechPrice(cr), cr.money)) +
           '<h4>' + T('TES INSTALLATIONS') + '</h4>' + Argent.PERSO.map((q) => { const n = T(q.name) + ' · ' + T('niv. {l}/{m}', { l: lv(q.id), m: mx }); return lv(q.id) >= mx ? done(n, T(q.fx)) : deal('perso:' + q.id, n, T(q.fx), Argent.persoPrice(cr, q.id), cr.money); }).join('') + note(T('Tes installations te suivent d\'une écurie à l\'autre.')));
       }
-      R += card(T('POUR TOI'), h + '<h4>' + T('PRÉPARATEUR ET SIMULATEUR') + '</h4>' + SKILLS.map((s) => { const lv = Career2.skillLv(cr, s.id), mx = XP_LV.length - 1, n = T(s.name) + ' · ' + T('niv. {l}/{m}', { l: lv, m: mx }); const no = Career2.useless(cr, s.id); return lv >= mx ? done(n, T('Niveau maximal')) : no ? done(n, T(no)) : deal('prep:' + s.id, n, '+' + Inter.PREP_XP + ' XP', Inter.prepPrice(cr, s.id), cr.money); }).join('') +
+      R += card(T('POUR TOI'), h + '<h4>' + T('PRÉPARATEUR ET SIMULATEUR') + '</h4>' + SKILLS.map((s) => { const lv = Career2.skillLv(cr, s.id), mx = XP_LV.length - 1, n = T(s.name) + ' · ' + T('niv. {l}/{m}', { l: lv, m: mx }); const no = Career2.useless(cr, s.id); return lv >= mx ? done(n, T('Niveau maximal')) : no ? done(n, T(no)) : !Inter.prepOk(cr, s.id) ? done(n, T('Stage déjà fait cette saison')) : deal('prep:' + s.id, n, '+' + Inter.PREP_XP + ' XP', Inter.prepPrice(cr, s.id), cr.money); }).join('') +
         '<h4>' + T('CASQUES DE CRÉATEUR') + '</h4>' + Argent.KIT.map((q) => (Argent.hasKit(meta, q.id) ? done(T(q.name), T('À toi, dans toutes tes carrières · se choisit dans Livrée')) : deal('kit:' + q.id, T(q.name), T('Gardé pour toutes tes carrières'), Argent.kitPrice(cr, q), cr.money))).join(''));
       return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
     },
@@ -58,7 +58,7 @@
     purseAct(k, v) {
       const cr = this.career, poor = () => this.toast(T('Pas assez d\'argent'), 1400);
       if (k === 'prep') {
-        const r = Inter.buyPrep(cr, v), s = SKILLS.find((q) => q.id === v); if (!r) { poor(); return true; }
+        const r = Inter.buyPrep(cr, v), s = SKILLS.find((q) => q.id === v); if (!r) { this.toast(T(Inter.prepOk(cr, v) ? 'Pas assez d\'argent' : 'Stage déjà fait cette saison'), 1400); return true; }
         this.toast(r.up ? T('{s} passe au niveau {l}', { s: T(s.name), l: r.lv }) : T('{s} : +{n} XP', { s: T(s.name), n: Inter.PREP_XP }), 1800);
       } else if (k === 'perso') {
         const ok = v === 'test' ? Argent.buyTest(cr) : v === 'mech' ? Argent.buyMech(cr) : Argent.buyPerso(cr, v); if (!ok) { poor(); return true; }

@@ -1,7 +1,10 @@
 # OVALIA en ligne
 
-Le jeu en ligne d'OVALIA utilise **le même projet Supabase que Trackigami**, mais n'a **rien en commun** avec lui :
-toutes les tables et fonctions commencent par `ovalia_`, et rien de Trackigami n'est lu ni modifié.
+Le jeu en ligne d'OVALIA utilise **le même projet Supabase que Trackigami** : toutes les tables et fonctions
+commencent par `ovalia_` et rien de Trackigami n'est lu ni modifié, mais le couplage existe quand même —
+même quota, mêmes limites et facturation, même incident, même clé publique, même surface Realtime
+(canaux publics à garder activés), risque de migration croisée. Une saturation ou une suspension du projet
+couperait OVALIA. Avant une ouverture publique, un projet dédié est recommandé.
 Le jeu reste **entièrement jouable sans Internet** : le menu Multijoueur dit simplement que la connexion manque.
 Les **comptes d'OVALIA sont à part** : pas de Supabase Auth, aucun lien avec les comptes de Trackigami.
 
@@ -153,6 +156,29 @@ node tools/harness/en-ligne.js --lang=en --skip=classements,course
 
 Paramètres d'adresse : `?online=local` (faux serveur du banc), `?online=off` (jeu en ligne coupé),
 `?net=local` (mise en relation entre onglets du même navigateur, sans serveur).
+
+## Modération, présence et vie privée (client, 31 décembre 2026)
+
+- **Discussion** : messages tout faits en salon public, texte libre seulement en salon « avec le code »
+  (quiconque a le code ou le lien peut entrer ; le canal Realtime est public). Côté client : filtre
+  (insultes FR/EN et coordonnées masquées à l'envoi, au relais et à la réception), masquer la discussion,
+  couper le texte libre, **bloquer** un joueur (messages, invitations, demandes et messages système
+  masqués sur l'appareil) et **signaler** un message (gardé sur l'appareil ; envoi serveur seulement si
+  l'étape 5 ci-dessous est appliquée).
+- **Mode invisible** (Mon compte) : le ping de présence s'arrête, les amis voient « hors ligne » ; en
+  échange, plus d'invitations ni de nouvelles en direct.
+- **Vie privée joueur** : [`../docs/VIE-PRIVEE.md`](../docs/VIE-PRIVEE.md) et écran Mon compte → Vie privée.
+  Rappel : en course en ligne (WebRTC, STUN Google/Cloudflare, pas de TURN), l'adresse IP de chaque
+  joueur est visible des autres joueurs du salon ; certains réseaux fermés empêcheront la connexion.
+- **Sessions** : pas d'expiration temporelle, pas de révocation globale branchée dans le jeu pour
+  l'instant (fonction fournie à l'étape 5) ; jeton en `localStorage` (voir banc anti-XSS dans `statique.js`).
+
+## Étape 5 : modération serveur (`docs/supabase/ovalia-5-moderation.sql`) — NON APPLIQUÉE
+
+Signalements (`ovalia_reports`, plafond 20/jour, lecture réservée au tableau de bord), blocages côté
+serveur (`ovalia_blocks`, pas encore branchés dans le jeu), mot de passe nouveau ≥ 10 caractères
+(les anciens de 6 restent valables pour se connecter), révocation des autres sessions. À appliquer par
+le propriétaire du projet, puis vérifier qu'un signalement depuis le jeu arrive bien.
 
 ## Tout retirer
 

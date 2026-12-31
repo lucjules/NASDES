@@ -735,3 +735,11 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   };
   const rl = G.relang; G.relang = function () { rl.call(this); if (SC && !SC.wait) show(true); };
 })();
+
+Object.assign(I18N.en, {
+  'trois tours aux Tilleuls': 'three laps at Les Tilleuls', 'la mini-course': 'the mini-race',
+  'Tu as fini devant Téo.': 'You finished ahead of Téo.', 'Téo a fini devant toi.': 'Téo finished ahead of you.',
+  'Objectif rempli.': 'Goal achieved.', 'Coupe terminée.': 'Cup finished.',
+  'Objectif manqué : saison de rebond, avec un objectif plus doux.': 'Goal missed: a rebound season, with a gentler goal.',
+  'Objectif manqué, mais l\'histoire continue.': 'Goal missed, but the story goes on.'
+});          // B62 : ternaires histoire traduits

@@ -72,7 +72,7 @@ const STAGE_PTS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 function diffFromSkill(sk) {
   const D = CFG.diff, k = clamp(sk, 0, 100) / 25 - 1, i = clamp(Math.floor(k), 0, 1), f = k - i;      // k : -1..3
   const a = D[i], b = D[i + 1], L = (x, y) => x + (y - x) * f;
-  return { pace: clamp(L(a.pace, b.pace), 0.93, 1.05), mist: clamp(L(a.mist, b.mist), 0.2, 2.6), prog: clamp(L(a.prog, b.prog), 0, 2), pay: clamp(L(a.pay, b.pay), 0.6, 1.6), line: clamp(L(a.line, b.line), 0.2, 1) };
+  return { pace: clamp(L(a.pace, b.pace), 0.93, 1.05), mist: clamp(L(a.mist, b.mist), 0.2, 2.6), prog: clamp(L(a.prog, b.prog), 0, 2), pay: 1 + (clamp(L(a.pay, b.pay), 0.6, 1.6) - 1) * 0.4, line: clamp(L(a.line, b.line), 0.2, 1) };          // volet C : la difficulté ne module plus les primes qu'à 40 % (avant : double peine / double récompense pleine)
 }
 
 /* ---------- voiture de sécurité ---------- */
@@ -214,8 +214,8 @@ const Rules = {
       if (R.cphase === 'restart') {
         R.restartT += dt; const ld = run[0];
         const ss = ld ? Track.sSigned(ld.pj.s) : 0;
-        const late = R.cwhy === 'start' ? 14 : R.cwhy === 'formation' ? 28 : 70;          // départ : vert au plus tard 14 s (28 avec tour de formation) après le départ de la voiture de sécurité, même loin de la ligne (le bout de tour ne compte pas)
-        if ((PaceCar.state === 'off' && ld && ss > -200 && ss < -20) || R.restartT > late) this.greenFlag(G);
+        const late = R.cwhy === 'start' ? 18 : R.cwhy === 'formation' ? 45 : 70;          // départ : vert au plus tard 14 s (28 avec tour de formation) après le départ de la voiture de sécurité, même loin de la ligne (le bout de tour ne compte pas)
+        if ((PaceCar.state === 'off' && ld && (R.cwhy === 'formation' ? ld.dist > Track.total * 0.5 && ss > -70 : ss > -200 && ss < -20)) || R.restartT > late) this.greenFlag(G);          // formation : on rentre jusqu'à la grille, pas de téléportation de loin
       }
     }
     if (R.state !== 'green') return;

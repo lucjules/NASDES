@@ -722,7 +722,11 @@ Online.parts.push({
       return true;
     }
     if (!R0.on || !R0.host || !c) return false;
-    if (k === 'olkick') { R0.kick(v); return true; }
+    if (k === 'olkick') {
+      const x = R0.list.find((p) => String(p.id) === String(v)), who = x ? x.n : T('Pilote');
+      if (G._kickAsk !== v || performance.now() - (G._kickAskT || 0) > 5000) { G._kickAsk = v; G._kickAskT = performance.now(); G.toast(T('Retirer {n} du salon ? Touche encore ✕ pour confirmer.', { n: who }), 3600); return true; }
+      G._kickAsk = null; R0.kick(v); return true;
+    }
     if (k === 'olpub') { R0.pub = +v === 1; if (R0.pub) Lobby.announce(); else Lobby.unannounce(); R0.sendRoom(); return true; }
     if (R0.st === 'race') return true;
     if (k === 'olcat') { if (!CAT[v] || !catFree(CAT[v])) return true; if (catMaxField(v) < R0.humans()) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return true; } c.cat = v; c.era = Epoques.has(v) ? Epoques.clean(v, c.era) : ''; if (!netTracks(v).includes(c.track)) c.track = netTracks(v)[0]; c.ai = Math.min(c.ai, R0.maxAi()); R0.champ = null; }
@@ -869,3 +873,9 @@ Object.assign(I18N.en, {
   'RETOUR AU SALON': 'BACK TO THE ROOM', 'Les autres pilotes finissent leur course…': 'The other drivers are finishing their race…', 'En attente de l\'arrivée des autres pilotes…': 'Waiting for the other drivers to finish…',
   'CHAMPIONNAT EN LIGNE · MANCHE {a}/{b}': 'ONLINE CHAMPIONSHIP · ROUND {a}/{b}', 'Le salon {c} part sans toi : tu étais en course': 'Room {c} starts without you: you were racing'
 });
+
+Object.assign(I18N.en, {
+  'Retirer {n} du salon ? Touche encore ✕ pour confirmer.': 'Remove {n} from the room? Tap ✕ again to confirm.',
+  'Retirer le fantôme de {n} ? Touche encore × pour confirmer.': 'Remove {n}\'s ghost? Tap × again to confirm.',
+  'Fantôme retiré': 'Ghost removed', 'Emplacement : {d} m': 'Pit box: {d} m', 'tour': 'lap', 'tours': 'laps'
+});          // B19/B44/B49

@@ -18,20 +18,20 @@ const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépus
 const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités de conduite, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
 const QUICK_WEAR = [[0, 'Réalistes', 'Les pneus et le plein durent selon la longueur de la course : 0 arrêt en course courte, 1 à 3 en course longue'], [1, 'Accélérés', 'Pneus et carburant s\'usent vite : beaucoup d\'arrêts, même en course courte'], [2, 'Désactivés', 'Ni usure des pneus ni consommation']];
 const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation (stock-cars)'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
-const QUICK_LEVELS = [[30, 'Faciles'], [50, 'Normaux'], [70, 'Forts']];          // choix courants ; le curseur de 0 à 100 est dans les options
+const QUICK_LEVELS = [[30, 'Amateur'], [50, 'Pro'], [70, 'Expert']];          // B24 : mêmes libellés que le curseur et la carrière          // choix courants ; le curseur de 0 à 100 est dans les options
 const QUICK_STAGE = ['race', 'fun', 'hall', 'elim', 'duel', 'tt', 'duo'];          // onglets avec la voiture au centre
 const DUO_AI = [[0, 'Aucun'], [1, 'Quelques-uns'], [2, 'Plateau complet']];
 
 /* ---------- rattrapage : un léger gain de vitesse quand tu es loin derrière, qui disparaît dans le top 5 ---------- */
 const CatchUp = {
-  b: 0, base: null, MAX: 0.025,
-  reset(G) { this.b = 0; this.show(false); const P = G.player && G.player.P; this.base = P ? { vMax: P.vMax, accel: P.accel } : null; },
+  b: 0, peak: 0, base: null, MAX: 0.018,          // volet C : rattrapage réduit (2,5 % → 1,8 %) et son pic est gardé pour les trophées
+  reset(G) { this.b = 0; this.peak = 0; this.show(false); const P = G.player && G.player.P; this.base = P ? { vMax: P.vMax, accel: P.accel } : null; },
   show(on) { if (this._on === on) return; this._on = on; const el = document.getElementById('cuOn'); if (el) { el.hidden = !on; el.title = T('Rattrapage actif'); } },      // voyant ⇡ à côté de la place (audit 6 : le rattrapage n'est plus caché)
   update(G, dt) {
     const p = G.player, R = G.race; if (G.mode !== 'quick' || G.special || !this.base || !p.P) return;
     let tgt = 0;
     if (R.state === 'green' && !p.finished && !p.out && Save.quick.last.cu !== 0) { const n = G.fieldN || 22; tgt = this.MAX * clamp((p.rank - 5) / Math.max(1, n - 5), 0, 1); }      // option « Rattrapage » de la course rapide (audit 6)
-    this.b += (tgt - this.b) * Math.min(1, dt * 0.4);
+    this.b += (tgt - this.b) * Math.min(1, dt * 0.4); this.peak = Math.max(this.peak, this.b);
     p.P.vMax = this.base.vMax * (1 + this.b); p.P.accel = this.base.accel * (1 + this.b);
     this.show(this.b > 0.004);
   }
@@ -99,7 +99,7 @@ const quickField = (q) => Math.min(catMaxField(q.cat), q.field || FIELD[q.track]
 const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], d = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * D.pct / 100)) : lapsForMin(D.min, d, q.cat, q.phys); };
 const quickMinutes = (q) => Math.max(1, Math.round(raceSecs(quickLaps(q), q.track, q.cat, q.phys) / 60));
 const durLabel = (i) => { const L = SETTINGS.find((s) => s.key === 'laps'); return L && L.opts[i] != null ? T(L.opts[i]) : ''; };
-const catPlayable = (k) => !!(k && Save.unlocked(k.id) && k.disc && DISC[k.disc]);          // carrière : la catégorie doit être débloquée
+const catPlayable = (k) => !!(k && Save.unlocked(k.id) && k.disc && DISC[k.disc]);          // carrière : progression affichée ; hors carrière tout est ouvert, assumé dans l'UI (volet C, choix le moins cassant)
 const catFree = (k) => !!(k && k.disc && DISC[k.disc]);          // course rapide, à deux, contre-la-montre, championnat, éditeur : tout est ouvert pour s'amuser
 const skillName = (v) => { let best = SKILL_PRESETS[0]; for (const p of SKILL_PRESETS) if (Math.abs(p[0] - v) < Math.abs(best[0] - v)) best = p; return T(best[1]); };
 
@@ -315,7 +315,9 @@ Object.assign(Game, {
     if (k === 'go') { this.quickGo(); return; }
     if (k === 'opg') { this.qOpg = v; this.renderQuick(); const m = document.querySelector('#qkBody .qmain'); if (m && this.qTab === 'race') m.scrollTop = 0; return; }
     if (k === 'adv') { this.qAdv = !this.qAdv; this.renderQuick(); if (this.qAdv) this.revealAdv(); return; }
-    if (k === 'cat') { if (!catFree(CAT[v])) return; q.cat = v; this.qView = this.qView === 'cat' && Epoques.has(v) ? 'era' : ''; const D = DISC[CAT[v].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; return redraw(); }
+    if (k === 'cat') { if (!catFree(CAT[v])) return; q.cat = v; this.qView = this.qView === 'cat' && Epoques.has(v) ? 'era' : ''; const D = DISC[CAT[v].disc];
+      if (!D.tracks.includes(q.track)) { const old = T(TRACKS[q.track].name); q.track = D.tracks[0]; this.toast(T('Circuit remplacé : {a} n\'existe pas en {b}, tu partiras sur {c}.', { a: old, b: T(CAT[v].name), c: T(TRACKS[q.track].name) }), 3600); }
+      return redraw(); }
     if (k === 'era') { q.era = Epoques.keep(q.cat, v); if (!q.era) delete q.era; return redraw(); }
     if (k === 'eram') { const L = Epoques.list(q.cat), i = L.findIndex((e) => e.id === Epoques.clean(q.cat, q.era)); return this.quickAct('era:' + L[(i + (+v) + L.length) % L.length].id, el); }
     if (k === 'track') { q.track = v; this.qView = ''; return redraw(); }
@@ -328,11 +330,16 @@ Object.assign(Game, {
     if (k === 'modes') { this.hideQuick(); this.openPanel('special', () => this.showQuick('daily')); return; }
     if (k === 'fav') {
       const F = Save.quick.favs, name = T(TRACKS[q.track].name) + ' · ' + T(CAT[q.cat].name) + (Epoques.has(q.cat) && q.era ? ' · ' + T(Epoques.get(q.cat, q.era).tag) : '') + ' · ' + durLabel(q.laps);
+      const dropped = F.length >= 8 ? F[F.length - 1].name : '';
       F.unshift({ name, cfg: Save.sanQCfg(JSON.parse(JSON.stringify(q))) }); if (F.length > 8) F.length = 8;
-      this.toast(T('Favori enregistré'), 1400); return redraw();
+      this.toast(dropped ? T('Favori enregistré. Le plus ancien ({n}) a été retiré : 8 favoris maximum.', { n: dropped }) : T('Favori enregistré'), dropped ? 3600 : 1400); return redraw();
     }
     if (k === 'favload') { const f = Save.quick.favs[+v]; if (!f) return; delete q.era; Object.assign(q, Save.sanQCfg(f.cfg)); if (!catFree(CAT[q.cat])) q.cat = 'stock'; this.toast(T('Favori chargé'), 1200); return redraw(); }
-    if (k === 'favdel') { Save.quick.favs.splice(+v, 1); return redraw(); }
+    if (k === 'favdel') {
+      const f = Save.quick.favs[+v]; if (!f) return;
+      if (this._favAsk !== v || performance.now() - (this._favAskT || 0) > 5000) { this._favAsk = v; this._favAskT = performance.now(); this.toast(T('Retirer le favori « {n} » ? Touche encore × pour confirmer.', { n: f.name }), 3600); return; }
+      this._favAsk = null; Save.quick.favs.splice(+v, 1); this.toast(T('Favori retiré'), 1400); return redraw();
+    }
   },
   /* DÉPART : course, écran partagé, contre-la-montre ou défi du jour */
   quickGo() {
@@ -361,9 +368,10 @@ Object.assign(Game, {
     if (this.qm && this.qm.id === 'inv') { this.invSettle(); return; }          // épreuve sur invitation : réglée dans la carrière
     const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
     const nul = !!this.race.cut;          // en ligne, l'hôte a tout arrêté avant la mi-course : ni victoire, ni trophée, ni étoiles (avant : un départ de l'hôte au premier virage donnait une victoire)
-    if (!nul) { st.races++; st.passes += this.passes; if (out) st.dnf++; else { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
+    const assisted = CatchUp.peak > 0.004;          // volet C : une victoire au rattrapage ne compte pas comme victoire aux compteurs/trophées (la course, elle, est bien gagnée à l'écran)
+    if (!nul) { st.races++; st.passes += this.passes; if (out) st.dnf++; else if (!assisted) { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
     if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
-    pr.raceNo++; this.checkTrophies(null, rank, out, p); this.persist(); }
+    pr.raceNo++; this.checkTrophies(null, assisted ? 0 : rank, out || assisted, p); this.persist(); }
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
     if (KartFun.active() && !nul) this.funSettle(); if (Soiree.now()) this.soirSettle();
@@ -395,3 +403,13 @@ Object.assign(Game, {
     const rg = $('resGains'); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   };
 }
+
+Object.assign(I18N.en, {
+  'Favori enregistré. Le plus ancien ({n}) a été retiré : 8 favoris maximum.': 'Favourite saved. The oldest one ({n}) was removed: 8 favourites max.',
+  'Retirer le favori « {n} » ? Touche encore × pour confirmer.': 'Remove the favourite “{n}”? Tap × again to confirm.',
+  'Favori retiré': 'Favourite removed'
+});          // B19
+
+Object.assign(I18N.en, {
+  'Circuit remplacé : {a} n\'existe pas en {b}, tu partiras sur {c}.': 'Track changed: {a} does not exist in {b}, you will race at {c}.'
+});          // B33

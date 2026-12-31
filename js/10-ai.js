@@ -91,7 +91,7 @@ const AI = (() => {
      a calé à moins de 1,5 % du tour optimal, et celui du tour de référence des qualifications) : ce sont les pilotes moyens et les
      débutants qui se rapprochent. L'ordre des talents reste le même, et les erreurs, l'agressivité, les dépassements et la régularité
      suivent toujours le talent entier */
-  const paceSk = (ai) => 1 - 0.15 * (1 - (ai.skill == null ? 0.5 : ai.skill));
+  const paceSk = (ai) => 1 - 0.22 * (1 - (ai.skill == null ? 0.5 : ai.skill));          // volet C : talent un peu moins compressé (0,15 → 0,22)
   /* audit 8 (lot A) : vitesse d'où l'on peut freiner jusqu'à lim sur d mètres, au freinage ab (celui de la vitesse actuelle v0). Avec l'appui,
      le freinage faiblit en ralentissant (il suit aeroF, linéaire en v²) : solution exacte de dv²/ds = −2·B0·(c + a·v²/4900).
      Avant : freinage constant, juste à basse vitesse, trop optimiste en fin de freinage pour une voiture à ailerons */

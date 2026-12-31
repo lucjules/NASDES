@@ -99,6 +99,7 @@ const CatCareer = (() => {
   /* ---------- saison ---------- */
   const sportCal = (c) => !c || (c.calS > 0 && c.season >= c.calS);          // calendrier propre au sport : pas dans une saison déjà commencée
   const seasonOf = (c) => { const k = c && c.cat; return !sportCal(c) && (k === 'mower' || k === 'derby' || k === 'monster') ? CAT_SEASON_OLD : CAT_SEASON[k] || CAT_SEASON.stock; };
+  const baseRaces = (c) => seasonOf(c).races;
   const races = (c) => { const base = seasonOf(c).races, L = SEASON_LEN[c && c.seasonLen != null ? c.seasonLen : 1] || SEASON_LEN[1]; return Math.max(5, base + L.d); };
   const trackLen = (id) => { const d = TRACKS[id]; return d && d.segs ? d.segs.reduce((L, g) => L + (g[0] === 'S' ? g[1] : Math.abs(g[1]) * Math.PI / 180 * g[2]), 0) : 1e9; };          // longueur d'un tour (m)
   function venues(c) {
@@ -208,7 +209,7 @@ const CatCareer = (() => {
   const progress = (meta, id) => (COND[id] ? COND[id](meta) : [1, 1]);
   /* débloque ce qui doit l'être ; renvoie les catégories nouvellement ouvertes */
   function checkUnlocks(meta) { const nu = []; for (const k of CATEGORIES) { if (Save.unlocked(k.id) || !COND[k.id]) continue; const [a, b] = progress(meta, k.id); if (a >= b && Save.unlockCat(k.id)) nu.push(k.id); } return nu; }
-  return { races, dist, venues, lapsOf, modelOk, modelProg, modelPrice, owns, selectModel, buyModel, costs, cover, afterRace, afterSeason, progress, checkUnlocks, csOf };
+  return { races, baseRaces, dist, venues, lapsOf, modelOk, modelProg, modelPrice, owns, selectModel, buyModel, costs, cover, afterRace, afterSeason, progress, checkUnlocks, csOf };
 })();
 
 Object.assign(I18N.en, {

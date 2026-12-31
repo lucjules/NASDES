@@ -64,10 +64,10 @@ const Previ = {
   race(G) {
     const D = G.curDisc || {}, c = G.player, R = G.race, T = lapRace(Track.def, D), n = Math.max(1, R.laps), lock = Sport.of(G).tyres === 'grid', pits = !lock && Rules.pits();
     const sky = Previ.sky(0, n, T), refuel = Phys.fuel && RaceK.fuel > 0 && !RaceK.noRefuel, plan = Sport.of(G).stops === 'plan';
-    const wet = sky.some((x) => x.lw > 0.17), max = !pits ? 0 : Math.min(3, Math.max(plan ? RaceK.stints : 0, wet && Tyres.list().length > 1 ? 1 : 0, RaceK.mstop ? 1 : 0, Tyres.two(G) && R.laps >= 6 ? 1 : 0) + (plan && n >= 12 ? 1 : 0));
+    const wet = sky.some((x) => x.lw > 0.17), max = !pits ? 0 : Math.min(3, Math.max(plan ? RaceK.stints : 0, wet && Tyres.list().length > 1 ? 1 : 0, RaceK.mstop ? 1 : 0, Tyres.two(G) && R.laps >= 5 ? 1 : 0) + (plan && n >= 12 ? 1 : 0));
     Previ.v = clamp(Track.total / T, 15, 75);
     const per = refuel ? Strat.lapFuel(G, c) : 0, K = Tyres.list(), o = { comps: dryOnly(D.id, Track.def.id) ? K.filter((k) => !Tyres.rain(k)) : K,          // sur un ovale, la course attend la fin de l'averse : pas de pneus pluie
-       n, T, sky, wm: RaceK.wear > 0 ? Strat.wmOf(G, c, 1) : 0, loss: pits ? MFD.exitEst(G, c).loss : 0, max, two: Tyres.two(G) && R.laps >= 6, fuel: per > 0 ? Math.floor(FUEL.tank * 0.98 / (per * 1.06)) : 99 };
+       n, T, sky, wm: RaceK.wear > 0 ? Strat.wmOf(G, c, 1) : 0, loss: pits ? MFD.exitEst(G, c).loss : 0, max, two: Tyres.two(G) && R.laps >= 5, fuel: per > 0 ? Math.floor(FUEL.tank * 0.98 / (per * 1.06)) : 99 };
     if (o.fuel < 99) o.max = Math.max(o.max, Math.ceil(n / Math.max(1, o.fuel)) - 1);
     return Object.assign(o, { lock, pits, refuel, wet });
   },

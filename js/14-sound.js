@@ -281,7 +281,7 @@ const SETTINGS = [
   { key: 'irep', g: 'hud', label: 'Ralenti sous neutralisation', hint: 'Après un accident, la neutralisation propose de le revoir au ralenti (T ou bouton Vue) ; la course attend', opts: ['Non', 'Proposé', 'Automatique'] },
   { key: 'cb', g: 'acc', label: 'Mode daltonien', hint: 'Couleurs des drapeaux, jauges et indicateurs adaptées', opts: ['Non', 'Rouge-vert', 'Bleu-jaune'] },
   { key: 'txt', g: 'acc', label: 'Taille du texte', hint: 'Menus et affichage en course', opts: ['100 %', '115 %', '130 %'] },
-  { key: 'motion', g: 'acc', label: 'Réduire les mouvements', hint: 'Pas de tremblements de caméra, de traînées ni de flashs', opts: ['Non', 'Oui'] },
+  { key: 'motion', g: 'acc', label: 'Réduire les mouvements', hint: 'Pas de tremblements de caméra, de traînées ni de flashs. Par défaut, suit le réglage de ton appareil', opts: ['Non', 'Oui'] },
   { key: 'onehand', g: 'acc', only: 'touch', label: 'Jouer d\'une main', hint: 'Gaz automatique, direction seule ; le frein reste disponible en petit', opts: ['Non', 'Oui'] },
   { key: 'cam', g: 'view', label: 'Caméra', hint: 'Touche C ou bouton de la manette pour en changer en course', opts: ['Poursuite proche', 'Poursuite loin', 'Capot', 'Cockpit', 'Nez', 'Embarquée', 'Embarquée décalée'] },
   { key: 'mirror', g: 'view', label: 'Rétroviseur', hint: 'Auto : visible quand la caméra est sur la voiture · touche M', opts: ['Auto', 'Oui', 'Non'] },

@@ -13,6 +13,7 @@
    C : me (ta voiture), mi (ton rang, 0 à 2), top (les trois voitures), nuit, pluie, demi (demi-largeur libre), fx (particules), lieu (nom du circuit).
    Repère : +z vers la caméra, x en travers, le circuit derrière.
    ===================================================================== */
+const prix = (n) => I18N.lang === 'en' ? '€' + dec(n, 2) : dec(n, 2) + ' €';          // B61 : même format monétaire partout
 const PAL_FETE = [0xffd23f, 0xff4d6d, 0x4db5ff, 0x38e07b, 0xffffff, 0xff9f1c];
 /* ceux qui entourent la scène : leur fiche (06j-profils.js, 13q-toi.js), leur place, leurs gestes.
    quelquun(fiche, …) · proche('mere', numéro, …) : une personne de Profils.GENS, toujours la même pour un même numéro · equipier(C, n, …) : la n-ième personne de l'équipe de ce sport, à tes couleurs */
@@ -38,7 +39,7 @@ const ARRIVEES = {
     pilote: (F) => { F.tenue.gants = null; F.acc = []; return F; },          // descendu du kart : plus de protège-côtes ; le casque trop grand est posé à côté
     decor(K, C) {
       const H = [0.52, 0.34, 0.22]; for (let i = 0; i < 3; i++) K.caisse(0.86, H[i], 0.72, [0, -0.92, 0.92][i], 0, 0, i + 1, ['#ffd23f', '#eef1f5', '#e09a5c'][i]);
-      const w = Math.min(C.demi, 5.2); K.buvette(-w + 0.6, -1.7, 0.42, T('BUVETTE DU CLUB'), [T('BUVETTE'), T('Crêpe 2 €'), T('Chocolat 1 €'), T('Soda 1,50 €')]);
+      const w = Math.min(C.demi, 5.2); K.buvette(-w + 0.6, -1.7, 0.42, T('BUVETTE DU CLUB'), [T('BUVETTE'), T('Crêpe') + ' ' + prix(2), T('Chocolat') + ' ' + prix(1), T('Soda') + ' ' + prix(1.5)]);
       /* fanions entre deux perches, au-dessus des têtes : le circuit reste visible dessous */
       for (const s of [-1, 1]) K.bar([s * 2.7, 0, -1.6], [s * 2.7, 3.0, -1.6], 0.03, 0x9a6a3a); K.fanions([-2.7, 2.95, -1.6], [2.7, 2.95, -1.6], 22, 0.32, [0xe23b3b, 0xffd23f, 0x2f7fd0, 0xffffff, 0x38a85a], 0.2); K.fanions([2.7, 2.95, -1.6], [w + 0.4, 2.4, -0.2], 10, 0.2, [0xe23b3b, 0xffd23f, 0x2f7fd0, 0xffffff, 0x38a85a], 0.2);
       /* la table des coupes et des paniers garnis */
@@ -129,3 +130,5 @@ Object.assign(I18N.en, {
   'Et voici le vainqueur ! On l\'applaudit bien fort !': 'And here\'s the winner! Let\'s hear it!', 'Deuxième place ! Quelle course !': 'Second place! What a race!', 'Troisième ! Une belle place sur la caisse !': 'Third! A fine spot on the crate!',
   'Pas dans les cheveux, le soda !': 'Not in your hair, the soda!', 'Regarde le circuit d\'ici. Aujourd\'hui, il est à toi.': 'Look at the track from up here. Today it\'s yours.', 'Une coupe, un panier garni, et la prochaine on gagne.': 'A cup, a food hamper, and next time we win.', 'Troisième, et tu tiens déjà ta coupe comme un grand.': 'Third, and you already hold that cup like a pro.'
 });
+
+Object.assign(I18N.en, { 'Crêpe': 'Crêpe', 'Chocolat': 'Cocoa', 'Soda': 'Soda' });          // B61

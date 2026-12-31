@@ -23,8 +23,8 @@
 {
   const G0 = Game, HOLD = 6;                                                     // s : écran entre deux parties
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-  const t3 = (t) => { if (!isFinite(t) || t <= 0) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return (m ? m + ':' + (s < 10 ? '0' : '') : '') + s.toFixed(3); };
-  const sgn = (d) => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(3);
+  const t3 = (t) => { if (!isFinite(t) || t <= 0) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return (m ? m + ':' + (s < 10 ? '0' : '') : '') + dec(s, 3); };
+  const sgn = (d) => (d < 0 ? '−' : '+') + dec(Math.abs(d), 3);          // B45
   const clk = (t) => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   const sum = (a, n) => { let s = 0; for (let i = 0; i < n; i++) s += a[i]; return s; };
   const setT = (el, v) => { if (el && el._v !== v) { el._v = v; el.textContent = v; } };
@@ -66,16 +66,16 @@
     const key = Track.id + ':' + Track.total + ':' + Phys.mode + ':' + [p.P.vMax, p.P.accel, p.P.brake, p.P.grip, p.P.aero].join(':');
     if (flyMemo && flyMemo.key === key) return flyMemo;
     const L = Track.total, K = 1 / 350; let s0 = Track.wrap(-L * 0.35), best = -1;
-    for (let x = 0.45; x >= 0.2 - 1e-9; x -= 0.01) {
+    for (let x = 0.65; x >= 0.25 - 1e-9; x -= 0.01) {          // sortie plus tôt dans le tour : un vrai tour de sortie à chauffer les pneus, pas un spawn lancé au tiers du circuit
       const s = Track.wrap(-L * x); let len = 0;
       while (len < 400 && Math.abs(Track.curvAt(s + len)) < K) len += 5;
       if (len > best + 20) { best = len; s0 = s; }
     }
     for (let k = 0; k < 20 && Math.abs(Track.curvAt(s0)) > 1 / 5000; k++) s0 = Track.wrap(s0 + 5);          // audit 8, lot C : la sortie du virage d'avant est raccordée (la courbure y descend peu à peu) ; on part là où la ligne droite commence vraiment, sinon la voiture lâchée sans commande file tout droit pendant que la piste tourne encore de quelques degrés
-    let v = p.P.vMax * 0.6;
+    let v = p.P.vMax * 0.45;          // départ contrôlé, expliqué par le bandeau « Tour de sortie »
     try {
       Line.ensure(); const o = {}; Line.lapTime(p.P, 'center', 0.85, o);
-      if (o.V && o.ds) { const n = o.V.length; let m = Infinity; for (let d = 0; d <= 160; d += o.ds) { const i = ((Math.floor((s0 + d) / o.ds) % n) + n) % n; m = Math.min(m, o.V[i]); } if (isFinite(m) && m > 5) v = Math.min(v, 0.75 * m); }
+      if (o.V && o.ds) { const n = o.V.length; let m = Infinity; for (let d = 0; d <= 160; d += o.ds) { const i = ((Math.floor((s0 + d) / o.ds) % n) + n) % n; m = Math.min(m, o.V[i]); } if (isFinite(m) && m > 5) v = Math.min(v, 0.65 * m); }
     } catch (e) { /* profil indisponible : l'ancienne vitesse */ }
     flyMemo = { key, s: s0, v: Math.max(8, v) }; return flyMemo;
   }
@@ -226,7 +226,7 @@
   }
   /* une partie commence (sans le joueur s'il est éliminé : simulée) */
   function openSeg(G, k) {
-    const Q = G.qualy; Q.seg = k; Q.clock = 0; Q.D = Q.ref * (Q.laps === 1 ? 1.7 : Q.gar ? (Q.segs.length === 1 ? 5.6 : [4.4, 3.9, 3.6][k] || 3.6) * (Q.sq ? 0.75 : 1) : k === 0 ? 2.4 : 2.2);
+    const Q = G.qualy; Q.seg = k; Q.clock = 0; Q.D = Q.ref * (Q.laps === 1 ? 1.7 : Q.gar ? (Q.segs.length === 1 ? 4.6 : Q.segs.length === 2 ? [3.8, 3.0][k] : [4.4, 3.9, 3.6][k] || 3.6) * (Q.sq ? 0.75 : 1) : k === 0 ? 2.4 : 2.2);          // garage : le temps de deux sorties
     Q.best = new Map(); Q.evI = 0; Q.flash = new Map(); Q.runs = null; Q.fix = 0; Q.go = false;
     if (Q.phys && Q.pool.includes(G.player)) { Q.ev = []; planRuns(G, Q); } else Q.ev = genLaps(G, Q);          // lot A4 : en piste, ou simulée
   }
@@ -266,7 +266,7 @@
        sien : la course reste la même quelle que soit la durée de tes qualifications), ainsi que les statistiques de la course ; carburant,
        pneus et énergie des IA sont rendus à la fin */
     Q.phys = !Q.laps && !Track.dirt; Q.rng0 = G.rng; G.rng = mulberry32((((G.seed || 1) ^ 0x51a7e) >>> 0) || 1);
-    Q.gar = Q.phys && !!G.curDisc && G.curDisc.id === 'gp';
+    Q.gar = Q.phys && !!G.curDisc && G.curDisc.id !== 'kart';          // garage, choix des pneus et rentrée aux stands dans toutes les disciplines à tours libres, pas seulement en Grand Prix
     if (Q.gar) {
       const ses = G.wkQ != null && G.mode === 'career' && G.career ? Weekend.prog(G.career)[G.wkQ] : null; Q.sq = !!ses && ses.tag === 'sq';
       if (Q.sq) for (const S of Q.segs) S.name = 'S' + S.name;
@@ -285,7 +285,8 @@
     const Q = G.qualy, p = G.player;
     openSeg(G, k); Q.phase = 'out';
     Q.me = { n: 0, base: 0, lap0: 0, cur: 0, sec: [], cls: [], bad: false, offT: 0, delta: null, info: '' };
-    Object.assign(p, Q.keep); p.resetDamage(); placeMe(G, !Q.gar); ChaseCam.snap();
+    Object.assign(p, Q.keep); p.resetDamage(); if (!Q.gar) p.fuel = FUEL.tank * 0.5;          // charge de qualifications, comme les adversaires (rendue à la fin de la séance)
+    placeMe(G, !Q.gar); ChaseCam.snap();
     if (Q.gar) toGarage(G); else if (k === 0 && BoxQ.peut(G) && !auto(G)) attend(G);
     if (Q.phase !== 'garage') G.flagBanner = { txt: Q.segs.length > 1 ? Q.segs[k].name : nom(), cls: 'fin', until: G.time + 2 };
     showBreak(G, null);
@@ -397,7 +398,7 @@
     return true;
   }
   function out(G) {
-    const Q = G.qualy; if (Q && Q.att && Q.phase === 'garage') { Q.att = false; leaveGarage(G); Object.assign(G.player, Q.keep); placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; return; }
+    const Q = G.qualy; if (Q && Q.att && Q.phase === 'garage') { Q.att = false; leaveGarage(G); Object.assign(G.player, Q.keep); G.player.fuel = FUEL.tank * 0.5; placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; return; }
     if (!Q || Q.phase !== 'garage' || !Q.pick || lastGo(Q) <= 0 || (Q.fix || 0) > Q.clock) return;
     if (!clearOut(G) && !(Q.go && Q.clock - Q.go > 10)) { if (!Q.go) Q.go = Q.clock || 0.01; Q.ff = false; drawGarage(G); return; }          // feu rouge en sortie des stands : on attend le trou
     const p = G.player; leaveGarage(G); p.resetDamage(); p.comp = Q.pick.k; p.tire = Trains.mount(G, p, p.comp, Q.pick); p.tt = COMP[p.comp].topt - 8; p.fuel = FUEL.tank * 0.5;
@@ -416,6 +417,7 @@
   function garageTick(G, dt) {
     const Q = G.qualy; if (Q.att) { if (auto(G)) out(G); else drawGarage(G); return; }          // pilote automatique : personne n'appuiera sur le bouton
     Q.clock += dt; if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
+    if (auto(G) && (Q.fix || 0) <= Q.clock) { out(G); if (Q.phase !== 'garage') return; }          // pilote automatique : personne n'appuiera sur EN PISTE
     if (Q.go) { out(G); if (Q.phase !== 'garage') return; }
     if (Q.ff || lastGo(Q) <= 0) {          // jusqu'à huit fois plus vite, sans dépasser 9 ms par image : un téléphone lent avance moins vite mais ne saccade pas
       const t0 = performance.now(); for (let i = 0; i < 7 && Q.clock < Q.D && performance.now() - t0 < 9; i++) miniStep(G, Math.min(dt, 1 / 30));
@@ -448,9 +450,9 @@
     let msg, cls = ''; const cut = S.keep ? tOf(Q, ord[S.keep - 1]) : Infinity;
     if (S.keep) {
       if (!b) { msg = T('Les {k} premiers passent.', { k: S.keep }) + (isFinite(cut) ? ' ' + T('À battre : {t}', { t: t3(cut) }) : ''); }
-      else if (pos <= S.keep) { const nx = tOf(Q, ord[S.keep]); msg = T('P{n} · {t}', { n: pos, t: t3(b.t) }) + ' · ' + (isFinite(nx) ? T('{d} s de marge sur l\'élimination', { d: (nx - b.t).toFixed(3) }) : T('qualifié pour l\'instant')); cls = 'ok'; }
-      else { msg = T('P{n} · {t}', { n: pos, t: t3(b.t) }) + ' · ' + T('il te manque {d} s', { d: (b.t - cut).toFixed(3) }); cls = 'ko'; }
-    } else { const pole = tOf(Q, ord[0]); msg = b ? T('P{n} · {t}', { n: pos, t: t3(b.t) }) + (pos > 1 ? ' · ' + T('{d} s de la pole', { d: (b.t - pole).toFixed(3) }) : '') : isFinite(pole) ? T('Pole provisoire : {t}', { t: t3(pole) }) : T('Personne n\'a encore de temps.'); cls = pos === 1 ? 'ok' : ''; }
+      else if (pos <= S.keep) { const nx = tOf(Q, ord[S.keep]); msg = T('P{n} · {t}', { n: pos, t: t3(b.t) }) + ' · ' + (isFinite(nx) ? T('{d} s de marge sur l\'élimination', { d: dec(nx - b.t, 3) }) : T('qualifié pour l\'instant')); cls = 'ok'; }
+      else { msg = T('P{n} · {t}', { n: pos, t: t3(b.t) }) + ' · ' + T('il te manque {d} s', { d: dec(b.t - cut, 3) }); cls = 'ko'; }
+    } else { const pole = tOf(Q, ord[0]); msg = b ? T('P{n} · {t}', { n: pos, t: t3(b.t) }) + (pos > 1 ? ' · ' + T('{d} s de la pole', { d: dec(b.t - pole, 3) }) : '') : isFinite(pole) ? T('Pole provisoire : {t}', { t: t3(pole) }) : T('Personne n\'a encore de temps.'); cls = pos === 1 ? 'ok' : ''; }
     const pe = el.querySelector('.ps'); setT(pe, msg); setC(pe, 'ps ' + cls);
     if (Q.att) { setT(el.querySelector('.tr'), Q.laps === 1 ? T('Un seul tour lancé. La séance commence quand tu sors.') : T('La séance commence quand tu sors.')); const go = el.querySelector('[data-g=out]'); setT(go, T('EN PISTE')); setC(go, 'btn'); return; }
     const k = G.tyreSets.map((s) => s.k + ':' + Math.round(s.w * 100)).join() + '|' + G.tyreSets.indexOf(Q.pick);
@@ -483,7 +485,7 @@
     for (let i = Q.outs.length - 1; i >= 0; i--) { const o = Q.outs[i]; for (const c of o.cars) rows.push({ c, t: o.times.get(c), seg: o.seg }); }
     if (skipped) {          // pas de chrono : en course rapide, la place choisie dans le menu ; sinon une place au milieu de la grille
       const qs = G.mode === 'quick' && !G.special && Save.quick && Save.quick.last ? Save.quick.last.start | 0 : -1;
-      const slot = qs > 0 ? qs - 1 : qs === 0 ? rows.length : Math.round(CFG.race.playerSlot * (rows.length + 1) / 22);
+      const slot = qs > 0 ? qs - 1 : rows.length;          // sans temps : fond de grille (sauf place de départ choisie dans le menu de course rapide)
       rows.splice(Math.min(rows.length, Math.max(0, slot)), 0, { c: p, t: Infinity, seg: -1 });
     }
     G.qualyRes = rows.map((o, i) => ({ id: o.c.id, name: o.c.name, num: o.c.num, t: o.t, pos: i + 1, seg: o.seg, segName: o.seg >= 0 && Q.segs.length > 1 ? Q.segs[o.seg].name : '' }));
@@ -507,7 +509,7 @@
     rows.forEach((r) => {
       const s = segOf(r);
       if (info.segs.length > 1 && !said.has(s) && s >= 0 && s < info.last) { said.add(s); h += '<div class="qsep">' + T('Éliminés en {s}', { s: info.segs[s] }) + '</div>'; }
-      const gap = s === info.last && r !== pole && isFinite(r.t) && isFinite(pole.t) ? '+' + (r.t - pole.t).toFixed(3) : '';
+      const gap = s === info.last && r !== pole && isFinite(r.t) && isFinite(pole.t) ? '+' + dec(r.t - pole.t, 3) : '';
       h += '<div class="qrow' + (r.id === 0 ? ' me' : '') + (r === pole && isFinite(r.t) ? ' pole' : '') + '"><b>' + r.pos + '</b><span>#' + r.num + ' ' + esc(r.id === 0 ? T('Toi') : r.name) + '</span>' +
         '<em>' + (isFinite(r.t) ? t3(r.t) : '—') + '</em><small class="gp">' + gap + '</small>' + (differs ? '<small class="gr">' + T('grille') + ' ' + (gpos.get(r.id) || '—') + '</small>' : '') + '</div>';
     });
@@ -549,7 +551,7 @@
     const view = Q.phase === 'lap' && me.sec.length ? me : me.last || null;
     for (let k = 0; k < 3; k++) {
       const el = $('qyS' + (k + 1)), v = view && view.sec[k];
-      if (v != null) { setT(el, 'S' + (k + 1) + ' ' + v.toFixed(3)); setC(el, view.cls[k] || ''); }
+      if (v != null) { setT(el, 'S' + (k + 1) + ' ' + dec(v, 3)); setC(el, view.cls[k] || ''); }
       else { setT(el, 'S' + (k + 1)); setC(el, Q.phase === 'lap' && me.sec.length === k ? 'run' : ''); }
     }
     const b = Q.best.get(G.player), pos = myPos(Q, G.player), de = $('qyDelta');
@@ -568,7 +570,7 @@
     if (Q.phase === 'lap') onLap.add(G.player);
     order.forEach((c, i) => {
       const t = tOf(Q, c), f = Q.flash.get(c);
-      rows.push({ c, pos: i + 1, txt: !isFinite(t) ? '—' : i === 0 ? t3(t) : '+' + (t - lead).toFixed(3), ko: S.keep > 0 && i >= S.keep, run: onLap.has(c), pit: c === G.player ? Q.phase === 'garage' : !!Q.runs && (!Q.runs.has(c) || Q.runs.get(c).ph === 'wait' || Q.runs.get(c).ph === 'done'), fl: f && f.until > Q.clock ? f.cls : '' });
+      rows.push({ c, pos: i + 1, txt: !isFinite(t) ? '—' : i === 0 ? t3(t) : '+' + dec(t - lead, 3), ko: S.keep > 0 && i >= S.keep, run: onLap.has(c), pit: c === G.player ? Q.phase === 'garage' : !!Q.runs && (!Q.runs.has(c) || Q.runs.get(c).ph === 'wait' || Q.runs.get(c).ph === 'done'), fl: f && f.until > Q.clock ? f.cls : '' });
     });
     for (let i = Q.outs.length - 1; i >= 0; i--) {          // les éliminés, les plus récents d'abord (grisés)
       const o = Q.outs[i];

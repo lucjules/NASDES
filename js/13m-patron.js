@@ -22,18 +22,18 @@
      part [ partenaires signés ], cand [ pilotes à recruter ], hist [ bilans ], cs saison du concept choisi }
    ===================================================================== */
 const PATRON_K = {
-  start: 3.5,                      // caisse de départ (en W)
+  start: 2.7,                      // caisse de départ (en W) — volet C : 3,5 rendait la ruine quasi impossible
   entry: 0.035, tyres: 0.05, parts: 0.035,          // frais d'une course, pour une voiture
   rep: 0.3, mateRep: 0.06, mateOut: 0.12,          // réparations : voiture détruite ; usure normale et abandon de la 2e voiture
   staff: 0.02, eng: 0.7, tech: 1, com: 0.6,          // personnel : paie par niveau et par course ; prix d'embauche (× niveau visé)
   part: 0.34, tech: 0.1,          // pièces de la voiture : étude d'une pièce de département (× niveau visé), innovation (× rang)
   fac: 1.1, fab: 0.05,          // usine : prix d'un niveau (× niveau visé) ; pièce : prix (× niveau visé)
-  entryMax: 0.6, entryCash: 2.5,          // engager l'écurie dans un autre sport : part de la caisse prise au plus ; caisse garantie pour commencer (en W du nouveau sport)
+  entryMax: 0.75, entryCash: 1.9,          // volet C : droit d'entrée plus réel, avance du sponsor réduite (aide, pas garantie)          // engager l'écurie dans un autre sport : part de la caisse prise au plus ; caisse garantie pour commencer (en W du nouveau sport)
   cash: 1.5,                      // rachat : fonds de roulement laissé dans la caisse de l'écurie, compris dans le prix (en W)
-  cap: 1.2,                      // plafond de dépenses de la saison (garage, R&D, usine, personnel) : part de W × nombre de courses
-  title: [0.15, 0.2],          // sponsor principal : part fixe, part selon l'image de l'écurie
+  cap: 1.05,                      // plafond de dépenses de la saison (garage, R&D, usine, personnel) : part de W × nombre de courses
+  title: [0.12, 0.2],          // sponsor principal : part fixe réduite, part selon l'image de l'écurie (volet C : l'aide se mérite)
   prim: [0.4, 0.3, 0.25, 0.12],          // primes reversées à l'équipe (mécaniciens et pilote) : victoire, 2e, 3e, 4e à 10e ; part de la prime de la voiture
-  keep: 8, share: 0.6,          // fin de saison : réserve que l'écurie garde (en W), et part du reste partagée entre l'équipe
+  keep: 6, share: 0.6,          // fin de saison : réserve que l'écurie garde (en W), et part du reste partagée entre l'équipe
   ctr: 0.22                      // prime des constructeurs : part de W × nombre de courses, pour la 1re place (−15 % par place)
 };
 const PATRON_ORD = [
@@ -76,7 +76,7 @@ const Patron = (() => {
     const d = cat === c.cat && div === c.div ? c : Object.assign({}, c, { cat, div }), dv = C.divs[div] || C.divs[0], dk = diffFromSkill(c.skill);
     let L = []; try { L = Career.venues(d); } catch (e) { /* circuit retiré : valeur moyenne */ }
     const m = L.length ? L.reduce((a, v) => a + (v.pay || 1), 0) / L.length : 1;
-    const w = CFG.eco.payTop * m * dv.pay * dk.pay * Argent.ecoCat(cat, true);
+    const w = CFG.eco.payTop * m * dv.pay * dk.pay * Argent.ecoCat(cat, true) * Argent.durK(c);          // volet C : les courses longues paient plus (et coûtent plus, tout est en W)
     if (d === c) Object.defineProperty(c, '_w', { value: { key, v: w }, enumerable: false, configurable: true, writable: true });          // jamais sauvegardé
     return w;
   }
@@ -201,7 +201,7 @@ const Patron = (() => {
     if (s) { c.drivers[mid(c)] = self(c); b.mate = { n: '', k: 0, y: 5, mo: 70 }; } else { b.d0 = null; b.m0 = null; } b.av = s; return true;
   }
   /* moral du coéquipier : 0 à 100, un peu d'allure en plus ou en moins (±0,5 %), et il part s'il tombe trop bas */
-  const paceK = (c) => 1 + ((c.boss.mate ? c.boss.mate.mo : 60) - 60) / 100 * 0.012;
+  const paceK = (c) => 1 + ((c.boss.mate ? c.boss.mate.mo : 60) - 60) / 100 * 0.024;          // volet C : effet doublé, perceptible (±1 % environ)
   const mood = (c, n, s) => { const m = s === 0 ? c.boss.m0 : c.boss.mate; if (m && c.boss.av !== (s === 0 ? 0 : 1)) m.mo = Math.round(clamp(m.mo + n, 0, 100) * 10) / 10; };          // s : place du pilote (1 par défaut) ; ton propre pilote n'a pas de moral à gérer
 
   /* ---------- partenaires ---------- */
@@ -262,7 +262,7 @@ const Patron = (() => {
   const cap = (c) => R50(W(c) * Math.max(6, Career.races(c)) * K.cap);
   const capUsed = (c) => { const f = Inter.fin(c); return (f.garage | 0) + (f.rd | 0) + (f.fac | 0) + (f.staff | 0); };
   const capDue = (c) => staffCost(c) * Math.max(0, Career.races(c) - c.round);
-  const room = (c) => Math.max(0, cap(c) - capUsed(c) - capDue(c)), fits = (c, n) => !on(c) || n <= room(c);
+  const room = (c) => Math.max(0, cap(c) - capUsed(c) - capDue(c)), fits = (c, n) => !on(c) || (!(c.debt > 0) && n <= room(c));          // volet C : endetté, on ne dépense plus dans la voiture avant d'avoir remboursé
   /* prime des constructeurs, en fin de saison (avant la remise à zéro du classement) */
   function ctrPrize(c) { const i = Meta.teamStandings(c).findIndex((r) => r.t === c.boss.t); return i < 0 ? { rank: 0, n: 0 } : { rank: i + 1, n: R50(W(c) * Career.races(c) * K.ctr * Math.pow(0.85, i)) }; }
 
@@ -309,7 +309,7 @@ const Patron = (() => {
   /* vente : l'argent, et un contrat de premier pilote dans la même écurie, qui reprend son nom d'origine. stay = false : tu pars signer ailleurs */
   const canSell = (c) => on(c) && open(c) && c.boss.since < c.season;          // après une saison complète : fonder puis revendre aussitôt aurait donné la caisse de départ et le prix de l'écurie
   function sell(c, stay) {
-    if (!on(c) || !open(c) || (stay !== false && !canSell(c))) return 0; const n = value(c), was = c.boss.name, t = c.boss.t, d = Pilote.dcOf(c);
+    if (!on(c) || !open(c) || (stay !== false && !canSell(c))) return 0; const n = canSell(c) ? value(c) : Math.round(value(c) / 2), was = c.boss.name, t = c.boss.t, d = Pilote.dcOf(c);          // volet C : partir dès la première saison reste possible, mais l'écurie se vend moitié prix
     if (c.boss.av === 1) swap(c); else if (c.boss.av < 0) { c.boss.d0 = c.boss.m0 = null; c.boss.av = 0; }          // tu repars avec ton propre pilote
     const e0 = ecoOf(c); c.money += n; Inter.book(c, 'sale', n); c.boss = null; Argent.rescale(c, ecoOf(c) * Argent.seasonK(c) / e0); c.staff = { eng: 0, tech: 0 }; c.rd.fac = 0; delete c.rd.fw; delete c.rd.fn; if (c.contract) c.contract.per = 0;
     d.status = 1; d.years = c.contractLeft = 1; d.salary = c.salary = Pilote.salaryFor(c, t, 1); d.goal = Pilote.goalFor(c, t, 1, rngOf(c, 5));

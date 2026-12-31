@@ -72,7 +72,7 @@ const Career2 = (() => {
     const cap = fansCap(c), room = Math.max(0, 1 - c.fans / cap), pct = k.pct || 0, add = (k.add || 0) * Math.max(0.15, cap / FANS_CAP);
     c.fans = Math.max(100, Math.round(c.fans * (1 + (pct > 0 ? pct * room : pct)) + (add > 0 ? add * room : add))); c.fansMax = Math.max(c.fansMax, c.fans);
   }
-  const merch = (c) => (c.storyKey ? Math.round(Math.min(c.fans, FANS_CAP) * 0.02 / 10) * 10 : Argent.round(Math.min(1, c.fans / fansCap(c)) * 0.5 * CFG.eco.payTop * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c)));          // finitions, lot 4 : jusqu'à la moitié d'une victoire de la catégorie (avant : 5 000 € par course, même en karting)
+  const merch = (c) => (c.storyKey ? Math.round(Math.min(c.fans, FANS_CAP) * 0.02 / 10) * 10 : Argent.round(Math.min(1, c.fans / fansCap(c)) * 0.35 * CFG.eco.payTop * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c)));          // volet C : plafond à 35 % d'une victoire (avant 50 %, plus qu'un salaire en karting)
   /* ---------- expérience gagnée à chaque course ---------- */
   function gainXp(c, r) {
     const x = c.xp, add = { pass: r.passes * 6, tyre: r.finished ? r.laps * 2 : r.laps, restart: r.restarts * 14, rain: r.wet > 0.3 ? 60 : r.wet > 0.1 ? 20 : 0, tough: (r.out ? 0 : 30) + (r.dmg < 20 ? 30 : 0), fuel: r.sim ? r.laps * 2 : 0 };
@@ -137,9 +137,9 @@ const Career2 = (() => {
   }
   function answer(c, iv, tone) {
     const fx = { conf: 0, fans: 0, heat: 0, rec: 0 };
-    if (tone === 0) fx.conf = 3;
-    else if (tone === 1) { fx.fans = 0.06; fx.conf = iv.key === 'bad' ? -5 : -2; if (iv.key === 'rival' || iv.key === 'out' || iv.key === 'win') fx.heat = 2; }
-    else { fx.conf = 2; if (iv.key === 'rival') fx.rec = 1; }
+    if (tone === 0) { fx.conf = 2; fx.fans = 0.01; }
+    else if (tone === 1) { fx.fans = 0.04; fx.conf = iv.key === 'bad' ? -6 : -3; if (iv.key === 'rival' || iv.key === 'out' || iv.key === 'win') fx.heat = 2; }
+    else { fx.conf = 3; if (iv.key === 'rival') fx.rec = 1; }          // volet C : provocateur moins dominant, diplomate enfin le meilleur pour la confiance
     Compteurs.trustAdd(c, fx.conf); c.heat = clamp(c.heat + fx.heat, 0, 10); c.reconcile += fx.rec; c.interviews++;
     if (fx.fans) addFans(c, { pct: fx.fans, add: 0 });
     let ended = false;
@@ -191,9 +191,9 @@ const Career2 = (() => {
   }
   const mateSalary = (c) => (c.owner && c.owner.mate ? Math.round(400 * (1 + 2 * (c.drivers[c.owner.mate] ? c.drivers[c.owner.mate].skill : 0.5)) / 10) * 10 : 0);
   /* ---------- retraite : bilan et Hall of Fame ---------- */
-  const canRetire = (c) => c.started && !c.retired && (c.age >= 30 || c.season >= 12);
+  const canRetire = (c) => c.started && !c.retired && (c.age >= 30 || c.season >= 20);          // volet C : plus de « retraite » à 22 ans après 12 saisons
   function retire(c, meta) {
-    const t = c.totals, legacy = t.titles * 100 + t.wins * 10 + t.podiums * 3 + c.season + Math.round(c.fansMax / 2000);
+    const t = c.totals, legacy = t.titles * 100 + t.wins * 10 + t.podiums * 3 + c.season + Math.min(50, Math.round(c.fansMax / 4000));          // volet C : les fans valent au plus un demi-titre (avant : 125 pts en GP, plus qu'un titre)
     const e = { name: ownName(c), nat: c.driver.nat, num: c.driver.num, seasons: c.season, titles: t.titles, wins: t.wins, podiums: t.podiums, races: t.races, fans: c.fansMax, legacy, owner: c.owner ? c.owner.name : '' };
     meta.hall = (meta.hall || []).concat([e]).sort((a, b) => b.legacy - a.legacy).slice(0, 12);
     c.retired = true; c.started = false;

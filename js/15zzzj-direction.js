@@ -89,7 +89,7 @@ const RedFlag = {
       c.place(g.s, g.lat); c.gpos = i + 1; c.dist = g.s + (base - late) * L; c.prevS = c.pj.s; c.lapIdx = Math.floor(c.dist / L); c.lapNo = Math.max(1, c.lapIdx + 1); c.lapPart = c.lapIdx >= 0;          // le tour interrompu n'est pas chronométré
       c.secIdx = Math.floor(c.dist * 3 / L); c.secOk = false; c.lapStart = G.time;
       c.stillT = 0; c.capV = 0; c.restartLat = null; c.blueT = 0; c._gx = null; c._jump = false; c._offT = 0; c.resetDamage(); c.gd = c.sf = 0;
-      if (c !== p) { const wet = Tyres.best(Weather.lineWet()) != null; const deux = !wet && Tyres.two(G) && c.compsUsed && c.compsUsed.size < 2, k0 = c.comp; if (deux || c.tire > 0.2 || (!Tyres.locked(G) && Tyres.rain(c.comp) !== wet)) { if (!Tyres.locked(G)) c.comp = G.aiComp(); if (deux && c.comp === k0) c.comp = k0 === 1 ? 2 : 1; c.tire = 0; if (c.compsUsed) c.compsUsed.add(c.comp); } }
+      if (c !== p) { const wet = Tyres.best(Weather.lineWet()) != null; const deux = !wet && Tyres.two(G) && c.compsUsed && c.compsUsed.size < 2, k0 = c.comp; if (deux || c.tire > 0.2 || (!Tyres.locked(G) && Tyres.rain(c.comp) !== wet)) { if (!Tyres.locked(G)) c.comp = G.aiComp(); if (deux && c.comp === k0) c.comp = k0 === 1 ? 2 : 1; c.tire = 0; } }          // gratuit sous drapeau rouge : ne compte pas pour les deux gommes
       c.tt = COMP[c.comp].topt - 22;
     });
     R.state = 'grid'; R.t = -this.WAIT; R.goTime = Starts.lightsGo(G);
@@ -116,7 +116,7 @@ const RedFlag = {
   close(G) {
     const el = $('redPanel'); if (el) el.classList.remove('on'); const p = G.player, k = this.pick; this.pick = null;
     if (k == null || k === 'keep') return; const c = +k;
-    p.tire = Trains.mount(G, p, c); p.comp = c; p.tt = COMP[c].topt - 22; p.lastTyreLap = p.lapNo; if (p.compsUsed) p.compsUsed.add(c); if (G.plan) G.plan.comp = c;
+    p.tire = Trains.mount(G, p, c); p.comp = c; p.tt = COMP[c].topt - 22; p.lastTyreLap = p.lapNo; if (G.plan) G.plan.comp = c;          // changement gratuit sous drapeau rouge : il ne satisfait pas la règle des deux gommes
   },
   tick(G) {
     const R = G.race; if (!R.redGrid) return;

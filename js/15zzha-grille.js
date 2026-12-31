@@ -249,7 +249,7 @@ const Grille = (() => {
 
   /* ---------- passer le tour de lancement ou de formation ----------
      Le plateau est posé, déjà lancé, juste avant la ligne : drapeau vert deux secondes plus tard. Tour de formation : tout le monde reprend sa place sur la grille */
-  const peut = (G) => { const R = G.race; return !!R && R.state === 'green' && (R.rolling || R.formation) && R.flag === 'yellow' && !G.netRun && !G.paused && !Replay.on.v && !(typeof Duo !== 'undefined' && Duo.on) && !(typeof Flashback !== 'undefined' && Flashback.on); };
+  const peut = (G) => { const R = G.race; return !!R && R.state === 'green' && (R.rolling || R.formation) && R.flag === 'yellow' && !G.netRun && !G.paused && !G.avantOpen && !G.intro && !(G.overlayOpen && G.overlayOpen()) && !Replay.on.v && !(typeof Duo !== 'undefined' && Duo.on) && !(typeof Flashback !== 'undefined' && Flashback.on); };
   function passe(G) {
     if (!peut(G)) return false; const R = G.race; if (R.formation) { R.cphase = ''; G.endFormation(); ChaseCam.snap(); return true; }
     const L = ranges(G).filter((c) => !c.out), wide = Starts.wide(G), kart = R.single, col = wide ? 3 : 2, gap = kart ? 6 : CFG.race.gridGap, len = Math.ceil(L.length / col) * gap; let v = kart ? Starts.SINGLE_V : CFG.race.paceSpeed;
