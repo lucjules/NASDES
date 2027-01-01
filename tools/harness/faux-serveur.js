@@ -148,7 +148,7 @@ const RPC = {
     const id = who(p_secret), p = db.players.get(id); passOk(p_new); if (!p.pass) raise('no-pass');
     if (locked(p)) return { err: 'locked' };
     if (typeof p_old !== 'string' || sha(p_old) !== p.pass) { fail(p); return { err: 'pass-wrong' }; }
-    p.pass = sha(p_new); p.fail = 0; for (const [tok, id] of [...db.sessions]) if (id === pid && tok !== p_secret) db.sessions.delete(tok); return { ok: true };          // ovalia-5 : autres sessions révoquées
+    p.pass = sha(p_new); p.fail = 0; for (const [tok, id] of [...db.sessions]) if (id === p.id && tok !== p_secret) db.sessions.delete(tok); return { ok: true };          // ovalia-5 : autres sessions révoquées
   },
   ovalia_rescue_new({ p_secret, p_pass }) {
     const id = who(p_secret), p = db.players.get(id); if (!p.pass) raise('no-pass');

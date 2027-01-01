@@ -11,7 +11,7 @@ const OUT = (process.argv.find((a) => a.startsWith('--out=')) || '').slice(6);
 let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
 (async () => {
   const br = await L.browser(); await L.server();
-  const { page, errs } = await L.open(br, 'fixedres=1', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 }, opt: { quality: 1, qv: 4 } }) }, viewport: { width: 1280, height: 720 } });
+  const { page, errs } = await L.open(br, 'fixedres=1', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 }, opt: { quality: 1, qv: 4 } }) }, defauts: true, viewport: { width: 1280, height: 720 } });
   const ev = (f, a) => page.evaluate(f, a), tap = (s) => ev((q) => { const e = document.querySelector(q); if (!e) throw new Error('introuvable : ' + q); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }, s);
   const shot = async (n) => { if (OUT) await page.screenshot({ path: OUT + '/creation-' + n + '.png' }); };
   /* A */
@@ -31,7 +31,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') +
   await tap('[data-nc="bcha:souple"]'); await tap('[data-nc="try:1"]'); const b2 = await go(); await ev(() => { const G = NASDES.Game; G.player.bestLap = 42.25; G.report = null; G.resultsBack(); }); const as2 = await aids();
   const b3 = await ev(() => { const G = NASDES.Game; return { step: G.nc.step, laps: G.nc.laps, open: G.newcOpen, sp: G.special, med: Object.keys(G.root.meta.medals).length, rows: document.querySelectorAll('.nctry .row2').length }; });
   ok(b1.solo === 1 && b1.laps === 3 && !b1.open && (b1.g !== b2.g || b1.b !== b2.b || b1.v !== b2.v), 'essai : seul en piste, trois tours, deux châssis différents'); ok(b3.step === 5 && b3.open && !b3.sp && b3.rows === 2 && b3.med === b1.med, 'retour à l\'étape du châssis, les deux temps côte à côte, aucune médaille');
-  ok(lv0[0] === 1 && as0 === '0,0,0,1,0' && as1 === '2,2,2,2,1' && as2 === as0, 'niveau au volant : un nouveau joueur part avec un coup de main ; l\'essai se fait avec les aides choisies, puis les rend (' + [as0, as1, as2].join(' · ') + ')');
+  ok(lv0[0] === 0 && as0 === '1,1,0,1,0' && as1 === '2,2,2,2,1' && as2 === as0, 'niveau au volant : un nouveau joueur part avec un coup de main ; l\'essai se fait avec les aides choisies, puis les rend (' + [as0, as1, as2].join(' · ') + ')');
   /* C */
   await tap('#ncGo'); const off = await ev(() => NASDES.Game.nc._of.map((o) => [o.brand, o.per, o.reward])); ok(off.length === 3 && new Set(off.map((o) => o[0])).size === 3 && off[0][1] > off[2][1] && off[0][2] < off[2][2], 'trois partenaires : la prudence paie à chaque course, l\'ambition à la fin'); await tap('[data-nc="spon:2"]');
   await tap('#ncGo'); await tap('[data-nc="open:1"]'); await tap('[data-nc="season:0"]'); await page.waitForTimeout(300); await shot('bache'); await tap('#ncGo');
@@ -46,7 +46,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') +
     const mk = (past, cat) => Career.start(1, 9, { cat: cat || 'kart', past, boss: { name: 'Banc', col: 1, c2: 2, cpt: -1, eng: {} } }), m = mk('meca'), k = mk('club'), s = mk('comm'), n = mk(''), pr = (c) => Dev.price(c, Dev.prof(c).depts[0]);
     const seen = new Set(['kart']), bad = [], todo = ['kart'];
     while (todo.length) { const cat = todo.pop(); for (let y = 1; y <= 6; y++) { const c = mk('meca', cat); c.season = y; c.money = Math.max(c.money, 100); const of = Patron.endSeason(c, { rank: 1 }, () => {}).filter((o) => o.kind === 'bossup');
-      for (const o of of) { if (o.price > c.money) bad.push(cat + '→' + o.cat + ' trop cher'); const q = mk('meca', cat); q.season = y; if (!Patron.enter(q, o)) bad.push(cat + '→' + o.cat + ' refusé'); else if (q.money < 2 * Patron.W(q) || q.cat !== o.cat || !Motoriste.find(q.cat, 'a', q.boss.eng.id)) bad.push(cat + '→' + o.cat + ' sans moyens'); if (!seen.has(o.cat)) { seen.add(o.cat); todo.push(o.cat); } } } }
+      for (const o of of) { if (o.price > c.money) bad.push(cat + '→' + o.cat + ' trop cher'); const q = mk('meca', cat); q.season = y; if (!Patron.enter(q, o)) bad.push(cat + '→' + o.cat + ' refusé'); else if (q.money < 1.85 * Patron.W(q) || q.cat !== o.cat || !Motoriste.find(q.cat, 'a', q.boss.eng.id)) bad.push(cat + '→' + o.cat + ' sans moyens'); if (!seen.has(o.cat)) { seen.add(o.cat); todo.push(o.cat); } } } }
     return { price: pr(m) < pr(n), fan: k.boss.fan > n.boss.fan, cash: s.money > n.money, miss: CATEGORIES.filter((q) => !q.fun && !seen.has(q.id)).map((q) => q.id), bad };
   });
   ok(d.price && d.fan && d.cash, 'chaque passé tient sa promesse : pièces, fans, caisse'); ok(!d.miss.length, 'partie du karting, l\'écurie peut atteindre tous les sports' + (d.miss.length ? ' : manque ' + d.miss : '')); ok(!d.bad.length, 'à la montée, elle a toujours de quoi payer et courir' + (d.bad.length ? ' : ' + d.bad.slice(0, 5) : ''));

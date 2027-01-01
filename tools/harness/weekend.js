@@ -173,7 +173,7 @@ async function partB(br, cats) {
         let q = null;
         if (G.race.state === 'qualy') { const fmt = Qualy.code(G), x = W.run(1500); q = { fmt, t: Math.round(x.t), ok: x.phase === 'qres', my: G.qualyRes && (G.qualyRes.find((o) => o.id === 0) || {}).pos }; if (x.err) return { err: x.err, steps }; if (G.qresOpen) Qualy.go(G); }
         const kind = ses.k === 'sprint' ? 'sprint' : 'race', laps0 = G.race.laps; let x = W.run(1500, kind === 'sprint' ? 2 : 3);
-        for (let d = 0; d < 12 && !x.err && G.report && (G.report.tour || G.report.monsterHold) && !G.report.career; d++) { G.againTour(); if (G.race.state === 'menu') G.beginRace(); x = W.run(1500, 3); }          // drift : runs du duel puis tour suivant ; monster : freestyle après la course
+        for (let d = 0; d < 24 && !x.err && G.report && (G.report.tour || G.report.monsterHold) && !G.report.career; d++) { G.againTour(); if (G.race.state === 'menu') G.beginRace(); x = W.run(1500, 3); }          // drift : runs du duel puis tour suivant ; monster : freestyle après la course
         if (x.err) return { err: x.err, steps };
         if (ses.k === 'heats' || ses.k === 'survival' || ses.k === 'lcq') {          // manches et repêchage conduits : ni points, ni manche avancée
           const rep2 = G.report && (G.report.heat || G.report.lcq);

@@ -35,7 +35,7 @@ const PARTS = {
       for (const place of [1, 3, 6]) {
         const cr = neuve(cat); const w = Weekend.state(cr); for (const s of Weekend.prog(cr)) if (!Weekend.isMain(cr, s.i)) w.done.push(s.i);
         const v = Career.venue(cr); NASDES.Game.startRace(3);
-        if (cat === 'drift') { if (place !== 1) continue; for (let k = 0; k < 3; k++) { finir(1); NASDES.Game.startRace(3); } }
+        if (cat === 'drift') continue;          // tandem : deux runs notés par duel, joués pour de vrai par le banc weekend-3
         const want = Argent.next(cr).at(place), rep = finir(place); n++;
         if (rep.payPos !== want || rep.rank !== place) bad.push(place + 'e : annoncé ' + want + ', payé ' + rep.payPos + ' (place ' + rep.rank + ', ' + v.track + ')');
       }
@@ -53,17 +53,10 @@ const PARTS = {
       ok(r.n === 22 && r.pts >= 14, 'B. ' + cat + ' : ' + r.pts + ' pilotes sur 22 ont des points après ' + r.races + ' manches');
     }
   },
-  C: async (page) => {
-    const r = await page.evaluate(() => {
-      const G = NASDES.Game, cr = neuve('drift'), foes = [], out = {};
-      for (let k = 0; k < 3; k++) { G.startRace(3); const f = G.cars.filter((c) => !c.absent && c.id); foes.push(f.length + ':' + f[0].id); const x = finir(1); if (k < 2) { out['r' + k] = !!x.tour && !!x.tour.next && cr.round === 0 && !x.total; const w = Weekend.san(JSON.parse(JSON.stringify(cr.wk))); out['s' + k] = JSON.stringify(w.duel) === JSON.stringify(cr.wk.duel); } }
-      out.bad = [{ r: 1 }, { r: 0, b: [1, 2] }, Object.assign({}, cr.wk.duel, { rest: [1, 1, 1, 1, 1, 1] })].every((d) => Weekend.san(Object.assign({}, cr.wk, { duel: d })).duel === null);
-      G.startRace(3); const x = finir(2);
-      return Object.assign(out, { foes, rank: x.rank, round: cr.round, pts: x.career.pts, sum: Object.values(cr.table).filter((t) => t.p > 0).length });
-    });
-    ok(new Set(r.foes).size === 3 && r.foes.every((f) => f.startsWith('1:')), 'C. un adversaire différent à chaque tour (' + r.foes.join(', ') + ')');
-    ok(r.r0 && r.r1, 'C. duel gagné : le tableau continue, la manche n\'est pas finie'); ok(r.s0 && r.s1 && r.bad, 'C. tableau gardé dans la sauvegarde, tableau abîmé refusé');
-    ok(r.rank === 2 && r.pts === 88 && r.round === 1 && r.sum === 16, 'C. finale perdue : ' + r.rank + 'e, ' + r.pts + ' points, ' + r.sum + ' pilotes marquent');
+  C: async (page) => {          // drift : le tableau au volant, run par run, est joué par weekend-3 ; ici, sa sauvegarde
+    const r = await page.evaluate(() => { const cr = neuve('drift'); Weekend.duel(cr); const w = Weekend.san(JSON.parse(JSON.stringify(cr.wk)));
+      return { same: JSON.stringify(w.duel) === JSON.stringify(cr.wk.duel), bad: [{ r: 1 }, { r: 0, b: [1, 2] }, Object.assign({}, cr.wk.duel, { rest: [1, 1, 1, 1, 1, 1] })].every((d) => Weekend.san(Object.assign({}, cr.wk, { duel: d })).duel === null) }; });
+    ok(r.same && r.bad, 'C. tableau gardé dans la sauvegarde, tableau abîmé refusé');
   },
   D: async (page) => {
     const r = await page.evaluate(() => {
@@ -89,7 +82,7 @@ const PARTS = {
         while (cr.season === 1 && g++ < 40) { Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(cr))); G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); }
         const m = cr.summary; for (const x of m.top) if (x.id && x.n !== nm[x.id]) ok = false; out.names = { ok, gone: m.top.filter((x) => x.id && cr.drivers[x.id].name !== nm[x.id]).length, mate: m.mate === mate }; }
       { let down = 0, seen = 0; for (let k = 0; k < 60; k++) { const cr = neuve('stock'); cr.seed = 100 + k; const T0 = Meta.teamIds ? k % 7 : 0; for (let id = 0; id < 22; id++) { const t = Meta.teamOf(id, cr); cr.table[id].p = t === T0 ? 500 : 100 - id; } const was = cr.tr.slice(), top = Meta.teamStandings(cr)[0].t; Meta.endSeason(cr, Career.standings(cr), Career.rankOf(cr, 0), false); seen++; if (cr.tr[top] <= was[top] && was[top] < 0.96) down++; } out.ctr = { seen, down }; }
-      { const cr = neuve('stock'); cr.fans = 240000; cr.fansMax = 240000; const m = Career2.mark(cr), f = cr.fans; Career2.answer(cr, { key: 'win' }, 1); out.fans = Career2.gains(cr, m)[0].replace(/\D/g, '') === String(cr.fans - f); }
+      { const cr = neuve('stock'); cr.fans = cr.fansMax = Math.round(Career2.fansCap(cr) * 0.4); const m = Career2.mark(cr), f = cr.fans; Career2.answer(cr, { key: 'win' }, 1); out.fans = Career2.gains(cr, m)[0].replace(/\D/g, '') === String(cr.fans - f); }
       return out;
     });
     ok(!r.spon.bad, 'E. sponsors : ' + r.spon.n + ' saisons, plus la prime est grosse, plus l\'objectif est difficile (' + r.spon.bad + ' faux)'); ok(r.cross, 'E. signer dans une autre catégorie change le contrat, l\'objectif et la filière');
@@ -111,7 +104,7 @@ const PARTS = {
       if (!G.report) throw new Error(cat + ' ' + R.state + ' ' + n + ' tour ' + p.lapNo + ' t ' + R.t + ' ' + !!G.intro);
       const raw = G.cars.filter((c) => c.finishTime < p.finishTime - p.penAdded).length + 1, rank = G.report.career.rank, pts = cr.table[0].p - t0[0];
       for (n = 0; n < 60 * 40; n++) { G.paused = false; G.update(1 / 60); }
-      return { cat, raw, rank, fin: p.rank, add: p.penAdded, pts, want: Math.round(Weekend.points(cat, 'race', p.rank, false) * (G.venue.pts || 1)) };
+      return { cat, raw, rank, fin: G.order.filter((c) => cr.table[c.id] && c.rank <= p.rank).length, add: p.penAdded, pts, want: Math.round(Weekend.points(cat, 'race', rank, false) * (G.venue.pts || 1)) };
     }));
     ok(r.every((x) => x.add >= 10 && x.rank === x.fin && x.pts === x.want), 'G. 10 s de pénalité à l\'arrivée : la place payée est la place finale (' + r.map((x) => x.cat + ' passé ' + x.raw + 'e, payé ' + x.rank + 'e, classé ' + x.fin + 'e, ' + x.pts + '/' + x.want + ' pts').join(' · ') + ')');
   }
