@@ -105,6 +105,9 @@ step('G. anti-XSS', () => {
     if (!/script-src 'self'/.test(csp[1])) ko("G. CSP : script-src doit rester 'self'");
     if (/script-src[^;]*(unsafe-inline|unsafe-eval)/.test(csp[1])) ko('G. CSP : unsafe-inline/unsafe-eval interdit dans script-src');
     if (!/object-src 'none'/.test(csp[1])) ko("G. CSP : object-src 'none' attendu");
+    for (const d of ["default-src 'self'", "frame-src 'none'", "script-src-attr 'none'", "base-uri 'none'", "form-action 'none'", 'connect-src '])
+      if (!csp[1].includes(d)) ko('G. CSP : directive ' + d + ' absente (durcissement N-D10, ne pas rouvrir sans relecture)');
+    if (/connect-src[^;]*\*/.test(csp[1])) ko('G. CSP : connect-src ne doit pas contenir de joker');
   }
   /* les fonctions réelles du jeu, extraites et exercées */
   const menus = read('js/15h-menus.js'), chat = read('js/15zzx-menus.js');
@@ -173,8 +176,19 @@ step('H. confiance', () => {
   if (/De 6 à 72 caractères/.test(read('js/15zzw-comptes.js'))) ko('H. indice mot de passe de récupération revenu à 6 caractères');
   if (/id="m2Keep" checked/.test(read('js/15zzw-comptes.js'))) ko('H. envoi automatique de la sauvegarde recoché par défaut (opt-in)');
   if (!/restoreAvantImport/.test(read('js/12-save.js')) || !/restoreimp/.test(read('js/15h-menus.js'))) ko('H. restauration de la copie d\'avant import débranchée');
-  for (const f of ['docs/PROMPT_REFONTE.md', 'docs/ANALYSE_OUTILLEE.md'])
-    if (!/bannière ajoutée/.test(read(f))) ko('H. ' + f + ' sans bannière de document historique');
+  for (const f of ['docs/PROMPT_REFONTE.md', 'docs/ANALYSE_OUTILLEE.md', 'docs/AUDIT.md', 'docs/AUDIT_3.md', 'docs/AUDIT_4.md', 'docs/AUDIT_5.md', 'docs/AUDIT_6.md', 'docs/AUDIT_7.md', 'docs/AUDIT_8.md', 'docs/AUDIT_JOUEUR.md', 'docs/AUDIT_JOUEUR_2.md', 'docs/CORRECTIONS_6.md', 'docs/PLAN_REFONTE.md', 'docs/SUITE-VOLANT-REPLAYS.md'])
+    if (!/bannière ajoutée/.test(read(f))) ko('H. ' + f + ' sans bannière de document historique (docs/HISTORIQUE.md)');
+  if (!has('docs/HISTORIQUE.md')) ko('H. docs/HISTORIQUE.md absent (index des documents datés)');
+  /* manifestes : captures wide + narrow déclarées, fichiers présents, taille PNG = taille déclarée (N-D9) */
+  for (const mf of ['manifest.webmanifest', 'manifest.en.webmanifest']) {
+    const man = JSON.parse(read(mf)), shots = man.screenshots || [];
+    for (const form of ['wide', 'narrow']) if (!shots.some((x) => x.form_factor === form)) ko('H. ' + mf + ' sans capture ' + form);
+    for (const x of shots) {
+      if (!has(x.src)) { ko('H. capture absente : ' + x.src); continue; }
+      const b = fs.readFileSync(path.join(ROOT, x.src));
+      if (b.length > 24 && b.toString('ascii', 1, 4) === 'PNG') { const dim = b.readUInt32BE(16) + 'x' + b.readUInt32BE(20); if (dim !== x.sizes) ko('H. capture ' + x.src + ' : ' + dim + ' réel, ' + x.sizes + ' déclaré'); }
+    }
+  }
   return 'licence, crédits, vie privée présents ; vitrine sans promesse fausse';
 });
 

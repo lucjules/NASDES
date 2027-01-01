@@ -157,7 +157,7 @@ const Cockpit = (() => {
   const mt = (c, k) => new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(k == null ? 0.35 : k), side: THREE.DoubleSide });
   const dark = mt(0x24272e), trim = mt(0x4a4f5a), glove = mt(0x363a44), roof = mt(0x343840), pad = mt(0x2b2e36), panel = mt(0x3d424c);
   const BOX = new THREE.BoxGeometry(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), W2 = new THREE.Vector3(), Q = new THREE.Quaternion();
-  let car = null, kind = '', root = null, spin = null, gloves = [], arms = [], shoulders = [], cv = null, cx = null, tex = null, txt = '', on = false, near0 = 0;
+  let car = null, kind = '', root = null, spin = null, gloves = [], arms = [], shoulders = [], cv = null, cx = null, tex = null, txt = '', on = false, near0 = 0, noMfd = false;
   /* audit 6 : l'habitacle a sa propre scène, dessinée par-dessus l'image (avant : volant, mains et planche de bord étaient
      sous le capot de la carrosserie, donc invisibles ; on ne voyait qu'un bout de planche qui flottait à gauche) */
   const cs = new THREE.Scene(), holder = new THREE.Group(), hemi = new THREE.HemisphereLight(0xffffff, 0x8ea083, 1), sunL = new THREE.DirectionalLight(0xffffff, 1);
@@ -250,7 +250,7 @@ const Cockpit = (() => {
   }
   function draw(G, c) {
     const v = G.speedOut ? G.speedOut(Math.hypot(c.vx, c.vz)) : Math.round(Math.hypot(c.vx, c.vz) * 3.6), g = c.gear ? String(c.gear) : 'N', rpm = clamp(c.rpm || 0, 0, 1.05);
-    const m = typeof MFD !== 'undefined' && MFD.open && MFD.screen ? MFD.screen() : null, an = style === 'stock';
+    const m = !noMfd && typeof MFD !== 'undefined' && MFD.open && MFD.screen ? MFD.screen() : null, an = style === 'stock';          // écran partagé : le menu rapide du joueur 1 ne s'affiche pas sur le volant des autres
     const t = style + '|' + v + '|' + g + '|' + Math.round(rpm * (an ? 60 : 24)) + '|' + (m ? m.k : '') + '|' + (c.drs ? 1 : 0) + (c.attackT > 0 ? 1 : 0) + (c.p2pT > 0 ? 1 : 0) + '|' + ici(G, c).join() + '|' + Math.round(c.ers != null ? c.ers / 4 : c.energy != null ? c.energy / 4 : -1) + '|' + Math.round((c.heat || 0) / 4) + '|' + Math.round(c.fuel || 0);
     if (t === txt) return; txt = t;
     cx.setTransform(SC, 0, 0, SC, 0, 0); cx.fillStyle = '#05070a'; cx.fillRect(0, 0, 256, 96);
@@ -427,11 +427,16 @@ const Cockpit = (() => {
     else b({ up: 0, down: 2, next: 1, prev: 3, ok: 4, open: 5 }[k] || 0);
   }
   /* appelée par le rendu : p = voiture du joueur en vue cockpit, ou null */
-  function set(G, p) {
-    const cam = G.camera;
+  /* opts (écran partagé) : cam = caméra du quadrant · reuseKind = même famille de voiture, on garde l'habitacle construit
+     (le reconstruire à chaque quadrant et chaque image coûterait plus que le rendu) · noMfd = pas le menu du joueur 1 */
+  function set(G, p, opts) {
+    const cam = (opts && opts.cam) || G.camera, mainCam = cam === G.camera;
+    noMfd = !!(opts && opts.noMfd);
     if (p) {
-      if (car !== p || kind !== p.kind || (p.mdl | 0) !== mdl0) build(p);
-      if (!on) { on = true; near0 = cam.near; cam.near = p.kind === 'kart' ? 0.6 : 0.2; cam.updateProjectionMatrix(); document.body.classList.add('cockpit'); }          // kart : son propre volant et les bras du pilote, dans la carrosserie, restent derrière le plan proche (sinon deux volants)
+      if (car && car !== p) { if (car.decals) car.decals.visible = true; if (car.glassMesh) car.glassMesh.visible = true; }          // la voiture précédente retrouve ses décalques et ses vitres
+      if (kind !== p.kind || (!(opts && opts.reuseKind) && (car !== p || (p.mdl | 0) !== mdl0))) build(p);
+      car = p;
+      if (!on) { on = true; if (mainCam) { near0 = cam.near; cam.near = p.kind === 'kart' ? 0.6 : 0.2; cam.updateProjectionMatrix(); document.body.classList.add('cockpit'); } }          // kart : son propre volant et les bras du pilote, dans la carrosserie, restent derrière le plan proche (sinon deux volants)
       p.group.visible = !p.gone;
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
       if (root) {
@@ -445,7 +450,7 @@ const Cockpit = (() => {
         if (btns.length || rots.length) anim();
       }
     } else if (on) {
-      on = false; cam.near = near0 || 0.5; cam.updateProjectionMatrix(); document.body.classList.remove('cockpit');
+      on = false; if (mainCam) { cam.near = near0 || 0.5; cam.updateProjectionMatrix(); document.body.classList.remove('cockpit'); }
       if (car) { if (car.decals) car.decals.visible = true; if (car.glassMesh) car.glassMesh.visible = true; car.group.visible = !car.gone; }
       if (root) root.visible = false;
     }

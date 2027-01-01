@@ -8,7 +8,7 @@
    - Clic « sans souris » (lecteur d'écran, element.click()) : même chemin.
    - Après un clic clavier, l'écran est redessiné : le focus est remis sur le même bouton, sinon Tab repartirait du haut. */
 {
-  const BTN = '[role="button"],[role="tab"]', SKIP = '#touch,#hud,#mirror,#nowPlay,#flagFrame,#banner';
+  const BTN = '[role="button"],[role="tab"]', SKIP = '#touch,#duoTouch,#hud,#mirror,#nowPlay,#flagFrame,#banner';
   const shown = (e) => e.getClientRects().length > 0;
   const live = (e) => e && e.matches && e.matches(BTN) && !e.closest(SKIP) && shown(e) && e.getAttribute('aria-disabled') !== 'true';
   const kbd = (el) => { try { return el.matches(':focus-visible'); } catch (e) { return true; } };        // focus venu du clavier : un bouton cliqué à la souris ne doit pas avaler la touche Entrée (raccourci « DÉPART »)

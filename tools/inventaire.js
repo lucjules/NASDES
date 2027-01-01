@@ -51,7 +51,8 @@ console.log('circuits/disciplines/trophées : jeu chargé requis → tools/harne
 if (process.argv.includes('--write')) {
   const date = new Date().toISOString().slice(0, 10);
   const netVer = (/const NET_VER = (\d+)/.exec(fs.readFileSync(path.join(root, 'js/15zzu-reseau.js'), 'utf8')) || [])[1] || '?';
-  const sql = fs.readdirSync(path.join(root, 'docs/supabase')).filter((f) => f.endsWith('.sql')).sort();
+  const APPLIQUES = ['ovalia-5-moderation.sql', 'ovalia-6-classements-mode.sql'];          // appliqués par l'auteur le 1er janvier 2027 (docs/HISTORIQUE.md)
+  const sql = fs.readdirSync(path.join(root, 'docs/supabase')).filter((f) => f.endsWith('.sql') && !APPLIQUES.includes(f)).sort();
   const bloc = [
     '<!-- ETAT:DEBUT (généré par node tools/inventaire.js --write, ne pas éditer à la main) -->',
     '> **État actuel (' + date + ', régénéré)** — produit : 87 circuits, 25 disciplines et 25 catégories, Auto + 7 niveaux graphiques (Ultra bas → Hyper Max), au moins 80 trophées, 60 carrières au plus, 12 circuits créés au plus (éditeur à points, codes `OVT2`, anciens codes `OVT1` encore lisibles ; circuit créé proposable en salon par l\'hôte). Mesuré dans les fichiers : ' + js.length + ' scripts du jeu (' + jsLines + ' lignes), ' + defer + '/' + scripts + ' balises script en `defer`, précache hors ligne ' + swFiles.length + ' fichiers / ' + mio(swBytes) + ', voix ' + voix.length + ' fichiers / ' + mio(size(voix)) + ' à la demande, protocole salon `NET_VER ' + netVer + '`. Détail : [`docs/ETAT.md`](docs/ETAT.md). Le reste de ce README est en partie un journal par couches : les sections datées ou « vérifié pour… » décrivent l\'état de leur époque, pas forcément le jeu actuel.',
@@ -79,7 +80,7 @@ if (process.argv.includes('--write')) {
     'Produit (vérifié jeu chargé par `tools/harness/inventory.js`, pas comptable statiquement) : ' +
     '87 circuits, 25 disciplines, 25 catégories, au moins 80 trophées, 60 carrières au plus, ' +
     '12 circuits créés au plus, salons jusqu\'à 8 pilotes, classements du monde par catégorie/circuit ' +
-    'et par mode de conduite (tableaux par mode ouverts par `ovalia-6-classements-mode.sql`, à appliquer par l\'auteur).\n';
+    'et par mode de conduite (tableaux par mode ouverts, `ovalia-5`/`ovalia-6` appliqués le 1er janvier 2027 ; `ovalia-7` rapports de bug pas encore).\n';
   fs.writeFileSync(path.join(root, 'docs/ETAT.md'), etat);
   console.log('README (bloc état) + docs/ETAT.md régénérés');
 }

@@ -4,9 +4,9 @@
    - Contre-la-montre : un tableau par catégorie et circuit (« tt:catégorie:circuit », tous modes mélangés, historique)
      ET un tableau par mode de conduite (« tt:catégorie:circuit:m0|m1|m2 », D43) : m0 sans aide direction/freinage ni gaz
      automatique, m1 aides légères, m2 aides fortes ou gaz automatique. Le mode est celui du départ du contre-la-montre.
-     Tant que le SQL docs/supabase/ovalia-6-classements-mode.sql n'est pas appliqué par l'auteur, le serveur refuse les
-     tableaux par mode : le temps y est gardé sur l'appareil (file Q.k, reproposé à chaque ouverture) et le tableau
-     mélangé continue de recevoir le temps — l'écran le dit (« pas encore de classement ») au lieu de promettre.
+     SQL docs/supabase/ovalia-6-classements-mode.sql appliqué par l'auteur le 1er janvier 2027 : les tableaux par mode
+     sont ouverts. Le repli reste : si le serveur refuse un tableau (circuit inconnu de la base), le temps est gardé
+     sur l'appareil (file Q.k, reproposé à chaque ouverture) et l'écran le dit au lieu de promettre.
      Chaque nouveau record part tout seul,
      avec son fantôme (le code « OVG1. » des fantômes partagés, 15w-modes3.js) ; on peut télécharger celui des 20 premiers.
    - Défis de la semaine : le chrono de la semaine (« wk:semaine:catégorie:circuit ») et le tableau des médailles des trois défis.
@@ -48,7 +48,35 @@ const Boards = {
     const ks = Object.keys(Q.b); if (ks.length > 24) delete Q.b[ks[0]];
     this.saveQ();
   },
-  queueWeek(w, m, tt) { const Q = this.loadQ(); Q.w[w] = { m: m.slice(0, 3), tt: tt || 0 }; for (const k of Object.keys(Q.w)) if (+k < w - 1) delete Q.w[k]; this.saveQ(); },
+  /* C46 v7 · validation des médailles de la semaine avant tout envoi : chaque médaille doit porter sa preuve
+     (le résultat qui l'a gagnée, rangée à l'arrivée par 15w-modes3.js) et cette preuve doit correspondre EXACTEMENT
+     au défi tiré pour cette semaine (Week.make : catégorie, circuit, kind, need, grille, tours) et recalculer la
+     médaille annoncée (m3Medal / ttMedal). Sans preuve — ancienne sauvegarde, file trafiquée, médaille déclarée à la
+     main — la médaille reste locale et n'est pas envoyée. Rend { m, tt, proof } nettoyés. */
+  validateWeek(w, m, tt, proof) {
+    const out = { m: [0, 0, 0], tt: 0, proof: [null, null, null] };
+    let list; try { list = Week.make(+w).list; } catch (e) { return out; }
+    const mm = Array.isArray(m) ? m : [], pp = Array.isArray(proof) ? proof : [];
+    const q0 = pp[0], c0 = list[0];
+    if (q0 && q0.kind === 'tt' && q0.cat === c0.cat && q0.track === c0.track && q0.tt > 0 && Math.abs((+tt || 0) - q0.tt) < 0.011) {
+      out.tt = Math.round(q0.tt * 100) / 100;
+      out.m[0] = Math.min(clamp(mm[0] | 0, 0, 3), ttMedal(out.tt, c0.track, c0.cat));
+      if (out.m[0] > 0 || out.tt > 0) out.proof[0] = { m: out.m[0], kind: 'tt', tt: out.tt, cat: c0.cat, track: c0.track };
+      if (!out.m[0]) out.proof[0] = out.tt > 0 ? out.proof[0] : null;
+    }
+    for (const i of [1, 2]) {
+      const q = pp[i], c = list[i]; if (!q || !c) continue;
+      const need = (c.need || M3_NEED[c.kind] || []).slice(0, 3);
+      if (q.kind !== c.kind || q.cat !== c.cat || q.track !== c.track) continue;
+      if (!Array.isArray(q.need) || need.some((v, j) => (q.need[j] | 0) !== v)) continue;
+      if ((q.grid | 0) !== (c.grid | 0) || (q.laps | 0) !== (c.laps | 0)) continue;
+      const calc = m3Medal(c.kind, need, { out: !(q.rank > 0), rank: q.rank | 0, gain: q.gain | 0, passes: q.passes | 0 });
+      out.m[i] = Math.min(clamp(mm[i] | 0, 0, 3), calc);
+      if (out.m[i] > 0) out.proof[i] = { m: out.m[i], kind: c.kind, need, rank: q.rank | 0, gain: q.gain | 0, passes: q.passes | 0, cat: c.cat, track: c.track, grid: c.grid | 0, laps: c.laps | 0, field: q.field | 0 };
+    }
+    return out;
+  },
+  queueWeek(w, m, tt, proof) { const Q = this.loadQ(), v = this.validateWeek(w, m, tt, proof); Q.w[w] = v; for (const k of Object.keys(Q.w)) if (+k < w - 1) delete Q.w[k]; this.saveQ(); return v; },
   /* tableau pas encore ouvert dans la base : le temps attend sur l'appareil */
   keepTime(b, o) { const K = this.loadQ().k; if (!K[b] || o.t < K[b].t) K[b] = o; const ks = Object.keys(K); if (ks.length > 12) delete K[ks[0]]; },
   retried: false,
@@ -76,9 +104,15 @@ const Boards = {
         }
       }
       for (const w of Object.keys(Q.w)) {
-        const o = Q.w[w];
-        try { await Online.rpc('ovalia_week_submit', { p_secret: Online.me.s, p_week: +w, p_m: o.m, p_tt_ms: o.tt ? Math.round(o.tt * 1000) : null }); if (Q.w[w] === o) delete Q.w[w]; this.saveQ(); this.drop(this.medKey(+w)); }
-        catch (e) { if (e.code === 'net' || e.code === 'rate' || e.code === 'server') throw e; if (Q.w[w] === o) delete Q.w[w]; this.saveQ(); }
+        const o0 = Q.w[w], o = this.validateWeek(+w, o0.m, o0.tt, o0.proof);          /* revalidée à l'envoi : la file locale a pu être trafiquée */
+        if (!o.m.some((v) => v > 0) && !o.tt) { if (Q.w[w] === o0) delete Q.w[w]; this.saveQ(); continue; }          /* rien de prouvé : rien ne part */
+        try {
+          try { await Online.rpc('ovalia_week_submit2', { p_secret: Online.me.s, p_week: +w, p_m: o.m, p_tt_ms: o.tt ? Math.round(o.tt * 1000) : null, p_proof: o.proof }); }
+          catch (e2) { if (e2.code !== 'server') throw e2;          /* SQL ovalia-8 pas encore appliqué : l'ancien envoi reçoit les médailles déjà validées ici */
+            await Online.rpc('ovalia_week_submit', { p_secret: Online.me.s, p_week: +w, p_m: o.m, p_tt_ms: o.tt ? Math.round(o.tt * 1000) : null }); }
+          if (Q.w[w] === o0) delete Q.w[w]; this.saveQ(); this.drop(this.medKey(+w));
+        }
+        catch (e) { if (e.code === 'net' || e.code === 'rate' || e.code === 'server') throw e; if (Q.w[w] === o0) delete Q.w[w]; this.saveQ(); }
       }
       if (Object.keys(Q.b).length || Object.keys(Q.w).length) this.again = true;          // arrivés pendant l'envoi : un tour de plus
     } catch (e) { this.again = false; /* hors ligne : les envois attendent */ } finally { this.busy = false; Gm.boardRefreshAll(); if (this.again) { this.again = false; setTimeout(() => this.flush(Gm), 50); } }
@@ -105,7 +139,7 @@ Object.assign(Game, {
           : '<b>' + defiTime(x.t / 1000) + '</b>' + (x.g && !me ? '<span class="chip olgh" data-q="olgh:' + key + '|' + x.p + '" role="button" title="' + T('Courir contre ce fantôme') + '">' + T('Fantôme') + '</span>' : '<span></span>');
         return '<div class="' + (me ? 'me' : '') + '"><em>' + x.r + '</em><span>' + escH(typeof netFilter === 'function' ? netFilter(String(x.n || '')) : x.n) + '</span>' + right + '</div>';
       }).join('') + '</div>';
-      body += '<div class="qnote">' + T(med ? 'Médailles déclarées par les appareils des joueurs, non recalculées par le serveur ; aides et flashbacks libres, affichés localement à côté de tes médailles.' : modeSel === undefined || modeSel === 'all' ? 'Temps déclarés par les appareils des joueurs ; modes de conduite mélangés.' : 'Temps déclarés par les appareils des joueurs, mode « {m} » seulement (aides déclarées au départ).', { m: Boards.modeLab(modeSel) }) + '</div>';          /* C46/D43 v3 */
+      body += '<div class="qnote">' + T(med ? 'Médailles validées sur l\'appareil : chaque médaille envoyée porte le résultat qui l\'a gagnée, recalculé avant envoi ; aides et flashbacks libres, affichés localement à côté de tes médailles.' : modeSel === undefined || modeSel === 'all' ? 'Temps déclarés par les appareils des joueurs ; modes de conduite mélangés.' : 'Temps déclarés par les appareils des joueurs, mode « {m} » seulement (aides déclarées au départ).', { m: Boards.modeLab(modeSel) }) + '</div>';          /* C46/D43 v3 */
       body += '<div class="qnote">' + (d.me ? T('Ta place : {r} sur {n}', { r: ord(d.me.r), n: d.total }) + (med ? '' : ' · ' + defiTime(d.me.t / 1000)) : T(med ? '{n} pilote(s) classé(s). Pas encore de médaille pour toi.' : '{n} pilote(s) classé(s). Pas encore de temps pour toi.', { n: d.total })) + '</div>';
     }
     return '<div class="qsec olb" data-olb="' + key + '">' + head + body + '</div>';
@@ -135,9 +169,11 @@ Object.assign(Game, {
   /* médailles de la semaine : envoyées quand elles changent */
   olWeek() {
     const W = this.root.meta.week; if (!W || W.w !== Week.id() || !(W.m.some((v) => v > 0) || W.tt > 0)) return;
-    const sig = W.m.join(',') + '|' + (W.tt || 0), Q = Boards.loadQ();
+    const v = Boards.validateWeek(W.w, W.m, W.tt, W.proof);
+    if (!v.m.some((x) => x > 0) && !v.tt) return;          /* médailles sans preuve (ancienne sauvegarde) : locales seulement */
+    const sig = v.m.join(',') + '|' + (v.tt || 0), Q = Boards.loadQ();
     if (Q.ws === sig + '@' + W.w) return;
-    Boards.queueWeek(W.w, W.m, W.tt); Q.ws = sig + '@' + W.w; Boards.saveQ(); Boards.flush(this);
+    Boards.queueWeek(W.w, W.m, W.tt, W.proof); Q.ws = sig + '@' + W.w; Boards.saveQ(); Boards.flush(this);
   }
 });
 

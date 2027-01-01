@@ -136,6 +136,13 @@ const Career = (() => {
     const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, mate: Pilote.on(d) && d.drivers[Meta.mateOf(d)] ? d.drivers[Meta.mateOf(d)].name : '', top: st.map((r) => ({ id: r.id, p: r.p, w: r.w, n: r.id && d.drivers[r.id] ? d.drivers[r.id].name : '' /* le nom de la saison finie : ce pilote peut partir à la retraite */ })), teams: d.owner ? [] : Meta.teamStandings(d).map((r) => ({ t: r.t, p: r.p, w: r.w })), mt: d.owner ? -1 : Meta.ptOf(d) };          // audit 8 (lot A3) : classement des constructeurs, et ton écurie
     const ctr = Patron.on(d) ? Patron.ctrPrize(d) : null; if (ctr) { summary.boss = { cr: ctr.rank, cp: ctr.n, name: d.boss.name }; d.money += ctr.n; Inter.book(d, 'ctr', ctr.n); }          // audit 8 (lot G) : la prime des constructeurs va à l'écurie, donc au pilote-patron
     d.money += prize + reward + promo; if (broke) { const paid = Math.min(Math.max(0, d.money), d.debt); d.money -= paid; d.debt = Math.round((d.debt - paid) * 1.1); } d.crisis = Argent.crisisOf(d); summary.crisis = d.crisis;          /* crise à deux niveaux selon la dette restante (C1 v3, voir Argent.crisisOf) */      // volet C : les primes remboursent ce qu'elles peuvent ; le reste est reporté avec 10 % d'intérêts (avant : effacé)
+    /* C1/C11 v7 : le compteur des saisons de crise grave et le verdict de faillite (seuils : Argent.bankruptRisk).
+       L'exécution attend la fin de l'intersaison logique (après Patron.season/unlead, plus bas) : vendre l'écurie
+       avant aurait cassé les offres et le duel déjà calculés. summary garde l'avertissement chiffré ou le bilan. */
+    d.crisisYears = d.crisis >= 2 ? ((d.crisisYears | 0) + 1) : 0;
+    const risk = Argent.bankruptRisk(d); summary.crisisYears = d.crisisYears; summary.debtAfter = d.debt || 0;
+    summary.bankruptWarn = risk.warn ? { debt: risk.debt, unit: risk.unit, ratio: risk.ratio, limit: risk.limit, years: risk.years } : null;
+    const bankrupt = risk.bankrupt;
     if (typeof Inter !== 'undefined') { Inter.book(d, 'prize', prize + reward + promo); summary.trBefore = Array.isArray(d.tr) ? d.tr.map((x) => Math.round(x * 1000) / 1000) : null; }          // audit 8 (lot J) : comptes de la saison, hiérarchie d'avant
     if (ctr) Patron.shareOut(d, nd);          // le pilote-patron partage ses bénéfices avec son équipe, toutes primes reçues
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
@@ -154,6 +161,20 @@ const Career = (() => {
     if (typeof Dev !== 'undefined') try { const reg = Dev.season(d, gs); if (reg) summary.reg = reg.id; } catch (e) { /* le développement ne bloque jamais la fin de saison */ }
     if (Patron.on(d)) Patron.season(d, rank);          // audit 8 (lot G) : contrat du coéquipier, recrues, partenaires de la nouvelle saison
     if (other) Patron.unlead(d, summary);
+    if (bankrupt) {          /* C1/C11 v7 : faillite définitive, exécutée une fois la nouvelle saison ouverte (round 0 : la vente est possible) */
+      if (Patron.on(d)) summary.bankrupt = Patron.bankruptcy(d);
+      if (!summary.bankrupt) {          // sans écurie à vendre : restructuration unique, dette plafonnée à ½ victoire, reste effacé
+        const unit = Math.max(1, Argent.crisisUnit(d)), capDebt = Math.round(0.5 * unit), debt0 = d.debt || 0;
+        d.debt = Math.min(debt0, capDebt); d.crisis = Argent.crisisOf(d); d.crisisYears = 0; d.bankruptions = ((d.bankruptions | 0) + 1);
+        d.rep = Math.max(0, Math.round(((d.rep || 0) - 5) * 10) / 10);
+        summary.bankrupt = { team: '', value: 0, sold: 0, debt: debt0, paid: 0, writtenOff: debt0 - d.debt, bonus: 0, cash: Math.round(d.money), salary: d.salary || 0 };
+      }
+      d.offers = (d.offers || []).filter((o) => o.kind !== 'bossup' && o.kind !== 'bosssell');          // les occasions du patron n'existent plus
+      summary.crisis = d.crisis; summary.bankruptWarn = null;
+      if (typeof Career2 !== 'undefined' && d.inbox) Career2.mail(d, 'La fédération', summary.bankrupt.team ? 'Faillite de {t}' : 'Dette restructurée',
+        summary.bankrupt.team ? '{t} est vendue d\'office pour {m} : les créanciers sont payés, le reste de la dette est effacé. Tu restes premier pilote de l\'équipe pour une saison, avec une prime de signature. Tu pourras racheter une écurie plus tard.' : 'Ta dette est plafonnée à une demi-victoire et le reste est effacé. La promotion reste bloquée tant qu\'elle n\'est pas remboursée.',
+        { t: summary.bankrupt.team, m: typeof fmtMoney === 'function' ? fmtMoney(summary.bankrupt.sold) : summary.bankrupt.sold }, true);
+    }
     d.summary = summary;
     return summary;
   }

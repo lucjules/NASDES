@@ -1,5 +1,8 @@
 # Septième audit : tous les petits détails, vérifiés puis corrigés
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Tu m'as dit que je n'étais pas encore allé assez dans les détails. Tu m'as donné des exemples :
 
 - le numéro d'une voiture cabossée qui reste figé et flotte au lieu d'être peint sur la coque ;

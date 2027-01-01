@@ -1,5 +1,8 @@
 # Sixième audit : tout ce qui ne va pas (analyse seule, sans correction)
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Tu m'as dit que tu étais déçu de l'audit 5, parce que je n'avais regardé que ce dont tu m'avais parlé, et un peu autour. Tu m'as demandé cette fois **un audit de TOUT**, très détaillé, et **seulement une analyse : aucune correction**.
 
 Donc, dans ce rapport :

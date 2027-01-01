@@ -1,5 +1,8 @@
 # Deuxième audit côté joueur
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Tu as trouvé un problème au départ en Grand Prix alors qu'on pensait que tout était bon. J'ai donc refait un tour complet, en jouant, avec trois questions :
 
 1. **Ton problème** : pourquoi il arrive, et est-ce qu'il arrive ailleurs ?

@@ -68,7 +68,7 @@ const NetRoom = {
     let track = TL.includes(c.track) ? c.track : TL[0], uc = '';
     if (fromNet && c.uc) { if (netGuestCirc(c.uc)) { track = 'usrnet'; uc = c.uc; } }          // circuit de l'hôte, inscrit temporairement
     else if (!fromNet && netUserTracks(k).includes(c.track)) { const own = netOwnCirc().find((x) => x.id === c.track); if (own) { track = c.track; try { uc = CircShare.encode(own); } catch (e) { uc = ''; } if (!uc) track = TL[0]; } }
-    return { cat: k, track, uc, laps: clamp(c.laps | 0, 0, 5), grid: clamp(c.grid | 0, 0, 1), start: clamp(c.start | 0, 0, 1), yellow: this.host && this.pub ? 0 : clamp(c.yellow | 0, 0, 1), qualy: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).quali ? 0 : clamp(c.qualy | 0, 0, 2), feAtk: clamp(c.feAtk == null ? Save.opt.feAtk | 0 : c.feAtk | 0, 0, 3),          // durée jusqu'à 25 % ; neutralisations seulement en salon privé
+    return { cat: k, track, uc, laps: clamp(c.laps | 0, 0, 5), grid: clamp(c.grid | 0, 0, 1), start: clamp(c.start | 0, 0, 1), yellow: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).yellow ? 0 : clamp(c.yellow | 0, 0, 1),          // pas de neutralisation dans les sports sans drapeau jaune (drift, derby, monster), comme les qualifs qualy: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).quali ? 0 : clamp(c.qualy | 0, 0, 2), feAtk: clamp(c.feAtk == null ? Save.opt.feAtk | 0 : c.feAtk | 0, 0, 3),          // durée jusqu'à 25 % ; neutralisations seulement en salon privé
       skill: clamp(c.skill | 0, 0, 100), ai: clamp(c.ai | 0, 0, 39), weather: clamp(c.weather | 0, 0, W.opts.length - 1),
       sky: QUICK_SKIES.some((s) => s[0] === c.sky) ? c.sky : 'day', dmg: fun ? 0 : clamp(c.dmg | 0, 0, DM.opts.length - 1), phys: fun ? 0 : clamp(c.phys | 0, 0, PHYS_MODES.length - 1), rounds: NET_ROUNDS.some((r) => r[0] === c.rounds) ? c.rounds : 1, fun, era: Epoques.has(k) ? Epoques.clean(k, c.era) : '' };
   },
@@ -879,7 +879,8 @@ Object.assign(Game, {
         '<div class="srow"><div class="sl"><b>' + T('Mode de conduite') + '</b></div>' + this.qChips('olphys', PHYS_MODES.map((m, i) => [i, T(m.name)]), c.phys) + '</div>' +
         '<div class="srow"><div class="sl"><b>' + T('Grille de départ') + '</b></div>' + this.qChips('olgrid', [[0, T('Tirage')], [1, T('Classement du salon')]], c.grid) + '</div>' +
         '<div class="srow"><div class="sl"><b>' + T('Départ') + '</b></div>' + this.qChips('olstart', [[0, T('Arrêté')], [1, T('Lancé sur ovale')]], c.start) + '</div>' +
-        (R0.pub ? '<div class="qnote">' + T('Neutralisations et manches : salon privé seulement.') + '</div>'
+        (!Sport.of(CAT[c.cat].disc).yellow || c.fun ? ''
+          : R0.pub ? '<div class="qnote">' + T('Neutralisations et manches : salon privé seulement.') + '</div>'
           : '<div class="srow"><div class="sl"><b>' + T('Neutralisations et manches') + '</b></div>' + this.qChips('olyel', [[0, T('Non')], [1, T('Oui, arbitrées par l\'hôte')]], c.yellow) + '</div>') +
         (R0.pub || c.fun || !Sport.of(CAT[c.cat].disc).quali ? '' : '<div class="srow"><div class="sl"><b>' + T('Qualifications synchronisées') + '</b></div>' + this.qChips('olqualy', [[0, T('Non')], [1, T('Courtes')], [2, T('Normales')]], c.qualy || 0) + '</div>') +
         (D.energy && D.atk !== false ? '<div class="srow"><div class="sl"><b>' + T('Mode attaque') + '</b></div>' + this.qChips('olfeatk', SETTINGS.find((s) => s.key === 'feAtk').opts.map((o, i) => [i, T(o)]), c.feAtk) + '</div>' : '') + '</div>';

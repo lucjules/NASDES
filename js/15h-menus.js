@@ -310,7 +310,7 @@ Object.assign(Game, {
     }
     else if (a === 'voixdl') this.voixDownload(el);
     else if (a === 'voixpurge') { const G = this; (window.PWA && PWA.purgerVoix ? PWA.purgerVoix() : Promise.resolve(0)).then((n) => { G.toast(n ? T('Voix téléchargées effacées ({n} fichiers)', { n }) : T('Aucune voix téléchargée à effacer'), 3000); G.renderSettings(); }); }
-    else if (a === 'majcheck') { if (window.PWA && PWA.verifier()) this.toast(T('Vérification des mises à jour…'), 2000); else this.toast(T('Hors ligne non disponible ici (page ouverte depuis le disque ?).'), 3000); setTimeout(() => this.pwaEtatMaj(), 2500); }
+    else if (a === 'majcheck') { if (window.PWA && PWA.verifier(true)) this.toast(T('Vérification des mises à jour…'), 2000); else this.toast(T('Hors ligne non disponible ici (page ouverte depuis le disque ?).'), 3000); setTimeout(() => this.pwaEtatMaj(), 2500); }
     else if (a === 'journal') {
       const txt = (window.OVALIA_JOURNAL && OVALIA_JOURNAL.text()) || '';
       if (!txt) { this.toast(T('Journal vide : aucune erreur enregistrée.'), 2200); return; }

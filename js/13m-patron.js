@@ -308,14 +308,32 @@ const Patron = (() => {
   const value = (c) => { let f = 0; for (let i = 1; i <= (c.rd.fac | 0); i++) f += i; return R50(0.75 * (priceOf(c, c.boss.t) - K.cash * W(c)) + 0.35 * K.fac * W(c) * f); };
   /* vente : l'argent, et un contrat de premier pilote dans la même écurie, qui reprend son nom d'origine. stay = false : tu pars signer ailleurs */
   const canSell = (c) => on(c) && open(c) && c.boss.since < c.season;          // après une saison complète : fonder puis revendre aussitôt aurait donné la caisse de départ et le prix de l'écurie
-  function sell(c, stay) {
-    if (!on(c) || !open(c) || (stay !== false && !canSell(c))) return 0; const n = canSell(c) ? value(c) : Math.round(value(c) / 2), was = c.boss.name, t = c.boss.t, d = Pilote.dcOf(c);          // volet C : partir dès la première saison reste possible, mais l'écurie se vend moitié prix
+  function sell(c, stay, force) {
+    if (!on(c) || !open(c) || (!force && stay !== false && !canSell(c))) return 0; const n = force ? Math.round(value(c) * 0.6) : canSell(c) ? value(c) : Math.round(value(c) / 2), was = c.boss.name, t = c.boss.t, d = Pilote.dcOf(c);          // volet C : partir dès la première saison reste possible, mais l'écurie se vend moitié prix ; v7 : vente forcée de faillite à 60 % (le prix plein reste la sortie volontaire)
     if (c.boss.av === 1) swap(c); else if (c.boss.av < 0) { c.boss.d0 = c.boss.m0 = null; c.boss.av = 0; }          // tu repars avec ton propre pilote
     const e0 = ecoOf(c); c.money += n; Inter.book(c, 'sale', n); c.boss = null; Argent.rescale(c, ecoOf(c) * Argent.seasonK(c) / e0); c.staff = { eng: 0, tech: 0 }; c.rd.fac = 0; delete c.rd.fw; delete c.rd.fn; if (c.contract) c.contract.per = 0;
     d.status = 1; d.years = c.contractLeft = 1; d.salary = c.salary = Pilote.salaryFor(c, t, 1); d.goal = Pilote.goalFor(c, t, 1, rngOf(c, 5));
     if (stay !== false) c.offers = [];
     if (typeof Career2 !== 'undefined') { Career2.sponsorOffers(c); Career2.mail(c, Ecuries.view(Game.root, t).name, 'Écurie vendue', '{o} change de mains pour {m}. Tu y restes premier pilote pour une saison, sous le nom de {t}.', { o: was, m: fmtMoney(n), t: Ecuries.view(Game.root, t).name }); }
     resync(); return n;
+  }
+
+  /* C1/C11 v7 · faillite définitive du patron (déclenchée par Career.endSeason, seuils dans Argent.bankruptRisk) :
+     l'écurie est vendue d'office à 60 % de sa valeur, les créanciers prennent ce qu'ils peuvent dans le produit de la
+     vente, le reste de la dette est effacé (restructuration), et le joueur RESTE premier pilote de la même équipe pour
+     une saison, avec une prime de signature de deux salaires : la carrière continue, seul le statut de patron est perdu.
+     Il pourra racheter une écurie plus tard au marché, comme n'importe quel pilote. Rend le bilan affiché et sauvegardé. */
+  function bankruptcy(c) {
+    if (!on(c)) return null;
+    const was = c.boss.name, debt0 = Math.max(0, c.debt || 0), full = value(c), n = sell(c, true, true);
+    if (!n && on(c)) return null;
+    const paid = Math.min(Math.max(0, c.money), debt0); c.money -= paid; const writtenOff = debt0 - paid;
+    c.debt = 0; c.crisis = 0; c.crisisYears = 0; c.bankruptions = ((c.bankruptions | 0) + 1);
+    const bonus = Math.round(2 * (c.salary || 0)); c.money += bonus;
+    if (typeof Inter !== 'undefined') { if (paid) Inter.book(c, 'costs', paid); if (bonus) Inter.book(c, 'bonus', bonus); }
+    c.rep = Math.max(0, Math.round(((c.rep || 0) - 8) * 10) / 10);
+    if (typeof Career2 !== 'undefined' && Career2.setFanRating) Career2.setFanRating(c, Math.max(10, Career2.fanRating(c) - 15));
+    return { team: was, value: full, sold: n, debt: debt0, paid, writtenOff, bonus, cash: Math.round(c.money), salary: c.salary || 0 };
   }
 
   /* ---------- fin de saison ---------- */
@@ -439,5 +457,5 @@ const Patron = (() => {
     return b;
   }
   return { on, W, winPay, share, payAt, primAt, base, image, title, mate, mid, mateWage, wageOf, wages, drv, isYou, carOf, seatOf, ace, swap, canDrive, drive, leadId, lead, unlead, levels, evenUp, comeback, deal, cands, canHire, hire, paceK, mood, slots, partOffers, signPart, staffCost, staffLv, staffPrice, staffUp, fanAt, fans, dis, manage, setAuto, facPrice, fabPrice, costs, race, budget, cap, capUsed, capDue, room, fits, ctrPrize, reserve, shareDue, shareOut,
-    found, open, priceOf, market, buy, value, canSell, sell, endSeason, enter, entryPrice, season, canCpt, setCpt, rename, facMax, san };
+    found, open, priceOf, market, buy, value, canSell, sell, bankruptcy, endSeason, enter, entryPrice, season, canCpt, setCpt, rename, facMax, san };
 })();

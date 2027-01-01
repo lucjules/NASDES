@@ -92,7 +92,7 @@ Object.assign(Game, {
   crossHtml() {
     const cr = this.career; if (!cr.xoffers.length) return '';
     return '<div class="hcard"><h3>' + T('OFFRES D\'AUTRES CATÉGORIES') + '</h3>' + cr.xoffers.map((o, i) => {
-      return '<div class="wkstep"><b></b><div><span>' + escH(T(CAT[o.cat].name)) + ' · ' + escH(T(TEAMS[o.team].name)) + '</span><small>' + (Career.divName(o.cat, o.div) ? Career.divName(o.cat, o.div) + ' · ' : '') + T('salaire {m} par course · {y} saisons', { m: fmtMoney(o.salary), y: o.years }) + '</small></div>' +
+      return '<div class="wkstep"><b></b><div><span>' + escH(T(CAT[o.cat].name)) + ' · ' + escH(T(TEAMS[o.team].name)) + '</span><small>' + (Career.divName(o.cat, o.div) ? Career.divName(o.cat, o.div) + ' · ' : '') + T('salaire {m} par course · {y} saisons', { m: fmtMoney(o.salary), y: o.years }) + ' · ' + T('échelle là-bas {s}', { s: Argent.scaleLabel(cr, o) }) + '</small></div>' +
         '<div class="chip on" data-hx="xaccept:' + i + '" role="button">' + T('Signer') + '</div>' + '</div>';
     }).join('') + '<div class="note">' + T('Signer, c\'est changer de catégorie : nouvelle voiture, nouveau championnat. Ta carrière continue.') + '</div></div>';
   }

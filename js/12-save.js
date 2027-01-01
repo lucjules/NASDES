@@ -15,7 +15,7 @@ const Save = (() => {
     assist: 2, brakeA: 2, abs: 1, tc: 2, rline: 2, esp: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 4, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
     lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 3, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 3, chrono: 1, drs: 2, p2p: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vvent: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1, msgs: 1, press: 2,
     ffb: 5, ffbv: 3, ffbi: 1, vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, startV: 1, formV: 1, scHold: 1, galaQ: 1, prep: 1, tvintro: 2, tvgfx: 1, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
-  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'look', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost', 'report', 'mUp', 'mDown', 'mLeft', 'mRight', 'mOk'];       // touches remappables
+  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'look', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost', 'report', 'horn', 'mUp', 'mDown', 'mLeft', 'mRight', 'mOk'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const sysMotion = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0; } catch (e) { return 0; } };          // B68
   const optDefaults = () => ({ views: [], laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, hudv: 2, ckhud: 0, draw: 2, fpsCap: coarse() ? 1 : 2, formation: 1, formV: 1, qdur: 0, practice: 1, feAtk: 0, relay: 1,          // tactile : 60 i/s par défaut (batterie) ; réglable dans Graphismes qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, camv: 1, mirror: 0, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
@@ -25,7 +25,7 @@ const Save = (() => {
   const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), setups: {}, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
-    id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, brakeA: -1, autogas: -1, hint: -1 }, aidsV: 1, car: 'std', owned: ['std'], cars: {}, debt: 0, crisis: 0,
+    id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, brakeA: -1, autogas: -1, hint: -1 }, aidsV: 1, car: 'std', owned: ['std'], cars: {}, debt: 0, crisis: 0, crisisYears: 0, bankruptions: 0, repPen: { n: 0, last: null },
     started: false, level: 1, phys: 0, seed: 1, ecoV: 4, prio: 0, boss: null, t: null, inv: null, perso: null, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', proj: [], fac: 0, reg: null }, staff: { eng: 0, tech: 0 } });
@@ -109,6 +109,12 @@ const Save = (() => {
       o.summary = { broke: m.broke === true, debt: int(m.debt, 0, 1e9, 0), season: int(m.season, 1, 999, 1), div: int(m.div, 0, CFG.career.divs.length - 1, 0), rank: int(m.rank, 1, 99, 1), pts: int(m.pts, 0, 99999, 0), prize: int(m.prize, 0, 1e9, 0), promo: int(m.promo, 0, 1e9, 0),
         res: m.res === 'promo' || m.res === 'releg' ? m.res : 'stay', cOk: m.cOk === true, cId: CFG.career.contracts.some((x) => x.id === m.cId) ? m.cId : '', cTarget: int(m.cTarget, 0, 999, 0), cBrand: str(m.cBrand, 30, ''), cReward: int(m.cReward, 0, 1e7, 0),
         top: Array.isArray(m.top) ? m.top.slice(0, CFG.race.cars).map((r) => ({ id: int(r && r.id, 0, CFG.race.cars - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0), n: str(r && r.n, 24, '') })) : [], mate: str(m.mate, 24, '') };
+      o.summary.crisis = int(m.crisis, 0, 3, 0); o.summary.crisisYears = int(m.crisisYears, 0, 9, 0); o.summary.debtAfter = int(m.debtAfter, 0, 1e9, 0);
+      { const W = m.bankruptWarn && typeof m.bankruptWarn === 'object' ? m.bankruptWarn : null;
+        o.summary.bankruptWarn = W ? { debt: int(W.debt, 0, 1e9, 0), unit: int(W.unit, 0, 1e9, 0), ratio: num(W.ratio, 0, 99, 0), limit: int(W.limit, 0, 1e9, 0), years: int(W.years, 0, 9, 0) } : null;
+        const B = m.bankrupt && typeof m.bankrupt === 'object' ? m.bankrupt : null;
+        o.summary.bankrupt = B ? { team: str(B.team, 28, ''), value: int(B.value, 0, 1e9, 0), sold: int(B.sold, 0, 1e9, 0), debt: int(B.debt, 0, 1e9, 0), paid: int(B.paid, 0, 1e9, 0),
+          writtenOff: int(B.writtenOff, 0, 1e9, 0), bonus: int(B.bonus, 0, 1e9, 0), cash: int(B.cash, 0, 1e9, 0), salary: int(B.salary, 0, 1e7, 0) } : null; }
       if (Array.isArray(m.teams)) { o.summary.teams = m.teams.slice(0, TEAMS.length).map((r) => ({ t: int(r && r.t, 0, TEAMS.length - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })); o.summary.mt = int(m.mt, -1, TEAMS.length - 1, -1); }          // audit 8 (lot A3) : constructeurs
       if (typeof Inter !== 'undefined') Inter.sanSm(m, o.summary);          // audit 8 (lot J) : statut, duel, objectif, comptes, voiture, hiérarchie
     }
@@ -117,6 +123,14 @@ const Save = (() => {
     o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.ez = int(c.ez, 0, 1, 0); o.calC = c.calC ? int(c.calC, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calS = c.calS ? int(c.calS, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calG = c.calG ? int(c.calG, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calV = c.calV ? int(c.calV, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season;          // calendrier varié : dès la saison suivante si celle-ci est commencée
     if (typeof c.era === 'string' && Epoques.has(Epoques.catOf(c.era))) o.era = c.era;          // époque de départ ; absente : celle par défaut
     o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0); o.crisis = int(c.crisis, 0, 3, 0); o.ageCarry = num(c.ageCarry, 0, 2, 0);
+    /* v7 : saisons de crise grave, faillites vécues, marque des reports de pénalité en carrière. Migration idempotente :
+       absents (ancienne sauvegarde) ils valent 0 / marque vide ; relus, ils sont bornés et réécrits à l'identique. */
+    o.crisisYears = int(c.crisisYears, 0, 9, 0); o.bankruptions = int(c.bankruptions, 0, 99, 0);
+    { const rp = c.repPen && typeof c.repPen === 'object' ? c.repPen : null, L = rp && rp.last && typeof rp.last === 'object' ? rp.last : null;
+      o.repPen = { n: int(rp && rp.n, 0, 9999, 0), last: L ? { season: int(L.season, 1, 999, 1), round: int(L.round, 0, 39, 0), cat: str(L.cat, 12, ''), track: str(L.track, 24, ''),
+        why: str(L.why, 16, ''), k: ['s', 'f', 'dt', 'sg', 'tail', 'demote'].includes(L.k) ? L.k : 's', s: num(L.s, 0, 999, 0), credit: num(L.credit, 0, 999, 0),
+        restored: L.restored === 'full' ? 'full' : 'partial', at: str(L.at, 32, '') } : null };
+      if (!o.repPen.n) o.repPen.last = null; }
     if (c.aids && typeof c.aids === 'object') { for (const k of QA) o.aids[k] = int(c.aids[k], -1, OPT_MAX[k], -1); if (c.aids.brakeA == null && o.aids.assist >= 0) o.aids.brakeA = o.aids.assist; }          // B26 : ancienne ligne unique, le freinage garde la valeur qu'il avait
     o.aidsV = c.aidsV === 1 ? 1 : 0;          // 0 : carrière d'avant la correction des aides d'histoire (voir sanBox)
     const MODELS = typeof CAR_MODELS !== 'undefined' ? CAR_MODELS.map((m) => m.id) : ['std'];

@@ -118,8 +118,13 @@ const Week = (() => {
     const c2 = Object.assign({ cat: k2.id, disc: k2.disc, track: t2, grid: 10, weather: 0, sky: 'day', laps: 4 + Math.floor(rng() * 3) }, tw);
     return { w, list: [{ i: 0, type: 'tt', name: 'Chrono de la semaine', cat: k0.id, disc: k0.disc, track: t0 }, Modes.fair(Object.assign({ i: 1, type: 'race', name: 'Course de la semaine' }, c1)), Modes.fair(Object.assign({ i: 2, type: 'twist' }, c2))] };
   }
-  function state(meta) { const w = id(); if (!meta.week || meta.week.w !== w) meta.week = { w, m: [0, 0, 0], tt: 0, n: 0, g: meta.week ? meta.week.g || 0 : 0 }; return meta.week; }
-  return { id, make, state };
+  function state(meta) { const w = id(); if (!meta.week || meta.week.w !== w) meta.week = { w, m: [0, 0, 0], tt: 0, n: 0, g: meta.week ? meta.week.g || 0 : 0, proof: [null, null, null] }; if (!Array.isArray(meta.week.proof)) meta.week.proof = [null, null, null]; return meta.week; }          /* C46 v7 : la preuve de chaque médaille (résultat qui l'a gagnée), validée avant envoi en ligne */
+  /* la preuve d'une médaille de course : de quoi la recalculer (kind/need/métriques) et la rattacher au défi de la semaine */
+  function proofOf(d, res, m) {
+    return { m, kind: d.kind, need: (d.need || M3_NEED[d.kind] || []).slice(0, 3), rank: res.rank | 0, gain: res.gain | 0, passes: res.passes | 0,
+      cat: d.cat, track: d.track, grid: d.grid | 0, laps: d.laps | 0, field: Math.min(CFG.race.cars, (DISC[d.disc] && DISC[d.disc].field) || CFG.race.cars) };
+  }
+  return { id, make, state, proofOf };
 })();
 
 /* ---------- championnat sur mesure ---------- */
@@ -165,7 +170,12 @@ const storyState = (meta) => { const s = meta.story || (meta.story = { u: 0, m: 
 /* ---------- sauvegarde : contrôle de ces nouvelles données (appelé par 12-save.js) ---------- */
 function modes3San(m, o) {
   const W = m.week;
-  if (W && typeof W === 'object') o.week = { w: m3i(W.w, 0, 999999, 0), m: [0, 1, 2].map((i) => m3i(Array.isArray(W.m) ? W.m[i] : 0, 0, 3, 0)), tt: m3n(W.tt, 0, 900, 0), n: m3i(W.n, 0, 99999, 0), g: m3i(W.g, 0, 99999, 0) };
+  if (W && typeof W === 'object') { o.week = { w: m3i(W.w, 0, 999999, 0), m: [0, 1, 2].map((i) => m3i(Array.isArray(W.m) ? W.m[i] : 0, 0, 3, 0)), tt: m3n(W.tt, 0, 900, 0), n: m3i(W.n, 0, 99999, 0), g: m3i(W.g, 0, 99999, 0), proof: [null, null, null] };
+    if (Array.isArray(W.proof)) o.week.proof = [0, 1, 2].map((i) => { const q = W.proof[i]; if (!q || typeof q !== 'object') return null;
+      if (i === 0) return q.kind === 'tt' && CAT[q.cat] && TRACKS[q.track] ? { m: m3i(q.m, 0, 3, 0), kind: 'tt', tt: m3n(q.tt, 0, 900, 0), cat: q.cat, track: q.track } : null;
+      return ['rank', 'gain', 'passes'].includes(q.kind) && CAT[q.cat] && TRACKS[q.track] ? { m: m3i(q.m, 0, 3, 0), kind: q.kind,
+        need: [0, 1, 2].map((j) => m3i(Array.isArray(q.need) ? q.need[j] : 0, 0, 99, 0)), rank: m3i(q.rank, 0, 99, 0), gain: m3i(q.gain, -99, 99, 0), passes: m3i(q.passes, 0, 999, 0),
+        cat: q.cat, track: q.track, grid: m3i(q.grid, 0, 99, 0), laps: m3i(q.laps, 0, 99, 0), field: m3i(q.field, 0, 99, 0) } : null; }); }
   const trk = (a, n) => (Array.isArray(a) ? a.filter((t) => typeof t === 'string' && TRACKS[t]).slice(0, n) : []);
   const C = m.champ;
   if (C && typeof C === 'object') {
@@ -420,7 +430,9 @@ Object.assign(Game, {
       const m = m3Medal(d.kind, d.need, res); let first = false, extra = null;
       if (sp.id === 'week') {
         const W = Week.state(meta);
-        if (W.w === sp.w) { W.n++; if (m > W.m[d.i]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[d.i] = m; first = true; } if (m >= W.m[d.i] && m > 0) MedalCfg.note(meta, 'week:' + d.i, m); }
+        if (W.w === sp.w) { W.n++; if (m > W.m[d.i]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[d.i] = m; first = true; }
+          if (m > 0 && m >= W.m[d.i] && (!W.proof[d.i] || W.proof[d.i].m < m)) W.proof[d.i] = Week.proofOf(d, res, m);          /* C46 v7 */
+          if (m >= W.m[d.i] && m > 0) MedalCfg.note(meta, 'week:' + d.i, m); }
         extra = { week: { i: d.i, name: d.name, m: W.m.slice() } };
       } else {
         const S = storyState(meta), i = d.i; if (m > (S.m[i] || 0)) { S.m[i] = m; first = true; } if (m >= (S.m[i] || 0) && m > 0) MedalCfg.note(meta, 'story:' + i, m);
@@ -435,7 +447,8 @@ Object.assign(Game, {
     st.call(this);
     if (sp && sp.id === 'ta' && sp.week != null && this.report && this.report.special) {          // chrono de la semaine
       const W = Week.state(meta), best = isFinite(p.bestLap) ? p.bestLap : 0, c = Week.make(W.w).list[0];
-      if (best && c.track === sp.track) { W.n++; if (!W.tt || best < W.tt) W.tt = Math.round(best * 100) / 100; const m = ttMedal(W.tt, c.track, c.cat); if (m > W.m[0]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[0] = m; } }
+      if (best && c.track === sp.track) { W.n++; if (!W.tt || best < W.tt) W.tt = Math.round(best * 100) / 100; const m = ttMedal(W.tt, c.track, c.cat); if (m > W.m[0]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[0] = m; }
+        if (W.tt) W.proof[0] = { m, kind: 'tt', tt: W.tt, cat: c.cat, track: c.track }; }          /* C46 v7 */
       this.report.special.week = { i: 0, name: c.name, m: W.m.slice() }; this.report.special.medal = W.m[0]; this.persist();
       if (ACH.find((x) => x.id === 'week_gold').ok(meta)) this.m3Award('week_gold');
     }

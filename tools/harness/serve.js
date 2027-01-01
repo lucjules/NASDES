@@ -18,7 +18,15 @@ function start(p, cb, hook) {
     let u = decodeURIComponent(req.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
     const f = path.normalize(path.join(root, u));
     if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
-    fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(corps(f, b)); });
+    fs.stat(f, (se, st) => {
+      if (se || !st.isFile()) { res.writeHead(404); return res.end(req.method === 'HEAD' ? undefined : '404'); }
+      /* ETag + Last-Modified + HEAD propre, comme GitHub Pages : sans eux, le service worker retéléchargeait tout
+         à chaque ouverture dans les bancs et son chemin HEAD (sondes) n'était jamais exercé */
+      const body = process.env.OVALIA_RAPIDE === '2' && f === MAIN ? null : st.size, etag = '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + (body == null ? '-rapide' : '') + '"';
+      const head = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store', ETag: etag, 'Last-Modified': st.mtime.toUTCString() };
+      if (req.method === 'HEAD') { if (body != null) head['Content-Length'] = body; res.writeHead(200, head); return res.end(); }
+      fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } const c = corps(f, b); head['Content-Length'] = c.length; res.writeHead(200, head); res.end(c); });
+    });
   });
   if (hook && hook.upgrade) srv.on('upgrade', hook.upgrade);
   srv.listen(p == null ? port : p, '127.0.0.1', () => cb && cb(srv));

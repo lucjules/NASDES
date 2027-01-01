@@ -1,5 +1,8 @@
 # Quatrième audit : tout le jeu, de la grille de départ à la sauvegarde
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Tu m'as demandé un **audit complet** d'OVALIA. Les trois audits précédents avaient déjà corrigé beaucoup de choses. J'ai donc cherché ce qui restait cassé, en faisant tourner le vrai jeu dans un navigateur sans affichage, accéléré et piloté par l'IA du jeu.
 
 Voici ce que j'ai fait :

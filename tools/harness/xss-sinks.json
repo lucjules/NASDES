@@ -658,6 +658,11 @@
   "c": "statique"
  },
  {
+  "f": "js/15zze-weekend.js",
+  "h": "48848d38ed31",
+  "c": "statique"
+ },
+ {
   "f": "js/15zzg-nav.js",
   "h": "9359fddef80c",
   "c": "interne"
@@ -893,9 +898,8 @@
  },
  {
   "f": "js/15zzzc-intersaison.js",
-  "h": "b6ea9b7b4091",
-  "c": "relu",
-  "r": "division interne (nom et couleur du jeu)"
+  "h": "884495c9799c",
+  "c": "echappe"
  },
  {
   "f": "js/15zzzc-intersaison.js",

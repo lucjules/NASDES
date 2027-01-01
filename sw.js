@@ -4,8 +4,9 @@
    (ETag, sinon Last-Modified + taille) : seuls les fichiers changés ou nouveaux sont téléchargés en entier. Avant, les ~280
    fichiers (plus de 10 Mio) repartaient en entier à chaque ouverture. Si le serveur ne sait pas répondre en HEAD ou ne donne
    aucun repère, on retombe sur l'ancien comportement pour ce fichier (téléchargement + comparaison du corps).
-   S'il y a du nouveau, une copie neuve et complète est faite à côté (inchangés recopiés de l'ancienne), puis elle prend la
-   place de l'ancienne d'un coup, et la page est prévenue (js/17-pwa.js). Un fichier du jeu manque ou le réseau coupe : on
+   S'il y a du nouveau, une copie neuve est faite à côté (inchangés recopiés de l'ancienne), sa complétude est
+   vérifiée fichier par fichier, puis le registre bascule d'un coup sur elle (atomique : jamais un mélange de deux
+   versions servi depuis le cache) et la page est prévenue (js/17-pwa.js). Un fichier du jeu manque ou le réseau coupe : on
    garde l'ancienne copie entière et la page est prévenue de l'échec (elle peut réessayer) — avant, l'échec était silencieux.
    Les fichiers en plus de la liste (voix téléchargées) suivent la même vérification ; un extra disparu du serveur (404) est
    retiré de la copie au lieu de bloquer la mise à jour.
@@ -347,19 +348,27 @@ async function mettreAJour() {
     return l;
   });
   let neuf = !C;
-  for (const l of lots) if (!l.garde) { neuf = true; break; }
+  for (const l of lots) if (!l.garde || l.headers) { neuf = true; break; }          // en-têtes seuls changés : basculer aussi, sinon ce fichier est retéléchargé à chaque ouverture
   dernierEtat = { at: Date.now(), fichiers: base.length, extras: plus.length, sondes, telecharges, neuf };
   if (!neuf) return false;
-  const n = 'ovalia-' + Date.now().toString(36), N = await caches.open(n);
+  const n = 'ovalia-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), N = await caches.open(n);
   try {
     await enLots(lots, async (l) => {
       if (l.retire) return;
       if (l.garde) await N.put(l.u, l.headers ? new Response(await l.garde.clone().arrayBuffer(), { headers: l.headers }) : l.garde.clone());
       else await N.put(l.u, new Response(l.corps, { headers: l.headers }));
     });
-  } catch (e) { await caches.delete(n); throw e; }          // plus de place : on garde l'ancienne copie
-  await (await caches.open(REGISTRE)).put(MARQUE, new Response(n)); nom = n;
-  for (const k of await caches.keys()) if (k !== n && k !== REGISTRE) await caches.delete(k);
+    /* extras arrivés dans l'ancienne copie pendant la construction (voix téléchargée entre-temps) : les reprendre,
+       sinon la bascule les perdait */
+    if (C) { const deja = new Set(lots.map((l) => l.u));
+      for (const r of await C.keys()) if (!deja.has(r.url)) { const v = await C.match(r.url); if (v) await N.put(r.url, v.clone()); } }
+    /* complétude vérifiée AVANT la bascule : chaque fichier attendu est présent et lisible dans la copie neuve.
+       Un put silencieusement incomplet (quota, éviction) ne doit jamais devenir la copie de référence. */
+    const attendus = lots.filter((l) => !l.retire).map((l) => l.u), presents = new Set((await N.keys()).map((r) => r.url));
+    for (const u of attendus) if (!presents.has(u) || !(await N.match(u))) throw new Error('copie incomplète : ' + u);
+  } catch (e) { await caches.delete(n); throw e; }          // plus de place / copie incomplète : on garde l'ancienne copie entière
+  await (await caches.open(REGISTRE)).put(MARQUE, new Response(n)); nom = n;          // bascule atomique du registre
+  for (const k of await caches.keys()) if (k !== n && k !== REGISTRE) await caches.delete(k);          // ancienne copie + orphelines d'une bascule interrompue
   return !!C;
 }
 const verifier = () => travail || (travail = mettreAJour().finally(() => { travail = null; }));
@@ -368,7 +377,7 @@ self.addEventListener('install', (e) => { e.waitUntil(verifier().then(() => self
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
 /* la page, une fois ouverte, demande s'il y a du nouveau, ou l'état de la copie hors ligne (Réglages → Partie) */
 self.addEventListener('message', (e) => {
-  if (e.data === 'verifier') e.waitUntil(verifier().then((neuf) => { if (neuf) return prevenir('nouvelle-version'); }).catch(() => prevenir('maj-echec')));
+  if (e.data === 'verifier') e.waitUntil(verifier().then((neuf) => prevenir(neuf ? 'nouvelle-version' : 'a-jour')).catch(() => prevenir('maj-echec')));          // a-jour : la page ne le dit que si le joueur a demandé la vérification
   else if (e.data === 'etat' && e.ports && e.ports[0]) {
     e.waitUntil((async () => {
       const n = await copie(); let fichiers = 0, voix = 0;
@@ -383,8 +392,12 @@ self.addEventListener('fetch', (e) => {
   const nav = e.request.mode === 'navigate';
   e.respondWith((async () => {
     let n = await copie(); if (n && !(await caches.has(n))) { nom = null; n = await copie(); }
-    const C = n ? await caches.open(n) : null, hit = C && await C.match(e.request, nav ? { ignoreSearch: true } : undefined); if (hit) return hit;
-    const r = await fetch(e.request); if (C && r.status === 200 && !nav && !new URL(e.request.url).search) e.waitUntil(C.put(e.request, r.clone()).catch(() => {}));
+    /* ne jamais caches.open() une copie disparue : cela la recréait vide sous son ancien nom (orpheline jamais nettoyée) */
+    const C = n && (await caches.has(n)) ? await caches.open(n) : null, hit = C && await C.match(e.request, nav ? { ignoreSearch: true } : undefined); if (hit) return hit;
+    const r = await fetch(e.request);
+    /* extra rangé seulement si cette copie est toujours la référence (une bascule entre-temps l'aurait effacée) */
+    if (C && r.status === 200 && !nav && !new URL(e.request.url).search)
+      e.waitUntil((async () => { if ((await copie()) === n && (await caches.has(n))) await C.put(e.request, r.clone()); })().catch(() => {}));
     return r;
   })());
 });

@@ -70,3 +70,31 @@ Changer `SCALE` (salaire et victoire par catégorie), `COST` (prix en points), `
 Mesuré le 25 décembre 2026 : en Grand Prix, un pilote moyen a gagné 1 944 000 € de salaire et 82 080 € de primes de course en quatre saisons ; un
 patron moyen passe de 3,5 à 5,3 W en cinq saisons. Un patron champion se stabilise
 autour de 12 W (GP et karting, sept saisons ; 29 W en GP avant le partage des bénéfices), avec les mêmes résultats en piste.
+
+## Crise et faillite (volet C v7, C1/C11)
+
+La dette de fin de saison est reportée avec 10 % d'intérêts et donne un niveau de crise selon son poids en
+« victoires » (patron : `W`, la prime de victoire de l'écurie ; pilote : sa prime de victoire) : niveau 1 dès qu'elle
+existe, 2 au-delà d'une demi-victoire, 3 au-delà d'une victoire. Effets : sponsor principal ×0,7 / ×0,5 / ×0,3,
+plafond de dépenses patron −15 % / −30 % / −45 %, un partenaire de moins dès le niveau 2, pas d'entrée dans une
+catégorie au-dessus dès le niveau 2, promotion bloquée (et relégation si on restait).
+
+**Faillite définitive** (`Argent.bankruptRisk`, exécutée par `Career.endSeason`) : deux fins de saison de suite en
+crise grave (niveau ≥ 2, compteur `crisisYears` sauvegardé), ou une dette au-delà de 2,5 victoires d'un coup. La
+première saison grave affiche un avertissement chiffré à l'intersaison et dans « Mon argent » (dette, ratio,
+plafond, sorties) : on ne tombe jamais sans l'avoir vu venir, sauf dette irrécupérable. Sorties avant l'échéance :
+rembourser, vendre son écurie soi-même au prix plein à l'intersaison, ou finir une saison sous le niveau 2 (le
+compteur repart de zéro).
+
+En faillite, l'écurie du patron est vendue d'office à 60 % de sa valeur (`Patron.bankruptcy`) : les créanciers
+prennent ce qu'ils peuvent dans le produit de la vente, le reste de la dette est effacé, et le joueur **reste
+premier pilote de la même équipe** pour une saison avec une prime de signature de deux salaires (réputation −8,
+cote fans −15). La carrière continue ; racheter une écurie plus tard reste possible au marché. Sans écurie à
+vendre, la dette est restructurée une fois : plafonnée à une demi-victoire, le reste effacé, promotion bloquée
+jusqu'à remboursement. Le bilan est dans le résumé d'intersaison (`summary.bankrupt`), un mail de la fédération
+l'annonce, et `bankruptions` compte les faillites vécues dans la sauvegarde.
+
+**Échelles des offres** (C19) : toutes les cartes d'offre affichent l'échelle là-bas (salaire de base / prime de
+victoire, division et durée des courses comprises, `Argent.offerScale`/`scaleLabel`) — renouvellements, montées,
+autres disciplines, engager son écurie (avec la victoire de l'écurie), vendre et signer, offres d'autres
+catégories, marché des écuries, sponsors et partenaires.

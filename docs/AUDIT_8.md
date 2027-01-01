@@ -1,5 +1,8 @@
 # Audit 8 · Les détails : confort et plaisir de jeu (décembre 2026)
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 > Consigne de départ : la liste de l'utilisateur est **une série d'exemples** ; le reste est à trouver.
 > Méthode : chaque exemple a été **mesuré dans le jeu** (scripts dans `tools/audit/`), la cause cherchée dans le code,
 > puis élargie à toutes les catégories. Rien n'a été changé dans le jeu pour cet audit.

@@ -33,7 +33,7 @@ const PauseMenu = (() => {
       (cm || run ? btn('btnQuit', T('ABANDONNER'), T(cm ? 'Tu es classé parmi les abandons, et la course compte au championnat' : Duo.on ? 'Le joueur 1 abandonne, les autres continuent leur course' : 'La course s\'arrête là et tu vois les résultats'), 'alt red') : '') +
       (cm ? '' : btn('btnPauseHome', T('MENU PRINCIPAL'), T('Sans abandon ni résultat'), 'alt'));
     else h = btn('btnResume', T('REPRENDRE')) + (edTest() ? btn('btnPauseEd', T('RETOUR À L\'ÉDITEUR'), '', 'alt') : '') + (cm || net || (G.qm && G.qm.id === 'inv' && !G.qm.tr) ? '' : btn('btnRestart', T('RECOMMENCER'), '', 'alt')) +
-      btn('btnPauseSet', T('RÉGLAGES'), '', 'alt') + btn('btnLeave', T('QUITTER LA COURSE'), '', 'alt');
+      btn('btnPauseSet', T('RÉGLAGES'), '', 'alt') + btn('btnPauseReport', T('SIGNALER UN BUG'), T('Ou une pénalité injuste · {k}', { k: keyTxt('report') }), 'alt') + btn('btnLeave', T('QUITTER LA COURSE'), '', 'alt');
     box.innerHTML = h; $('pzInfo').innerHTML = info(); $('pzNet').hidden = !net;
     /* contrats de la course (carrière) : à droite, à lire seulement */
     let c = !ask && G.sponsors && G.sponsors.length ? '<h3>' + T('CONTRATS EN COURS') + '</h3>' : '';
@@ -45,7 +45,7 @@ const PauseMenu = (() => {
   }
   function go(v) { ask = v; render(); if (Nav.dev === 'kb' || Nav.dev === 'pad') { const e = document.getElementById('btnStay') || document.querySelector('#pzMain .btn:not(.alt)'); if (e) Nav.focus(e); } }          // B14 : Entrée par réflexe ne détruit jamais la course
   const ACT = {
-    btnResume: () => G.setPause(false), btnPauseSet: () => G.showSettings(), btnRestart: () => go('restart'), btnLeave: () => go('leave'), btnStay: () => go(''),
+    btnResume: () => G.setPause(false), btnPauseSet: () => G.showSettings(), btnPauseReport: () => { if (typeof Report !== 'undefined') Report.openPanel(0); }, btnRestart: () => go('restart'), btnLeave: () => go('leave'), btnStay: () => go(''),
     btnRestartOk: () => G.restartRace(), btnQuit: () => G.retirePlayer(), btnPauseHome: () => G.goHome(),
     btnPauseEd: () => { const id = G.special && G.special.track; G.loaded(() => { G.goHome(); if (id) G.showEditor(id); }); }
   };
@@ -82,7 +82,7 @@ const Coince = (() => {
 })();
 
 Object.assign(I18N.en, {
-  'QUITTER LA COURSE': 'LEAVE THE RACE', 'Quitter la course ?': 'Leave the race?', 'RESTER EN COURSE': 'STAY IN THE RACE', 'ABANDONNER': 'RETIRE',
+  'QUITTER LA COURSE': 'LEAVE THE RACE', 'SIGNALER UN BUG': 'REPORT A BUG', 'Ou une pénalité injuste · {k}': 'Or an unfair penalty · {k}', 'Aucun · menu pause': 'None · pause menu', 'Quitter la course ?': 'Leave the race?', 'RESTER EN COURSE': 'STAY IN THE RACE', 'ABANDONNER': 'RETIRE',
   'Tu es classé parmi les abandons, et la course compte au championnat': 'You are listed as retired, and the race counts for the championship',
   'La course s\'arrête là et tu vois les résultats': 'The race ends here and you see the results', 'Sans abandon ni résultat': 'No retirement, no result',
   'Recommencer la course depuis le départ ?': 'Restart the race from the beginning?', 'Tu es l\'hôte : la course s\'arrête pour tout le monde.': 'You are the host: the race stops for everyone.',

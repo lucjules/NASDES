@@ -1,5 +1,8 @@
 # Troisième audit : tout le jeu passé au simulateur
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Tu m'as demandé une analyse « extra complète », avec des simulations en masse, pour trouver tout ce qui est illogique, cassé ou pas fun. Tu as donné deux exemples : les **karts qui roulent sur des circuits qui ne sont pas des kartodromes**, et les **dunes du désert dans l'éditeur de circuits**.
 
 Voici ce que j'ai fait :

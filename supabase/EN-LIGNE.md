@@ -172,9 +172,9 @@ Paramètres d'adresse : `?online=local` (faux serveur du banc), `?online=off` (j
   joueur est visible des autres joueurs du salon ; certains réseaux fermés empêcheront la connexion.
 - **Sessions** : jeton en `localStorage` (voir banc anti-XSS dans `statique.js`). Le jeu branche
   « Déconnecter les autres appareils » (Mon compte) ; l'expiration à 180 jours et la révocation au
-  changement de mot de passe sont fournies à l'étape 5, non appliquées.
+  changement de mot de passe sont fournies à l'étape 5, appliquée le 1er janvier 2027.
 
-## Étape 5 : modération serveur (`docs/supabase/ovalia-5-moderation.sql`) — NON APPLIQUÉE
+## Étape 5 : modération serveur (`docs/supabase/ovalia-5-moderation.sql`) — APPLIQUÉE le 1er janvier 2027
 
 Signalements (`ovalia_reports`, plafond 20/jour, lecture réservée au tableau de bord), blocages côté
 serveur (`ovalia_blocks` + gardes sur demandes d'ami et messages système ; le jeu appelle déjà
@@ -183,10 +183,11 @@ serveur (`ovalia_blocks` + gardes sur demandes d'ami et messages système ; le j
 Mon compte), effacement de présence pour le mode invisible, expiration des sessions à 180 jours,
 révocation au changement/récupération de mot de passe, version précédente de la sauvegarde en ligne
 (`ovalia_saves_prev` + `ovalia_save_prev_get`, pas encore branchée dans l'interface), et codes de salon
-de 8 caractères dans présence/invitations. **À appliquer avant ou en même temps que le client qui
-génère des codes de 8** (sinon présence sans salon et invitations refusées pour ces codes), par le
-propriétaire du projet, puis vérifier : un signalement depuis le jeu arrive, un joueur bloqué ne peut
-plus envoyer de demande ni d'invitation, « Déconnecter les autres » déconnecte bien l'autre appareil.
+de 8 caractères dans présence/invitations. Appliquée par le propriétaire le 1er janvier 2027, comme l'étape 6 (`docs/supabase/ovalia-6-classements-mode.sql`,
+classements par mode de conduite). Reste à vérifier sur le vrai serveur : un signalement depuis le jeu arrive,
+un joueur bloqué ne peut plus envoyer de demande ni d'invitation, « Déconnecter les autres » déconnecte bien
+l'autre appareil, un temps par mode apparaît dans son tableau. Étape 7 (`ovalia-7-reports.sql`, rapports de bug
+avec capture) : pas encore appliquée, le client garde les rapports sur l'appareil en attendant.
 
 ## Tout retirer
 

@@ -12,7 +12,15 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
 const OPTS = { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 0, qv: 3, lang: 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, viewport: { width: 480, height: 270 }, timeout: 180000 };
 const Q = 'online=local&fixedres=1';
-const wait = (X, fn, a, ms) => X.page.waitForFunction(fn, a, { timeout: ms || 60000 }).then(() => true, () => false);
+/* attentes échelonnées sur machine lente (CI) et diagnostic d'état en cas d'échec : un « ÉCHEC » sans état
+   obligeait à relancer tout le banc pour comprendre (saturation GitHub) */
+const ECHELLE = L.lente ? 2 : 1;
+const wait = async (X, fn, a, ms) => {
+  const r = await X.page.waitForFunction(fn, a, { timeout: (ms || 60000) * ECHELLE, polling: 250 }).then(() => true, () => false);
+  if (!r) { const d = await X.page.evaluate(() => { try { return 'phase=' + NetRace.phase + ' live=' + NetRace.live + ' etat=' + Game.race.state + ' qDone=' + NetRace.qDone + ' grille=' + JSON.stringify(NetRace.qGrid) + ' salon=' + NetRoom.on + '/' + NetRoom.list.length; } catch (e) { return 'état illisible'; } }).catch(() => 'page fermée');
+    console.log('         diagnostic : ' + d); }
+  return r;
+};
 const autoPilot = (X) => X.page.evaluate(() => { Game.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, Game.rng, c.pj.lat, false); return AI.control(c, d, Game); }; });
 
 async function room(br, port, names) {
@@ -51,7 +59,7 @@ async function qualifs(br, port) {
   ok(await wait(A, () => Game.race.state === 'green', null, 90000) && await wait(B, () => Game.race.state === 'green', null, 90000), 'feu vert de la course chez les deux');
   const errs = A.errs.concat(B.errs);
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' / ') : ''));
-  await A.ctx.close(); await B.ctx.close();
+  await A.ctx.close().catch(() => {}); await B.ctx.close().catch(() => {});
 }
 
 async function ancienClient(br, port) {
@@ -67,7 +75,7 @@ async function ancienClient(br, port) {
   ok(await wait(B, () => NetRace.live && NetRace.phase === 'race', null, 60000), 'ancien client : course directe chez l\'invité');
   const errs = A.errs.concat(B.errs);
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' / ') : ''));
-  await A.ctx.close(); await B.ctx.close();
+  await A.ctx.close().catch(() => {}); await B.ctx.close().catch(() => {});
 }
 
 async function hotePart(br, port) {
@@ -81,7 +89,7 @@ async function hotePart(br, port) {
   ok(await wait(B, () => NetRace.live && NetRace.phase === 'race' && !NetRoom.on, null, 60000), 'hôte parti pendant les qualifications : course locale sur la grille des qualifs');
   ok(await wait(B, () => Game.race.state === 'green', null, 90000), 'feu vert de cette course contre l\'IA');
   ok(!B.errs.length, 'aucune erreur de page' + (B.errs.length ? ' : ' + B.errs.slice(0, 3).join(' / ') : ''));
-  await B.ctx.close();
+  await B.ctx.close().catch(() => {});
 }
 
 (async () => {
