@@ -44,7 +44,7 @@ const HudX = (() => {
     const sl = $('spotL'), sr = $('spotR'); sl.style.opacity = L ? (0.35 + 0.65 * L).toFixed(2) : '0'; sr.style.opacity = Rr ? (0.35 + 0.65 * Rr).toFixed(2) : '0';
     if ((tT += dt) < 0.15) return; tT = 0;
     // delta
-    const d = o.delta !== 0 ? trackDelta(G, dt) : null, de = $('delta');
+    const d = o.delta !== 0 && !G.derby ? trackDelta(G, dt) : null, de = $('delta');
     if (d == null) { if (de._t !== '') { de._t = ''; de.textContent = ''; de.style.display = 'none'; } }
     else { const t = (d >= 0 ? '+' : '−') + dec(Math.abs(d), 2); if (de._t !== t) { de._t = t; de.textContent = t; de.style.display = 'block'; de.style.color = d <= 0 ? UIC.good() : UIC.bad(); } }
     // 4 pneus

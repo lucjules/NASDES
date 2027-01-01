@@ -42,9 +42,9 @@ const Endu = (() => {
     const sp = Gm.special; if (sp && sp.id === 'hist') return (sp.cfg && sp.cfg.endu) || null;          // course finale de la voie (HIST_PRO[k].endu, 15zza)
     if (Gm.mode === 'career' && !sp && Gm.venue && Gm.venue.endu) return Gm.venue.endu;
     /* volet E : relais de pilotes hors histoire — course rapide et carrière d'endurance (GT, proto, hyper), courses longues
-       seulement, réglage « Relais de pilotes », jamais en ligne (le coéquipier IA désynchroniserait le salon) ni en sprint */
+       seulement (20 min et plus : deux changements de pilote en 5 min n'avaient pas de sens), réglage « Relais de pilotes », jamais en ligne (le coéquipier IA désynchroniserait le salon) ni en sprint */
     const D = Gm.curDisc;
-    if (!sp && !Gm.netRun && D && D.relay && (Save.opt.relay | 0) && Gm.race && Gm.race.laps >= 8 && !(Gm.wkRun && (Gm.wkRun.k === 'sprint' || Gm.wkRun.k === 'prefinal'))) {
+    if (!sp && !Gm.netRun && D && D.relay && (Save.opt.relay | 0) && Gm.race && Gm.race.laps >= 8 && Gm.race.laps * lapRace(Track.def, D) >= 1200 && !(Gm.wkRun && (Gm.wkRun.k === 'sprint' || Gm.wkRun.k === 'prefinal'))) {
       const mateCar = Gm.mode === 'career' && Gm.career && Gm.cars[Gm.career.mate];
       return { st: ['me', 'mate', 'me'], mate: mateCar ? mateCar.name : T('Ton coéquipier'),
         mk: mateCar && mateCar.ai ? clamp(0.72 + 0.28 * (mateCar.ai.skill || 0.6), 0.7, 0.98) : clamp(0.72 + 0.28 * ((Save.quick.last.skill | 0) / 100), 0.7, 0.98) };
@@ -211,7 +211,7 @@ const Endu = (() => {
     let t = sv.call(this, c); const D = this.curDisc;
     if (!relayStop(this, c)) return t;
     if (c === this.player && E.drv === 'me') { E.toMate = true; c.pit.assist = false; }          // le coéquipier ressort la voiture
-    if (!(D && D.relay && c.lapNo - c.lastPitLap >= 4)) { t += 6; if (c === this.player) this.toast(T('Relais : changement de pilote (+6 s)'), 2200); }          // (sinon 15n l'a déjà annoncé)
+    if (!(D && D.relay && c.lapNo - c.lastPitLap >= 4)) { t += 6; if (c === this.player && c.pit) this.toast(T('Relais : changement de pilote (+6 s)'), 2200); }          // (sinon 15n l'a déjà annoncé)
     return t;
   };
   /* les adversaires changent aussi de pilote : un arrêt par relais, à un tour près */

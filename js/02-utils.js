@@ -4,6 +4,8 @@
    ===================================================================== */
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/* nom court d'un pilote : son nom de famille ; un pseudo qui finit par un numéro (« Pistard 126 ») garde son mot, pas le numéro */
+const nomCourt = (n) => { const m = String(n || '').trim().split(/\s+/); return m.reverse().find((x) => /\p{L}/u.test(x)) || m[0]; };
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const normAngle = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };

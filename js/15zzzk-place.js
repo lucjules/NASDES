@@ -44,8 +44,8 @@ const HudPlace = (() => {
     if (ok(n.l, n.a)) return [n.l, n.a];
     X.push(Math.max(B.l, Math.min(B.r - w, n.l)), cx - w / 2); Y.push(Math.max(B.a, Math.min(B.b - h, n.a)));
     for (const p of P) { X.push(p.r + ECART + 0.5, p.l - w - ECART - 0.5); Y.push(p.b + ECART + 0.5, p.a - h - ECART - 0.5); }
-    /* le milieu de l'écran est la route : on n'y va que s'il n'y a rien ailleurs */
-    const route = (x, y) => Math.max(0, Math.min(y + h, innerHeight * 0.7) - Math.max(y, innerHeight * 0.4)) * (x < cx * 1.35 && x + w > cx * 0.65 ? 2.5 : 0);
+    /* le milieu de l'écran est la route, et plus bas ta voiture (un grand bandeau « DERNIER TOUR » venait se poser dessus) : on n'y va que s'il n'y a rien ailleurs */
+    const route = (x, y) => Math.max(0, Math.min(y + h, innerHeight * 0.92) - Math.max(y, innerHeight * 0.4)) * (x < cx * 1.35 && x + w > cx * 0.65 ? 2.5 : 0);
     const r0 = route(n.l, n.a); let best = null, bc = Infinity;
     for (const y of Y) for (const x of X) { if (loin && Math.abs(y - n.a) + Math.abs(x - n.l) > loin) continue; const c = Math.abs(y - n.a) + 1.6 * Math.abs(x - n.l) + Math.max(0, route(x, y) - r0); if (c < bc && ok(x, y)) { bc = c; best = [x, y]; } }
     return best;

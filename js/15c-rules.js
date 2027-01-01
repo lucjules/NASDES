@@ -186,7 +186,7 @@ const Rules = {
     const R = G.race;
     if (R.flag === 'yellow') { R.clearT = 0; return; }
     R.flag = 'yellow'; R.flagT = 0; R.clearT = 0; R.cphase = 'pace'; R.cwhy = why; Caution.cap = 0; G.stats.cautions++;
-    const us = this.usCaution(G) && why !== 'start' && why !== 'formation';
+    const start = why === 'start' || why === 'formation', us = this.usCaution(G) && !start;          // départ lancé, tour de formation : on suit la voiture de sécurité, ni ordre gelé, ni stands ouverts, ni faux « accident »
     R._controlled = why === 'stage' && us;
     const ld = G.order.find((c) => !c.gone && !c.out); if (ld) PaceCar.spawn(ld);
     R._frozen = null; R._pitPhase = ''; R._pitCaution = null;
@@ -201,10 +201,10 @@ const Rules = {
       if (R._controlled) { G.flagBanner = { txt: T('NEUTRALISATION CONTRÔLÉE'), cls: 'yel', until: G.time + 2.6 }; G.detail(T('Fin de manche : ordre gelé (tu es P{r}), stands fermés puis ouverts, relance dans cet ordre', { r: mine + 1 }), 3800); }
       else { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail(T('Ordre gelé (tu es P{r}) : file derrière la voiture de sécurité, stands fermés, pas de dépassement', { r: mine + 1 }), 3800); }
       if (!R._controlled) { const dog = run.find((c) => c !== ld && ld && c.dist < ld.dist - Track.total * 0.9); R._dog = dog ? dog.id : -1; if (dog) { dog.dist += Track.total; dog.lapNo = Math.min(R.laps, (dog.lapNo || 1) + 1); G.detail(T('Lucky dog : {n} récupère un tour', { n: dog.name }), 2800); } }
-    } else if (G.curDisc && G.curDisc.id === 'indy' && why !== 'start' && why !== 'formation') {
+    } else if (G.curDisc && G.curDisc.id === 'indy' && !start) {
       G.pitsClosedUntil = G.time + 18; const dog = G.order.find((c) => c !== ld && !c.gone && !c.out && !c.absent && ld && c.dist < ld.dist - Track.total * 0.9); R._dog = dog ? dog.id : -1; if (dog) { dog.dist += Track.total; dog.lapNo = Math.min(R.laps, (dog.lapNo || 1) + 1); G.detail(T('Lucky dog : {n} récupère un tour', { n: dog.name }), 2800); }
       G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800);
-    } else if (why !== 'stage') { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800); }
+    } else if (why !== 'stage' && !start) { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800); }
     Sound.horn();
   },
   /* les stands sont-ils ouverts pour cette voiture ? (phases de la neutralisation US ; urgence toujours admise) */
@@ -289,7 +289,7 @@ const Rules = {
     if (k >= 0 && one) G.toast(T('Relance en file indienne : P{r}', { r: k + 1 }), 2600);
     else if (k >= 0 && R._controlled) G.toast(T('Relance dans l\'ordre gelé : P{r}, file {f}', { r: k + 1, f: T(k % 2 === 0 ? 'intérieure' : 'extérieure') }), 3200);
     else if (k >= 0 && us) G.toast(T('Relance : choisis ta file, intérieur ou extérieur (P{r})', { r: k + 1 }), 3200);          // A36/A45
-    else if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T(R.rolling && G.player.startLane === 2 ? 'du milieu' : (G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
+    else if (k >= 0 && !R.formation) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T(R.rolling && G.player.startLane === 2 ? 'du milieu' : (G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
   },
   /* audit 6 : Grand Prix, formule électrique, endurance et GT relancent en file indienne derrière la voiture de sécurité (le départ lancé reste en double file) */
   singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|fesp|freg|fe|proto|hyper|gt|tour|heavy)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },

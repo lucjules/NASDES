@@ -197,7 +197,7 @@ const Tele = (() => {
       if (ld && R.laps > 1 && !rolling && ld.lapNo === R.laps && !H.last && R.state === 'green') { H.last = 1; push('last', '<u class="w">' + T('DERNIER TOUR') + '</u>' + who(ld) + ' ' + T('en tête'), 3.5, 4); }
       if ((R.finishCount || 0) > 0 && !H.fin) { H.fin = 1; const w = G.cars.find((c) => c.finishPos === 1) || ld; if (w) push('fin', '<u class="chk">' + T('DRAPEAU À DAMIER') + '</u>' + who(w) + ' ' + T('gagne'), 5, 6); }
       /* bagarre filmée : toutes les ~20 s, la plus haute place disputée à moins de 0,8 s */
-      if (R.state === 'green' && !rolling && R.flag !== 'yellow' && rt > 20 && G.time - H.lastBat > 20 && !(H.cur && H.cur.k === 'bat')) {
+      if (R.state === 'green' && !rolling && !G.derby && R.flag !== 'yellow' && rt > 20 && G.time - H.lastBat > 20 && !(H.cur && H.cur.k === 'bat')) {
         const b = battle(G); if (b) { H.lastBat = G.time; G.tvBattle = { ids: [b.a.id, b.b.id], until: G.time + 6 }; push('bat', '<u class="bat">' + (b.pos === 1 ? T('BAGARRE POUR LA TÊTE') : T('BAGARRE POUR LA {p} PLACE', { p: ord(b.pos).toUpperCase() })) + ' · ' + dec(b.gap, 1) + ' s</u>' + who(b.b) + ' <em>▸</em> ' + who(b.a), 5, 2); G.towerT = 9; }
       }
       if (G.tvBattle && G.time > G.tvBattle.until) { G.tvBattle = null; G.towerT = 9; }
