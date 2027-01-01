@@ -34,7 +34,7 @@ const srvRev = (name) => { for (const p of FS.db.players.values()) if (p.name ==
   await A.page.evaluate(() => { Game.showM2('signup'); }); await sleep(200);
   const forms = await A.page.evaluate(() => { const n = document.getElementById('m2Name'), p = document.getElementById('m2Pass'); return { f: !!(n && n.closest('form') && p.closest('form')), an: n && n.autocomplete, ap: p && p.autocomplete }; });
   ok(forms.f && forms.an === 'username' && forms.ap === 'new-password', 'création : vrai formulaire (pseudo « username », mot de passe « new-password »)');
-  await A.page.fill('#m2Name', NAME); await A.page.fill('#m2Pass', 'motdepasse'); await A.page.press('#m2Pass', 'Enter');
+  await A.page.fill('#m2Name', NAME); await A.page.fill('#m2Pass', 'motdepasse'); await A.page.evaluate(() => { document.getElementById('m2Keep').checked = true; }); await A.page.press('#m2Pass', 'Enter');          // envoi automatique : seulement si la case est cochée
   ok(await until(A, () => !!(Online.me && Online.me.acc)), 'compte créé sur A');
   await A.page.evaluate(() => { const b = document.querySelector('[data-m="noted"]'); if (b) Game.m2Act('noted', '', b); Game.hideM2(); Game.showTitle(); });
   ok(await until(A, () => /Sauvegardé/.test((document.querySelector('#hbMe small') || {}).textContent || ''), 8000), 'bandeau de l\'accueil : « ' + await badge(A) + ' »');
@@ -92,6 +92,7 @@ const srvRev = (name) => { for (const p of FS.db.players.values()) if (p.name ==
   ok(await until(B, () => Online.me && Online.me.rev > 0 && !Cloud.S.dirty), 'B a repris la partie en ligne');
   const unitsA = await A.page.evaluate(() => Game.profile.opt.units), unitsB = await B.page.evaluate(() => Game.profile.opt.units);
   ok(unitsA === unitsB, 'B a les mêmes réglages que A (' + unitsB + ')');
+  ok(await B.page.evaluate(() => { const a = Online.me.auto; Game.m2Act('auto', '1', null); return a === 0 && Online.me.auto === 1; }), 'nouvel appareil : envoi automatique coupé, activé dans Mon compte');
   await B.page.evaluate(() => { Game.hideM2(); Game.showTitle(); Game.setOpt('hud', 2); });
   const r4 = srvRev(NAME);
   t0 = Date.now(); while (Date.now() - t0 < 25000 && srvRev(NAME) === r4) await sleep(300);

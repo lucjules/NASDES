@@ -14,7 +14,7 @@ const SAVE = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3
 const one = ([d, t, ph]) => {
   const G = NASDES.Game, q = Save.quick.last; q.cat = Object.keys(CAT).find((c) => CAT[c].disc === d); q.track = t; q.rules = 'simple'; delete q.era;
   G.hideTitle(); G.endSpecial(); G.setMode('quick'); G.profile.opt.phys = q.phys = ph; G.trackOverride = t; G.raceDiscId = d; G.startRace(3);
-  const a = G.cars.find((x) => x.ai && !x.absent && x !== G.player); a.ai.skill = 0.6; return Qualy.solo(G, a).t;
+  const a = G.cars.find((x) => x.ai && !x.absent && x !== G.player && (!DISC[d].multi || x.kind === G.player.kind)); a.ai.skill = 0.6; return Qualy.solo(G, a).t;
 };
 const med = (v) => v.sort((a, b) => a - b)[v.length >> 1];
 const QUE = arg('que', '');          // discipline:circuit,circuit

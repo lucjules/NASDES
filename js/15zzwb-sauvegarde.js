@@ -65,8 +65,8 @@ const Cloud = (() => {
   }
   async function resolve(G, how) {
     try {
-      if (how === 'keep') { await Online.push(true); S.conf = null; S.okAt = Date.now(); S.dirty = false; flag(false); G.toast(T('Ta partie est en ligne.'), 2000); }
-      else { const g = await Online.pull(); if (g) { m2Import(G, g); } S.conf = null; G.toast(T('Partie récupérée.'), 2000); if (G.titleOpen) G.showTitle(); }
+      if (how === 'keep') { await Online.push(true); S.conf = null; S.okAt = Date.now(); S.dirty = false; flag(false); G.toast(T('Ta partie est en ligne.') + m2Coupe(), m2Coupe() ? 4200 : 2000); }
+      else { const g = await Online.pull(); if (g) { m2Import(G, g); } S.conf = null; G.toast(T('Partie récupérée.') + m2Coupe(), m2Coupe() ? 4200 : 2000); if (G.titleOpen) G.showTitle(); }
     } catch (e) { G.toast(Online.say(e), 2600); S.asked = false; }
     G.homeBar();
   }

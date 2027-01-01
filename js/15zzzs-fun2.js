@@ -138,7 +138,7 @@ const Fun2 = (() => {
      (braquer directement au cap le faisait partir en tête-à-queue), mais sur la ligne du lead, sans jamais le
      dépasser, à son allure plus une marge de rattrapage qui fond quand il se rapproche */
   function driftAIControl(car, dt, g) {
-    const roles = S && S.roles; if (!roles || g.race.state !== 'green' || !car.ai || (car === g.player && !roles.spec)) return;
+    const roles = S && S.roles; if (!roles || g.race.state !== 'green' || !car.ai || (car === g.player && !roles.spec) || (roles.lead && roles.lead.gone) || (roles.chase && roles.chase.gone)) return;          // tour simulé d'une voiture seule (Qualy.solo) : pas de tandem
     if (car === roles.lead) { car.capV = 24 + (car.ai.skill || 0.5) * 8; return; }
     if (car !== roles.chase) return;
     const lead = roles.lead, gap = Track.wrapDelta(lead.pj.s, car.pj.s), dist = Math.hypot(lead.x - car.x, lead.z - car.z), v = Math.hypot(car.vx, car.vz), lv = Math.hypot(lead.vx, lead.vz);

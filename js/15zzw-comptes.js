@@ -294,6 +294,8 @@ Object.assign(Game, {
 });
 
 /* ---------- les écrans du compte ---------- */
+/* nouvel appareil : l'envoi automatique y part à Non (vie privée, docs/VIE-PRIVEE.md) ; on le dit, sinon le joueur croit que ce qu'il joue ici est gardé */
+const m2Coupe = () => (Online.me && Online.me.acc && !Online.me.auto ? ' ' + T('Envoi automatique coupé sur cet appareil : Mon compte pour l\'activer.') : '');
 const m2Keep = () => '<label class="m2chk"><input type="checkbox" id="m2Keep"><span><b>' + T('Garder la partie de cet appareil') + '</b><small>' + T('Ta carrière, tes records, ta livrée et tes réglages passent dans le compte, puis sont envoyés automatiquement. Décoché : rien ne part, tu pourras l\'activer plus tard dans Mon compte.') + '</small></span></label>';
 const m2RescueCard = (code, done) => '<div class="m2card m2resc"><small class="m2k">' + T('IMPORTANT · MONTRÉ UNE SEULE FOIS') + '</small><b>' + T('Ton code de secours') + '</b><div class="m2code olmono" id="m2Resc">' + Online.fmtRescue(code) + '</div>' +
   '<p>' + T('Note-le ou fais une capture : il te rend ton compte si tu oublies ton mot de passe.') + '</p><div class="qchips">' + m2Btn('rcopy', T('Copier')) + m2Btn(done, T('C\'est noté'), 'on') + '</div></div>';
@@ -424,7 +426,7 @@ Object.assign(M2S, {
         G.m2Run('code', async () => { const r = await Online.restore(c); Social.ping(true); if (r && r.save) { const g = await Online.pull(); if (g) { d.got = g; M2.ask = 'pull'; return ''; } } G.m2Done(); return ''; });
         return;
       }
-      if (k === 'pull') { G.m2Run('pull', async () => { m2Import(G, d.got); d.got = null; M2.ask = ''; G.toast(T('Partie récupérée.'), 1800); G.m2Done(); return ''; }); return; }
+      if (k === 'pull') { G.m2Run('pull', async () => { m2Import(G, d.got); d.got = null; M2.ask = ''; G.toast(T('Partie récupérée.') + m2Coupe(), m2Coupe() ? 4200 : 1800); G.m2Done(); return ''; }); return; }
       if (k === 'keep') { G.m2Run('keep', async () => { await Online.push(true); d.got = null; M2.ask = ''; G.toast(T('Partie envoyée.'), 1800); G.m2Done(); return ''; }); return; }
     }
   },
@@ -529,7 +531,7 @@ Object.assign(M2S, {
       if (k === 'auto') { M.auto = +v ? 1 : 0; O.store(); G.m2Redraw(); G.homeBar(); return; }
       if (k === 'sync' || k === 'pushf') { G.m2Run(k, async () => { const r = await O.push(k === 'pushf'); if (r && r.conflict) { d.conf = r; M2.ask = 'conflict'; return ''; } M2.ask = ''; d.conf = null; return T('Partie envoyée.'); }); return; }
       if (k === 'pull') { G.m2Run('pull', async () => { d.conf = null; const g = await O.pull(); if (!g) { M2.ask = ''; return T('Aucune partie en ligne pour l\'instant.'); } d.got = g; M2.ask = 'pull'; return ''; }); return; }
-      if (k === 'imp') { G.m2Run('imp', async () => { m2Import(G, d.got); d.got = null; M2.ask = ''; return T('Partie récupérée.'); }); return; }
+      if (k === 'imp') { G.m2Run('imp', async () => { m2Import(G, d.got); d.got = null; M2.ask = ''; return T('Partie récupérée.') + m2Coupe(); }); return; }
       if (k === 'rename') {
         const n = m2Val('m2NName'); if (!O.cleanName(n)) { M2.msg = { t: T(ONLINE_ERR.name), bad: true }; G.m2Redraw(); return; }
         if (O.cleanName(n) === M.name) { M2.ask = ''; G.m2Redraw(); return; }
