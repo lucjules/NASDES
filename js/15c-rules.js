@@ -322,8 +322,9 @@ const Rules = {
         const late = R.cwhy === 'start' ? ((R.laps || 0) >= 5 ? 60 : 18) : R.cwhy === 'formation' ? ((R.laps || 0) >= 5 ? 120 : 45) : 70;          // A16 : plafond relevé quand le tour complet est demandé
         /* A15 : retour de formation conduit — les feux ne partent que quand chacun est (presque) sur sa case ;
            le plafond de temps reste le repli pour un retardataire ou un joueur qui s'arrête. */
+        /* départ lancé (indy) : la file ne s'arrête sur aucune case, le vert tombe à l'approche de la ligne comme toute relance (avant : 40 s à 2 min de jaune) */
         const inPlace = R.cwhy !== 'formation' || (ld && ld.dist > Track.total * 0.5 && (G.gridSlots || []).every((g) => g.c.gone || g.c.out || g.c.absent || (g.s + Track.total - g.c.dist) < 9));
-        if ((PaceCar.state === 'off' && ld && (R.cwhy === 'formation' ? inPlace : ss > -200 && ss < -20)) || R.restartT > late) this.greenFlag(G);
+        if ((PaceCar.state === 'off' && ld && (R.cwhy === 'formation' && !R.rolling ? inPlace : ss > -200 && ss < -20)) || R.restartT > late) this.greenFlag(G);
       }
     }
     if (R.state !== 'green') return;

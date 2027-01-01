@@ -50,7 +50,7 @@ const towerGeo = (page) => page.evaluate(() => {
   let g = await towerGeo(page);
   console.log('1080p :', JSON.stringify({ n: g.n, rows: g.rows, top: g.top, bottom: g.bottom, right: Math.round(g.right) }));
   ok(g.n === 30, '30 voitures en course (' + g.n + ')');
-  const toi = await page.evaluate(() => document.querySelector('#tower').textContent.includes('TOI'));          // en course sur ordinateur, le classement s'arrête au-dessus de l'horizon : la tête et ceux qui t'entourent ; Tab montre les 30 (plus bas)
+  const toi = await page.evaluate(() => !!document.querySelector('#tower .row.me'));          // en course sur ordinateur, le classement s'arrête au-dessus de l'horizon : la tête et ceux qui t'entourent ; Tab montre les 30 (plus bas)
   ok(g.rows >= 12 && g.rows <= 30 && toi && g.bottom <= g.H * 0.45, '1080p : au moins douze pilotes, dont toi, sans passer sous l\'horizon (' + g.rows + ' rangées, bas ' + Math.round(g.bottom) + ' / ' + g.H + ')');
   ok(g.bad.length === 0, '1080p : aucun chevauchement ni texte rogné' + (g.bad.length ? ' : ' + g.bad.slice(0, 3).join(' ; ') : ''));
   ok(g.bottom <= g.H && g.top >= 0, '1080p : tour dans l\'écran (bas ' + Math.round(g.bottom) + ' / ' + g.H + ')');

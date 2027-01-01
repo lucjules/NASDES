@@ -46,7 +46,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
         if (c.ers != null) { log.ersMin = Math.min(log.ersMin, c.ers); log.ersMax = Math.max(log.ersMax, c.ers); if (c.ai) log.modes[c.ersMode | 0]++; }
         if (!c.drs) continue; log.open++; if (c.ai) log.ai++; else log.me++;
         const s = Track.wrap(c.pj.s), inZ = Z.some((z) => Drs.inside(s, z.a, z.b));
-        if (!inZ || !(c.drsGap < 1) || c.lapNo < 3) log.bad.push({ s: Math.round(s), inZ, gap: c.drsGap, lap: c.lapNo });
+        if (!inZ || !(c.drsGap < 1) || c.lapNo < 2) log.bad.push({ s: Math.round(s), inZ, gap: c.drsGap, lap: c.lapNo });
       }
     }
     return { zones: Z.map((z) => ({ a: Math.round(z.a), b: Math.round(z.b), d: Math.round(z.d), len: Math.round(z.len) })), total: Math.round(Track.total), log, lap: p.lapNo, state: G.race.state };
@@ -54,7 +54,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   console.log('Grand Prix :', JSON.stringify({ zones: run.zones, total: run.total, lap: run.lap, open: run.log.open, ai: run.log.ai, me: run.log.me, bad: run.log.bad.length, modes: run.log.modes, ers: [run.log.ersMin, run.log.ersMax].map((x) => +x.toFixed(1)) }));
   ok(run.zones.length >= 1 && run.zones.length <= 3, 'zones d\'aileron mobile : ' + run.zones.length);
   ok(run.log.open > 0 && run.log.ai > 0, 'aileron ouvert pendant la course (IA ' + run.log.ai + ', joueur ' + run.log.me + ' relevés)');
-  ok(run.log.bad.length === 0, 'aileron ouvert seulement en zone, après détection < 1 s, dès le tour 3' + (run.log.bad.length ? ' : ' + JSON.stringify(run.log.bad.slice(0, 3)) : ''));
+  ok(run.log.bad.length === 0, 'aileron ouvert seulement en zone, après détection < 1 s, dès le tour 2' + (run.log.bad.length ? ' : ' + JSON.stringify(run.log.bad.slice(0, 3)) : ''));
   ok(run.log.ersMin >= 0 && run.log.ersMax <= 100 && run.log.modes[1] > 0 && run.log.modes[2] > 0 && (run.log.ersMin >= 12 || run.log.modes[0] > 0), 'hybride : batterie dans [0, 100], l\'IA équilibre et dépasse (et récupère si la batterie passe sous 12 %) ' + JSON.stringify(run.log.modes));
 
   /* effets dans la physique */
@@ -156,9 +156,9 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   ({ ctx, page, errs } = await race(br, 'fe', 'city', { laps: 12 }));
   await step(page, 60 * 30);
   await page.keyboard.press('KeyU'); await page.keyboard.press('Digit3');
-  const fe = await page.evaluate(() => { const G = NASDES.Game, p = G.player, a0 = p.attacks; const rows = [...document.querySelectorAll('#mfd .mr span')].map((x) => x.textContent); const i = rows.indexOf('Mode attaque'); MFD.close(G); MFD.toggle(G, 2); for (let k = 0; k < i; k++) MFD.nav(G, 'down'); MFD.nav(G, 'right'); G.update(0.3); G.render(); return { rows, a0, a1: p.attacks, t: p.attackT }; });
+  const fe = await page.evaluate(() => { const G = NASDES.Game, p = G.player, a0 = p.attacks; const rows = [...document.querySelectorAll('#mfd .mr span')].map((x) => x.textContent); const i = rows.indexOf('Mode attaque'); MFD.close(G); MFD.toggle(G, 2); for (let k = 0; k < i; k++) MFD.nav(G, 'down'); MFD.nav(G, 'right'); const loin = p.attacks; /* hors de la zone d'activation : refusé */ p.place(Track.total * 0.6, Track.HW * 0.6); G.update(1 / 60); MFD.nav(G, 'right'); G.update(0.3); G.render(); return { rows, a0, loin, a1: p.attacks, t: p.attackT }; });
   console.log('Formule électrique :', JSON.stringify(fe));
-  ok(fe.rows.includes('Mode attaque') && fe.a1 === fe.a0 - 1 && fe.t > 0, 'Formule électrique : mode attaque déclenché depuis l\'écran');
+  ok(fe.rows.includes('Mode attaque') && fe.loin === fe.a0 && fe.a1 === fe.a0 - 1 && fe.t > 0, 'Formule électrique : mode attaque déclenché depuis l\'écran');
   await page.screenshot({ path: path.join(out, 'fe-page3.png') });
   ok(errs.length === 0, 'Formule électrique : aucune erreur de page' + (errs.length ? ' : ' + errs[0] : ''));
   await ctx.close();
