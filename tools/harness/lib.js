@@ -22,6 +22,15 @@ function server() {          // une seule attente, partagée par les pages ouver
 async function browser() {
   return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--no-proxy-server'] });          // bancs 100 % locaux : un proxy d'environnement sature les 246 scripts et fausse les temps
 }
+/* réglages de référence des bancs : ceux avec lesquels leurs attentes ont été mesurées. Les réglages de départ du joueur ont changé fin décembre 2026
+   (tour de formation, essais libres, arrêt obligatoire, aides légères, tous les messages, règles complètes) : sans cela, un banc attend une course et
+   voit un tour de formation. Un banc qui vérifie les réglages de départ passe opts.defauts ; ce qu'un banc écrit lui-même gagne toujours. */
+const REF_OPT = { formation: 0, practice: 0, assist: 0, brakeA: 0, msgs: 0, flash: 5 }, REF_QUICK = { mstop: 0, rules: 'simple' };
+const KEY_SAVE = 'ovalia.save.v3';
+function reference(storage) {
+  if (!storage || !storage[KEY_SAVE]) return storage;
+  try { const d = JSON.parse(storage[KEY_SAVE]); d.opt = Object.assign({}, REF_OPT, d.opt); const q = d.quick && d.quick.last; if (q) d.quick.last = Object.assign({}, REF_QUICK, q); return Object.assign({}, storage, { [KEY_SAVE]: JSON.stringify(d) }); } catch (e) { return storage; }
+}
 /* ouvre le jeu ; q : paramètres d'URL ; errs : tableau qui reçoit les erreurs de la page */
 async function tryOpen(br, q, opts) {
   opts = opts || {};
@@ -29,7 +38,7 @@ async function tryOpen(br, q, opts) {
   const ctx = await br.newContext({ viewport: opts.viewport || { width: 1280, height: 720 }, deviceScaleFactor: opts.dpr || 1, locale: opts.locale || 'fr-FR', hasTouch: !!opts.touch, isMobile: !!opts.mobile, serviceWorkers: 'block' });
   if (RAPIDE) await ctx.addInitScript(SANS_DESSIN);
   if (opts.init) await ctx.addInitScript(opts.init);          // R3 : script injecté avant le jeu (ex. synthèse vocale simulée)
-  if (opts.storage) await ctx.addInitScript((s) => { try { for (const k in s) localStorage.setItem(k, s[k]); } catch (e) {} }, opts.storage);
+  if (opts.storage) await ctx.addInitScript((s) => { try { for (const k in s) localStorage.setItem(k, s[k]); } catch (e) {} }, opts.defauts ? opts.storage : reference(opts.storage));
   const page = await ctx.newPage(), errs = []; page.setDefaultTimeout(120000);          // captures, clics et attentes : une machine de GitHub est deux à trois fois plus lente
   page.on('pageerror', (e) => errs.push('pageerror: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
   /* le banc n'atteint pas toujours le vrai serveur en ligne (machine sans réseau) : le refus de connexion du navigateur vers lui
@@ -45,6 +54,11 @@ async function tryOpen(br, q, opts) {
   try {
     await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'domcontentloaded', timeout: lim });          // pas 'load' : une ressource lente (voix, SW) bloquait des bancs alors que le jeu était prêt (vérifié juste après)          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
     await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 120000 });
+    if (!opts.defauts) await page.evaluate(([O, Q, save]) => {
+      const G = window.NASDES.Game, o = G.profile && G.profile.opt, d = save ? JSON.parse(save) : {};
+      if (o && !save) Object.assign(o, O);
+      if (typeof Save !== 'undefined' && Save.quick && !(d.quick && d.quick.last)) Object.assign(Save.quick.last, Q);
+    }, [REF_OPT, REF_QUICK, (opts.storage && opts.storage[KEY_SAVE]) || '']);
   } catch (e) {
     const st = await Promise.race([page.evaluate(() => document.readyState + ', ' + document.scripts.length + ' scripts, jeu ' + (window.NASDES ? 'lancé' : 'absent')), new Promise((r) => setTimeout(() => r('page figée'), 5000))]).catch((x) => String(x.message || x).split('\n')[0]);
     e.load = Math.round((Date.now() - t0) / 1000) + ' s ; ' + st + ' ; en attente : ' + ([...wait].slice(0, 4).map((r) => r.url().split('/').pop()).join(', ') || 'rien') + (errs.length ? ' ; ' + errs[0].slice(0, 160) : '');
