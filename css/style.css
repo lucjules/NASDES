@@ -2264,7 +2264,7 @@ body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:min(var(--msg,100
 @media (max-height:460px){#mirror:not(.lfree){width:min(24vw,250px)}body.duo.touch #tvFlag{font-size:11px;padding-left:8px;padding-right:8px}#lights{gap:4px}#lights b{font-size:11px;line-height:1.15}#lights i::before,#lights i::after{width:15px;height:15px}#tuto{padding:7px 12px;gap:3px;width:min(430px,92vw)}#tuto span{font-size:14px;line-height:1.2}#banner.long{font-size:26px}}
 body:has(#redPanel.on) :is(#hud,#touch,#mirror,#tBar,#tyres,#carMap,#relative,#delta,#lights){visibility:hidden}          /* drapeau rouge : la course est arrêtée, le panneau est seul à l'écran */
 /* menu rapide au doigt : entre les boutons du haut et les pédales, à la place du chrono et du bouton MENU ; touches larges d'un pouce, la page défile */
-body.touch #mfd{top:calc(max(6px,env(safe-area-inset-top)) + 44px);width:min(420px,52vw);font-size:14px;background:rgba(8,12,24,.94);max-height:calc(var(--bas,60vh) - max(6px,env(safe-area-inset-top)) - 44px)}
+body.touch #mfd{top:calc(max(6px,env(safe-area-inset-top)) + 50px);width:min(420px,52vw);font-size:14px;background:rgba(8,12,24,.94);max-height:calc(var(--bas,60vh) - max(6px,env(safe-area-inset-top)) - 50px)}
 body.touch #mfd .tab{min-height:42px;justify-content:center}body.touch #mfd .tab:not(.on) em{display:none}body.touch #mfd .tab svg{width:22px;height:22px}
 body.touch #mfd .tab.tx{display:flex;flex:none;width:44px;opacity:.9;font-size:17px}
 body.touch #mfd .mcorps{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;padding:6px 8px}
@@ -2276,7 +2276,7 @@ body.touch #mfd .big.on{background:#38e07b;box-shadow:none}
 body.touch #mfd .mw i{padding:11px 0}
 body.touch.mfd :is(#lapBox,#qualy,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
 /* menu ouvert au téléphone : le rétroviseur reste, juste à gauche du menu ; pneus et schéma lui laissent la place (ils sont dans le menu) */
-@media (max-height:520px){body.touch.mfd :is(#tyres,#carMap){visibility:hidden}body.touch.mfd #mirror:not(.lfree){left:auto;transform:none;top:calc(max(6px,env(safe-area-inset-top)) + 46px);right:calc(max(12px,env(safe-area-inset-right)) + min(420px,52vw) + 8px);width:min(27vw,48vw - 170px)}}
+@media (max-height:520px){body.touch.mfd :is(#tyres,#carMap){visibility:hidden}body.touch.mfd #mirror:not(.lfree){left:auto;transform:none;top:calc(max(6px,env(safe-area-inset-top)) + 50px);right:calc(max(12px,env(safe-area-inset-right)) + min(420px,52vw) + 8px);width:min(27vw,48vw - 170px)}}
 @media (max-height:520px){body.touch #mfd :is(.mf,.mhint){display:none}body.touch #mfd .mrad{width:104px;height:104px}body.touch #mfd .mi{line-height:1.35}body.touch #mfd .mcarr{align-items:flex-start}body.touch #mfd .mcar{height:148px}}
 
 /* ---------- carrière : les jours qui défilent (15zzzm-jours.js) et la page Voiture (15zzyc-developpement.js) ---------- */
@@ -2527,3 +2527,16 @@ body.cb1 #btnPit.ctx-game{background:rgba(47,127,214,.95);color:#fff}
 body.reportopen #tBar{visibility:hidden}
 @media (max-width:640px){.repgrid{grid-template-columns:1fr}.repcard{padding:14px}.repimg{max-height:26vh}}
 @media (max-height:520px){.repimg{max-height:22vh}.repdesc{min-height:60px}}
+/* très petit téléphone couché (640×360) : le nom du sol passe à côté de la vitesse ; le bloc reste court, sinon il pousse le classement sur la route */
+@media (max-height:400px){body.touch #spdBox{position:relative}body.touch #surf{position:absolute;right:10px;top:10px;margin:0;letter-spacing:.03em}body.touch #tower .me2 i{display:none}}
+#tower .me2 i{font-style:normal;white-space:pre}
+/* écran partagé au doigt : messages courts en haut de la vue, entre le tableau du joueur et ses boutons ; le rétroviseur reste dégagé */
+@media (max-height:460px){
+body.duo.touch:not(.duo3,.duo4) #toast{top:2px;left:45%;max-width:32vw;padding:2px 5px;border-radius:8px;font-size:10.5px;letter-spacing:0;line-height:1.1}
+body.duo.touch:not(.duo3,.duo4) #banner{top:10px;left:45%;font-size:20px;max-width:31vw;white-space:normal;line-height:1}
+body.duo.touch:not(.duo3,.duo4) #tvFlag{left:28vw;right:auto;margin:0;max-width:33vw;white-space:normal}
+body.duo.touch #tvg{display:none!important}          /* « bagarre pour la tête » : pas la place à deux */
+body.duo.touch:not(.duo3,.duo4) #vscD{top:calc(50% + 8px);bottom:auto;left:45%;right:auto;transform:translateX(-50%);max-width:32vw;max-height:44px;padding:2px 8px;margin:0}
+body.duo.touch #fps{left:50%;transform:translateX(-50%)}
+body.duo.touch:not(.duo3,.duo4) #warn{top:36%;font-size:17px;padding:3px 12px}
+}

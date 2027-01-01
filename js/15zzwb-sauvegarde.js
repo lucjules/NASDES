@@ -150,11 +150,15 @@ const Cloud = (() => {
         if (p) return;
         return navigator.storage.persist().then((ok) => {
           if (ok) return;
-          try {
-            if (localStorage.getItem('ovalia.persistrefus.v1')) return;
-            localStorage.setItem('ovalia.persistrefus.v1', '1');
-          } catch (e) { return; }
-          if (G.toast) G.toast(T('Le navigateur peut effacer les données du jeu en cas de manque de place : exporte ta partie de temps en temps (Réglages → Partie).'), 5200);
+          const dire = () => {
+            if (G.race && G.race.state !== 'menu') { setTimeout(dire, 5000); return; }          // jamais en course : trop long à lire en conduisant, et il couvrait la route
+            try {
+              if (localStorage.getItem('ovalia.persistrefus.v1')) return;
+              localStorage.setItem('ovalia.persistrefus.v1', '1');
+            } catch (e) { return; }
+            if (G.toast) G.toast(T('Le navigateur peut effacer les données du jeu en cas de manque de place : exporte ta partie de temps en temps (Réglages → Partie).'), 5200);
+          };
+          dire();
         });
       }).catch(() => {});
     } catch (e) { /* rien */ }

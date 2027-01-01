@@ -155,7 +155,8 @@ const Classement = (() => {
     if (!R.gridSet && R.state !== 'menu') { for (const c of G.order) c.grid = c.rank; R.gridSet = true; G.startRank = p0.grid; }        // place de départ (après les qualifications, le cas échéant)
     const o = G.order, n = o.length, p = G.player, rv = G.mode === 'career' && G.career ? G.career.rival : -1, cm = colMode(G), M = marks(G, o);
     /* ta ligne est la seule place où se lit ton rang : plus grande, et dessous l'écart avec la voiture de devant et celle de derrière (gapA, gapB : Game.updateHud) */
-    const ga = $('gapA')._v || '', gb = $('gapB')._v || '', duel = ga || gb ? '<div class="me2"><s>' + esc(ga) + '</s><s>' + esc(gb) + '</s></div>' : '';
+    const mot = (x) => x.replace(/ (\p{L}+)$/u, '<i> $1</i>');          // « devant », « derrière » : cachés sur un très petit téléphone, la flèche le dit déjà
+    const ga = $('gapA')._v || '', gb = $('gapB')._v || '', duel = ga || gb ? '<div class="me2"><s>' + mot(esc(ga)) + '</s><s>' + mot(esc(gb)) + '</s></div>' : '';
     let max = rowsFit(G, el); if (G.profile.opt.tower === 1) max = Math.min(max, 8); max -= duel ? 1.3 : 0.3;
     const idx = pick(n, max, o.indexOf(p), rv >= 0 ? o.indexOf(G.cars[rv]) : -1);
     let h = '<div class="hd"' + (document.body.classList.contains('touch') ? '' : ' data-cl="gap"') + '><span>' + (special(G) ? '' : T(COL_HD[cm])) + '</span><u data-cl="full" title="' + T('Classement complet (Tab)') + '">⤢</u></div>', prev = -1;

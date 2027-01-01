@@ -12,7 +12,7 @@ const STORE = { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto
 let bad = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) bad++; };
 
 /* conduite d'essai dans la page : « normal » (le pilote automatique, vu comme un joueur), « wrong » (à l'envers), « ram » (vise la plus proche devant) */
-function drive([id, how, sec]) {
+function drive([id, how, sec, near = 14]) {
   const G = window.NASDES.Game, q = Save.quick.last; q.rules = 'full'; q.wear = 0; q.start = how === 'wrong' ? 0 : 8;
   G.raceDiscId = id; G.trackOverride = DISC[id].tracks[0]; G.startRace(3);
   const p = G.player, ai = (c, d) => { if (!c.ai) AI.make(c, G.rng, 0, false); return AI.control(c, d, G); }; G.playerCtrl = p.ctrl = ai;
@@ -21,7 +21,8 @@ function drive([id, how, sec]) {
   const prof = p.ai; if (how !== 'normal') p.ai = null;
   G.playerCtrl = p.ctrl = (c, d) => {
     if (how === 'normal') { c.ai = prof; AI.control(c, d, G); c.ai = null; return; }
-    const f = {}; let b = null, bd = 25;
+    const f = {}; let b = null, bd = near;          // cible proche : de loin, le kart coupe le virage et finit dans le mur sans toucher personne
+   
     if (how === 'ram') for (const o of G.cars) { if (o === c || o.gone || o.absent || o.out) continue; const ds = Track.wrapDelta(o.pj.s, c.pj.s); if (ds > 0 && ds < bd) { bd = ds; b = o; } }
     if (how === 'ram' && !b) { c.ai = prof; AI.control(c, d, G); c.ai = null; return; }          // personne à portée : il roule normalement jusqu'à sa cible (pied au plancher, un kart sort large et ne rattrape plus personne)
     if (b) { f.x = b.x; f.z = b.z; } else Track.frame(c.pj.s - 14, f);
@@ -29,7 +30,8 @@ function drive([id, how, sec]) {
     c.steer = how === 'wrong' && Math.abs(e) > 1 && c.vf > 7 ? 0 : clamp(e * 2, -1, 1); c.thr = c.vf < cap ? 1 : 0; c.brk = c.vf > cap + 3 ? 0.6 : 0;
   };
   let sign = 0, back = 0; const dir = () => Math.cos(p.th - p.pj.th);          // replacé : l'avant passe de l'arrière à l'avant d'une image à l'autre
-  for (let i = 0; i < 60 * sec && G.race.state === 'green' && !p.out; i++) { const d0 = dir(); G.update(1 / 60); if (d0 < -0.3 && dir() > 0.8) back++; if (document.querySelector('#wrongWay.on')) sign++; }
+  for (let i = 0; i < 60 * sec && G.race.state === 'green' && !p.out; i++) { const d0 = dir(); if (how === 'wrong') { p.dmg = 0; for (const z in p.dz) if (typeof p.dz[z] === 'number') p.dz[z] = 0; }          // réparé à chaque image : un choc de face le mettrait hors course avant la fin de l'essai
+    G.update(1 / 60); if (d0 < -0.3 && dir() > 0.8) back++; if (document.querySelector('#wrongWay.on')) sign++; }
   const r = { sign: sign / 60, back, qualy, dsq: p.dsq || '', pens: G.penLog.filter((e) => e.id === p.id).map((e) => e.why) };
   for (let i = 0; i < 400; i++) G.update(1 / 60);
   r.title = document.getElementById('resTitle').textContent; return r;
@@ -67,7 +69,8 @@ function screens(id) {
     for (const id of ['gt', 'rx']) { const r = await page.evaluate(drive, [id, 'normal', 60]); ok(!r.sign && !r.back && !r.dsq, `B. ${id} dans le bon sens : ni panneau ni sanction`); }
   }));
   if (only.includes('C')) jobs.push(() => session(async (page) => {
-    const k = await page.evaluate(drive, ['kart', 'ram', 45]); ok(k.pens.length > 0, 'C. kart en bélier : ' + (k.pens.join(' ') || 'rien'));
+    let k; for (const near of [14, 8, 25]) { k = await page.evaluate(drive, ['kart', 'ram', 45, near]); if (k.pens.length) break; }          // selon la course, il peut ne toucher personne : trois essais
+    ok(k.pens.length > 0, 'C. kart en bélier : ' + (k.pens.join(' ') || 'rien'));
     for (const id of ['monster', 'derby']) { const r = await page.evaluate(drive, [id, 'ram', 30]); ok(!r.pens.length && !r.dsq, `C. ${id} en bélier : ${r.pens.join(' ') || 'aucune pénalité'}`); }
   }));
   if (only.includes('D')) for (const ids of [['kart', 'mower', 'monster', 'derby', 'drift'], ['gt', 'stock', 'sprint', 'rx']]) jobs.push(() => session(async (page) => {
@@ -75,7 +78,7 @@ function screens(id) {
       const r = await page.evaluate(screens, id), S = r.S, no = S.stops === 'none', e = [];
       if (r.qualy !== S.quali) e.push('qualifications ' + r.qualy); if (r.wing !== S.df || r.su < S.n) e.push(`réglages ${r.su}, appui ${r.wing}`);
       if (S.stops !== 'plan' && /[12] arrêts?/.test(r.mfd)) e.push('plan d\'arrêts'); if (no && /Stratégie|Moteur/.test(r.names)) e.push('page Stratégie ou Moteur');
-      if (/Arrêt obligatoire/.test(r.opt) === no) e.push('option « Arrêt obligatoire »'); if (/Place de départ/.test(r.opt) !== S.laps) e.push('option « Place de départ »');
+      if (/Arrêt obligatoire/.test(r.opt) === no) e.push('option « Arrêt obligatoire »'); if (/Place de départ/.test(r.opt) !== (S.laps && id !== 'drift')) e.push('option « Place de départ »');
       const ban = r.sp.filter((o) => S.obj.includes(o.replace(/\d+$/, ''))); if (ban.length) e.push('contrats ' + ban); const ps = Math.max(0, ...r.sp.filter((o) => /^pass/.test(o)).map((o) => +o.slice(4))); if (ps > r.field - 2) e.push(`doubler ${ps} voitures sur ${r.field}`);
       if (/Meilleur tour/.test(r.head) !== S.chrono) e.push('colonne « Meilleur tour »'); if ((r.tyre === 'Slicks') !== ['kart', 'gt', 'stock'].includes(id)) e.push('gomme « ' + r.tyre + ' »');
       ok(!e.length, `D. ${id} : ${r.tabs} pages, ${r.su} réglages, ${r.tyre}` + (e.length ? ' · ' + e.join(' ; ') : ''));

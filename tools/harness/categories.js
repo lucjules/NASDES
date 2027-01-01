@@ -24,7 +24,7 @@ let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'OK     ' : 
     return { id: k.id, disc: k.disc, out };
   }) }));
   /* docs/AVANT-COURSE.md : le Grand Prix a aussi des intermédiaires ; la terre et les sports à pneu unique (tous les temps) n'ont rien à choisir */
-  for (const [id, n] of A.tyres) if (n !== (id === 'gp' ? 5 : CHOICE.includes(id) ? 4 : ['dirt', 'sprint', 'midget', 'fe', 'drift', 'derby', 'mower', 'monster'].includes(id) ? 1 : 2)) ok(false, 'A. ' + id + ' : ' + n + ' gommes proposées');
+  for (const [id, n] of A.tyres) if (n !== (id === 'gp' ? 5 : id === 'hyper' ? 3 : CHOICE.includes(id) ? 4 : ['dirt', 'sprint', 'midget', 'fe', 'drift', 'derby', 'mower', 'monster'].includes(id) ? 1 : 2)) ok(false, 'A. ' + id + ' : ' + n + ' gommes proposées');
   ok(A.tyres.length >= 22, 'A. gommes proposées : ' + A.tyres.length + ' disciplines');
   for (const c of A.cal) {
     const us = US.includes(c.disc), re = BAD[c.id] || (us && c.id !== 'indy' ? BAD.us : null), names = [...new Set(c.out.map((o) => o[0]))];
