@@ -852,6 +852,7 @@ Object.assign(I18N.en, {
   'Pénalité retirée après report : course marquée, temps non classé.': 'Penalty removed after report: race flagged, time not classified.',
   'Report pénalité : pénalité retirée par l’hôte ({p}).': 'Penalty report: penalty removed by the host ({p}).',
   'Pénalité retirée : {p}': 'Penalty removed: {p}', 'Graine {s}': 'Seed {s}',
+  'Signaler un bug': 'Report a bug',
   'Signaler un bug ou une pénalité injuste': 'Report a bug or an unfair penalty',
   'Signaler un bug / pénalité injuste': 'Report a bug / unfair penalty',
   'Fermer': 'Close', 'Capture de l’instant signalé': 'Screenshot of the reported moment',

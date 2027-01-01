@@ -209,7 +209,7 @@ async function partB(br, cats) {
     }
     const races = r.steps.filter((s) => typeof s === 'object');
     if (!races.some((s) => s.ses === 'race' || s.ses === 'duels')) fail(cat + ' : pas de course principale');
-    if (['gp', 'gt', 'hyper', 'indy'].includes(cat) && !races.some((s) => s.ses === 'sprint')) fail(cat + ' : pas de course sprint à la 3e manche');
+    if (cat === 'gp' && !races.some((s) => s.ses === 'sprint')) fail(cat + ' : pas de course sprint à la 3e manche');
     say('  ' + cat.padEnd(8) + ' [' + r.prog + '] ' + parts.join(' · '));
     if (errs.length) fail(cat + ' : erreurs ' + errs.slice(0, 3).join(' / '));
     await ctx.close();

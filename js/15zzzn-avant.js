@@ -36,7 +36,7 @@ const Avant = (() => {
     el.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('[data-av]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const [k, v] = b.dataset.av.split(':'), G = Game;
       if (k === 'go') return go(G); if (k === 'back') { close(); G.goHome(); return; }          /* B38 : retour menu sans abandon (hors course principale de carrière, bouton absent là) */
-      if (k === 'p') pick = +v;          // B15 : recliquer un plan ne lance plus la course ; départ uniquement par « Sur la grille », partout pareil
+      if (k === 'p') { pick = +v; if (!e.isTrusted) return go(G); }          // Entrée ou A de la manette : ce plan, et départ, comme l'écrit le bouton. À la souris et au doigt (B15), choisir ne lance pas la course : il faut « Sur la grille »
       if (k === 's') { const x = O.all.find((y) => y.start === +v); const i = L.findIndex((y) => y === x); if (i >= 0) pick = i; else { L[2] = x; pick = 2; } }
       draw(G); poser(b.dataset.av);
     });
@@ -67,11 +67,12 @@ const Avant = (() => {
   /* ce que la pluie change dans ce sport */
   function note() {
     const al = Trains.left(Game), lest = Game.player.lest > 0 ? T('Lest de succès : +{n} kg sur ta voiture.', { n: Game.player.lest }) : '';
-    const regles = [al ? T('Allocation : {p} trains prime et {o} train(s) option pour la course (qualifications comprises).', { p: al.primeTot, o: al.optTot }) : '', lest, O.min ? T('Arrêt obligatoire : au moins un arrêt avec changement de pneus.') : '', O.two ? T('Deux gommes sèches obligatoires (sauf pneus pluie montés).') : '', Game.parcFerme ? T('Parc fermé : réglages figés.') : '', T('Carburant au départ : {n} %.', { n: Math.round(100 * Game.player.fuel / FUEL.tank) })].filter(Boolean).join(' ');          // A35 : charge de départ visible
-    if (regles) return regles + (O.averse ? ' ' + T('On ne court pas mouillé ici : la piste est séchée, puis on repart.') : '');          // A23/A46 : seuils et règles de ce mode, avant le départ
-    if (O.averse) return T(Track.dirt ? 'On ne court pas sur la terre détrempée : elle est retassée, puis on repart.' : 'On ne court pas mouillé sur un ovale : la piste est séchée, puis on repart. Un arrêt juste avant l\'averse serait perdu.');
-    if (O.lock) return T('Ces pneus restent toute la course, pour tous les pilotes.');
-    return O.wet && Tyres.dry() ? T('Un seul pneu pour tous les temps : sur le mouillé, freine plus tôt et accélère en douceur.') : '';
+    const meteo = O.averse ? T(Track.dirt ? 'On ne court pas sur la terre détrempée : elle est retassée, puis on repart.' : 'On ne court pas mouillé sur un ovale : la piste est séchée, puis on repart. Un arrêt juste avant l\'averse serait perdu.')
+      : O.lock ? T('Ces pneus restent toute la course, pour tous les pilotes.')
+      : O.wet && Tyres.dry() ? T('Un seul pneu pour tous les temps : sur le mouillé, freine plus tôt et accélère en douceur.') : '';          // le conseil d'abord : il disparaissait derrière la ligne du carburant, toujours présente
+    const D = Game.curDisc, plein = Math.round(100 * Game.player.fuel / FUEL.tank), elec = !!(D && (D.energy || D.elec));
+    return [meteo, al ? T('Allocation : {p} trains prime et {o} train(s) option pour la course (qualifications comprises).', { p: al.primeTot, o: al.optTot }) : '', lest, O.min ? T('Arrêt obligatoire : au moins un arrêt avec changement de pneus.') : '',
+      O.two ? T('Deux gommes sèches obligatoires (sauf pneus pluie montés).') : '', Game.parcFerme ? T('Parc fermé : réglages figés.') : '', elec ? '' : T('Carburant au départ : {n} %.', { n: plein })].filter(Boolean).join(' ');          // A23/A35/A46 : règles de ce mode et charge de départ ; électrique : pas de carburant
   }
   /* le plan en une barre : la largeur de chaque relais est sa durée */
   function barre(x) {

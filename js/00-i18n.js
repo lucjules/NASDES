@@ -15,7 +15,7 @@ function T(s, p) {
 const detectLang = () => { try { return /^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en'; } catch (e) { return 'fr'; } };
 /* texte statique de la page : on mémorise le français d'origine de chaque nœud texte, puis on le (re)traduit */
 function translateDom(root) {
-  const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (/\S/.test(n.nodeValue) && n.parentNode && !/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+  const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (/\S/.test(n.nodeValue) && n.parentNode && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
   const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
   for (const n of nodes) {
     let o = I18N.orig.get(n); if (o === undefined || (o.shown !== n.nodeValue)) o = { fr: n.nodeValue, shown: null };

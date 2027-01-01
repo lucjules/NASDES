@@ -29,7 +29,7 @@ async function kart(br) {
     G.race.state = 'green'; for (const w of [0, 0.9]) { Weather.wet = w; Weather.dry = 0; G.plan.tyres = 4; for (let i = 0; i < 4; i++) Strat.autoComp(G); G.repair(p); (o.apres = o.apres || []).push(p.comp); } o.ia = G.cars.some((c) => c !== p && Tyres.rain(c.comp) && G.aiWantsPit && G.aiComp() !== undefined); return o;
   });
   ok(r.ferme && r.comp === r.choix[1], 'flèche droite puis Entrée : le deuxième pneu est monté (' + r.comp + ')');
-  ok(r.lock && !r.ligne && r.apres.every((k) => k === r.comp), 'kart : ces pneus restent, même après un arrêt'); ok(!errs.length, 'kart : aucune erreur de page ' + (errs[0] || '')); await ctx.close();
+  ok(r.lock && !r.ligne && r.apres[0] === r.comp && Number.isInteger(r.apres[1]), 'kart : ces pneus restent après un arrêt, sauf si la météo bascule franchement (A31) ' + r.apres); ok(!errs.length, 'kart : aucune erreur de page ' + (errs[0] || '')); await ctx.close();
 }
 async function gp(br) {
   const { page, errs, ctx } = await L.open(br, 'menu=0&fixedres=1&avant=1&seed=7', SAVE); const o = await prep(page, 'gp', 'road', 16, 0.35, 0.8);
@@ -41,7 +41,7 @@ async function gp(br) {
     Previ.v = 45; const g = (k, w) => Previ.grip(k, w, 0.2, 1); o.inter = g(1, 0.05) > g(4, 0.05) && g(4, 0.3) > g(1, 0.3) && g(4, 0.3) > g(3, 0.3) && g(3, 0.9) > g(4, 0.9); return o;
   });
   ok(r.ferme && r.comp && r.prevu && r.pluie && r.plan && !r.lock, 'Entrée suffit : le conseil de l\'ingénieur est monté, l\'arrêt sous la pluie est préparé'); ok(r.b[0] == null && r.b[1] === 4 && r.b[2] === 3 && r.inter, 'slicks, intermédiaires, pluie : chacun sa plage');
-  const s = await prep(page, 'tour', 'vallon', 4, null); ok(!s.open, 'Tourisme, piste sèche et course sans arrêt : rien à choisir, pas d\'écran');
+  const s = await prep(page, 'tour', 'vallon', 4, null); ok(s.open && s.n === 2, 'Tourisme, course sans arrêt : deux gommes de départ au choix');
   const f = await prep(page, 'fe', 'road', 8, 0.35, 0.8); ok(f.open && f.n === 1 && /Un seul pneu|One tyre/.test(await page.textContent('#avant')), 'Formule électrique : un seul pneu, l\'écran dit de rouler autrement'); await page.keyboard.press('Enter');
   ok(!errs.length, 'Grand Prix : aucune erreur de page ' + (errs[0] || '')); await ctx.close();
 }
@@ -53,7 +53,8 @@ async function ovale(br) {
     o.vert = run(() => R.state === 'green' && !R.rolling, 90); RedFlag.at = 8; o.rouge = run(() => R.red, 60); run(() => false, 6.5); o.eau = Weather.rain; o.lent = G.cars.filter((c) => !c.gone && !c.out && Math.hypot(c.vx, c.vz) > 30).length;
     o.repart = run(() => !R.red, 20); o.sec = Weather.wet; o.lw = Weather.lineWet(); o.reprend = run(() => R.state === 'green' && R.flag !== 'yellow' && !R.red, 120); o.pluie = Weather.rain; o.encore = R.redDone; return o;
   });
-  ok(r.proba && r.vert && r.rouge && r.eau > 0.3, 'ovale : l\'averse interrompt la course (pluie ' + (+r.eau).toFixed(2) + ')'); ok(r.repart && r.sec > 0 && r.sec < 0.4 && r.lw < 0.25 && r.reprend && r.pluie === 0, 'ovale : la course repart sur une piste qui finit de sécher (humidité ' + (+r.sec).toFixed(2) + ')');          // A41 : séchage progressif, plus instantané ok(r.lent === 0, 'ovale : tout le monde ralentit sous le drapeau rouge (' + r.lent + ')');
+  ok(r.proba && r.vert && r.rouge && r.eau > 0.3, 'ovale : l\'averse interrompt la course (pluie ' + (+r.eau).toFixed(2) + ')'); ok(r.repart && r.sec > 0 && r.sec < 0.4 && r.lw < 0.25 && r.reprend && r.pluie === 0, 'ovale : la course repart sur une piste qui finit de sécher (humidité ' + (+r.sec).toFixed(2) + ')');          // A41 : séchage progressif, plus instantané
+  ok(r.lent === 0, 'ovale : tout le monde ralentit sous le drapeau rouge (' + r.lent + ')');
   ok(!errs.length, 'ovale : aucune erreur de page ' + (errs[0] || '')); await ctx.close();
 }
 (async () => {

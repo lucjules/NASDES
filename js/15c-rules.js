@@ -414,7 +414,7 @@ const Rules = {
     const vAvg = Track.total / Math.max(20, lapRace(Track.def, G.curDisc)), vR = Math.max(vAvg, G.player && G.player.P ? 0.85 * carPerf(G.player, this._pp).vMax : 0), lane = PT.laneEnd - PT.laneStart, ramp = (PT.laneStart - PT.entryS) + (PT.exitS - PT.laneEnd);
     return clamp(lane / PT.limit - lane / vR + ramp * (2 / (vR + PT.limit) - 1 / vR), 6, 40);
   },
-  skipS(G) { return Math.max(15, Math.ceil((this.laneLoss(G) + CFG.pit.base + 10) / 5) * 5); },          // une règle sautée ne fait jamais gagner de temps
+  skipS(G) { return Math.max(15, Math.ceil((this.laneLoss(G) + Math.max(CFG.pit.base, pitMinOf(G.curDisc && G.curDisc.id)) + (G.curDisc && G.curDisc.relay ? 6 : 0) + 10) / 5) * 5); },          // avec la durée minimale d'un arrêt et le changement de pilote : sinon, en GT, sauter l'arrêt rapportait 7 s (une règle sautée ne fait jamais gagner de temps)
   /* why : motif (Rules.WHY) ; o (facultatif) : { k: sanction imposée (secondes, 'dt', 'sg', 'skip'), fin: secondes ajoutées au temps
      seulement (règle vérifiée au dernier tour), vid : la victime, d : le détail, at : l'instant du replay } ; rend la décision ou null */
   /* le format de la course, puni même en règles « Simples » : les adversaires s'y plient tous. Avant, en Grand Prix, ils s'arrêtaient pour leur deuxième
