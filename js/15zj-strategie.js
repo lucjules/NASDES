@@ -293,7 +293,7 @@ const Strat = {
     if (ty === 4) { c.comp = comp; c.tire = Trains.mount(this, c, c.comp); c.tt = COMP[c.comp].topt - 22; } else if (ty === 2) { c.tire *= 0.5; c.tt = Math.max(c.tt - 8, COMP[c.comp].topt - 25); }
     if (!RaceK.noRefuel) { c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel; }
     if (c.S) { c.S.df = clamp(c.S.df + (pl.df | 0), -5, 5); c.S.press = clamp(c.S.press + (pl.press | 0), -5, 5); } pl.df = pl.press = 0; pl.man = null;
-    if (ty > 0 && c.compsUsed) c.compsUsed.add(c.comp);
+    if (ty > 0) { c.lastTyreLap = c.lapNo; if (c.compsUsed) c.compsUsed.add(c.comp); }
     c.svcStops = (c.svcStops || 0) + (ty > 0 ? 1 : 0); c._tw = null;
     const paid = this.spend(Math.round(cost * this.pitK())); this.detail(paid > 0 ? T('Arrêt terminé · −{m}', { m: fmtMoney(paid) }) : T('Arrêt terminé'), 2400);
   };

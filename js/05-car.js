@@ -403,7 +403,7 @@ function stepCar(car, h) {
     let wm = C.wear * Phys.wearK * (S ? setupWear(S, F, KS) : 1);
     wm *= fond(C, wet);                                                       // pneus pluie sur le sec : ils fondent
     { const dw = CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk + 3 * car.lockK + 1.5 * (car.spinK || 0)) * h;
-      if (car.tireF == null || car.tire < car.tireF - 0.2) { car.tireF = car.tire; car.tireR = car.tire; }          // A33 : usure par essieu (freinage devant, motricité et glisse derrière)
+      if (car.tireF == null || car.tire < car.tireF - 0.002 || car.tire < car.tireR - 0.002) { car.tireF = car.tire; car.tireR = car.tire; }          // A33 : usure par essieu (freinage devant, motricité et glisse derrière)
       car.tireF = Math.min(1, car.tireF + dw * (0.85 + 0.7 * brk + 1.2 * car.lockK)); car.tireR = Math.min(1, car.tireR + dw * (0.85 + 0.5 * (car.thr || 0) + 1.5 * (car.spinK || 0)));
       car.tire = Math.min(1, Math.max(car.tire + dw, (car.tireF + car.tireR) / 2)); }
     /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 300 m environ sur la piste ; une glissade la brûle,
@@ -417,7 +417,7 @@ function stepCar(car, h) {
          chauffe ; la gomme a sa chaleur (hk) et sa masse thermique (tm) */
       /* A33 : l'avant chauffe au freinage (et au blocage), l'arrière à la motricité et à la glisse.
          Un changement de train pose car.tt de l'extérieur : les deux essieux repartent de là. */
-      if (car.ttF == null || Math.abs(car.tt - (car.ttF + car.ttR) / 2) > 6) { car.ttF = car.tt; car.ttR = car.tt; }
+      if (car.ttF == null || Math.abs(car.tt - (car.ttF + car.ttR) / 2) > 0.5) { car.ttF = car.tt; car.ttR = car.tt; }
       const base = C.hk * TIRE_HEAT * Math.pow(load, 1.5) * (S ? 1 - 0.02 * S.press * F.press * KS + 0.02 * S.camber * F.camber * KS : 1);
       const hF = base + C.hk * (3.4 * brk + 5 * car.lockK + 3 * sl), hR = base + C.hk * (2.2 * (car.thr || 0) * Math.min(1, sp / 40) + 9 * sl + 2 * (car.spinK || 0));
       const cF = (car.ttF - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);

@@ -252,7 +252,7 @@ const MFD = (() => {
       h += Radio.info(G);
     } else {
       const ty = typeof HudX !== 'undefined' && HudX.tyres ? HudX.tyres(c) : [];
-      h += '<div class="mcarr"><canvas class="mcar"></canvas><div><div class="ms">' + T('PNEUS (USURE)') + ' · ' + compName(c.comp) + ' · ' + ((n) => T(n > 1 ? '{n} tours' : '{n} tour', { n }))(Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastPitLap))) + (c.S ? ' · ' + T('pression {p}', { p: sg(c.S.press | 0) }) : '') + '</div><div class="mt">';
+      h += '<div class="mcarr"><canvas class="mcar"></canvas><div><div class="ms">' + T('PNEUS (USURE)') + ' · ' + compName(c.comp) + ' · ' + ((n) => T(n > 1 ? '{n} tours' : '{n} tour', { n }))(Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastTyreLap > -90 ? c.lastTyreLap : 1))) + (c.S ? ' · ' + T('pression {p}', { p: sg(c.S.press | 0) }) : '') + '</div><div class="mt">';
       for (const [n, w, temp] of ty) h += '<div class="' + (w > 0.75 ? 'warn' : '') + '"><small>' + T(n) + '</small><b>' + pct(w) + '</b><em>' + (Phys.temp ? Math.round(temp) + '°' : '') + '</em></div>';
       h += '</div>' + (Phys.temp ? line(T('Cœur des pneus'), Math.round(c.tt || 0) + ' °C · ' + T('idéal {t} °C', { t: (COMP[c.comp] || COMP[1]).topt })) : '');
       const lost = c.lost || 0, dm = (v) => Math.round(v || 0) + ' %';

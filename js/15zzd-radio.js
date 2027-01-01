@@ -152,7 +152,7 @@ const Radio = (() => {
       return { t, fact: { a: g.a ? g.a.idx : -1, b: g.b ? g.b.idx : -1, ga: g.ga, gb: g.gb }, say: [g.a ? E('pos', g.n) : E('posLead'), g.a && Dire.gap('a', g.ga, g.lt), g.b && !g.b.gone && Dire.gap('b', g.gb, g.lt)] };
     }
     if (k === 'qTyres') {
-      const w = p.tire || 0, n = Math.max(0, (p.lapNo || 1) - Math.max(1, p.lastPitLap || 1));
+      const w = p.tire || 0, n = Math.max(0, (p.lapNo || 1) - Math.max(1, p.lastTyreLap > -90 ? p.lastTyreLap : 1));
       let t = T('Pneus ({c}), {n} tour(s) : {w} % d\'usure.', { c: compName(p.comp), n, w: Math.round(w * 100) });
       if (Phys.temp) t += ' ' + T('Cœur à {t} °C, idéal {o} °C.', { t: Math.round(p.tt || 0), o: (COMP[p.comp] || COMP[1]).topt });
       t += ' ' + T(tyreState(w));          // lot B : la falaise d'usure

@@ -153,7 +153,7 @@ Object.assign(Game, {
   },
   /* aileron mobile (Grand Prix) et drapeaux bleus, quatre fois par seconde */
   raceAids(dt) {
-    const R = this.race, green = R.state === 'green' && R.flag !== 'yellow' && !R.formation, DC = this._drsC || Drs.cfg(this);
+    const R = this.race, qualy = R.state === 'qualy', green = (R.state === 'green' && R.flag !== 'yellow' && !R.formation) || qualy, DC = this._drsC || Drs.cfg(this);
     if (this._drsOn) {          // à chaque image : l'aileron se referme pile à la fin de la zone ou au premier freinage
       const en = green && Weather.lineWet() < 0.3;          // sur piste mouillée, la direction de course ferme l'aileron mobile
       let live0 = null;
@@ -165,7 +165,7 @@ Object.assign(Game, {
         if (ps != null && !c.pit) for (const z of Drs.zones()) if (Drs.crossed(ps, s, z.d)) {
           let best = 1e9; const v = Math.max(20, Math.hypot(c.vx, c.vz)); if (!live0) live0 = this.cars.filter((o) => !o.gone && !o.out && !o.absent);
           for (const o of live0) { if (o === c || o.pit) continue; const d = o.dist - c.dist; if (d > 0 && d < best) best = d; }
-          c.drsGap = best / v; c.drsZ = z; c.drsOk = en && c.lapNo >= DC.lap && c.drsGap < DC.gap; c.drsArm = false;
+          c.drsGap = best / v; c.drsZ = z; c.drsOk = en && (qualy || (c.lapNo >= DC.lap && c.drsGap < DC.gap)); c.drsArm = false;
           if (en && c.push2 && c.push2.gap) { c.p2pLeft = c.drsGap < 1 && c.lapNo >= 2 ? c.push2.gap : 0; if (c === this.player && c.p2pLeft) this.toast(T('Dépassement disponible : {n} s de puissance', { n: c.p2pLeft }), 1500); }          // 2026 : à moins d'une seconde, quelques secondes de batterie en plus
         }
         const z = c.drsZ, inZ = !!z && Drs.inside(s, z.a, z.b);
@@ -203,13 +203,13 @@ Object.assign(Game, {
      mais pas autorisé, contour vert = autorisé (à la touche, il clignote : appuie), vert plein = ouvert. Push-to-pass : secondes qui restent */
   drsTagSync(green, DC) {
     const tag = $('drsTag'); if (!tag) return;
-    const R = this.race, p = this.player, show = (this._drsOn || this._p2p || (!!p && p.ers != null)) && !!p && R.state !== 'menu' && R.state !== 'qualy' && R.state !== 'finished';
+    const R = this.race, p = this.player, show = (this._drsOn || this._p2p || (!!p && p.ers != null)) && !!p && R.state !== 'menu' && R.state !== 'finished';
     if (tag.hidden === show) tag.hidden = !show; if (!show) return;
     let txt = this.curDisc && this.curDisc.active ? T(p.drs ? 'LIGNE DROITE' : 'VIRAGE') : 'DRS', cls = '';          // époque 2026 : plus de DRS, les ailerons ont deux modes
     if (this.battKey(p)) { txt = 'BOOST'; cls = p.ersMode === 2 ? 'on' : green && p.ers > 20 && !p.pit ? 'ok' : 'off'; }
     else if (this._p2p && !(this._drsOn && DC.mode === 2 && (p.drs || (p.drsOk && p.drsIn)))) { txt = (this._push ? T(this._push.lab) : 'P2P') + ' ' + Math.ceil(p.p2pLeft || 0); cls = p.p2pT > 0 ? 'on' : green && p.lapNo >= this.pushFrom() && p.p2pLeft > 0 && !p.pit ? 'ok' : 'off'; }
     else {
-      const en = green && Weather.lineWet() < 0.3 && p.lapNo >= DC.lap;
+      const en = green && Weather.lineWet() < 0.3 && (R.state === 'qualy' || p.lapNo >= DC.lap);
       cls = p.drs ? 'on' : !en ? 'off' : p.drsOk ? (DC.mode === 2 && !p.ai ? (p.drsArm ? 'ok' : p.drsIn ? 'ok go' : 'ok') : 'ok') : '';
     }
     if (tag._t !== txt) { tag._t = txt; tag.textContent = txt; }
@@ -221,7 +221,7 @@ Object.assign(Game, {
   },
   /* touche « boost » (X, bouton X de la manette, repère DRS touché) : mode attaque (Formule électrique), push-to-pass (monoplaces d'ovale) ou DRS */
   boost() {
-    const D = this.curDisc, R = this.race, p = this.player; if (!p || R.state !== 'green' || this.paused) return;
+    const D = this.curDisc, R = this.race, p = this.player; if (!p || (R.state !== 'green' && R.state !== 'qualy') || this.paused) return;
     if (Input.state.pad && Grille.passe(this)) return;          // X à la manette pendant le tour de lancement
     if (D && D.energy && D.atk !== false) { this.attack(); return; }
     if (this.battKey(p)) {
@@ -318,7 +318,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   /* aides de course (DRS, drapeaux bleus) et règle des deux gommes */
   G.racePost = function (dt) {
     const R = this.race;
-    if (R.state === 'green' || R.state === 'finished') this.raceAids(dt);
+    if (R.state === 'green' || R.state === 'finished' || R.state === 'qualy') this.raceAids(dt);
     // Grand Prix, Formule Espoirs : règle des deux gommes (sur le sec), vérifiée en entrant dans le dernier tour
     if (Tyres.two(this) && R.state === 'green' && R.laps >= 5 && !R.formation) for (const c of this.cars) {          // N-A5 : la pluie du dernier tour ne dispense plus, seuls des pneus pluie montés dispensent
       if (c.gone || c.out || c._twoChecked || c.lapNo < R.laps) continue; c._twoChecked = true;
