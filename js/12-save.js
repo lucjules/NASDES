@@ -377,7 +377,7 @@ const Save = (() => {
     if (known(d)) {
       if (d.v === 3 || d.v === 4 || d.v === 5) { const K = d.v === 3 ? V3 : KEY + '.v' + d.v; try { if (LS.getItem(K) == null) LS.setItem(K, raw); } catch (e) { /* stockage plein */ } }          // copie brute de l'ancienne version (v3 : R0, v4 : R5), jamais écrasée          // refonte R0 : copie brute de la v3, jamais écrasée
       try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ }
-      if ((d.opt && d.opt.formV !== 1 && d.opt.formation === 0) || (d.quick && d.quick.last && d.quick.last.mstopV !== 1 && d.quick.last.mstop === 0)) note = 'mig';          // N-B8 : tour de formation / arrêt obligatoire activés par migration, on le dit une fois
+      if ((d.opt && d.opt.formV !== 1 && d.opt.formation == null) || (d.quick && d.quick.last && d.quick.last.mstopV !== 1 && d.quick.last.mstop == null)) note = 'mig';          // N-B8 : tour de formation / arrêt obligatoire activés par migration, on le dit une fois
       return sanBox(d);
     }
     const old = !!(d && typeof d === 'object' && (d.v === 1 || d.v === 2));
