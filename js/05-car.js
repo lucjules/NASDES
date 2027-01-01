@@ -135,7 +135,8 @@ class Car {
     this.vs = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend = []; this.dents = 0; this.hitCool = 0;
     this.pit = null; this.pitStops = 0; this.lastPitLap = -99; this.lastTyreLap = -99; this.retired = false; this.hold = false;   // stands ; hold : frein de parking
     this.tire = 0;                                    // usure des pneus 0 (neufs) .. 1 (lisses)
-    this.comp = 1; this.tt = 90; this.ttF = 90; this.ttR = 90;          // A33 : températures avant/arrière (tt = moyenne, lue par le HUD et la radio) this.fuel = FUEL.tank; this.fuelPerLap = 0; this.S = null;   // gommes (index COMP), température des pneus (°C), carburant (L), consommation mesurée, réglages (joueur seulement)
+    this.comp = 1; this.tt = 90; this.ttF = 90; this.ttR = 90;          // A33 : températures avant/arrière (tt = moyenne, lue par le HUD et la radio)
+    this.fuel = FUEL.tank; this.fuelPerLap = 0; this.S = null;   // gommes (index COMP), température des pneus (°C), carburant (L), consommation mesurée, réglages (joueur seulement)
     // visuel
     this.y = 0; this.vp = this.vb = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';

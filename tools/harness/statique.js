@@ -79,11 +79,16 @@ step('E. JSON', () => {
 /* F : du code après un commentaire « // … » sur la même ligne ne tourne pas. Vu cinq fois le 26 décembre 2026 (couche de gomme en travers de la piste,
    jet d'eau, texte des panneaux de l'éditeur…) : un retour à la ligne perdu, et rien ne le signale */
 step('F. code avalé par un commentaire', () => {
-  const CODE = [/\s[\w.]+\[[^\]]+\] = .*;/, /\sif \([^)]*\) [\w.]+\(.*;/, /\b\w+\.\w[\w.]*\([^)]*\);/, /\s(?:const|let) \w+ = .*;/, /\s[\w.]+ [-+]?= [^=].*;\s*[})]?$/];
+  const CODE = [/\s[\w.]+\[[^\]]+\] = .*;/, /\sif \([^)]*\) [\w.]+\(.*;/, /\b\w+\.\w[\w.]*\([^)]*\);/, /\s(?:const|let) \w+ = .*;/, /\s[\w.]+ [-+]?= [^=].*;\s*[})]?$/, /\bthis\.\w+ = [^;]+;/, /(?:\b\w+: -?[\d.]+, ){4}/];          // les deux derniers : réservoir et 36 réglages par défaut perdus le 1er janvier 2027 (jeu muet pour un nouveau joueur)
   for (const f of jsDir) read(f).split('\n').forEach((l, i) => {
     const m = /(?:^|[;{}),]\s*)\/\/ (.*)$/.exec(l); if (!m || /^\s*\/\//.test(l)) return;
     if (CODE.some((re) => re.test(m[1]))) ko('F. ' + f + ':' + (i + 1) + ' : // ' + m[1].slice(-120));
   });
+  /* chaque réglage borné (OPT_MAX) a une valeur de départ (optDefaults) : sans elle, il vaut « undefined » chez un nouveau joueur */
+  const nu = read('js/12-save.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{})])\/\/.*$/gm, '$1'), bloc = (re) => (re.exec(nu) || ['', ''])[1];
+  const bornes = bloc(/const OPT_MAX = \{([\s\S]*?)\};/), depart = bloc(/const optDefaults = \(\) => \(\{([\s\S]*?)\}\);/);
+  if (!bornes || !depart) return ko('F. OPT_MAX ou optDefaults introuvable dans js/12-save.js');
+  for (const m of bornes.matchAll(/(\w+): /g)) if (!new RegExp('\\b' + m[1] + ': ').test(depart)) ko('F. réglage sans valeur de départ : ' + m[1]);
 });
 
 /* G : le jeton de session vit dans localStorage et l'interface est construite en innerHTML avec des données
