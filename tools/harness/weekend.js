@@ -141,9 +141,13 @@ const PAGE_FNS = () => {
         if (got.join() !== want.join()) bad.push('tableau ' + got.join('/') + '≠' + want.join('/')); if (me !== (want[rk - 1] || 0)) bad.push('0:' + me + '≠' + (want[rk - 1] || 0));
         return { bad, freeSum: 0, sum: got.reduce((a, b) => a + b, 0), n: got.length, me: rk, out: 0 };
       }
+      const dnqIds = ((cr.wk && cr.wk.dnq) || []), present = core.filter((x) => !x.absent && !dnqIds.includes(x.id)), finP = present.filter((x) => !x.out);
       core.forEach((c, i) => {
-        const rank = c.out ? fin.length + core.slice(0, i).filter((o) => o.out).length + 1 : fin.indexOf(c) + 1;
-        const flC = kind === 'race' && Weekend.flPoint(cr.cat) ? fin.filter((x) => isFinite(x.bestLap) && x.bestLap > 0).sort((a, b) => a.bestLap - b.bestLap)[0] : null;
+        // volet B v6 : finalistes (abandons classés après les arrivants), puis DNQ du repêchage dans leur ordre, puis non-engagés
+        const rank = dnqIds.includes(c.id) ? present.length + dnqIds.indexOf(c.id) + 1
+          : c.absent ? present.length + dnqIds.length + core.filter((x) => x.absent).indexOf(c) + 1
+          : c.out ? finP.length + present.slice(0, present.indexOf(c)).filter((o) => o.out).length + 1 : finP.indexOf(c) + 1;
+        const flC = kind === 'race' && Weekend.flPoint(cr.cat) ? finP.filter((x) => isFinite(x.bestLap) && x.bestLap > 0).sort((a, b) => a.bestLap - b.bestLap)[0] : null;
         const want = Math.round(Weekend.points(cr.cat, kind, rank, c.out) * mult) + (kind === 'race' ? stage[c.id] || 0 : 0) + (flC && c === flC && Weekend.points(cr.cat, 'race', rank, false) > 0 ? 1 : 0), got = cr.table[c.id].p - before[c.id];          // +1 : point du meilleur tour
         sum += got; if (got !== want) { if (got - want > 0 && Weekend.fmtOf(cr.cat).ses.some((s) => s.k === 'freestyle')) freeSum += got - want; else bad.push(c.id + ':' + got + '≠' + want); }
       });
@@ -163,14 +167,21 @@ async function partB(br, cats) {
       const G = NASDES.Game, W = window.__wk, cr = W.career(cat, 500 + cat.length * 7, round), steps = [], P = Weekend.prog(cr);
       const prog = P.map((s) => s.k + (s.f ? ':' + s.f : '')).join(' ');
       // sprint puis course (ou course seule)
-      for (let k = 0, main = false; k < 4 && !main; k++) {          // A44/A47 : préfinale jouable avant la finale
+      for (let k = 0, main = false; k < 6 && !main; k++) {          // A44/A47 : préfinale jouable avant la finale ; volet B v6 : manches, repêchage, freestyle
         const ses = Weekend.runSes(cr); if (!ses) break; main = Weekend.isMain(cr, ses.i);
         const before = W.snap(cr), round0 = cr.round; G.beginRace();
         let q = null;
         if (G.race.state === 'qualy') { const fmt = Qualy.code(G), x = W.run(1500); q = { fmt, t: Math.round(x.t), ok: x.phase === 'qres', my: G.qualyRes && (G.qualyRes.find((o) => o.id === 0) || {}).pos }; if (x.err) return { err: x.err, steps }; if (G.qresOpen) Qualy.go(G); }
         const kind = ses.k === 'sprint' ? 'sprint' : 'race', laps0 = G.race.laps; let x = W.run(1500, kind === 'sprint' ? 2 : 3);
-        for (let d = 0; d < 4 && !x.err && G.report && G.report.tour && !G.report.career; d++) { G.againTour(); if (G.race.state === 'menu') G.beginRace(); x = W.run(1500, 3); }          // drift : duel gagné, le tour suivant
+        for (let d = 0; d < 12 && !x.err && G.report && (G.report.tour || G.report.monsterHold) && !G.report.career; d++) { G.againTour(); if (G.race.state === 'menu') G.beginRace(); x = W.run(1500, 3); }          // drift : runs du duel puis tour suivant ; monster : freestyle après la course
         if (x.err) return { err: x.err, steps };
+        if (ses.k === 'heats' || ses.k === 'survival' || ses.k === 'lcq') {          // manches et repêchage conduits : ni points, ni manche avancée
+          const rep2 = G.report && (G.report.heat || G.report.lcq);
+          if (!rep2) return { err: ses.k + ' sans résultat (' + x.phase + ')', steps };
+          const ptsAdv = Object.keys(before).some((id) => cr.table[id] && cr.table[id].p !== before[id]);
+          steps.push({ ses: ses.k, laps0, q, t: x.t, rank: G.report.rank, pts: 0, bad: ptsAdv ? [ses.k + ' : points distribués'] : [], free: 0, sum: 0, n: G.cars.filter((c) => !c.absent).length, out: 0, roundAdv: cr.round - round0, sprintFlag: false });
+          G.enterHub(); continue;
+        }
         if (ses.k === 'prefinal') {          // A44/A47 : ni points, ni manche avancée, grille de la finale posée
           if (!G.report || !G.report.prefinal) return { err: 'préfinale sans résultat (' + x.phase + ')', steps };
           const ptsAdv = Object.keys(before).some((id) => cr.table[id] && cr.table[id].p !== before[id]);
@@ -192,7 +203,7 @@ async function partB(br, cats) {
       if (s.bad.length) fail(cat + ' · ' + s.ses + ' : points hors barème ' + s.bad.slice(0, 4).join(' '));
       if (s.ses === 'sprint' && (s.roundAdv !== 0 || !s.sprintFlag)) fail(cat + ' : le sprint a fait avancer la manche');
       if (s.ses === 'prefinal' && s.roundAdv !== 0) fail(cat + ' : la préfinale a fait avancer la manche');
-      if (s.ses !== 'sprint' && s.ses !== 'prefinal' && s.roundAdv !== 1) fail(cat + ' : la course n\'a pas fait avancer la manche (' + s.roundAdv + ')');
+      if (!['sprint', 'prefinal', 'heats', 'survival', 'lcq'].includes(s.ses) && s.roundAdv !== 1) fail(cat + ' : la course n\'a pas fait avancer la manche (' + s.roundAdv + ')');
       if (s.q && !s.q.ok) fail(cat + ' : qualifications non terminées');
       if (cat === 'monster' && s.ses === 'race') { const want = REF.monster.slice(0, Math.min(10, s.n)).reduce((a, b) => a + b, 0) / 2; if (s.free !== want) fail('monster : freestyle ' + s.free + ' pts distribués (attendu ' + want + ' pour ' + s.n + ' engagés)'); }
     }

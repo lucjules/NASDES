@@ -66,7 +66,7 @@ Rules.freePass = function (G) {
   const brs = Rules.beginRestart;
   Rules.beginRestart = function (G) {
     const R = G.race;
-    if (R.cphase === 'pace' && R.cwhy !== 'start' && R.cwhy !== 'formation' && G.curDisc && FREE_PASS.test(G.curDisc.id)) Rules.freePass(G);
+    if (R.cphase === 'pace' && !R._controlled && R.cwhy !== 'start' && R.cwhy !== 'formation' && G.curDisc && FREE_PASS.test(G.curDisc.id)) Rules.freePass(G);          // neutralisation contrôlée : ni lucky dog, ni vague, ni free pass
     return brs.apply(this, arguments);
   };
 })();

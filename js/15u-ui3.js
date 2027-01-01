@@ -350,7 +350,7 @@ const Telem = (() => {
       const sec = tb ? [0, 1, 2].map((s) => { const i1 = Math.round((s + 1) * N / 3) - 1, i0 = Math.round(s * N / 3) - 1; return (ta[i1] - (i0 >= 0 ? ta[i0] : 0)) - (tb[i1] - (i0 >= 0 ? tb[i0] : 0)); }) : null;
       const kv = (k, val, cls) => '<div class="kv"><b>' + T(k) + '</b><span' + (cls ? ' class="' + cls + '"' : '') + '>' + val + '</span></div>';
       $('tmStats').innerHTML = kv('Vitesse maxi', Math.round(vx * ku) + ' ' + un) + kv('Vitesse mini', Math.round(vn * ku) + ' ' + un) + kv('Moyenne', Math.round(LEN / A.t * ku) + ' ' + un) +
-        kv('Plein gaz', Math.round(full / N * 100) + ' %') + kv('Au freinage', Math.round(brk / N * 100) + ' %') +
+        kv('Plein gaz', fmtPct(full / N * 100)) + kv('Au freinage', fmtPct(brk / N * 100)) +
         (sec ? sec.map((d, s) => kv(T('Secteur {n}', { n: s + 1 }), (d > 0 ? '+' : '−') + Math.abs(d).toFixed(2) + ' s', d > 0 ? 'lose' : 'gain')).join('') : '');
     }
   }
@@ -444,7 +444,7 @@ const Telem = (() => {
     { key: 'vibLand', g: 'ctrl', label: 'Vibrations : sauts', hint: 'Réception après un saut', opts: VL }, { key: 'vibGear', g: 'ctrl', label: 'Vibrations : rapports et rupteur', hint: 'Petit à-coup à chaque rapport ; rupteur en boîte manuelle', opts: VL },
     { key: 'vibAlert', g: 'ctrl', label: 'Vibrations : drapeaux et alertes', opts: VL });
   at('racemusic', { key: 'station', g: 'gfx', label: 'Station de radio', hint: 'Musique générée dans le jeu · Mélange change de style à chaque morceau · touche N (ou toucher le titre) en course', opts: MUSIC_STATIONS.map((s) => s.name) });
-  at('scheme', { key: 'wheelang', g: 'ctrl', only: 'touch', dep: (o) => o.scheme === 0 || o.scheme === 2, label: 'Rotation du volant tactile', hint: 'Angle à tourner (ou distance à glisser) pour braquer à fond', opts: ['70°', '100°', '150°'] });
+  at('scheme', { key: 'wheelang', g: 'ctrl', only: 'touch', dep: (o) => o.scheme === 0 || o.scheme === 2, label: 'Rotation du volant tactile', hint: 'Angle à tourner (ou distance à glisser) pour braquer à fond. 100° ≈ sensibilité clavier 100 % ; 70° plus vif, 150° plus doux', opts: ['70°', '100°', '150°'] });
   { const S = SETTINGS.find((s) => s.key === 'scheme'); S.opts = ['Volant', 'Flèches', 'Glissière']; S.hint = 'Volant : fais tourner ton doigt · Flèches : deux gros boutons · Glissière : fais glisser ton doigt vers la gauche ou la droite'; }
   { const S = SETTINGS.find((s) => s.key === 'vib'); S.hint = 'Interrupteur général (téléphone ou manette, si l\'appareil le permet) ; intensité par type juste en dessous'; }
   { const S = SETTINGS.find((s) => s.key === 'music'); S.hint = 'Musique générée dans le jeu, dans les menus (même station que la radio)'; }

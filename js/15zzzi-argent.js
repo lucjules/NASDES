@@ -82,7 +82,7 @@ Object.assign(I18N.en, {
   'Bonne journée d\'essais : +{n} pièces à dépenser': 'Good test day: +{n} tokens to spend', 'Mécanicien engagé pour la saison': 'Mechanic hired for the season', 'Essais, mécanicien et installations': 'Testing, mechanic and facilities', 'Améliorations de la voiture': 'Car upgrades', 'Améliorations': 'Upgrades',
   'Départ : côte à côte, un contre un': 'Start: side by side, one on one', '{n} tours par duel': '{n} laps per battle', 'Huitième de finale': 'Round of 16', 'Quart de finale': 'Quarter-final', 'Demi-finale': 'Semi-final', 'Finale': 'Final',
   'HUITIÈME DE FINALE': 'ROUND OF 16', 'QUART DE FINALE': 'QUARTER-FINAL', 'DEMI-FINALE': 'SEMI-FINAL', 'FINALE': 'FINAL',
-  'DUEL GAGNÉ': 'BATTLE WON', '{n} est éliminé': '{n} is out', 'LE TABLEAU': 'THE BRACKET', 'ÉLIMINÉ': 'KNOCKED OUT', '{n} est battu : l\'épreuve est à toi': '{n} is beaten: the event is yours', 'battu par {n} · {r} de l\'épreuve sur {k}': 'beaten by {n} · {r} of {k} in the event',
+  'DUEL GAGNÉ': 'BATTLE WON', '{n} est éliminé': '{n} is out', 'LE TABLEAU': 'THE BRACKET', 'ÉLIMINÉ': 'ELIMINATED', '{n} est battu : l\'épreuve est à toi': '{n} is beaten: the event is yours', 'battu par {n} · {r} de l\'épreuve sur {k}': 'beaten by {n} · {r} of {k} in the event',
   'Les points et l\'argent arrivent à la fin du tableau : plus tu vas loin, plus ils montent.': 'Points and money come at the end of the bracket: the further you go, the bigger they get.',
   '{n} pilotes non qualifiés pour cette course : ils sont classés derrière.': '{n} drivers did not qualify for this race: they are classified behind.',
   'Course sprint simulée': 'Simulated sprint race', '{r} de la course sprint : prime de {m}.': '{r} in the sprint race: {m} bonus.',

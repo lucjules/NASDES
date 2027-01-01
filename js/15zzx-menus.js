@@ -193,7 +193,7 @@ Object.assign(M2S, {
         else if (!fon.length) R += '<div class="qnote">' + T('Aucun ami en ligne pour l\'instant.') + '</div>';
         else R += fon.slice(0, 6).map((f) => '<div class="m2fr on">' + m2Ava(f.n, true) + '<div class="m2fn"><b>' + escH(f.n) + '</b><span>' + escH(Social.where(f)) + '</span></div><div class="m2fa">' +
           (f.room && roomCodeOk(f.room) && f.room !== NetRoom.code ? m2Btn('join:' + f.room, T('Rejoindre'), 'on') : f.s !== 'race' ? m2Btn((NetRoom.on ? 'inv:' : 'invnew:') + f.id, T('Inviter')) : '') + '</div></div>').join('');
-        R += '</div><div class="m2card m2code2"><label for="m2Room">' + T('REJOINDRE AVEC UN CODE') + '</label><div class="olrow"><input id="m2Room" class="m2in olmono" type="text" maxlength="7" autocomplete="off" spellcheck="false" placeholder="' + T('EX. K7PQ2M') + '" data-enter="mjoin">' + m2Btn('mjoin', T('Entrer'), 'on') + '</div></div>';
+        R += '</div><div class="m2card m2code2"><label for="m2Room">' + T('REJOINDRE AVEC UN CODE') + '</label><div class="olrow"><input id="m2Room" class="m2in olmono" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="' + T('EX. K7PQ2M4X') + '" data-enter="mjoin">' + m2Btn('mjoin', T('Entrer'), 'on') + '</div></div>';
       }
       return head + '<div class="m2body"><div class="m2left">' + L + '</div><div class="m2side">' + m2Note() + room + R + '</div></div>';
     },
@@ -292,7 +292,7 @@ Object.assign(M2S, {
         '<div class="m2trk">' + trackSvg(trk, 'trk big') + '</div><div class="m2kv">' +
         '<div><span>' + T('Circuit') + '</span><b>' + escH(T(TRACKS[trk].name)) + '</b></div><div><span>' + T('Catégorie') + '</span><b>' + escH(netCatName(c.cat, c.fun, c.era)) + '</b></div>' +
         '<div><span>' + T('Durée') + '</span><b>' + escH(netDur(c)) + '</b></div><div><span>' + T('Ordinateur') + '</span><b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + (nAi ? ' · ' + escH(skillName(c.skill)) : '') + '</b></div>' +
-        '<div><span>' + T('Météo') + '</span><b>' + (TRACKS[trk].salle && dryOnly(k.disc, trk) ? T('En salle') : c.weather === 1 && dryOnly(k.disc, trk) ? T('Sec') : T(W.opts[c.weather])) + ' · ' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</b></div><div><span>' + T('Conduite') + '</span><b>' + T(PHYS_MODES[c.phys].name) + '</b></div>' + (c.fun ? '' : '<div><span>' + T('Dégâts') + '</span><b>' + T(DM.opts[c.dmg]) + '</b></div>') + '</div>' +
+        '<div><span>' + T('Météo') + '</span><b>' + (TRACKS[trk].salle && dryOnly(k.disc, trk) ? T('En salle') : c.weather === 1 && dryOnly(k.disc, trk) ? T('Sec') : T(W.opts[c.weather])) + ' · ' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</b></div><div><span>' + T('Conduite') + '</span><b>' + T(PHYS_MODES[c.phys].name) + '</b></div>' + (c.fun ? '' : '<div><span>' + T('Dégâts') + '</span><b>' + T(DM.opts[c.dmg]) + '</b></div>') + (c.qualy ? '<div><span>' + T('Qualifications') + '</span><b>' + T(c.qualy === 2 ? 'Normales' : 'Courtes') + '</b></div>' : '') + '</div>' +
         (host ? (R0.st === 'race' ? '' : m2Btn('redit', T('Modifier la course'))) : '') + '</div>';
       if (C && C.table && C.table.length) Rr += '<div class="m2card"><div class="m2mh"><b>' + T('CHAMPIONNAT') + '</b><span>' + T('après {a} manche(s) sur {b}', { a: C.r, b: C.tracks.length }) + '</span></div><div class="chtab">' + C.table.slice(0, 8).map((x, i) => '<div class="' + (x.me ? 'me' : '') + '"><em>' + (i + 1) + '</em><span>' + escH(x.n) + '</span><small></small><b>' + x.p + '</b></div>').join('') + '</div></div>';
       Rr += '<div class="m2liv">' + carArt(G) + '<span>' + T('Ta livrée · #{n}', { n: mine.num }) + '</span>' + m2Btn('rpaint', T('Modifier')) + '</div>';
@@ -311,7 +311,7 @@ Object.assign(M2S, {
         let u = R0.code; try { u = location.origin + location.pathname + '?room=' + R0.code; } catch (e) { /* */ }
         m2Copy(G, u, T('Lien du salon copié : {c}. Quiconque a ce lien peut entrer dans le salon.', { c: R0.code })); return;
       }
-      if (k === 'rpub' && R0.host) { R0.pub = +v === 1; if (R0.pub && R0.cfg) R0.cfg.yellow = 0; if (R0.pub) Lobby.announce(); else Lobby.unannounce(); R0.sendRoom(); return; }
+      if (k === 'rpub' && R0.host) { R0.pub = +v === 1; if (R0.pub && R0.cfg) { R0.cfg.yellow = 0; R0.cfg.qualy = 0; } if (R0.pub) Lobby.announce(); else Lobby.unannounce(); R0.sendRoom(); return; }
       if (k === 'rkick' && R0.host) {
         const x = R0.list.find((p) => String(p.id) === String(v)), who = x ? x.n : T('Pilote');
         if (G._kickAsk !== v || performance.now() - (G._kickAskT || 0) > 5000) { G._kickAsk = v; G._kickAskT = performance.now(); Online.msg = { t: T('Retirer {n} du salon ? Touche encore ✕ pour confirmer.', { n: who }), bad: true }; G.m2Redraw(); return; }
@@ -356,6 +356,7 @@ Object.assign(M2S, {
         row(T('Grille de départ'), ch('grid', [[0, T('Tirage')], [1, T('Classement du salon')]], c.grid || 0)) +
         row(T('Départ'), ch('start', [[0, T('Arrêté')], [1, T('Lancé sur ovale')]], c.start || 0)) +
         (R0.pub ? '' : row(T('Neutralisations et manches'), ch('yel', [[0, T('Non')], [1, T('Oui, arbitrées par l\'hôte')]], c.yellow || 0))) +
+        (R0.pub || c.fun || !Sport.of(CAT[c.cat].disc).quali ? '' : row(T('Qualifications synchronisées'), ch('qualy', [[0, T('Non')], [1, T('Courtes')], [2, T('Normales')]], c.qualy || 0))) +
         (DISC[CAT[c.cat].disc].energy ? row(T('Mode attaque'), ch('featk', SETTINGS.find((s) => s.key === 'feAtk').opts.map((o, i) => [i, T(o)]), c.feAtk || 0)) : ''));
       const Rr = G.qSection(T('Mode'), G.qChips('fun', [[0, T('Course')], [1, T('Kart fun')]], c.fun ? 1 : 0).replace(/data-q="/g, 'data-m="e') + (c.fun ? '<div class="qnote">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '</div>' : '')) + (c.fun ? '' : G.qSection(T('Catégorie'), '<div class="qcats">' + G.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-m="ecat:') + '</div>')) +
         (c.fun || !Epoques.has(c.cat) ? '' : G.qSection(T(Epoques.kinds(c.cat) ? 'Kart' : 'Époque'), Epoques.cards(c.cat, c.era, 'eera').replace(/data-q="/g, 'data-m="') + Epoques.card(c.cat, c.era))) +
@@ -380,6 +381,7 @@ Object.assign(M2S, {
       else if (k === 'egrid') c.grid = clamp(+v | 0, 0, 1);
       else if (k === 'estart') c.start = clamp(+v | 0, 0, 1);
       else if (k === 'eyel') c.yellow = R0.pub ? 0 : clamp(+v | 0, 0, 1);
+      else if (k === 'equaly') c.qualy = R0.pub ? 0 : clamp(+v | 0, 0, 2);
       else if (k === 'efeatk') c.feAtk = clamp(+v | 0, 0, 3);
       else if (k === 'eok') {
         const old = R0.cfg, nw = R0.cfgSan(c); nw.ai = Math.min(nw.ai, Math.max(0, catMaxField(nw.cat) - R0.humans()));
@@ -490,7 +492,7 @@ Object.assign(I18N.en, {
   'SALONS PUBLICS': 'PUBLIC ROOMS', 'Choisis une course ouverte à tous dans la liste': 'Pick a race open to all from the list', '{n} salons ouverts': '{n} open rooms', '{n} salon ouvert': '{n} open room',
   'À DEUX SUR CET ÉCRAN': 'TWO ON THIS SCREEN', 'Écran partagé, deux manettes ou clavier + manette': 'Split screen, two pads or keyboard + pad',
   'AMIS EN LIGNE': 'FRIENDS ONLINE', 'Tous': 'All', 'Crée ton compte pour ajouter des amis et les inviter en un clic.': 'Create your account to add friends and invite them in one click.',
-  'Aucun ami en ligne pour l\'instant.': 'No friend online right now.', 'REJOINDRE AVEC UN CODE': 'JOIN WITH A CODE', 'EX. K7PQ2M': 'E.G. K7PQ2M', 'Entrer': 'Enter',
+  'Aucun ami en ligne pour l\'instant.': 'No friend online right now.', 'REJOINDRE AVEC UN CODE': 'JOIN WITH A CODE', 'EX. K7PQ2M4X': 'E.G. K7PQ2M4X', 'Entrer': 'Enter',
   'salon de {n}': '{n}\'s room', 'complet': 'full', 'Actualiser': 'Refresh', 'En direct': 'Live',
   'SALON': 'ROOM', 'Connexion au salon {c}…': 'Connecting to room {c}…', 'Ouverture du salon…': 'Opening the room…', 'Tu n\'es dans aucun salon.': 'You are not in a room.', 'Retour au multijoueur': 'Back to multiplayer',
   'SALON DE {n}': '{n}\'S ROOM', 'Code': 'Code', 'Copier le lien': 'Copy link', 'Qui peut entrer': 'Who can join', 'Avec le code': 'With the code', 'Public': 'Public',
@@ -502,7 +504,7 @@ Object.assign(I18N.en, {
   '{r} pilotes sur {n} sont prêts': '{r} of {n} drivers are ready', '{r} pilote sur {n} est prêt': '{r} of {n} drivers is ready', 'Seul pour l\'instant : l\'ordinateur complète la grille': 'Alone for now: the computer fills the grid',
   'Tu entreras dans la suivante': 'You will join the next one', 'LA COURSE EST LANCÉE': 'THE RACE IS STARTING', 'Chargement de la piste…': 'Loading the track…', 'La course est partie depuis {s} s : à toi !': 'The race started {s} s ago: go!', 'L\'hôte lance la course': 'The host starts the race', 'Lien du salon copié : {c}. Quiconque a ce lien peut entrer dans le salon.': 'Room link copied: {c}. Anyone with this link can join the room.',
   'MODIFIER LA COURSE': 'EDIT THE RACE', 'Seul l\'hôte peut changer ces choix.': 'Only the host can change these.', 'Seul l\'hôte peut changer ces choix': 'Only the host can change these',
-  'Durée de chaque manche': 'Length of each round', 'Voitures de l\'ordinateur': 'Computer cars', 'Niveau de l\'ordinateur': 'Computer level', 'puis les suivants': 'then the next ones',
+  'Durée de chaque manche': 'Length of each round', 'Qualifications': 'Qualifying', 'Voitures de l\'ordinateur': 'Computer cars', 'Niveau de l\'ordinateur': 'Computer level', 'puis les suivants': 'then the next ones',
   'Les pilotes du salon voient les changements en validant. Ceux qui étaient prêts devront confirmer à nouveau.': 'Room drivers see the changes once you confirm. Those who were ready will have to confirm again.',
   'VALIDER': 'CONFIRM', 'Recherche d\'une course…': 'Looking for a race…', 'ANNULER': 'CANCEL', 'Options': 'Options', 'Suivant': 'Next',
   'Course arrêtée pour tout le monde : relance quand ils sont prêts': 'Race stopped for everyone: restart when they are ready', 'Les autres roulent encore : si tu pars, leur course s\'arrête. Appuie encore pour partir.': 'The others are still racing: if you leave, their race stops. Press again to leave.',

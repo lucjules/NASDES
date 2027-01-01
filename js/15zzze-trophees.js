@@ -42,7 +42,7 @@ const TrophyRoom = (() => {
   }
   function trophies(meta) {
     const L = [];
-    for (const [fid, fname] of ACH_FAM) for (const a of ACH) { const [f, r] = achMeta(a.id); if (f !== fid) continue; const ok = !!meta.ach[a.id]; L.push({ id: a.id, fam: fid, fname, shape: r, metal: r, ok, name: T(a.name), sub: T(fname) + ' · ' + T(RARE[r]), lines: [T(a.desc), ok ? T('Gagné') : T('Pas encore gagné')] }); }
+    for (const [fid, fname] of ACH_FAM) for (const a of ACH) { const [f, r] = achMeta(a.id); if (f !== fid) continue; const ok = !!meta.ach[a.id]; L.push({ id: a.id, fam: fid, fname, shape: r, metal: r, ok, name: T(a.name), sub: T(fname) + ' · ' + T(RARE[r]), lines: [T(a.desc), ok ? T('Gagné') : (Ach.progress(meta, a.id) || T('Pas encore gagné'))] }); }
     return L;
   }
   function records(G, meta, careers) {

@@ -212,5 +212,5 @@ Object.assign(I18N.en, {
   'Tous modes': 'All modes', 'Sans aide': 'No assists', 'Aides légères': 'Light assists', 'Aides fortes / gaz auto': 'Strong assists / auto throttle',
   'Temps déclarés par les appareils des joueurs, mode « {m} » seulement (aides déclarées au départ).': 'Times reported by players\' devices, “{m}” mode only (assists declared at the start).',
   'Pas encore de classement par mode ici (serveur pas encore à jour) : ton temps est gardé sur ton appareil et partira dès l\'ouverture ; le tableau « Tous modes » le reçoit déjà.': 'No per-mode leaderboard here yet (server not updated yet): your time is kept on your device and will be sent once it opens; the “All modes” board already receives it.',
-  'Classement du monde': 'World leaderboard', 'Médailles de la semaine': 'Medals of the week', 'Chrono de la semaine': 'Time attack of the week'
+  'Classement du monde': 'World leaderboard', 'Médailles de la semaine': 'Medals of the week', 'Chrono de la semaine': 'Time trial of the week'
 });

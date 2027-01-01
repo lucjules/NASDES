@@ -47,10 +47,11 @@ Référence : F1 25 adaptée à chaque discipline, le fun d'abord quand la réal
 
 ## En ligne (client seulement, aucun SQL)
 
-Champs de configuration optionnels (`grid`, `start`, `yellow`, `feAtk`) : un ancien client les
-ignore. Si un invité n'annonce pas la capacité `cap` dans son `hi`, l'hôte retombe sur le
-protocole commun pour cette course (pas de neutralisations, pas de départ lancé, durée bornée
-à 10 %, mode attaque par défaut) et le dit.
+Champs de configuration optionnels (`grid`, `start`, `yellow`, `feAtk`, `qualy`) : un ancien
+client les ignore. Capacités annoncées dans `hi` : `cap` 1 = options ci-dessus, `cap` 2 =
++ qualifications synchronisées. Si un invité n'annonce pas la capacité requise, l'hôte retombe
+sur le protocole commun pour cette course (pas de neutralisations, pas de départ lancé, durée
+bornée à 10 %, mode attaque par défaut, pas de qualifications) et le dit.
 
 - Durée jusqu'à 25 % (indice 5 des durées).
 - Grille au classement du salon (option de l'hôte) : points du championnat, victoires, puis
@@ -65,9 +66,28 @@ protocole commun pour cette course (pas de neutralisations, pas de départ lanc�
   ou quasi à l'arrêt) et limite à un signalement toutes les 15 s avant de neutraliser.
   La relance (fin de neutralisation) reste calculée localement : de petits écarts de timing
   entre clients sont possibles, l'hôte garde le dernier mot sur le classement.
-- Pas de qualifications synchronisées en ligne : chaque client pilote sa voiture chez lui et
-  l'hôte arbitre ; une séance commune demanderait de nouveaux états de protocole, la gestion
-  des abandons/reconnexions et la validation de temps auto-déclarés. La grille au classement
-  du salon couvre le besoin sans casser l'anti-triche ni le protocole.
+- Qualifications synchronisées en salon privé (option de l'hôte : Non / Courtes / Normales ;
+  jamais en salon public, en Kart fun, ni derby/drift/monster, sans tour chronométré) :
+  séance commune arbitrée par l'hôte, voitures réparties sur le circuit, horloge commune
+  (heure du drapeau convertie par l'horloge de l'hôte), durée selon le tour de référence
+  (courtes ≈ 2,3 tours + 15 s, normales ≈ 3,3 tours + 15 s, bornée 60–600 s). Un tour
+  commencé avant le drapeau compte ; limites de piste = tour annulé, comme en course.
+  L'hôte chronomètre chaque voiture depuis les positions reçues (invités) ou simulées
+  (lui + IA) et diffuse le classement (`qtab`, puis `qend`) ; le meilleur tour déclaré par
+  un invité (`qlap`) ne sert que de repli si l'hôte n'a rien vu, borné à 0,72–3× le tour de
+  référence et jamais meilleur que le temps vu par l'hôte. L'arbitre anti-triche surveille
+  la séance comme la course. La grille de course est le classement des qualifications
+  (sans temps : derrière, à la distance parcourue ; disqualifié : dernier), même graine et
+  même plateau, 6 s après le drapeau. Ni dégâts, ni neutralisation, ni panne sèche pendant
+  la séance (voiture réparée sur place, meilleur temps conservé) ; mode attaque libre en
+  Formule électrique, plan de l'hôte en course. Replis : un invité sans la capacité `cap`
+  2 désactive les qualifications pour la course (grille habituelle, dit à l'hôte) ; un
+  invité qui part garde son temps et l'IA de l'hôte conduit sa voiture en course ; l'hôte
+  qui disparaît pendant la séance laisse chaque invité partir en course contre l'IA sur la
+  grille des qualifications (ou du classement reçu) ; l'hôte qui annule renvoie les invités
+  au salon (`qabort`). Pas de reconnexion en pleine séance : qui arrive pendant attend la
+  course suivante. Limites assumées : pas d'élimination Q1/Q2/Q3 ni de garage en ligne
+  (une séance, tout le monde en piste, trafic possible), DRS comme en course, et le temps
+  d'un invité vu par l'hôte a la précision du flux de positions (20 Hz, interpolé).
 - Vie privée inchangée : aucune collecte ajoutée, aucune promesse nouvelle (voir
   docs/VIE-PRIVEE.md).

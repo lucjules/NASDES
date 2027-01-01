@@ -35,7 +35,7 @@ const Avant = (() => {
     if (el) return; el = document.createElement('div'); el.id = 'avant'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T('Avant la course')); document.body.appendChild(el);
     el.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('[data-av]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const [k, v] = b.dataset.av.split(':'), G = Game;
-      if (k === 'go') return go(G);
+      if (k === 'go') return go(G); if (k === 'back') { close(); G.goHome(); return; }          /* B38 : retour menu sans abandon (hors course principale de carrière, bouton absent là) */
       if (k === 'p') pick = +v;          // B15 : recliquer un plan ne lance plus la course ; départ uniquement par « Sur la grille », partout pareil
       if (k === 's') { const x = O.all.find((y) => y.start === +v); const i = L.findIndex((y) => y === x); if (i >= 0) pick = i; else { L[2] = x; pick = 2; } }
       draw(G); poser(b.dataset.av);
@@ -84,7 +84,7 @@ const Avant = (() => {
     const bits = [];
     bits.push([T('Gommes'), [x.start].concat(x.comps).map((k) => T(Tyres.info(k).name)).join(' → ')]);          // B41 : noms en toutes lettres, pas seulement la lettre en info-bulle
     if (!seul) bits.push([T('Arrêts'), x.n ? T('tour {l}', { l: x.laps.join(', ') }) : T('aucun')]);
-    if (O.wm > 0) bits.push([T('Usure la plus forte'), Math.min(100, Math.round(x.w * 100)) + ' %']);
+    if (O.wm > 0) bits.push([T('Usure la plus forte'), fmtPct(Math.min(100, x.w * 100))]);
     if (O.refuel) bits.push([T('Essence'), x.n ? T('à chaque arrêt') : T('un plein suffit')]);
     if (slick) bits.push([T('Sur piste mouillée'), T(slick > 1 ? '{n} tours en slicks' : '{n} tour en slicks', { n: slick })]);
     if (sec && O.wet) bits.push([T('Sur piste sèche'), T(x.start === 4 ? (sec > 1 ? '{n} tours en intermédiaires' : '{n} tour en intermédiaires') : sec > 1 ? '{n} tours en pneus pluie' : '{n} tour en pneus pluie', { n: sec })]);
@@ -99,7 +99,7 @@ const Avant = (() => {
       '<section class="aqw"><div class="aqs"><b>' + T(wx) + '</b><span>' + (G.profile.opt.units ? T('Air {a} °F, piste {p} °F', { a: Math.round(W.tAir * 9 / 5 + 32), p: Math.round(W.tTrack * 9 / 5 + 32) }) : T('Air {a} °C, piste {p} °C', { a: Math.round(W.tAir), p: Math.round(W.tTrack) })) + '</span><span>' + (G.profile.opt.units ? T('Vent {v} mph', { v: Math.round(W.windSpd * 2.23694) }) : T('Vent {v} km/h', { v: Math.round(W.windSpd * 3.6) })) + '</span></div><div class="aqp"><b>' + phrase() + '</b>' + pluie() + '</div></section>' +
       (note() ? '<p class="aqn">' + note() + '</p>' : '') + (L.length > 1 && L[1].t - L[0].t < 0.5 ? '<p class="aqn">' + T('Les deux plans se valent à une demi-seconde près : choisis celui qui te plaît, l\'ingénieur ne boudera pas.') + '</p>' : '') +
       '<section class="aqq">' + L.map(carte).join('') + '</section>' + autres +
-      '<div class="aqg"><div class="btn" data-av="go" role="button">' + T('Sur la grille') + (document.body.classList.contains('touch') ? '' : ' <small>(' + T('Entrée') + ')</small>') + '</div></div></div>';
+      '<div class="aqg">' + (G.mode === 'career' && !G.special ? '' : '<div class="btn alt" data-av="back" role="button">' + T('RETOUR AU MENU') + '</div>') + '<div class="btn" data-av="go" role="button">' + T('Sur la grille') + (document.body.classList.contains('touch') ? '' : ' <small>(' + T('Entrée') + ')</small>') + '</div></div></div>';
   }
   /* le plan choisi est monté : pneus du départ, puis ce que fera l'équipe au premier arrêt */
   function mount(G, x) {

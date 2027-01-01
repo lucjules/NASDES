@@ -219,7 +219,7 @@ Object.assign(I18N.en, {
   'Nocturne': 'Night race', 'Course sous les projecteurs : la piste est froide, les pneus chauffent moins vite.': 'Racing under the lights: the track is cold and tyres warm up more slowly.',
   'Grande classique': 'Classic', 'Course bien plus longue que d\'habitude : ménage tes pneus, les primes sont plus grosses.': 'A much longer race than usual: look after your tyres, the prize money is bigger.',
   'Course éclair': 'Short race', 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.': 'Reduced distance: everything is decided from the start, for the same prize money.',
-  'Grille inversée': 'Inverted grid', 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.': 'The top 8 from the sessions start in reverse order: you will have to overtake.',
+  'Grille inversée': 'Reverse grid', 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.': 'The top 8 from the sessions start in reverse order: you will have to overtake.',
   'Grille inversée : les {n} premiers partent dans l\'ordre inverse.': 'Inverted grid: the top {n} start in reverse order.',
   'Pluie annoncée': 'Rain forecast', 'L\'averse est presque sûre : garde de la marge et surveille le ciel.': 'A shower is almost certain: keep some margin and watch the sky.',
   'Canicule': 'Heatwave', 'Piste brûlante : les pneus s\'usent plus vite, évite de glisser.': 'Scorching track: tyres wear faster, avoid sliding.',

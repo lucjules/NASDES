@@ -259,7 +259,7 @@ const Patron = (() => {
   /* plafond de dépenses : ce que l'écurie peut mettre dans la voiture pendant la saison. Les salaires des pilotes et les frais de course n'y
      comptent pas. capDue : la paie du personnel des courses qui restent, réservée d'avance pour ne jamais dépasser ;
      room : ce qui reste ; fits : un achat de n passe-t-il ? */
-  const cap = (c) => R50(W(c) * Math.max(6, Career.races(c)) * K.cap * (1 - 0.15 * clamp(c.crisis | 0, 0, 2)));          /* crise : plafond −15 % par niveau (C1 v3) */
+  const cap = (c) => R50(W(c) * Math.max(6, Career.races(c)) * K.cap * (1 - 0.15 * clamp(c.crisis | 0, 0, 3)));          /* crise : plafond −15 % par niveau (C1 v3) */
   const capUsed = (c) => { const f = Inter.fin(c); return (f.garage | 0) + (f.rd | 0) + (f.fac | 0) + (f.staff | 0); };
   const capDue = (c) => staffCost(c) * Math.max(0, Career.races(c) - c.round);
   const room = (c) => Math.max(0, cap(c) - capUsed(c) - capDue(c)), fits = (c, n) => !on(c) || (!(c.debt > 0) && n <= room(c));          // volet C : endetté, on ne dépense plus dans la voiture avant d'avoir remboursé

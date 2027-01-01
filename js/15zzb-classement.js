@@ -60,7 +60,7 @@ const Classement = (() => {
     let h = '<em class="sc">';
     for (let k = 0; k < 3; k++) {
       const n = c.secLap ? c.secLap[k] : -1, cl = c.secCls ? c.secCls[k] : '';
-      h += '<s class="' + (n >= 0 && n === c.lapIdx ? cl : n >= 0 && n === c.lapIdx - 1 ? cl + ' od' : '') + '"></s>';
+      h += '<s class="' + (n >= 0 && n === c.lapIdx ? cl : n >= 0 && n === c.lapIdx - 1 ? cl + ' od' : '') + '" title="' + T(cl === 'ob' ? 'Meilleur secteur de la course' : cl === 'pb' ? 'Son meilleur secteur' : 'Secteur plus lent') + '">' + (cl === 'ob' ? '★' : cl === 'pb' ? '✓' : cl === 'sl' ? '–' : '') + '</s>';          /* B67 : lettre en plus de la couleur */
     }
     return h + '</em>';
   }

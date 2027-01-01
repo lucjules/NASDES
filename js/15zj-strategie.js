@@ -197,10 +197,12 @@ const Strat = {
   G.stratStart = function () {          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
     try {
       Strat.compute(this); Strat.cal = { done: false, s: new Map(), res: null }; Strat.perLap = 0; Strat.wearLapM = 0;
-      Trains.openUS(this); for (const c of this.cars) { c._optTire = false; c._optUsed = false; }          // volet D : allocation de trains stock-car/camions, dès le départ (qualifications comprises)
+      Trains.openUS(this); if (this.tyreSets && !this.tyreSets.some((x) => x.on)) Trains.mount(this, this.player, 1);          // le train de départ du joueur compte dans son allocation, comme chez les IA (avant-course/qualifs l'ont déjà monté)
+      for (const c of this.cars) { c._optTire = false; c._optUsed = false; Trains.aiOpen(this, c); }          // allocation de trains stock-car/camions, joueur et adversaires (05z-trains.js), dès le départ
       for (const c of this.cars) {
         c.svcStops = 0; c.wearLap = 0; c._tw = null; c._mstopChecked = false; c.fuelSave = false; c._fsWarn = false; c._cov = c._covN = c._ucLap = null;
-        if (Phys.fuel && RaceK.fuel > 0 && (RaceK.noRefuel || (RaceK.stints === 1 && c !== this.player))) { c.fuel = Math.max(c.fuel, Strat.need(c, RaceK.raceSec)); c.fuelAtLap = c.fuel; }
+        if (Duo.isHuman(c)) { c.fuel = this.player.fuel; c.fuelAtLap = c.fuel; }          // écran partagé : même carburant au départ pour chaque joueur
+        else if (Phys.fuel && RaceK.fuel > 0 && (RaceK.noRefuel || (RaceK.stints === 1 && c !== this.player))) { c.fuel = Math.max(c.fuel, Strat.need(c, RaceK.raceSec)); c.fuelAtLap = c.fuel; }
         else if (Phys.fuel && RaceK.fuel > 0 && c !== this.player) { c.fuel = FUEL.tank; c.fuelAtLap = c.fuel; }          // plusieurs relais avec ravitaillement : les adversaires partent le plein fait          // sans ravitaillement (ou course d'un seul relais) : de quoi finir
       }
       /* gommes de départ : les adversaires selon la longueur de leur premier relais et leur stratégie ; le joueur selon l'option de course rapide */
@@ -209,6 +211,7 @@ const Strat = {
         if (c.absent) continue;
         let k = null;
         if (c === this.player) { if (q && q.tyre && Weather.lineWet() < 0.3 && Weather.rain <= 0.1) k = Tyres.fold(q.tyre - 1); }
+        else if (Duo.has(c)) { k = this.player.comp; }          // écran partagé : même gomme de départ pour chaque joueur
         else { k = Strat.pick(c, S); if (q && c.ai) c.ai.aggr = q.aggr === 1 ? c.ai.aggr * 0.55 : q.aggr === 2 ? clamp(c.ai.aggr + 0.3, 0.05, 1) : c.ai.aggr; }
         if (k != null && k !== c.comp) { c.comp = k; c.tt = COMP[k].topt - 22 + 6 * (((c.idx | 0) * 37) % 10) / 10; c.compsUsed = new Set([k]); }
       }
@@ -229,7 +232,14 @@ const Strat = {
     if (!Strat.cal.done || o.now > o.later) return false;          // pas d'arrêt de stratégie avant le calibrage ; hors de la fenêtre, s'arrêter maintenant en ajouterait un
     /* dans la fenêtre : sous neutralisation, l'arrêt coûte peu ; au vert, chaque écurie choisit son moment (tôt : dès l'ouverture, tard : au bout) */
     let w = c._win; if (!w || w.k !== (c.svcStops | 0)) w = c._win = { k: c.svcStops | 0, r0: o.reach };
-    if (yellow) return left >= 3 && c.lapNo - c.lastPitLap >= 3 && (c.tire > 0.2 || c.fuel < FUEL.tank * 0.75);
+    if (yellow) {
+      /* allocation : un plan « gardé » ne brûle pas un train neuf pour un arrêt de confort sous neutralisation
+         s'il ne reste qu'un train frais ; un plan « tôt » profite de la neutralisation dès que les pneus ont vécu */
+      const al = c._sets ? Trains.aiLeft(c) : null;
+      if (al && c._optPlan === 'keep' && al.prime + al.opt <= 1 && c.tire < 0.55 && c.dmg < 25) return false;
+      if (al && c._optPlan === 'early' && !c._optUsed && left >= 3 && c.lapNo - c.lastPitLap >= 3 && c.tire > 0.12) return true;
+      return left >= 3 && c.lapNo - c.lastPitLap >= 3 && (c.tire > 0.2 || c.fuel < FUEL.tank * 0.75);
+    }
     /* refonte R13 · undercut et overcut. Celui qui me suit à moins de 2,5 s vient de rentrer pour me passer au jeu des arrêts :
        je couvre au tour suivant (dans ma fenêtre). Les stratégies « tard » et « économie » laissent faire et jouent l'overcut.
        Cette fonction est appelée à chaque image : on ne marque qu'une fois, quand l'autre s'engage vraiment dans l'entrée des stands */
@@ -254,7 +264,7 @@ const Strat = {
   };
   /* durée de l'arrêt du joueur : pneus (4 / 2 / 0), réparations (complètes / rapides / aucune), carburant en parallèle */
   G.planTime = function (c, add) {
-    const pl = this.plan, L = this.profile.up.crew, U = CFG.eco.up.crew, ty = pl.tyres == null ? 4 : pl.tyres, rp = pl.rep | 0;
+    const pl = this.plan, L = Duo.on ? 0 : this.profile.up.crew, U = CFG.eco.up.crew, ty = Duo.on || pl.tyres == null ? 4 : pl.tyres, rp = Duo.on ? 0 : pl.rep | 0;          // écran partagé : 4 pneus et réparations pour tout le monde, comme les autres joueurs
     const tyresN = c.flat && ty === 0 ? 2 : ty, base = Math.max(1.2, CFG.pit.base - U.stop * L), per = Math.max(0.04, CFG.pit.perPct - U.perPct * L) * (c.P.repairK || 1);          // repairK : voie « Précision » de l'équipe (13c-career2.js)
     const tT = tyresN === 4 ? base : tyresN === 2 ? base * 0.6 : 0.8, rT = rp === 0 ? per * c.dmg : rp === 1 ? per * c.dmg * 0.35 : 0;
     return Math.max((tT + rT) * (c.P.pitK || 1), (add || 0) * FUEL.pitSec * (1 - 0.05 * L), pitMinOf(this.curDisc && this.curDisc.id));          // N-A4 : le minimum d'arrêt vaut aussi pour 2 ou 0 pneus, et dans les estimations
@@ -268,10 +278,13 @@ const Strat = {
   /* le joueur : ce que l'équipe fait vraiment selon le plan ; les adversaires : comme avant */
   const rp = G.repair; G.repair = function (c) {
     if (c !== this.player) {
-      const prev = c.compsUsed ? new Set(c.compsUsed) : null, before = c.comp, two = this.twoTyres(c), D = this.curDisc;
+      const prev = c.compsUsed ? new Set(c.compsUsed) : null, before = c.comp, two = this.twoTyres(c), D = this.curDisc, tireBefore = c.tire;
       rp.call(this, c); c.svcStops = (c.svcStops || 0) + 1; c._tw = null;
-      /* volet D : les adversaires gardent leur train option pour la fin de course (un sur deux environ, selon le baquet) */
-      if ((D.id === 'stock' || D.id === 'truck') && !c._optUsed && c.idx % 2 === 0 && Strat.left(this, c) < this.race.laps * 0.35 && !Tyres.rain(c.comp)) { c._optUsed = true; c._optTire = true; c.tire = 0; } else if (c._optTire && !c._optUsed) c._optTire = false;
+      if (Duo.has(c)) { if (c.compsUsed) c.compsUsed.add(c.comp); return; }          // écran partagé : la gomme montée est celle choisie par ce joueur (ou l'auto), pas celle de la stratégie IA ni l'allocation IA
+      /* allocation IA : train monté selon le plan de l'écurie (option tôt/milieu/tard/gardée), usure du train
+         démonté gardée, train le moins usé remonté quand il n'y a plus de neuf (05z-trains.js) */
+      if ((D.id === 'stock' || D.id === 'truck') && c._sets && !Tyres.rain(c.comp)) { const w0 = Trains.aiMount(this, c, Strat.left(this, c), this.race.flag === 'yellow', two, tireBefore); if (w0 != null) c.tire = w0; }
+      else if (c._optTire && !c._optUsed) c._optTire = false;
       /* gomme choisie pour le relais qui commence (au lieu du hasard) ; 2 pneus : on garde la même ; règle des deux gommes respectée */
       const need2 = Tyres.two(this) && prev && prev.size === 1, k = two ? before : Strat.pickNext(this, c, before, need2 ? prev : null);
       if (k != null && k !== c.comp && !(need2 && prev.has(k)) && !(Tyres.rain(c.comp) || Weather.lineWet() > 0.3)) {
@@ -287,9 +300,9 @@ const Strat = {
       if (k != null) { this.plan.comp = k; this.plan.tyres = 4; }
     }
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, crewK = (1 - CFG.eco.up.crew.repair * this.profile.up.crew) * (c.P.repairK || 1);
-    let ty = pl.tyres == null ? 4 : pl.tyres; const rmode = pl.rep | 0; if (c.flat && ty === 0) ty = 2;          // une crevaison : on change au moins le train touché
-    const fixed = rmode === 0 ? c.dmg : rmode === 1 ? c.dmg * 0.6 : 0, comp = ty === 4 && !Tyres.locked(this) ? Tyres.fold(pl.comp) : c.comp;
-    const cost = Math.round((fixed * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * crewK) + Math.round(COMP[comp].price * ty / 4) + Math.round(add * FUEL.price);
+    let ty = Duo.on || pl.tyres == null ? 4 : pl.tyres; const rmode = Duo.on ? 0 : pl.rep | 0; if (c.flat && ty === 0) ty = 2;          // une crevaison : on change au moins le train touché · écran partagé : comme les autres joueurs
+    const fixed = rmode === 0 ? c.dmg : rmode === 1 ? c.dmg * 0.6 : 0, comp = ty === 4 && !Tyres.locked(this) ? Tyres.fold(Duo.on ? (Duo.nextComp(c) != null ? Duo.nextComp(c) : Duo.autoComp(c)) : pl.comp) : c.comp;
+    const cost = Duo.on ? 0 : Math.round((fixed * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * crewK) + Math.round(COMP[comp].price * ty / 4) + Math.round(add * FUEL.price);
     if (rmode === 0) c.resetDamage();
     else { if (rmode === 1) { const k = 0.4, sw = Pieces.toChange(c); c.dz.f *= k; c.dz.r *= k; c.dz.l *= k; c.dz.rt *= k; c.dmg *= k; c.pull *= k; Pieces.scale(c, k); for (const q of sw) c.pz[q] = 0; } Mech.reset(c); if (typeof DmgVis !== 'undefined') DmgVis.reset(c); }          // rapides : 60 % des dégâts ; aucune : la carrosserie reste comme elle est
     if (ty) c.gd = c.sf = 0;

@@ -241,7 +241,7 @@ const Game = {
     const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : !sp ? this.quickTeam() : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide si tu cours pour ton compte ; lot G : ou l'écurie choisie)
     /* toutes les voitures, même celles qui ne courent pas cette fois : sinon le vainqueur de la course d'avant, absent de celle-ci, gardait sa
        première place, et le résumé annonçait sa victoire (petit plateau après un grand, contre-la-montre) */
-    for (const c of this.cars) { c.finished = false; c.finishPos = 0; c.finishTime = c.finishDist = c.lastLap = c.bestLap = NaN; c.grid = 0; }
+    for (const c of this.cars) { c.finished = false; c.finishPos = 0; c.finishTime = c.finishDist = c.lastLap = c.bestLap = NaN; c.grid = 0; c.dnq = false; }          // dnq : posé au règlement d'une finale de repêchage, il ne doit pas suivre la voiture à la manche suivante
     for (const c of this.cars) { c.tm = tmOn ? Meta.teamOf(c.id, tmC) : -1; if (c.id > 0) { const D = career ? this.career.drivers[c.id] : null, L = LIVERIES[(c.id - 1) % LIVERIES.length]; c.name = D ? D.name : L[3]; if (!career && tmC >= 0 && Save.quick.last.seat === 1 && (c.id === 2 * tmC + 1 || c.id === 2 * tmC + 2)) c.name = LIVERIES[c.id === 2 * tmC + 1 ? c.id : c.id - 2][3]; /* lot G : tu prends la voiture du n° 1, le n° 2 est ton coéquipier et le n° 1 part ailleurs */ c.tag = c.name.split(' ').pop().slice(0, 3).toUpperCase(); } }      // en carrière, les pilotes ont leur propre nom (jeunes talents compris)
     { const pr = career ? Career.aiAge(this.career) : 0, rk = career ? Math.max(0, 1 - pr / 8) : 0; AIProg.v = 0.22 * pr - 1.0 * rk; AIProg.g = 0.07 * pr; AIProg.a = 0.145 * pr - 0.2 * rk; AIProg.b = 0.05 * pr; }       // les adversaires progressent avec les courses
     /* début de carrière : la voiture du joueur (sans amélioration) était la plus lente du plateau en ligne droite (vitesse et reprises
@@ -491,7 +491,7 @@ const Game = {
     FX.update(dt, this.camera, this.renderer.domElement.height * (Duo.on ? 0.5 : 1));          // écran partagé : chaque vue fait la moitié de la hauteur (avant : flammes et fumées deux fois trop grosses)
     this.sky.position.copy(this.camera.position);
     this.followView(dt);
-    Sound.update(p, this.cars, R.state === 'green' || (R.state === 'finished' && !Podium.scene) || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown', null); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
+    Sound.update(p, this.cars, R.state === 'green' || (R.state === 'finished' && !Podium.scene) || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown', null); Sfx.update(this, dt); if (!Duo.on) { Chatter.update(this, dt); Radio.update(this, dt); }          /* écran partagé : pas de radio pour un seul joueur */ try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
     this.updateHud(dt);
   },
   /* ce qui suit la caméra ou les voitures : ombres, lumière (tunnel), phares, pluie. Aussi pendant un replay, un ralenti ou un flashback
@@ -639,18 +639,19 @@ const Game = {
     if (R.flag === 'yellow') {
       R.flagT += dt; R.clearT = blocking ? 0 : R.clearT + dt;
       const cMin = CFG.race.cautionMin * (R.cwhy === 'stage' ? 0.5 : R.cwhy === 'crash' ? clamp(R.laps / 30, 0.45, 1) : 1);          // course courte : neutralisation plus courte (une neutralisation de 35 s minimum mangeait un tour sur dix)
-      if ((R.flagT > cMin && R.clearT > 8) || R.flagT > CFG.race.cautionMax) { if (R.cphase === 'pace') Rules.beginRestart(this); else if (!R.cphase) this.clearYellow(); }
+      const pitWait = R._frozen && R.cphase === 'pace' && this.time < (R._pitAllAt || 0) + 4;          // neutralisation US : la relance attend l'ouverture des stands à tous (+ marge pour rentrer)
+      if (((R.flagT > cMin && R.clearT > 8) && !pitWait) || R.flagT > CFG.race.cautionMax) { if (R.cphase === 'pace') Rules.beginRestart(this); else if (!R.cphase) this.clearYellow(); }
     }
     const p = this.player;
     if (p.out && !Duo.on && R.state === 'green' && (p.stillT > 2 || p.outT > 4) && !Flashback.offerOut()) this.onPlayerOut();          // voiture hors course : un flashback est proposé d'abord (15zzl-flashback.js)
     if (Phys.fuel && p.fuel <= 0 && !p.out && !p.pit && R.state === 'green' && p.stillT > 6) { this.toast('PANNE SÈCHE', 2500); this.retirePlayer(); }      // plus d'essence : abandon
-    if (Phys.fuel && R.state === 'green') for (const c of this.cars) if (c !== p && c.ai && !c.out && !c.gone && !c.absent && !c.finished && !c.pit && c.fuel <= 0 && c.stillT > 6) { c.out = true; c.retired = true; this.detail(T('Panne sèche : #{n} {name} abandonne', { n: c.num, name: c.name }), 2200); }          // A35 : panne sèche symétrique pour les adversaires
+    if (Phys.fuel && R.state === 'green') for (const c of this.cars) if (c !== p && (c.ai || Duo.has(c)) && !c.out && !c.gone && !c.absent && !c.finished && !c.pit && c.fuel <= 0 && c.stillT > 6) { c.out = true; c.retired = true; this.detail(T('Panne sèche : #{n} {name} abandonne', { n: c.num, name: c.name }), 2200); }          // A35 : panne sèche symétrique pour les adversaires
   },
   /* ---------- stands : demande, entrée, réparation, sortie ---------- */
   /* ce que fait la commande « Menu rapide · limiteur » en ce moment : 'game' le mini-jeu des mécanos, 'lim' le limiteur (stands pilotés, dans la voie), '' le menu */
   pitCtx() {
     const p = this.player; if (!p || this.paused) return ''; if (PitGame.on) return 'game';
-    return this.profile.opt.pitmode === 1 && this.race.state === 'green' && !p.out && !p.pit && Rules.pits() && Track.inPit(p.pj.s, p.pj.lat) ? 'lim' : '';
+    return !Duo.on && this.profile.opt.pitmode === 1 && this.race.state === 'green' && !p.out && !p.pit && Rules.pits() && Track.inPit(p.pj.s, p.pj.lat) ? 'lim' : '';
   },
   /* E, Y dans la voie, bouton MENU. Elle ne demande jamais un arrêt en course : cela se fait dans le menu rapide, et là seulement (15zzc-mfd.js) */
   pitAct() {
@@ -664,12 +665,12 @@ const Game = {
   /* la demande d'arrêt elle-même, depuis le menu rapide */
   togglePit() {
     const p = this.player;
-    if (!Rules.pits() || !Sport.of(this).laps) { this.toast(T('Pas de stands dans cette épreuve'), 1400); return; }
-    if (this.profile.opt.pitmode === 1 && this.race.state === 'green' && !p.out) {                     // stands pilotés : simple annonce, le joueur entre lui-même
+    if (this.derby || !Rules.pits() || !Sport.of(this).laps) { this.toast(T('Pas de stands dans cette épreuve'), 1400); return; }
+    if (!Duo.on && this.profile.opt.pitmode === 1 && this.race.state === 'green' && !p.out) {                     // stands pilotés : simple annonce, le joueur entre lui-même (écran partagé : pilote auto pour tout le monde)
       this.pitReq = !this.pitReq; this.toast(this.pitReq ? T('Box ! Entre dans la voie des stands, limiteur ({k}), arrête-toi dans ta boîte', { k: pitKeyTxt() }) : 'Arrêt annulé', 2400); return;
     }
     if (this.qualy && this.qualy.gar && (this.qualy.phase === 'out' || this.qualy.phase === 'lap')) { Qualy.skip(this); return; }          // qualifications : retour au garage
-    if (p.out || p.gone || this.race.state !== 'green') return;
+    if (p.out || p.gone || p.finished || !(this.race.state === 'green' || (Duo.on && (this.race.state === 'grid' || this.race.state === 'countdown')))) return;          // écran partagé : on peut demander son arrêt dès la grille
     if (p.pit) { this.toast('Déjà aux stands', 900); return; }
     this.pitReq = !this.pitReq;
     this.toast(this.pitReq ? 'Stand demandé : le pilote auto entre au prochain passage devant les stands' : 'Arrêt aux stands annulé', 1800);          // audit 4 : avant « entrée en fin de virage 4 », faux hors des ovales
@@ -685,7 +686,7 @@ const Game = {
     if (!Phys.fuel || RaceK.noRefuel) return 0;
     const R = this.race, left = Math.max(0, R.laps - (c.lapNo - 1)), per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRace(Track.def, this.curDisc), room = FUEL.tank - c.fuel;
     const auto = Math.max(0, (left + 0.6) * per - c.fuel);
-    if (c === this.player) { const f = this.plan.fuel; return clamp(f === 1 ? room : f === 2 ? Math.min(room, FUEL.tank / 2) : f === 3 ? 0 : auto, 0, room); }
+    if (c === this.player && !Duo.on) { const f = this.plan.fuel; return clamp(f === 1 ? room : f === 2 ? Math.min(room, FUEL.tank / 2) : f === 3 ? 0 : auto, 0, room); }
     return clamp(auto, 0, room);
   },
   aiWantsPit(c) {
@@ -752,8 +753,8 @@ const Game = {
       AI.make(c, this.rng, c.pj.lat, false); c.ai.skill = 0.9; c.ai.aggr = 0.3;
       c.ctrl = (cc, dt) => AI.control(cc, dt, this); this.pitReq = false;
       this.flagBanner = { txt: 'STANDS', cls: 'fin', until: this.time + 1.4 };
-    } else if (!c.ai) {        // joueur 2 à 4 (écran partagé) : même prise en charge, le volant lui est rendu à la sortie
-      c._humanCtrl = c.ctrl; AI.make(c, this.rng, c.pj.lat, false); c.ai.skill = 0.9; c.ai.aggr = 0.3;
+    } else if (Duo.has(c) || !c.ai) {        // joueur 2 à 4 (écran partagé) : même prise en charge, le volant lui est rendu à la sortie
+      c._humanCtrl = Duo.ctrlOf(c) || c.ctrl; AI.make(c, this.rng, c.pj.lat, false); c.ai.skill = 0.9; c.ai.aggr = 0.3;
       c.ctrl = (cc, dt) => AI.control(cc, dt, this); if (typeof Duo !== 'undefined') Duo.pitStarted(c);
     } else c.ai.lat = c.pj.lat;
   },
@@ -765,13 +766,13 @@ const Game = {
     PitCrew.hide(c.pit.stall); c.pit = null; PitLayout.free(this, c);
     if (done) { c.pitStops++; c.lastPitLap = c.lapNo; this.stats.pits++; }
     if (c === this.player) { c.ctrl = this.playerCtrl; c.ai = null; if (!man || !done) this.toast(done ? 'Sortie des stands : à toi !' : 'Arrêt interrompu', 1600); }
-    else if (c._humanCtrl) { c.ctrl = c._humanCtrl; c._humanCtrl = null; c.ai = null; }          // joueur 2 à 4 : volant rendu
+    else if (Duo.has(c) || c._humanCtrl) { c.ctrl = Duo.ctrlOf(c) || c._humanCtrl; c._humanCtrl = null; c.ai = null; }          // joueur 2 à 4 : volant rendu
   },
   repair(c) {                  // carrosserie, mécanique et pneus remis à neuf (payant pour le joueur)
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, isP = c === this.player;
-    const cost = isP ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + COMP[pl.comp].price + Math.round(add * FUEL.price) : 0;
+    const cost = isP && !Duo.on ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + COMP[pl.comp].price + Math.round(add * FUEL.price) : 0;
     const twoT = !isP && this.twoTyres(c), tw = c.tire;
-    c.lastTyreLap = c.lapNo; const dmg0 = c.dmg; c.resetDamage(); if (dmg0 > 40) { c.dmg = Math.round((dmg0 - 40) * 0.3); c.gd = c.dmg * 0.4; c.sf = c.dmg * 0.3; if (isP) this.toast(T('Gros dégâts : réparation partielle, il reste {d} %', { d: c.dmg }), 3000); } else c.gd = c.sf = 0; c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Tyres.best(Weather.lineWet()) || (Tyres.rain(c.comp) && Weather.lineWet() < 0.17 ? 1 : c.comp)) : Tyres.locked(this) ? c.comp : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
+    c.lastTyreLap = c.lapNo; const dmg0 = c.dmg; c.resetDamage(); if (dmg0 > 40) { c.dmg = Math.round((dmg0 - 40) * 0.3); c.gd = c.dmg * 0.4; c.sf = c.dmg * 0.3; if (isP) this.toast(T('Gros dégâts : réparation partielle, il reste {d} %', { d: c.dmg }), 3000); } else c.gd = c.sf = 0; c.tire = twoT ? tw * 0.5 : 0; c.comp = Duo.isHuman(c) ? (Duo.nextComp(c) != null ? Duo.nextComp(c) : Duo.autoComp(c)) : isP ? pl.comp : Tyres.locked(this) ? c.comp : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
     if (isP && c.S) { c.S.df = clamp(c.S.df + pl.df, -5, 5); c.S.press = clamp(c.S.press + pl.press, -5, 5); pl.df = pl.press = 0; }       // réglages ajustés pendant l'arrêt
     if (c === this.player) { const paid = this.spend(Math.round(cost * this.pitK())); this.detail(paid > 0 ? T('Réparation terminée · −{m}', { m: fmtMoney(paid) }) : T('Réparation terminée'), 2400); }
   },
@@ -804,7 +805,7 @@ const Game = {
           if (!p.pass && ((spd < 0.8 && Math.abs(c.pj.lat - PT.stallLat) < 3.5 && d < 3 && d > -4) || p.waitT > 3)) {          // audit 8 (lot E) : jamais pendant un passage par les stands (retenue dans la voie à hauteur de sa boîte, la voiture était servie : banc penal.js, C1)
             p.stage = 'service'; p.t = 0; p.fuelAdd = p.sg ? 0 : this.fuelAdd(c); p.dur = p.sg ? Rules.SG_STOP : this.serviceTime(c) + (c.tm >= 0 && this.cars.some((o) => o !== c && o.tm === c.tm && o.pit && o.pit.stage === 'service') ? 2.5 : 0);
             if (c !== this.player && !p.sg) p.dur = Math.max(pitMinOf(this.curDisc && this.curDisc.id) + (p.penS || 0), p.dur + (this.rand() - 0.38) * 1.7);          // A30/A48 : l'équipe IA aussi peut gagner ou perdre du temps, comme ton mini-jeu          // A48 : file d'équipe réelle, le deuxième attend l'équipe
-            if (c === this.player) { if (p.sg) this.toast(T('Stop-and-go : {s} s sans intervention', { s: Rules.SG_STOP }), 1800); else { this.detail(T(c.dmg > 3 ? 'Réparation : {s} s' : 'Arrêt : {s} s', { s: Math.round(p.dur) }), 1500); PitGame.start(this); } }          // audit 7 : « Réparation » s'affichait même sans aucun dégât
+            if (c === this.player) { if (p.sg) this.toast(T('Stop-and-go : {s} s sans intervention', { s: Rules.SG_STOP }), 1800); else { this.detail(T(c.dmg > 3 ? 'Réparation : {s} s' : 'Arrêt : {s} s', { s: Math.round(p.dur) }), 1500); if (!Duo.on) PitGame.start(this); } }          // audit 7 · écran partagé : pas de mini-jeu pour un seul joueur : « Réparation » s'affichait même sans aucun dégât
           } else if (ss > p.sStall + 25) p.stage = 'out';                       // boîte manquée : on repart sans service
         } else if (p.stage === 'service') {
           p.t += dt; const wait = p.sg ? Infinity : p.penS || 0;          // pénalité en secondes, stop-and-go : l'équipe attend à côté de la voiture
@@ -819,7 +820,9 @@ const Game = {
         continue;
       }
       if (c.ai && c !== this.player && !c.out && !this.derby && R.state === 'green' && c.stillT > 6 && Track.inPit(c.pj.s, c.pj.lat)) { const ss = Track.sSigned(c.pj.s); if (ss > PT.laneStart && ss < PT.laneEnd) { c.pit = { stage: 'out', stall: -1, sStall: ss, t: 0, dur: 0, age: 0, lat0: c.pj.lat, takeS: ss, pass: true, miss: true }; continue; } }          // arrêt abandonné, coincée dans la voie : on la guide jusqu'à la sortie (avant : la dépanneuse l'enlevait au bout de 20 s)
-      const want = (this.pitsClosedUntil && this.time < this.pitsClosedUntil && R.flag === 'yellow') ? false : c === this.player ? this.pitReq && this.profile.opt.pitmode !== 1 : c.ai ? this.aiWantsPit(c) : typeof Duo !== 'undefined' && Duo.on && Duo.wantsPit(this, c);          // A45 : stands fermés sous neutralisation US
+      const pitOpen = Rules.pitOpenFor(this, c);
+      if (!pitOpen && c === this.player && this.pitReq && R.flag === 'yellow' && (!this._pitClosedSaid || this.time - this._pitClosedSaid > 8)) { this._pitClosedSaid = this.time; const msg = T(R._pitPhase === 'lead' ? 'Stands ouverts seulement pour le tour du leader : attends' : 'Stands fermés pendant la neutralisation : attends l\'ouverture'); if (Duo.on) Duo.say(0, msg, 2.6); else this.toast(msg, 2600); }
+      const want = !pitOpen ? false : c === this.player ? this.pitReq && (Duo.on || this.profile.opt.pitmode !== 1) : Duo.has(c) ? Duo.wantsPit(this, c) : c.ai ? this.aiWantsPit(c) : false;          // A45 : stands fermés puis ouverts par phases sous neutralisation US (Rules.pitOpenFor) · écran partagé avant IA (pas d'IA fantôme)
       if (want && R.state === 'green' && !c.out && !this.derby) {
         const ss = Track.sSigned(c.pj.s);
         if (ss >= PT.takeS && ss < PT.takeS + 70) this.startPit(c, ss);       // fenêtre de prise en charge : assez tôt pour freiner et traverser la piste
@@ -1008,7 +1011,7 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() { Humeur.save(this); if (this.dirtSettle() || this.duelEnd() || this.prefinalEnd() || this.heatEnd()) return; this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
+  settle() { Humeur.save(this); if (this.dirtSettle() || this.duelEnd() || this.prefinalEnd() || this.heatEnd() || this.lcqEnd() || this.monsterHoldEnd() || this.freestyleEnd()) return;          /* volet B v6 : repêchage conduit, freestyle monster d'après-course */ this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
   settleRace() {
     if (this.report) return;
     if (this.special) { this.settleSpecial(); return; }
@@ -1030,11 +1033,12 @@ const Game = {
     if (this.mode === 'career') {                                // points, classement, rival, adaptation du niveau, fin de saison éventuelle
       const cr = this.career, v = this.venue, CC = CFG.career; cr.inRace = null;          // la manche est jouée : plus rien à rendre
       this.updateRanking();
-      const lone = (id) => { const c = this.cars[id], in1 = !c.absent; return { id, out: false, dnq: !in1 && !tour, bestLap: in1 ? c.bestLap : NaN }; };          // un pilote qui n'était pas en piste : non qualifié, ou battu plus tôt dans le tableau de drift
-      const core = tour ? tour.order.map(lone) : this.order.filter((c) => cr.table[c.id]).concat(Weekend.on(cr) ? Weekend.qualify(cr).filter((id) => this.cars[id].absent).map(lone) : []), placeOf = (id) => core.findIndex((c) => c.id === id) + 1, wkOn = Weekend.on(cr), kind = wkOn && this.wkRun && this.wkRun.k === 'sprint' ? 'sprint' : 'race', wkI = this.wkRun ? this.wkRun.i : -1;
+      const dnqIds = Weekend.on(cr) ? (Weekend.state(cr).dnq || []) : [], lone = (id) => { const c = this.cars[id], in1 = !c.absent; return { id, out: false, dnq: dnqIds.includes(id) || (!in1 && !tour), bestLap: in1 ? c.bestLap : NaN }; };          // un pilote qui n'était pas en piste : non qualifié, ou battu plus tôt dans le tableau de drift
+      const core = tour ? tour.order.map(lone) : this.order.filter((c) => cr.table[c.id]).concat(Weekend.on(cr) ? ((Weekend.state(cr).dnq || []).filter((id) => this.cars[id].absent).concat(Weekend.qualify(cr).filter((id) => this.cars[id].absent && !(Weekend.state(cr).dnq || []).includes(id)))).map(lone) : []),          /* volet B v6 : DNQ du repêchage derrière les finalistes, dans l'ordre du repêchage */ placeOf = (id) => core.findIndex((c) => c.id === id) + 1, wkOn = Weekend.on(cr), kind = wkOn && this.wkRun && this.wkRun.k === 'sprint' ? 'sprint' : 'race', wkI = this.wkRun ? this.wkRun.i : -1;
+      if (dnqIds.length && !tour) { const dnqCore = dnqIds.map((id) => core.find((c) => c.id === id) || lone(id)); dnqCore.forEach((c) => { c.dnq = true; }); const rest = core.filter((c) => !dnqIds.includes(c.id)); core.splice(0, core.length, ...rest.filter((c) => !this.cars[c.id].absent), ...dnqCore, ...rest.filter((c) => this.cars[c.id].absent)); }          // finalistes, puis DNQ du repêchage (ils ont couru les manches), puis les non-engagés du week-end
       if (wkOn) Weekend.beforeRecord(this, cr, kind);          // R4 : moteur cassé → pénalité de grille à la manche suivante
       cs = Career.record(cr, core, v, kind);
-      cs.dnq = core.filter((c) => c.dnq).length; cs.matePlace = placeOf(Meta.mateOf(cr));
+      cs.dnq = dnqIds.length || core.filter((c) => c.dnq).length; cs.matePlace = placeOf(Meta.mateOf(cr));
       if (wkOn) Weekend.afterRecord(this, cr, cs, kind, wkI);          // sprint fait ; séances d'après la course (freestyle)
       if (kind === 'race') cs.pil = Pilote.afterRace(cr, core, cs.rank, out);          // R5 : duel avec le coéquipier, reconnaissance des écuries
       { const sp = this.race.stagePts || {}; for (const id in sp) if (cr.table[id]) cr.table[id].p += sp[id]; cs.stagePts = sp[0] || 0; }
@@ -1063,7 +1067,7 @@ const Game = {
       cs.bossMate = mr; cs.bossIn = cs.boss.sum - cs.boss.wage - cs.boss.prim;
     }
     const extra = (cs && cs.bossIn || 0) + (cs ? (cs.merch || 0) + (cs.spon || 0) - (cs.mate || 0) : 0);
-    const total = payPos + passPay + sponsorPay + rivalPay + extra;
+    const total = payPos + passPay + sponsorPay + rivalPay + extra + (cs && cs.freePay || 0);          // volet B v6 : prime du freestyle conduit (podium des juges)
     pr.money += total; pr.raceNo++;
     if (cs && typeof Inter !== 'undefined') { const cr = this.career; Inter.book(cr, 'race', payPos + passPay + rivalPay); Inter.book(cr, 'spon', sponsorPay + (cs.spon || 0)); Inter.book(cr, 'merch', cs.merch || 0); Inter.book(cr, 'costs', (cs.mate || 0) + (this.raceSpent || 0)); }          // audit 8 (lot J) : comptes de la saison
     if (cs) {                                                                  // dépenses de la course : inscription, pneus, pièces, réparations ; sans argent, on revend des pièces
@@ -1098,7 +1102,7 @@ const Game = {
 
   /* trophées : compteurs puis conditions ; chaque nouveau trophée est annoncé */
   checkTrophies(cs, rank, out, p) {
-    const meta = this.root.meta, career = this.mode === 'career', cr = this.career, rep = { rank, out, passes: this.passes, career: cs, assisted: (typeof CatchUp !== 'undefined' && CatchUp.peak > 0.004) || (this.flashbacks || 0) >= 3 };
+    const meta = this.root.meta, career = this.mode === 'career', cr = this.career, rep = { rank, out, passes: this.passes, career: cs, assisted: (typeof CatchUp !== 'undefined' && CatchUp.peak > 0.004) || (this.flashbacks || 0) >= 3 || (!career && ((this.profile.opt.assist >= 2 && this.profile.opt.brakeA >= 2) || (typeof Save !== 'undefined' && Save.quick.last && Save.quick.last.skill < 25))) };          /* C45 : même définition que settleQuick, trophées et compteurs alignés */
     Ach.count(meta, rep, p);
     const x = { rep, dmg: p.dmg, start: this.startRank || 99, wet: this.maxWet || 0, sky: this.venue ? this.venue.sky : 'day', sim: !!Phys.sim, promoLevel: career ? cr.div : 0,
       champion: !!(cs && cs.summary && cs.summary.rank === 1), seasonsDone: career ? cr.hist.length : 0, teamChange: false, maxed: Meta.upgradesMaxed(this.profile.up, career ? cr : null), gold: false };
@@ -1162,13 +1166,13 @@ const Game = {
     const cmd = S.pad ? kv('Direction', T('stick gauche ou volant')) + kv('Accélérer et freiner', T('gâchettes RT · LT ou pédales')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + kv('Menu rapide (arrêt, moteur, pneus)', T('croix')) + kv('Pause', 'Start')
       : S.touch ? kv('Direction', T('à gauche : volant, flèches, glissière ou inclinaison, au choix dans Réglages')) + kv('Accélérer et freiner', T('les deux pédales à droite')) + kv('Pause, caméra, flashback, menu rapide', T('les boutons ronds en haut'))
         : kv('Accélérer et freiner', k('gas', 'brake')) + kv('Tourner', k('left', 'right')) + kv('Menu rapide (arrêt, moteur, pneus)', k('mUp', 'mDown', 'mLeft', 'mRight')) + kv('Page arrêt, limiteur', k('pit')) + kv('DRS / mode attaque / push-to-pass', k('boost')) +
-          kv('Caméra', k('cam')) + kv('Regarder derrière', k('look')) + kv('Rétroviseur', k('mirror')) + kv('Flashback', k('flash')) + kv('Replacer la voiture', k('reset')) + kv('Pause', k('pause') + '  ' + T('Échap'));
+          kv('Caméra', k('cam')) + kv('Regarder derrière', k('look')) + kv('Rétroviseur', k('mirror')) + kv('Flashback', k('flash')) + kv('Signaler un bug / pénalité injuste', k('report')) + kv('Replacer la voiture', k('reset')) + kv('Pause', k('pause') + '  ' + T('Échap'));
     const P = (l) => l.map((x) => '<p>' + T(x) + '</p>').join('');
     const TABS = [['Commandes', cmd + '<div class="note">' + T('Tout se change dans Réglages, Commandes.') + '</div>'],
       ['Conduire', P(['<b>Freine avant le virage</b>, tourne, puis remets les gaz en sortie. « Conseils de pilotage » affiche LÂCHE et FREINE au bon moment.', '<b>Sillage</b> : juste derrière une voiture, tu vas plus vite en ligne droite, mais tu perds de l\'appui en virage.', '<b>Trop difficile ?</b> Réglages, Pilotage : aides à la direction, au freinage, trajectoire au sol.'])],
       ['Pneus et stands', P(['<b>Pneus</b> : ils s\'usent surtout en virage et perdent de l\'adhérence.', '<b>Arrêt</b> : pneus neufs et réparations. Il se prépare et se demande en course, dans le menu rapide.', '<b>Pluie</b> : passe aux pneus pluie quand la piste est mouillée ; sur le sec, ils sont bien moins bons.', '<b>Dégâts</b> : la voiture va moins vite et tire d\'un côté. À 100 %, elle abandonne.'])],
       ['Drapeaux', P(['<b>Jaune</b> : accident devant. Ralentis, interdit de doubler.', '<b>Bleu</b> : une voiture qui te prend un tour arrive. Laisse-la passer.', '<b>Rouge</b> : course arrêtée, puis nouveau départ.', '<b>Noir</b> : trop de fautes, disqualifié.'])],
-      ['Glossaire', [['Gomme', 'Le type de pneu : tendre (rapide, s\'use vite), moyenne, dure, pluie.'], ['Relais', 'La partie de course entre deux arrêts aux stands.'], ['Stand / box', 'L\'emplacement où l\'équipe change tes pneus ; le limiteur bride la vitesse dans la voie des stands.'], ['Drapeau jaune', 'Accident devant : ralentis, interdit de doubler.'], ['Écart / intervalle', 'Écart : retard sur le leader. Intervalle : retard sur la voiture juste devant.'], ['Manche', 'Une course d\'un championnat ou d\'une coupe.'], ['Grille', 'L\'ordre de départ, décidé par les qualifications.'], ['Flashback', 'Revenir quelques secondes en arrière et repartir de là, en nombre limité par course.'], ['DRS', 'Aileron arrière qui s\'ouvre en ligne droite quand tu es proche de la voiture devant : plus de vitesse de pointe.'], ['Rattrapage', 'Aide optionnelle : loin derrière, ta voiture gagne un peu de vitesse.']].map(([a, b]) => kv(a, T(b))).join('')],
+      ['Glossaire', [['Gomme', 'Le type de pneu : tendre (rapide, s\'use vite), moyenne, dure, pluie.'], ['Relais', 'La partie de course entre deux arrêts aux stands.'], ['Stand / box', 'L\'emplacement où l\'équipe change tes pneus ; le limiteur bride la vitesse dans la voie des stands.'], ['Drapeau jaune', 'Accident devant : ralentis, interdit de doubler.'], ['Écart / intervalle', 'Écart : retard sur le leader. Intervalle : retard sur la voiture juste devant.'], ['Manche', 'Une course d\'un championnat ou d\'une coupe.'], ['Grille', 'L\'ordre de départ, décidé par les qualifications.'], ['Flashback', 'Revenir quelques secondes en arrière et repartir de là, en nombre limité par course.'], ['DRS', 'Aileron arrière qui s\'ouvre en ligne droite quand tu es proche de la voiture devant : plus de vitesse de pointe.'], ['Rattrapage', 'Aide optionnelle : loin derrière, ta voiture gagne un peu de vitesse.'], ['Cushion (terre)', 'Sur un ovale de terre, la terre repoussée forme une bande meuble en haut du virage : elle accroche plus (on s\'appuie dessus) mais traîne un peu, et passer par-dessus fait perdre l\'appui. Le bas du virage, poli, glisse davantage en fin de course.'], ['Neutralisation contrôlée', 'Fin de manche en stock-car et camions : ordre gelé au drapeau, file derrière la voiture de sécurité, stands fermés puis ouverts (tour du leader, puis tout le monde), relance dans l\'ordre gelé. Ceux qui s\'arrêtent repartent derrière ceux restés en piste.'], ['Train option', 'En stock-car et camions, ton allocation contient des trains prime et 1 ou 2 trains option, plus tendres : plus d\'adhérence, usure plus rapide. À toi de choisir quand les monter.']].map(([a, b]) => kv(a, T(b))).join('')],
       ['En ligne et tes données', P(['<b>Sans compte</b> : ta partie reste dans ton navigateur. <b>Avec un compte</b> : pseudo, amis, présence, temps et (si l\'envoi automatique est activé) ta partie sont gardés sur le serveur du jeu. Détail : Mon compte → Vie privée.',
         '<b>En course en ligne</b>, les autres joueurs du salon voient ton pseudo, tes messages et ton adresse IP. Ne partage jamais d\'informations personnelles. Salons publics : messages tout faits ; salon avec code : texte libre, quiconque a le code ou le lien peut entrer.',
         '<b>Quelqu\'un te gêne ?</b> Dans le salon : Bloquer (ses messages et invitations sont masqués), ⚑ pour signaler un message, et tu peux masquer toute la discussion. Mode invisible : Mon compte.',
@@ -1181,7 +1185,7 @@ const Game = {
   /* calibrage : les commandes tactiles restent visibles au-dessus du panneau ; la barre montre ce que le jeu reçoit réellement */
   renderCalib() {
     const touch = Input.state.touch, pad = Input.state.pad, keyLab = Input.label;
-    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Menu rapide · limiteur', cam: 'Caméra', look: 'Regarder derrière', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass', mUp: 'Menu rapide : haut', mDown: 'Menu rapide : bas', mLeft: 'Menu rapide : gauche', mRight: 'Menu rapide : droite', mOk: 'Menu rapide : valider' };
+    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Menu rapide · limiteur', cam: 'Caméra', look: 'Regarder derrière', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass', report: 'Signaler un bug / pénalité injuste', mUp: 'Menu rapide : haut', mDown: 'Menu rapide : bas', mLeft: 'Menu rapide : gauche', mRight: 'Menu rapide : droite', mOk: 'Menu rapide : valider' };
     let h = this.optRows(['ctrl']);
     if (!touch) {
       h += '<h3 class="sech">' + T('TOUCHES DU CLAVIER') + '</h3>';
@@ -1195,7 +1199,7 @@ const Game = {
       h += '<div class="srow"><div class="sl"><b>' + T('Apprendre un volant de jeu') + '</b><small>' + T('Si ton volant n\'est pas reconnu : choisis un axe, puis bouge-le à fond') + '</small></div><div class="chips">' +
         ['steer', 'gas', 'brake'].map((w) => '<div class="chip' + (m[w] ? ' on' : '') + '" data-act="learn:' + w + '" role="button">' + T({ steer: 'Direction', gas: 'Gaz', brake: 'Frein' }[w]) + '</div>').join('') + '<div class="chip" data-act="padreset" role="button">↺</div></div></div>';
       h += '<h3 class="sech">' + T('BOUTONS DE LA MANETTE') + '</h3>';          // B69 : remapping des boutons, comme les touches
-      const PN = { padY: 'Menu rapide · limiteur', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', boost: 'DRS / mode attaque / push-to-pass' };
+      const PN = { padY: 'Menu rapide · limiteur', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', boost: 'DRS / mode attaque / push-to-pass', report: 'Signaler un bug / pénalité injuste' };
       for (const a of Object.keys(PN)) h += '<div class="srow"><div class="sl"><b>' + T(PN[a]) + '</b></div><div class="chips"><div class="chip" data-act="padbtn:' + a + '" role="button">' + T('Bouton {n}', { n: Input.btnOf(a) }) + '</div>' + (Save.pad.btns && Save.pad.btns[a] != null ? '<div class="chip" data-act="padbtnreset:' + a + '" role="button">↺</div>' : '') + '</div></div>';
       h += Volant.lignes(this) + avant;
     }
@@ -1290,7 +1294,7 @@ const Game = {
     h += '<div class="hubcard"><h3>' + T('RIVAL') + '</h3><div><b style="color:#ff8a8a">★ #' + rv.num + ' ' + rv.name + '</b> · ' + T('{p} pts (toi : {m})', { p: cr.table[rv.id].p, m: me.p }) + '</div><div class="note" style="margin:2px 0 0">' + T('Finis devant lui : prime de {m}.', { m: fmtMoney(Argent.rivalPay(cr, v)) }) + ' ' + T('Rivalité {h}/10 · rancune {g}.', { h: Math.round(cr.heat || 0), g: Math.round((cr.drivers[cr.rival] && cr.drivers[cr.rival].grudge || 0) * 10) / 10 }) + '</div></div>';
     if (cr.last) h += '<div class="note">' + T('Dernière manche : {r} · +{p} pts ({v})', { r: cr.last.rank ? ord(cr.last.rank) : T('abandon'), p: cr.last.pts, v: T(cr.last.venue) }) + '</div>';
     { const di = Career.divInfo(cr); h += '<div class="note">' + T(di.flat ? 'Championnat du monde, niveau interne {n} : seuils et primes ci-contre.' : 'Division : primes {p} % de la régionale.', { n: T(dv.name), p: Math.round(di.pay / CFG.career.divs[0].pay * 100) }) + (di.upK ? ' ' + T('Monter : primes +{p} %.', { p: Math.round((di.upK - 1) * 100) }) : '') + '</div>'; }
-    if (cr.coach && cr.coach.adj) h += '<div class="note">' + T('Adaptation du niveau : adversaires {p} % (tes résultats récents).', { p: (cr.coach.adj > 0 ? '+' : '') + Math.round(cr.coach.adj * 1000) / 10 }) + '</div>';
+    h += '<div class="note">' + T('Niveau des adversaires : division {d} (allure {p} %), expérience +{a}, adaptation {c} % selon tes résultats récents.', { d: T(CFG.career.divs[cr.div].name), p: Math.round(CFG.career.divs[cr.div].pace * 100), a: CFG.career.divs[cr.div].prog, c: (cr.coach && cr.coach.adj > 0 ? '+' : '') + Math.round(((cr.coach && cr.coach.adj) || 0) * 1000) / 10 }) + '</div>';          // C37 : les trois mécanismes, pas seulement le dernier delta
     if (typeof Weekend !== 'undefined' && Weekend.fmtOf(cr.cat).playoffs && cr.div === CFG.career.divs.length - 1) h += '<div class="note">' + T('Phase finale : après la manche {n}, les 8 premiers repartent à 1 000 pts + 10 par victoire.', { n: Career.races(cr) - 3 }) + '</div>';
     if (Patron.on(cr)) h += '<div class="note">' + T('Fans : {b} · cote {a}/100 — un seul compteur : il ouvre sponsors et pilotes, et paie les produits dérivés. Tu conduis {d} ; tes compteurs personnels (XP, fans, interviews) restent les tiens, pas ceux du pilote engagé.', { a: Math.round(Career2.fanRating(cr)), b: fmtInt(cr.fans), d: escH(Patron.drv(cr, 0).name) }) + '</div>';
     $('hubNext').innerHTML = h;
@@ -1393,7 +1397,7 @@ const Game = {
     if (q) Qualy.start(this, Qualy.practiceWanted && Qualy.practiceWanted(this));           // essais libres courts d'abord (réglage), puis qualifications au format de la série ou du réglage
     else if (R.state === 'grid') Avant.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
     if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
-    if (wk && this.wkRun && ['prefinal', 'heats', 'survival'].includes(this.wkRun.k)) this.flagBanner = { txt: Weekend.name(this.wkRun).toUpperCase(), cls: 'fin', until: this.time + 2.4 };          // A44/A47 ; volet C : manches conduites
+    if (wk && this.wkRun && ['prefinal', 'heats', 'survival', 'lcq', 'freestyle'].includes(this.wkRun.k)) this.flagBanner = { txt: Weekend.name(this.wkRun).toUpperCase(), cls: 'fin', until: this.time + 2.4 };          // A44/A47 ; volet C : manches conduites
   },
   onAgain() {                  // bouton principal des résultats (R9 : les cas des modules, autrefois 6 surcouches, dans l'ordre où elles s'appliquaient)
     if (this.againDirt() || this.againTour() || this.againHist() || this.againModes() || this.againPar() || this.againSide()) return;
@@ -1415,6 +1419,7 @@ const Game = {
     if (this.mode === 'career') { if (this.race.state === 'finished' && $('results').classList.contains('on')) this.onAgain(); return; }    // en carrière, on ne recommence pas une manche
     if (this.race.state === 'menu') { this.beginRace(); return; }
     if (this.race.state === 'finished' && (this.qm || this.champRun) && $('results').classList.contains('on')) { this.onAgain(); return; }          // championnat, duels : la suite, pas la même course
+    if (Duo.on && this.race.state !== 'finished') { this.toast(T('Écran partagé : recommencer se fait dans la pause, pour tout le monde'), 2400); return; }
     if (this.race.state !== 'finished') {          // course en cours : un 2e appui dans les 2,5 s est demandé (un appui par erreur effaçait la course)
       const now = performance.now(); if (!this._enterAt || now - this._enterAt > 2500) { this._enterAt = now; this.toast(T('Appuie encore sur Entrée pour recommencer la course'), 2500); return; }
     }
@@ -1443,15 +1448,19 @@ const Game = {
     this.applyUpgrades(this.player); this.applyOptions();
   },
 
-  retirePlayer() {             // abandon volontaire (menu pause)
+  retirePlayer() {             // abandon volontaire (menu pause), panne sèche, voiture détruite
     const p = this.player;
     if (p.out || this.race.state === 'finished') return;
     this.leavePit(p, false); this.pitReq = false;
     p.retired = true; p.out = true; this.stats.outs++;
-    this.setPause(false); this.onPlayerOut();
+    this.setPause(false);
+    /* écran partagé : le joueur 1 abandonne, les autres finissent leur course (Duo.endCheck prononcera la fin) */
+    if (Duo.on && Duo.racing()) { Duo.say(0, T('ABANDON · les autres continuent'), 5); this.toast(T('Joueur 1 abandonne : les autres continuent'), 2600); return; }
+    this.onPlayerOut();
   },
 
   onPlayerOut() {
+    if (Duo.on && Duo.racing() && this.race.state === 'green') return;          // écran partagé : les autres roulent encore
     const R = this.race; this.qmOut();
     R.state = 'finished'; R.endT = 0; this.resT = 9;
     this.settle();
@@ -1515,6 +1524,7 @@ const Game = {
     p.ctrl = (c, dt) => AI.control(c, dt, this);
   },
   onPlayerFinish() {         // drapeau à damier : l'IA prend le volant pour le tour d'honneur
+    if (Duo.on && Duo.racing() && this.race.state === 'green' && !(this.derby && this.derby.done)) return;          // écran partagé : Duo.endCheck rappellera quand tous auront fini
     const p = this.player, R = this.race;
     if (R.fl && R.fl.c === p && p.finishPos > 0 && Sport.of(this).chrono && typeof Weekend !== 'undefined' && Weekend.flPoint(this.mode === 'career' && this.career ? this.career.cat : this.curDisc && this.curDisc.id)
       && ((this.mode === 'career' && Weekend.on(this.career) && !(this.wkRun && this.wkRun.k === 'sprint') && Weekend.points(this.career.cat, 'race', p.finishPos, false) > 0)
@@ -1574,7 +1584,7 @@ const Game = {
         const ga = ah && !ah.gone && !ah.out ? Math.max(0, (ah.dist - p.dist) / vr) : 99, gb = be && !be.gone && !be.out ? Math.max(0, (p.dist - be.dist) / vr) : 99;
         set('gapA', ah ? '▲ ' + ah.tag + ' ' + dec(ga, 1) + ' s ' + T('devant') : ''); set('gapB', be ? '▼ ' + be.tag + ' ' + dec(gb, 1) + ' s ' + T('derrière') : ''); }          // N-B6 : des mots, pas un signe à deviner
       MiniMap.draw(this);
-      set('dmgPct', Math.round(p.dmg) + ' %'); { const e = $('dmg'), d = p.dmg >= 1 ? '' : 'none'; if (e.style.display !== d) e.style.display = d; }          // une seule fois : le schéma de la voiture montre déjà les dégâts, pièce par pièce
+      set('dmgPct', fmtPct(p.dmg)); { const e = $('dmg'), d = p.dmg >= 1 ? '' : 'none'; if (e.style.display !== d) e.style.display = d; }          // une seule fois : le schéma de la voiture montre déjà les dégâts, pièce par pièce
       set('tirePct', Math.round(p.tire * 100) + ' % · ' + T(Tyres.info(p.comp).name) + (p.gd > 0.25 ? ' · ' + T('SALES') : '') + (p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : '') + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));          // B47 : tout se cumule          // B52 : 0 % sur la grille (l'usure du tour de lancement ne s'affiche pas) ; B41 : nom de gomme en toutes lettres
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
       /* essence : ce qu'elle permet de rouler si l'on peut en remettre, sinon la marge à l'arrivée, et seulement quand elle est juste */
@@ -1612,10 +1622,10 @@ const Game = {
     const W = Weather, P = W.plan, R = this.race, p = this.player; if (Salles.on()) return '';
     const t = R.state === 'green' || R.state === 'finished' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : R.state === 'qualy' ? R.t : 0, lap = p.lastLap > 0 && p.lastLap < 1e5 ? p.lastLap : lapRace(Track.def, this.curDisc), left = Strat.left(this, p), tr = (d) => Math.max(1, Math.round(d / lap));
     const dans = (a, b, d) => (tr(d) < 2 ? T(a) : T(b, { n: tr(d) }));
-    if (W.rain > 0.08) { const d = P.rainEnd - t; return T(Ambiances.neige ? 'NEIGE' : 'PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' + (d > 0 && d < 4 * lap && d < left * lap ? ' · ' + dans('fin dans 1 tour', 'fin dans {n} tours', d) : ''); }
+    if (W.rain > 0.08) { const d = P.rainEnd - t; return T(Ambiances.neige ? 'NEIGE' : 'PLUIE') + ' ' + fmtPct(W.rain * 100) + (d > 0 && d < 4 * lap && d < left * lap ? ' · ' + dans('fin dans 1 tour', 'fin dans {n} tours', d) : ''); }
     const at = RedFlag.at != null && !R.redDone ? RedFlag.at : P.rainAt >= t && P.rainEnd > P.rainAt ? P.rainAt : null, d = at == null ? 0 : at - t;
     if (d > 0 && d < 12 * lap && d < left * lap) return dans('Pluie dans 1 tour', 'Pluie dans {n} tours', d);
-    return W.lineWet() > 0.1 ? T('PISTE HUMIDE') + ' · ' + Math.round(W.lineWet() * 100) + ' %' : W.wet > 0.1 ? T('Hors trajectoire : mouillé') : '';
+    return W.lineWet() > 0.1 ? T('PISTE HUMIDE') + ' · ' + fmtPct(W.lineWet() * 100) : W.wet > 0.1 ? T('Hors trajectoire : mouillé') : '';
   },
 
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */
@@ -1769,7 +1779,7 @@ const Game = {
     const p = this.player, me = car === p;
     if (kind === 'flip') Moments.crash(this, car, 'flip');
     if (kind === 'flip') { if (me) { ChaseCam.shake = 1.3; this.toast(T('TONNEAU !'), 1500); } else if (Math.hypot(car.x - p.x, car.z - p.z) < 120) this.detail(T('#{n} {name} part en tonneau !', { n: car.num, name: car.name }), 1600); this.incident(car, 'crash', 24); }          // audit 7 : un tonneau passe par les zones d'incident (gros choc : voiture de sécurité sur ovale, jaune local puis VSC sur route) ; avant, il appelait toujours la voiture de sécurité, sans zone ni commissaires
-    else if (kind === 'flat') { if (me) { this.toast(T('CREVAISON !'), 1800); this.pitReq = this.pitReq || !!this.profile.opt.autopitflat; } }
+    else if (kind === 'flat') { if (me) { this.toast(T('CREVAISON !'), 1800); this.pitReq = this.pitReq || !!this.profile.opt.autopitflat; } else if (Duo.has(car)) Duo.say(Duo.idxOf(car), T('CREVAISON ! Arrêt automatique'), 4); }
     else if (kind === 'engine') { if (me) this.toast(T('CASSE MOTEUR !'), 2500); else this.detail(T('#{n} {name} : casse moteur', { n: car.num, name: car.name }), 1800); FX.smoke(car.x, car.y + 1, car.z, car.vx * 0.5, 2, car.vz * 0.5, 1.4, 3, 0.85, 0.85, 0.9, 0.8); }
     if (typeof Chatter !== 'undefined' && Chatter.mech) Chatter.mech(this, car, kind);
   },
@@ -1959,7 +1969,7 @@ Object.assign(I18N.en, { 'Nouveautés activées pour toi : tour de formation et 
 Object.assign(I18N.en, { 'devant': 'ahead', 'derrière': 'behind', 'dont {s} s de pénalité': 'incl. {s}s penalty', 'Abandons classés après les finisseurs.': 'Retirements are ranked after the finishers.', 'VAINQUEUR': 'WINNER', 'reste {n} tours': '{n} laps left', 'marge {s}{n} tours': 'margin {s}{n} laps', 'APPUIE !': 'TAP!', 'Mini-jeu des stands : appuie au bon moment': 'Pit mini-game: tap at the right moment', 'Limiteur de vitesse des stands': 'Pit lane speed limiter', 'Menu rapide': 'Quick menu' });          // B46/B50/B54/B55/N-B6
 
 Object.assign(I18N.en, { 'Se règle en course rapide': 'Set in quick race', 'Se règle en carrière': 'Set in career', 'Sur écran tactile uniquement': 'Touch screen only', 'Branche une manette ou un volant pour régler': 'Plug in a pad or wheel to adjust', 'Avec une souris précise uniquement': 'Precise mouse only', 'Branche un volant à retour de force pour régler': 'Plug in a force-feedback wheel to adjust', 'Inclinaison non disponible sur cet appareil': 'Tilt not available on this device', 'Calculé en Hyper et Hyper Max uniquement': 'Only computed on Hyper and Hyper Max', 'Indisponible avec les réglages actuels': 'Unavailable with current settings', 'Glossaire': 'Glossary',
-'Gomme': 'Tyre compound', 'Le type de pneu : tendre (rapide, s\'use vite), moyenne, dure, pluie.': 'The tyre type: soft (fast, wears quickly), medium, hard, wet.', 'Relais': 'Stint', 'La partie de course entre deux arrêts aux stands.': 'The part of the race between two pit stops.', 'Stand / box': 'Pit box', 'L\'emplacement où l\'équipe change tes pneus ; le limiteur bride la vitesse dans la voie des stands.': 'Where the crew changes your tyres; the limiter caps speed in the pit lane.', 'Drapeau jaune': 'Yellow flag', 'Accident devant : ralentis, interdit de doubler.': 'Crash ahead: slow down, no overtaking.', 'Écart / intervalle': 'Gap / interval', 'Écart : retard sur le leader. Intervalle : retard sur la voiture juste devant.': 'Gap: time behind the leader. Interval: time behind the car just ahead.', 'Manche': 'Round', 'Une course d\'un championnat ou d\'une coupe.': 'One race of a championship or cup.', 'Grille': 'Grid', 'L\'ordre de départ, décidé par les qualifications.': 'The starting order, set by qualifying.', 'Flashback': 'Flashback', 'Revenir quelques secondes en arrière et repartir de là, en nombre limité par course.': 'Jump back a few seconds and restart from there, limited per race.', 'DRS': 'DRS', 'Aileron arrière qui s\'ouvre en ligne droite quand tu es proche de la voiture devant : plus de vitesse de pointe.': 'Rear wing that opens on straights when you are close to the car ahead: more top speed.', 'Rattrapage': 'Catch-up', 'Aide optionnelle : loin derrière, ta voiture gagne un peu de vitesse.': 'Optional help: far behind, your car gains a little speed.' });
+'Gomme': 'Tyre', 'Le type de pneu : tendre (rapide, s\'use vite), moyenne, dure, pluie.': 'The tyre type: soft (fast, wears quickly), medium, hard, wet.', 'Relais': 'Stint', 'La partie de course entre deux arrêts aux stands.': 'The part of the race between two pit stops.', 'Stand / box': 'Pit box', 'L\'emplacement où l\'équipe change tes pneus ; le limiteur bride la vitesse dans la voie des stands.': 'Where the crew changes your tyres; the limiter caps speed in the pit lane.', 'Drapeau jaune': 'Yellow flag', 'Accident devant : ralentis, interdit de doubler.': 'Crash ahead: slow down, no overtaking.', 'Écart / intervalle': 'Gap / interval', 'Écart : retard sur le leader. Intervalle : retard sur la voiture juste devant.': 'Gap: time behind the leader. Interval: time behind the car just ahead.', 'Manche': 'Round', 'Une course d\'un championnat ou d\'une coupe.': 'One race of a championship or cup.', 'Grille': 'Grid', 'L\'ordre de départ, décidé par les qualifications.': 'The starting order, set by qualifying.', 'Flashback': 'Flashback', 'Revenir quelques secondes en arrière et repartir de là, en nombre limité par course.': 'Jump back a few seconds and restart from there, limited per race.', 'DRS': 'DRS', 'Aileron arrière qui s\'ouvre en ligne droite quand tu es proche de la voiture devant : plus de vitesse de pointe.': 'Rear wing that opens on straights when you are close to the car ahead: more top speed.', 'Rattrapage': 'Catch-up', 'Aide optionnelle : loin derrière, ta voiture gagne un peu de vitesse.': 'Optional help: far behind, your car gains a little speed.' });
 
 Object.assign(I18N.en, { 'au téléphone': 'on the phone', 'La Gazette du paddock': 'The Paddock Gazette', 'Niveau': 'Level', 'Les améliorations : ta voiture. Les deux partagent l\'atelier : la moins bonne rattrape les deux tiers de son retard sur l\'autre.': 'Upgrades: your car. Both share the workshop: the weaker one closes two thirds of its gap to the other.', 'La nouvelle voiture garde {k} % : {a} niveau(x) d\'améliorations et {b} niveau(x) de départements en moins.': 'The new car keeps {k}%: {a} upgrade level(s) and {b} department level(s) fewer.' });
 

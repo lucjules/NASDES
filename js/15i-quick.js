@@ -153,10 +153,15 @@ Object.assign(Game, {
           this.qSection(T('Adversaires'), this.qChips('duoAi', DUO_AI.map(([v, n]) => [v, T(n)]), q.duoAi)) +
           '<div class="qnote">' + T('À plusieurs sur un écran, les durées sont limitées à 10 % de la vraie course ; les longues durées sont en course rapide solo.') + '</div>' +
           (q.duoAi ? this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') : '') + '</div>';
-        const np = q.duoN || 2, k1 = ['gas', 'left', 'brake', 'right'].map((a) => Input.keyLabel(a)).join(' '), k3 = T('Joueur 1 : {k} (tes touches) ou 1re manette. Joueur 2 : flèches ou 2e manette. Joueur 3 : {j} ou 3e manette.', { k: k1, j: ['KeyI', 'KeyJ', 'KeyK', 'KeyL'].map((c) => Input.label(c)).join(' ') }) + (np === 4 ? ' ' + T('Joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.') : '') + ' ' + T('Avec des manettes, c\'est plus confortable.');          // B37 : les touches réelles du joueur 1
+        const np = q.duoN || 2;
+        /* préparation : qui contrôle quoi, comment rentrer au stand et choisir ses pneus, joueur par joueur */
+        const lignes = []; for (let i = 0; i < np; i++) lignes.push(escH(Duo.describe(i)));
+        const note = lignes.join('<br>') + '<br>' + escH(T('Stand : un appui demande l’arrêt, le pilote auto entre et ressort ; un 2e appui annule. Pneus : chaque appui change la gomme du prochain arrêt (puis Auto).')) +
+          '<br>' + escH(T('Si un joueur casse, abandonne ou arrive, les autres continuent leur course.')) +
+          (Input.state.touch ? '<br>' + escH(T('Le tactile ne conduit personne ici : il faut un clavier ou des manettes, une par joueur.')) : '');
         R = this.qSide(q, T('écran partagé à {n}', { n: np }),
           this.qSection(T('Joueurs'), this.qChips('duoN', [[2, '2'], [3, '3'], [4, '4']], np)) + this.qSection(T('Durée'), this.qLaps(q)) +
-          '<div class="qnote">' + (np === 2 ? T('Joueur 1 : {k} (tes touches) ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.', { k: k1 }) : k3) + ' ' + T('Se replacer sur la piste : joueur 2 : . ou Suppr, joueur 3 : O, joueur 4 : . du pavé, ou bouton Select.') + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), T('Plus d\'options'));
+          '<div class="qnote">' + note + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), T('Plus d\'options'));
       } else {
         const key = this.qKey(q), rec = Save.quick.tt[key], md = Math.max(this.root.meta.medals[ttKey(key)] || 0, rec ? ttMedal(rec.t, q.track, q.cat, q.phys) : 0);          // médaille de cette catégorie sur ce circuit (avant : celle du circuit, gagnée avec n'importe quelle voiture)
         L += this.qSection(T('Nombre de tours'), this.qChips('ttLaps', [3, 5, 10, 15, 25].map((n) => [n, n + ' ' + T('tours')]), q.ttLaps || 5)) +
@@ -394,10 +399,11 @@ Object.assign(Game, {
     if (this.qm && this.qm.id === 'inv') { this.invSettle(); return; }          // épreuve sur invitation : réglée dans la carrière
     const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
     const nul = !!this.race.cut;          // en ligne, l'hôte a tout arrêté avant la mi-course : ni victoire, ni trophée, ni étoiles (avant : un départ de l'hôte au premier virage donnait une victoire)
-    const assisted = CatchUp.peak > 0.004 || (this.flashbacks || 0) >= 3;          // volet C : une victoire au rattrapage ne compte pas comme victoire aux compteurs/trophées (la course, elle, est bien gagnée à l'écran)
+    const o = this.profile.opt, assisted = CatchUp.peak > 0.004 || (this.flashbacks || 0) >= 3 || (o.assist >= 2 && o.brakeA >= 2) || (Save.quick.last && Save.quick.last.skill < 25);          /* C45 : aides fortes ou adversaires très lents hors carrière = résultat assisté */ this._assistedWhy = assisted;          // volet C : une victoire au rattrapage ne compte pas comme victoire aux compteurs/trophées (la course, elle, est bien gagnée à l'écran)
     if (!nul) { st.races++; if (!assisted) st.passes += this.passes; if (out) st.dnf++; else if (!assisted) { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
     if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
-    pr.raceNo++; this.checkTrophies(null, rank, out, p);          /* drapeau assisté distinct de l'abandon (C38) */ this.persist(); }
+    pr.raceNo++; this.checkTrophies(null, rank, out, p);
+    if (!assisted && rank === 1 && st.wins >= 3 && (o.assist >= 2 || o.brakeA >= 2 || o.autogas) && !o.aidHint) { o.aidHint = 1; setTimeout(() => this.toast(T('Trois victoires comptées : essaie de baisser une aide dans Réglages, tu es prêt.'), 5200), 800); }          /* C36 : retrait progressif proposé, jamais imposé */          /* drapeau assisté distinct de l'abandon (C38) */ this.persist(); }
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
     if (KartFun.active() && !nul) this.funSettle(); if (Soiree.now()) this.soirSettle();
@@ -424,7 +430,7 @@ Object.assign(Game, {
     $('againTxt').textContent = T('REJOUER');
     const g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>', gain = r.out ? 0 : r.start - r.rank;
     const S = Sport.of(this), top = g(T('Vitesse de pointe'), this.speedOut(r.vmax) + ' ' + (this.profile.opt.units ? 'mph' : 'km/h')), end = g(T('Arrivée'), r.out ? T('Abandon') : ord(r.rank) + ' / ' + r.n, 'tot');
-    const h = '<h3>' + T('TA COURSE') + '</h3>' + (!S.laps ? end + g(T('Dégâts'), Math.round(this.player.dmg) + ' %') + top          // derby : ni grille, ni dépassement, ni tour
+    const h = '<h3>' + T('TA COURSE') + '</h3>' + (!S.laps ? end + g(T('Dégâts'), fmtPct(this.player.dmg)) + top          // derby : ni grille, ni dépassement, ni tour
       : g(T('Départ'), ord(r.start)) + end + (r.out ? '' : g(T('Places gagnées'), (gain > 0 ? '+' : '') + gain)) + (S.chrono ? g(T('Dépassements'), r.passes) + g(T('Meilleur tour'), isFinite(r.best) ? fmtTime(r.best) : '—') : '') + top);
     const rg = $('resGains'); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   };
