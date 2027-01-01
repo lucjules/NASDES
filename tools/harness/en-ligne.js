@@ -203,7 +203,7 @@ async function course(br) {
   await A.page.click('[data-m="go:pubs"]'); await sleep(200); await A.page.click('[data-m="pnew"]');
   await A.page.waitForSelector('.m2rc b', { timeout: 15000 });
   const code = await A.page.textContent('.m2rc b');
-  ok(/^[A-HJ-NP-Z2-9]{6}$/.test(code), 'salon public créé (' + code + ')');
+  ok(/^[A-HJ-NP-Z2-9]{8}$/.test(code), 'salon public créé, code de 8 caractères (' + code + ')');
   await C.page.click('[data-m="go:pubs"]');
   await C.page.waitForFunction((c) => [...Lobby.list.values()].some((m) => m.c === c), code, { timeout: 15000 }); await sleep(300);
   ok((await C.page.textContent('.m2pubs')).includes('Alice'), 'le salon apparaît dans la liste des salons publics');

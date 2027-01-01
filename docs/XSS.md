@@ -11,10 +11,10 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | Classe | Puits |
 |---|---:|
 | echappe | 19 |
-| interne | 64 |
+| interne | 65 |
 | relu | 19 |
-| statique | 113 |
-| **total** | **215** |
+| statique | 115 |
+| **total** | **218** |
 
 ## Puits « relu » (à relire à chaque changement)
 
@@ -34,8 +34,8 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15v-career4.js:133` | énumération interne du jeu, aucune donnée externe |
 | `js/15zq-histoire.js:443` | portrait généré par le jeu (SVG/data-URL interne), nom en textContent à côté |
 | `js/15zzo-zones.js:81` | zones tactiles : action interne énumérée, coordonnées numériques bornées |
-| `js/15zzy-qualifs.js:544` | gommes : énumération interne (nom, lettre, couleur du jeu) |
-| `js/15zzy-qualifs.js:548` | gommes : énumération interne (nom, lettre, couleur du jeu) |
+| `js/15zzy-qualifs.js:564` | gommes : énumération interne (nom, lettre, couleur du jeu) |
+| `js/15zzy-qualifs.js:568` | gommes : énumération interne (nom, lettre, couleur du jeu) |
 | `js/15zzzc-intersaison.js:53` | noms échappés dans le constructeur appelé (standRows : escH sur chaque nom) |
 | `js/15zzzc-intersaison.js:72` | division interne (nom et couleur du jeu) |
 | `js/15zzze-trophees.js:299` | pastille trophées : icône interne + compteur numérique |
@@ -71,7 +71,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zz-endurance.js` | 0 | 4 | 0 | 0 | 0 |
 | `js/15zzb-classement.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15zzc-mfd.js` | 0 | 2 | 0 | 0 | 0 |
-| `js/15zze-weekend.js` | 0 | 2 | 0 | 0 | 0 |
+| `js/15zze-weekend.js` | 0 | 4 | 0 | 1 | 0 |
 | `js/15zzg-nav.js` | 0 | 0 | 0 | 1 | 0 |
 | `js/15zzh-tele.js` | 0 | 3 | 1 | 5 | 0 |
 | `js/15zzha-grille.js` | 0 | 0 | 0 | 1 | 0 |

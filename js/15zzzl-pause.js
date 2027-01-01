@@ -27,10 +27,10 @@ const PauseMenu = (() => {
   function render() {
     const box = $('pzMain'); if (!box) return;
     const cm = careerMain(), run = ['grid', 'countdown', 'green', 'qualy'].includes(G.race.state), net = !!G.netRun; let h = '';
-    if (ask === 'restart') h = '<p class="pzq">' + T('Recommencer la course depuis le départ ?') + '</p>' + btn('btnStay', T('ANNULER'), '', '', ' data-nav="back"') + btn('btnRestartOk', T('RECOMMENCER'), '', 'alt red');          // B14 : l'option sûre d'abord, comme pour Quitter
+    if (ask === 'restart') h = '<p class="pzq">' + T(Duo.on ? 'Recommencer la course depuis le départ, pour tout le monde ?' : 'Recommencer la course depuis le départ ?') + '</p>' + btn('btnStay', T('ANNULER'), '', '', ' data-nav="back"') + btn('btnRestartOk', T('RECOMMENCER'), '', 'alt red');          // B14 : l'option sûre d'abord, comme pour Quitter
     else if (ask === 'leave') h = '<p class="pzq">' + T('Quitter la course ?') + (net && NetRoom.host ? '<small>' + T('Tu es l\'hôte : la course s\'arrête pour tout le monde.') + '</small>' : '') + '</p>' +
       btn('btnStay', T('RESTER EN COURSE'), '', '', ' data-nav="back"') +
-      (cm || run ? btn('btnQuit', T('ABANDONNER'), T(cm ? 'Tu es classé parmi les abandons, et la course compte au championnat' : 'La course s\'arrête là et tu vois les résultats'), 'alt red') : '') +
+      (cm || run ? btn('btnQuit', T('ABANDONNER'), T(cm ? 'Tu es classé parmi les abandons, et la course compte au championnat' : Duo.on ? 'Le joueur 1 abandonne, les autres continuent leur course' : 'La course s\'arrête là et tu vois les résultats'), 'alt red') : '') +
       (cm ? '' : btn('btnPauseHome', T('MENU PRINCIPAL'), T('Sans abandon ni résultat'), 'alt'));
     else h = btn('btnResume', T('REPRENDRE')) + (edTest() ? btn('btnPauseEd', T('RETOUR À L\'ÉDITEUR'), '', 'alt') : '') + (cm || net || (G.qm && G.qm.id === 'inv' && !G.qm.tr) ? '' : btn('btnRestart', T('RECOMMENCER'), '', 'alt')) +
       btn('btnPauseSet', T('RÉGLAGES'), '', 'alt') + btn('btnLeave', T('QUITTER LA COURSE'), '', 'alt');

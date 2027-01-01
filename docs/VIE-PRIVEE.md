@@ -6,6 +6,28 @@ avant une ouverture publique, fais-la relire et complète les mentions
 légales (responsable, contact, durées de conservation) — voir
 [`PUBLIER.md`](PUBLIER.md).*
 
+## Arbitrage en ligne, en clair
+
+En salon, l'hôte arbitre les arrivées. Un temps ou une position peut être
+écarté si le jeu détecte une incohérence nette (vitesse ou accélération
+impossibles, tour sous le tour parfait calculé, horloge accélérée) ; les
+seuils sont mesurés sur des courses d'IA avec marge, pour ne pas punir un
+joueur honnête sur une connexion lente. Il n'y a pas d'appel automatique :
+en cas de désaccord, le journal technique local (Réglages → Partie) aide à
+signaler le bug. Les classements affichent des temps déclarés par les
+appareils, modes mélangés sauf tableaux par mode.
+
+## À compléter par l'auteur avant ouverture publique
+
+- Responsable du traitement : **à nommer** (personne ou structure).
+- Contact (vie privée, suppression de compte) : **à publier**.
+- Durées de conservation (compte, présence, messages, sauvegardes) : **à fixer**.
+- Âge minimum / accord parental : **à décider** (voir « Mineurs » plus bas).
+- Relecture juridique de cette page : **à faire**.
+- Licence du code : MIT proposée dans `LICENSE`, **choix à valider par l'auteur** ;
+  nom « OVALIA » : **disponibilité/marque non vérifiées** ; conditions OpenRAIL
+  des voix : **à vérifier** (voir `CREDITS.md`).
+
 ## En résumé
 
 - **Sans compte et sans jouer en ligne** : ta partie reste dans ton

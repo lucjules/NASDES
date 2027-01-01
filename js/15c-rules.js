@@ -130,6 +130,10 @@ const Rules = {
     if (!cr || (typeof Hist !== 'undefined' && Hist.season(cr))) { const qt = !cr && G.quickTeam ? G.quickTeam() : -1; if (qt >= 0) { const m = G.cars.find((c) => c.id === 2 * qt + 1); if (m && n > 1) keep.add(m); } /* lot G : l'écurie choisie en course rapide : ton coéquipier est toujours au départ */ for (const c of G.cars) if (keep.size < n && c.idx > 0) keep.add(c); return keep; }          // histoire : ses saisons comptent les pilotes dans l'ordre
     const NC = CFG.race.cars, run = Weekend.runSes(cr), car = (id) => { const c = G.cars.find((x) => x.id === id); if (c && keep.size < n) keep.add(c); };
     if (run && run.k === 'duels') { car(Weekend.foe(cr)); return keep; }          // drift : ton adversaire du tableau
+    if (run && run.k === 'lcq') { for (const id of Weekend.lcqTail(cr)) car(id); return keep; }          // volet B v6 : repêchage, seuls les 8 derniers sont en piste
+    if (run && run.k === 'freestyle' && Weekend.raceResIds(cr)) { for (const id of Weekend.raceResIds(cr)) car(id); return keep; }          // freestyle : les mêmes engagés que la course
+    const dnq = (Weekend.state(cr).dnq || []);
+    if (dnq.length) { for (const id of (Weekend.state(cr).grid || [])) if (!dnq.includes(id)) car(id); return keep; }          // finale de repêchage : les qualifiés directs et les transférés, personne d'autre (les places des DNQ restent vides)
     if (n >= 12) { car(Meta.mateOf(cr)); if (cr.rival > 0) car(cr.rival); }          // il y a de la place : ton coéquipier et ton rival sont toujours là
     for (const id of Weekend.qualify(cr)) car(id);          // les autres places se gagnent en qualifications
     for (const c of G.cars) if (c.id >= NC && keep.size < n) keep.add(c);          // au-delà de 22 : les invités
@@ -154,7 +158,7 @@ const Rules = {
   stageSeries: (G) => !!Weekend.fmtOf((G.curDisc || DISC.stock).id).stages,          // R4 : lu dans le tableau des formats (15zze-weekend.js)
   /* manches : fin des manches 1 et 2 à ~25 % et ~50 % de la distance */
   setupStages(G) {
-    const R = G.race; R.stages = []; R.stageNo = 0; R.stagePts = {}; R.gwc = 0; R.cphase = ''; R.restartT = 0; R.rsT = 0;
+    const R = G.race; R.stages = []; R.stageNo = 0; R.stagePts = {}; R.gwc = 0; R.cphase = ''; R.restartT = 0; R.rsT = 0; R._frozen = null; R._pitPhase = ''; R._controlled = false;
     if (G.profile.opt.stages && !G.special && R.laps >= 8 && this.stageSeries(G)) R.stages = [Math.max(2, Math.round(R.laps * 0.25)), Math.max(4, Math.round(R.laps * 0.5))];
     for (const c of G.cars) { c.pen = null; c.warn = 0; c.capV = 0; c.restartLat = null; c.limiter = false; c._tailEnd = false; c._demote = 0; }
     PaceCar.hide(); G.penLog = []; G._duel = false; R.restarts = 0;
@@ -169,19 +173,74 @@ const Rules = {
     if (typeof Chatter !== 'undefined' && Chatter.stage) Chatter.stage(G, k, run[0], pts);
     if (R.laps >= 20) this.caution(G, 'stage');          // course courte : les points de manche sont donnés sans neutraliser (sinon 2 neutralisations de plus dans une course de 8 tours)
   },
-  /* neutralisation : drapeau jaune + voiture de sécurité */
+  /* séries à procédure de neutralisation complète (gel d'ordre, stands par phases, relance ordonnée) */
+  usCaution: (G) => !!(G.curDisc && /^(stock|truck)$/.test(G.curDisc.id)),
+  /* neutralisation : drapeau jaune + voiture de sécurité.
+     Stock-car et camions (procédure NASCAR, A36/A45) : l'ordre est GELÉ au déclenchement (photo des positions),
+     tout le monde se range en file derrière la voiture de sécurité, les stands sont d'abord fermés, puis ouverts
+     aux voitures dans le tour du leader, puis à toutes ; dépasser sous neutralisation = rendre la place sous 6 s
+     sinon queue de file. Fin de manche = neutralisation CONTRÔLÉE : ni lucky dog ni vague de retardataires,
+     relance dans l'ordre gelé (ceux qui se sont arrêtés repartent derrière ceux qui sont restés en piste,
+     dans leur ordre gelé). Accident : lucky dog et vague restent, comme en vrai. */
   caution(G, why) {
     const R = G.race;
     if (R.flag === 'yellow') { R.clearT = 0; return; }
     R.flag = 'yellow'; R.flagT = 0; R.clearT = 0; R.cphase = 'pace'; R.cwhy = why; Caution.cap = 0; G.stats.cautions++;
-    /* volet D : fin de manche camions = neutralisation contrôlée, comme en vrai : stands ouverts tout de suite, ordre figé
-       (ni lucky dog ni vague de retardataires), relance dans l'ordre de la manche */
-    R._controlled = why === 'stage' && !!(G.curDisc && G.curDisc.id === 'truck');
+    const us = this.usCaution(G) && why !== 'start' && why !== 'formation';
+    R._controlled = why === 'stage' && us;
     const ld = G.order.find((c) => !c.gone && !c.out); if (ld) PaceCar.spawn(ld);
-    if (R._controlled) { G.flagBanner = { txt: T('NEUTRALISATION CONTRÔLÉE'), cls: 'yel', until: G.time + 2.6 }; G.detail(T('Fin de manche : stands ouverts, ordre figé pour la relance'), 3200); }
-    if (G.curDisc && /^(stock|truck|indy)$/.test(G.curDisc.id) && why !== 'start' && why !== 'formation' && !R._controlled) { G.pitsClosedUntil = G.time + 18; const dog = G.order.find((c) => c !== ld && !c.gone && !c.out && !c.absent && ld && c.dist < ld.dist - Track.total * 0.9); R._dog = dog ? dog.id : -1; if (dog) { dog.dist += Track.total; dog.lapNo = Math.min(R.laps, (dog.lapNo || 1) + 1); G.detail(T('Lucky dog : {n} récupère un tour', { n: dog.name }), 2800); } }          // A45 : lucky dog et stands fermés au début de la neutralisation (ovales US)
-    if (why !== 'stage') { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800); }
+    R._frozen = null; R._pitPhase = ''; R._pitCaution = null;
+    if (us) {
+      const run = G.order.filter((c) => !c.gone && !c.out && !c.absent).sort((a, b) => b.dist - a.dist);
+      R._frozen = run.map((c) => c.id); R._frozenPos = {}; R._frozen.forEach((id, i) => { R._frozenPos[id] = i; });
+      R._pitCaution = new Set(); for (const c of G.cars) { c._ypT = 0; c._ypDone = false; }
+      R._pitPhase = 'closed';
+      R._pitLeadAt = G.time + (R._controlled ? 5 : 9); R._pitAllAt = G.time + (R._controlled ? 11 : 17);
+      G.pitsClosedUntil = R._pitLeadAt;
+      const mine = R._frozenPos[G.player.id];
+      if (R._controlled) { G.flagBanner = { txt: T('NEUTRALISATION CONTRÔLÉE'), cls: 'yel', until: G.time + 2.6 }; G.detail(T('Fin de manche : ordre gelé (tu es P{r}), stands fermés puis ouverts, relance dans cet ordre', { r: mine + 1 }), 3800); }
+      else { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail(T('Ordre gelé (tu es P{r}) : file derrière la voiture de sécurité, stands fermés, pas de dépassement', { r: mine + 1 }), 3800); }
+      if (!R._controlled) { const dog = run.find((c) => c !== ld && ld && c.dist < ld.dist - Track.total * 0.9); R._dog = dog ? dog.id : -1; if (dog) { dog.dist += Track.total; dog.lapNo = Math.min(R.laps, (dog.lapNo || 1) + 1); G.detail(T('Lucky dog : {n} récupère un tour', { n: dog.name }), 2800); } }
+    } else if (G.curDisc && G.curDisc.id === 'indy' && why !== 'start' && why !== 'formation') {
+      G.pitsClosedUntil = G.time + 18; const dog = G.order.find((c) => c !== ld && !c.gone && !c.out && !c.absent && ld && c.dist < ld.dist - Track.total * 0.9); R._dog = dog ? dog.id : -1; if (dog) { dog.dist += Track.total; dog.lapNo = Math.min(R.laps, (dog.lapNo || 1) + 1); G.detail(T('Lucky dog : {n} récupère un tour', { n: dog.name }), 2800); }
+      G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800);
+    } else if (why !== 'stage') { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800); }
     Sound.horn();
+  },
+  /* les stands sont-ils ouverts pour cette voiture ? (phases de la neutralisation US ; urgence toujours admise) */
+  pitOpenFor(G, c) {
+    const R = G.race;
+    if (R.flag !== 'yellow' || !R._pitPhase) return !(G.pitsClosedUntil && G.time < G.pitsClosedUntil && R.flag === 'yellow');
+    if (c.flat || c.dmg >= 60 || (Phys.fuel && c.fuel <= 0)) return true;          // urgence : crevaison, gros dégâts, panne sèche
+    if (R._pitPhase === 'all') return true;
+    if (R._pitPhase === 'closed') return false;
+    const ld = G.order.find((x) => !x.gone && !x.out && !x.absent);          // phase « leader » : voitures dans le tour du leader
+    return !ld || c.dist > ld.dist - Track.total * 0.9;
+  },
+  /* phases des stands + dépassements IA sous neutralisation (le joueur est jugé par Incidents.passCheck) */
+  cautionStep(G, dt) {
+    const R = G.race; if (R.flag !== 'yellow' || !R._frozen) return;
+    if (R._pitPhase === 'closed' && G.time >= R._pitLeadAt) { R._pitPhase = 'lead'; G.detail(T('Stands ouverts pour les voitures dans le tour du leader'), 3000); }
+    if (R._pitPhase === 'lead' && G.time >= R._pitAllAt) { R._pitPhase = 'all'; G.detail(T('Stands ouverts pour tout le monde'), 3000); }
+    for (const c of G.cars) if (c.pit && R._pitCaution) R._pitCaution.add(c.id);
+    if (R.cphase !== 'pace' && R.cphase !== 'restart') return;
+    const byId = {}; for (const c of G.cars) byId[c.id] = c;
+    for (let i = 1; i < R._frozen.length; i++) {
+      const c = byId[R._frozen[i]]; if (!c || c === G.player || c.gone || c.out || c.pit || c._ypDone) continue;
+      let f = null; for (let k = i - 1; k >= 0; k--) { const o = byId[R._frozen[k]]; if (o && !o.gone && !o.out && !o.pit && Math.hypot(o.vx, o.vz) > 9 && o.dmg < 70) { f = o; break; } }
+      if (f && c.dist > f.dist + 7) {
+        c._ypT = (c._ypT || 0) + dt;
+        const cap = CFG.race.paceSpeed * 0.78; if (!c.capV || cap < c.capV) c.capV = cap;          // elle lève le pied pour rendre la place
+        if (c._ypT > 6) { c._ypDone = true; c._ypT = 0; this.penalize(G, c, 'yellow'); G.detail(T('Dépassement sous neutralisation : {n} relancera en queue de file', { n: c.name }), 3000); }
+      } else c._ypT = Math.max(0, (c._ypT || 0) - dt);
+    }
+  },
+  /* ordre de relance : ordre gelé, ceux qui se sont arrêtés derrière ceux restés en piste, pénalisés en queue */
+  restartOrder(G) {
+    const R = G.race, run = G.order.filter((c) => !c.gone && !c.out && !c.pit && !c.absent);
+    if (!R._frozen) return run.sort((a, b) => b.dist - a.dist);
+    const pos = (c) => R._frozenPos[c.id] == null ? 999 : R._frozenPos[c.id];
+    return run.sort((a, b) => ((a._tailEnd ? 2 : R._pitCaution && R._pitCaution.has(a.id) ? 1 : 0) - (b._tailEnd ? 2 : R._pitCaution && R._pitCaution.has(b.id) ? 1 : 0)) || pos(a) - pos(b));
   },
   /* la piste est dégagée : la voiture de sécurité rentre, le peloton se range en double file */
   beginRestart(G) {
@@ -196,24 +255,39 @@ const Rules = {
       if (waved.length) G.detail(T('Vague de retardataires : {n} récupère(nt) un tour', { n: waved.map((c) => c.name).join(', ') }), 3200);
       G.updateRanking();
     }
+    /* relance ordonnée (stock-car/camions) : l'ordre gelé fait foi. On ne touche aux distances que le minimum
+       pour que le classement de relance soit cet ordre (un dépassement sous jaune ou un arrêt ne paie pas),
+       sans repasser sous le début du tour en cours. */
+    let ordered = null;
+    if (us && R._frozen) {
+      ordered = this.restartOrder(G);
+      for (let i = 1; i < ordered.length; i++) {
+        const c = ordered[i], maxD = ordered[i - 1].dist - 8, floorD = (c.lapIdx || 0) * Track.total + 2;
+        if (c.dist > maxD) c.dist = Math.max(floorD, maxD);
+      }
+      G.updateRanking();
+    }
     /* A36/A45 : choix de file à la relance (double file US) : chacun choisit intérieur ou extérieur et se
-       range derrière le dernier de sa file ; toi, ta file est celle où tu te places pendant la relance. */
+       range derrière le dernier de sa file ; toi, ta file est celle où tu te places pendant la relance.
+       Neutralisation contrôlée : pas de choix, les files suivent l'ordre gelé (intérieur, extérieur, …). */
     for (const c of G.cars) c._rLane = null;
     if (us && !one) {
-      const run1 = G.order.filter((c) => !c.gone && !c.out && !c.pit).sort((a, b) => (a._tailEnd ? 1 : 0) - (b._tailEnd ? 1 : 0) || b.dist - a.dist), cnt = { in: 0, out: 0 };          // volet D : les pénalisés « tail end » choisissent en dernier
-      for (const c of run1) {
+      const run1 = (ordered || G.order.filter((c) => !c.gone && !c.out && !c.pit).sort((a, b) => (a._tailEnd ? 1 : 0) - (b._tailEnd ? 1 : 0) || b.dist - a.dist)).concat(ordered ? G.cars.filter((c) => c.pit && !c.gone && !c.out && !c.absent) : []), cnt = { in: 0, out: 0 };          // volet D : pénalisés en dernier ; encore aux stands = queue de file à la sortie
+      run1.forEach((c, i) => {
         let inside;
-        if (c._tailEnd) inside = cnt.in >= cnt.out;          // au bout de la file la plus longue (« tail end of the longest line »)
+        if (R._controlled) inside = i % 2 === 0;
+        else if (c._tailEnd) inside = cnt.in >= cnt.out;          // au bout de la file la plus longue (« tail end of the longest line »)
         else if (c === G.player) inside = c.pj.lat >= 0;
         else if (cnt.in > cnt.out + 1) inside = false;
         else if (cnt.out > cnt.in + 1) inside = true;
         else inside = G.rng() < (c.ai && c.ai.aggr > 0.65 ? 0.45 : 0.68);          // l'intérieur d'abord, les agressifs tentent l'extérieur
         c._rLane = inside ? 3.2 : -3.4; cnt[inside ? 'in' : 'out']++;
-      }
+      });
     }
     G.flagBanner = { txt: one ? 'RELANCE EN FILE INDIENNE' : 'RELANCE EN DOUBLE FILE', cls: 'yel', until: G.time + 2.4 };
-    const run = G.order.filter((c) => !c.gone && !c.out && !c.pit), k = run.indexOf(G.player);
+    const run = ordered || G.order.filter((c) => !c.gone && !c.out && !c.pit), k = run.indexOf(G.player);
     if (k >= 0 && one) G.toast(T('Relance en file indienne : P{r}', { r: k + 1 }), 2600);
+    else if (k >= 0 && R._controlled) G.toast(T('Relance dans l\'ordre gelé : P{r}, file {f}', { r: k + 1, f: T(k % 2 === 0 ? 'intérieure' : 'extérieure') }), 3200);
     else if (k >= 0 && us) G.toast(T('Relance : choisis ta file, intérieur ou extérieur (P{r})', { r: k + 1 }), 3200);          // A36/A45
     else if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T(R.rolling && G.player.startLane === 2 ? 'du milieu' : (G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
   },
@@ -221,7 +295,7 @@ const Rules = {
   singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|fesp|freg|fe|proto|hyper|gt|tour|heavy)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },
   greenFlag(G) {
     const R = G.race, ld = G.order.find((c) => !c.gone && !c.out);
-    R.cphase = ''; PaceCar.hide(); R.rsT = G.time;          // heure de la relance : l'IA reste prudente quelques secondes (10-ai.js)
+    R.cphase = ''; PaceCar.hide(); R.rsT = G.time; R._frozen = null; R._pitPhase = ''; R._controlled = false; G.pitsClosedUntil = 0;          // heure de la relance : l'IA reste prudente quelques secondes (10-ai.js)
     for (const c of G.cars) { c.capV = 0; c.restartLat = null; c._rLane = null; c._tailEnd = false; }
     if (R.gwc && ld && R.laps - ld.lapIdx < 2) R.laps = ld.lapIdx + 2;           // prolongation : il faut 2 tours en vert
     G.clearYellow(); G.player.boostT = 15;
@@ -229,7 +303,7 @@ const Rules = {
   /* chaque image : vitesse imposée sous neutralisation, file de relance, voiture de sécurité, direction de course */
   update(G, dt) {
     const R = G.race, pace = CFG.race.paceSpeed;
-    PaceCar.update(dt, G); this.wrongWay(G, dt);
+    PaceCar.update(dt, G); this.wrongWay(G, dt);          // cautionStep après l'attribution des capV ci-dessous, sinon le « lève le pied » des dépassements IA est écrasé
     if (R.flag === 'yellow' && R.cphase) {
       const run = G.order.filter((c) => !c.gone && !c.out && !c.pit).sort((a, b) => b.dist - a.dist), one = R.cphase === 'restart' && this.singleFile(G);
       for (const c of G.cars) { c.capV = 0; c.restartLat = null; }
@@ -240,8 +314,9 @@ const Rules = {
         } else c.capV = R.cphase === 'restart' ? (c._tailEnd ? pace * 0.72 : pace * 1.15) : pace * 1.35;          // volet D : le pénalisé recule en queue de peloton pendant la relance
         c.restartLat = R.cphase === 'restart' ? (one ? 0 : c._rLane != null ? c._rLane : i % 2 === 0 ? 3.2 : -3.4) : null;          // A36/A45 : file choisie
       });
+      this.cautionStep(G, dt);
       if (R.cphase === 'restart') {
-        if (G.player._rLane != null && Math.abs(G.player.pj.lat) > 1.2) G.player._rLane = G.player.pj.lat > 0 ? 3.2 : -3.4;          // A36/A45 : tu choisis en te plaçant
+        if (!R._controlled && G.player._rLane != null && Math.abs(G.player.pj.lat) > 1.2) G.player._rLane = G.player.pj.lat > 0 ? 3.2 : -3.4;          // A36/A45 : tu choisis en te plaçant
         R.restartT += dt; const ld = run[0];
         const ss = ld ? Track.sSigned(ld.pj.s) : 0;
         const late = R.cwhy === 'start' ? ((R.laps || 0) >= 5 ? 60 : 18) : R.cwhy === 'formation' ? ((R.laps || 0) >= 5 ? 120 : 45) : 70;          // A16 : plafond relevé quand le tour complet est demandé
@@ -380,10 +455,12 @@ const Rules = {
         : rec.k === 'dt' ? T('Pénalité ({w}) : passage par les stands dans les 3 tours', { w }) : rec.k === 'sg' ? T('Pénalité ({w}) : stop-and-go de {s} s dans les 3 tours', { w, s: this.SG_STOP })
         : rec.k === 'f' ? T('Pénalité de {s} s ({w}) : ajoutée à ton temps', { s: rec.s, w }) : T('Pénalité de {s} s ({w}) : purgée au prochain arrêt, sinon ajoutée à ton temps', { s: rec.s, w }), 3600);
       if (typeof Chatter !== 'undefined' && Chatter.penalty) Chatter.penalty(G, car, why, rec.s, rec.k);
+    } else if (Duo.has(car)) {
+      Duo.say(Duo.idxOf(car), rec.k === 'dt' ? T('Pénalité : passage par les stands dans les 3 tours') : rec.k === 'sg' ? T('Pénalité : stop-and-go de {s} s dans les 3 tours', { s: this.SG_STOP }) : rec.k === 'f' ? T('Pénalité de {s} s ajoutée à ton temps', { s: rec.s }) : T('Pénalité de {s} s au prochain arrêt', { s: rec.s }), 5);
     }
     return rec;
   },
-  served(G, car) { const k = car.pen && car.pen.k; car.pen = null; if (car === G.player) G.toast(T(k === 'sg' ? 'Stop-and-go effectué' : 'Pénalité effectuée'), 1800); },
+  served(G, car) { const k = car.pen && car.pen.k; car.pen = null; if (car === G.player) G.toast(T(k === 'sg' ? 'Stop-and-go effectué' : 'Pénalité effectuée'), 1800); else if (Duo.has(car)) Duo.say(Duo.idxOf(car), T(k === 'sg' ? 'Stop-and-go effectué' : 'Pénalité effectuée'), 3); },
   /* arrivée : les secondes restantes s'ajoutent au temps, et les voitures arrivées sont reclassées (au même nombre de tours) */
   finishPen(G, c) {
     if (c.atkNeed && c.attacks > 0 && !c._atkPen) { c._atkPen = true; this.penalize(G, c, 'feAtk', { k: 10 * c.attacks, fin: true, post: true }); }          // volet E : chaque activation obligatoire non utilisée = 10 s
@@ -595,7 +672,7 @@ const Qualy = {
     const key = Track.id + ':' + Phys.mode + ':' + (G.curDisc ? G.curDisc.id : '') + ':' + Diff.line.toFixed(2) + ':' + Diff.pace.toFixed(3); this.key = key; if (this.ref[key]) return this.ref[key];          // lot 7 : la catégorie et le niveau comptent (avant : un stock-car servait de référence au Grand Prix sur le même circuit) ; audit 8 (lot A4) : le rythme du niveau aussi (il était compté deux fois dans les temps des IA, divisés ensuite par Diff.pace)
     const c = G.cars[1], kAi = c.ai;
     AI.make(c, mulberry32(0x7e57), 0, false); c.ai.skill = 1; c.ai.lineK = 1; c.ai.lOff = 0; c.ai.skT = 1; c.ai.aggr = 0.5; c.ai.react = 0;          // sa propre graine : ce calcul (fait une fois par circuit) ne doit pas décaler le hasard de la course (plan 2027, lot 2) ; lot 7 : ces réglages étaient tombés dans ce commentaire depuis le lot 2
-    const r = this.simLap(G, c); if (kAi) c.ai = kAi;
+    const r = this.simLap(G, c); c.ai = kAi || null;          // écran partagé : cars[1] est le joueur 2, il ne doit pas garder une IA fantôme
     this.sec[key] = r.sec; this.ref[key] = r.t; return r.t;
   },
   /* audit 8 (lot A4) : tour lancé d'une voiture seule sur la piste, avec son pilote (c.ai déjà posé), simulé (≈ 50 ms) : { t, sec }.

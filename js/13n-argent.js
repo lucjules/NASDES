@@ -61,8 +61,8 @@ const Argent = (() => {
      Effets : sponsor principal ×0,7 / ×0,5, plafond de dépenses patron −15 % / −30 %, un partenaire
      de moins au niveau 2, pas d'entrée dans une catégorie au-dessus au niveau 2. Sortie : dette à zéro
      (remboursement volontaire ci-dessous, ou primes de fin de saison) ; intérêts de report 10 %. */
-  const crisisOf = (c) => { if (!c || !(c.debt > 0)) return 0; const unit = Patron.on(c) ? Patron.W(c) : win(c); return c.debt > 0.5 * unit ? 2 : 1; };
-  const crisisK = (c) => [1, 0.7, 0.5][clamp(c && c.crisis | 0, 0, 2)];
+  const crisisOf = (c) => { if (!c || !(c.debt > 0)) return 0; const unit = Patron.on(c) ? Patron.W(c) : win(c); return c.debt > unit ? 3 : c.debt > 0.5 * unit ? 2 : 1; };          /* C1 v6 : niveau 3, dette > une victoire entière */
+  const crisisK = (c) => [1, 0.7, 0.5, 0.3][clamp(c && c.crisis | 0, 0, 3)];
   function repayDebt(c) { if (!c || !(c.debt > 0) || !(c.money > 0)) return 0; const paid = Math.min(c.money, c.debt); c.money -= paid; c.debt -= paid; if (typeof Inter !== 'undefined') Inter.book(c, 'costs', paid); if (!c.debt) c.crisis = 0; return paid; }
   const sprintLaps = (v, s) => Math.max(3, Math.round(v.laps * (s.dist || 0.35)));
   const goalPay = (c) => round(3 * (c.dc ? c.dc.salary : c.salary));          // objectif de l'écurie tenu : trois salaires, en fin de saison
@@ -73,7 +73,7 @@ const Argent = (() => {
   const ref = (c) => { const base = typeof CatCareer !== 'undefined' && CatCareer.baseRaces ? CatCareer.baseRaces(c) : Math.max(6, Career.races(c)); return (of(c.cat)[0] * divK(c.div) + 0.4 * of(c.cat)[1] * divK(c.div)) * base * Math.sqrt(Math.max(5, Career.races(c)) / base); };
   /* volet C : ce qui se garde toute la carrière (installations, casques de créateur) a un prix plancher, à l'échelle d'une
      catégorie moyenne : l'acheter en karting ne le rend plus presque gratuit pour le Grand Prix. */
-  const REF_FLOOR = 25000, REF_CEIL = 60000, refFloor = (c) => clamp(ref(c), REF_FLOOR, REF_CEIL);          // borné des deux côtés : ni arbitrage karting, ni prix absurdes en GP (volet C)
+  const REF_FLOOR = 25000, REF_CEIL = 60000, refFloor = (c) => { const r = ref(c); return r >= REF_FLOOR ? Math.min(r, REF_CEIL) : Math.round(Math.sqrt(r * REF_FLOOR)); };          /* N-C12 v6 : sous le plancher, prix progressif en racine (plus de falaise, arbitrage borné) */          // borné des deux côtés : ni arbitrage karting, ni prix absurdes en GP (volet C)
 
   /* ---------- la voiture : l'écurie paie en points de développement ---------- */
   const staffCost = (lvl) => 40 * ((lvl | 0) + 1);          // un ingénieur ou un technicien de plus à l'écurie (page Voiture)

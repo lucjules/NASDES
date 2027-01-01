@@ -82,7 +82,7 @@ const Career = (() => {
       if (c.id === 0) mine = pts;
       if (c.id === d.rival) { rivalPts = pts; rivalRank = out ? 0 : all[c.id]; }
     }
-    const me = order.find((c) => c.id === 0), myRank = me && !me.out ? rk[0] : 0;
+    const me = order.find((c) => c.id === 0), myRank = me && !me.out ? (all[0] || 0) : 0;          // volet B v6 : non qualifié au repêchage, classé derrière les finalistes (avant : rang 0)
     if (!sprint) { d.rr = (d.rr || []).slice(0, d.round).concat([[myRank, mine]]); d.round = Math.min(races(d), d.round + 1);
       /* volet D : lest de succès tourisme, comme en vrai — le podium de la manche porte +30/+20/+10 kg à la suivante */
       if (typeof CAT !== 'undefined' && CAT[d.cat] && CAT[d.cat].disc === 'tour') { d.ballast = {}; fin.slice(0, 3).forEach((c, i) => { d.ballast[c.id] = [30, 20, 10][i]; }); } }          // R7 : résultat de chaque manche de la saison (calendrier du QG)

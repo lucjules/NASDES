@@ -55,5 +55,55 @@ const Trains = {
     this.stow(G); s.on = true; c._optTire = true; return s.w;
   },
   /* « neuf » ou l'usure du meilleur train de cette gomme ; '' sans stock */
-  state(G, k) { const s = this.of(G, k).filter((x) => !x.on)[0]; return s ? (s.w < 0.005 ? T('neuf') : Math.max(1, Math.round(s.w * 100)) + ' %') : ''; }
+  state(G, k) { const s = this.of(G, k).filter((x) => !x.on)[0]; return s ? (s.w < 0.005 ? T('neuf') : fmtPct(Math.max(1, s.w * 100))) : ''; },
+  /* ---------- allocation des adversaires (stock-car/camions) : même allocation que le joueur ----------
+     Avant : train prime neuf illimité à chaque arrêt, et la moitié du plateau montait un train option gratuit
+     dans le dernier tiers. Maintenant chaque IA a ses trains (c._sets, usure gardée quand on démonte), un plan
+     d'utilisation de l'option selon sa stratégie, et remonte le train le moins usé quand l'allocation est épuisée. */
+  aiOpen(G, c) {
+    c._sets = null; c._optPlan = null; c._optUsed = false;
+    if (!this.us(G) || c === G.player || !c.ai) return false;
+    const prime = Math.max(2, Math.min(9, (RaceK.stints | 0) + 1)), opt = RaceK.stints >= 3 ? 2 : 1;
+    c._sets = [];
+    for (let j = 0; j < prime; j++) c._sets.push({ w: 0, on: j === 0, opt: false });          // le train de départ compte dans l'allocation
+    for (let j = 0; j < opt; j++) c._sets.push({ w: 0, on: false, opt: true });
+    /* plan option : tôt (undercut, agressifs), au milieu (profiter d'une neutralisation), tard (fin de course),
+       ou gardé jusqu'au bout (économes : il peut rester inutilisé, c'est le risque du plan) */
+    const h = ((c.idx * 53 + 7) % 10) / 10, st = c.ai.strat;
+    c._optPlan = st === 'early' || (c.ai.aggr > 0.72 && h < 0.6) ? 'early'
+      : st === 'save' ? (h < 0.5 ? 'keep' : 'late')
+      : st === 'late' ? 'late'
+      : h < 0.3 ? 'mid' : h < 0.75 ? 'late' : 'early';
+    return true;
+  },
+  aiLeft(c) {
+    if (!c._sets) return null;
+    const neuf = (opt) => c._sets.filter((s) => !s.on && !!s.opt === opt && s.w < 0.005).length;
+    return { prime: neuf(false), opt: neuf(true), plan: c._optPlan };
+  },
+  /* l'IA veut-elle son train option à cet arrêt ? left : tours restants, yellow : sous neutralisation */
+  aiWantOpt(G, c, left, yellow) {
+    if (!c._sets || c._optUsed && !c._sets.some((s) => s.opt && !s.on && s.w < 0.005)) return false;
+    if (!c._sets.some((s) => s.opt && !s.on)) return false;
+    const frac = left / Math.max(1, G.race.laps);
+    switch (c._optPlan) {
+      case 'early': return true;                                            // premier arrêt : on attaque tout de suite
+      case 'mid': return yellow || frac < 0.55;                             // neutralisation ou mi-course passée
+      case 'keep': return frac < 0.16 || (yellow && frac < 0.3);            // gardé pour le sprint final
+      default: return frac < 0.35;                                          // 'late' : dernier tiers
+    }
+  },
+  /* monter un train chez une IA : option si le plan le dit, sinon prime le moins usé (neuf d'abord, puis
+     « scrubbed ») ; rend l'usure de départ du train monté. two : arrêt 2 pneus, on garde le train. */
+  aiMount(G, c, left, yellow, two, wearBefore) {
+    if (!c._sets) return null;
+    if (two) { const on = c._sets.find((s) => s.on); if (on) on.w = Math.max(on.w, Math.min(1, (wearBefore != null ? wearBefore : c.tire) || 0)); return null; }
+    const cur = c._sets.find((s) => s.on); if (cur) { cur.w = Math.max(cur.w, Math.min(1, (wearBefore != null ? wearBefore : c.tire) || 0)); cur.on = false; }
+    const wantOpt = this.aiWantOpt(G, c, left, yellow);
+    let pool = c._sets.filter((s) => !s.on && !!s.opt === wantOpt).sort((a, b) => a.w - b.w);
+    if (!pool.length) pool = c._sets.filter((s) => !s.on).sort((a, b) => a.w - b.w);
+    const s = pool[0]; if (!s) return null;
+    s.on = true; c._optTire = !!s.opt; if (s.opt) c._optUsed = true;
+    return s.w;
+  }
 };

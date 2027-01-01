@@ -187,7 +187,7 @@ const RPC = {
   },
   ovalia_ping({ p_secret, p_st, p_room }) {
     const pid = who(p_secret), p = db.players.get(pid);
-    p.st = ['menu', 'solo', 'race', 'room'].includes(p_st) ? p_st : 'menu'; p.room = /^[A-HJ-NP-Z2-9]{6}$/.test(p_room || '') ? p_room : null; p.stAt = Date.now();
+    p.st = ['menu', 'solo', 'race', 'room'].includes(p_st) ? p_st : 'menu'; p.room = /^[A-HJ-NP-Z2-9]{6}([A-HJ-NP-Z2-9]{2})?$/.test(p_room || '') ? p_room : null; p.stAt = Date.now();          // codes de 8 caractères, anciens de 6 acceptés
     const inv = db.inbox.filter((m) => m.player === pid && m.kind === 'inv' && !m.read && m.at > (Date.now() - 15 * 60000) * 1000).sort((x, y) => y.at - x.at)
       .map((m) => ({ id: m.id, n: db.players.get(m.src).name, p: m.src, d: m.data, at: iso(m.at) }));
     const fr = [...db.friends.values()].filter((f) => f.ok && (f.a === pid || f.b === pid)).map((f) => db.players.get(f.a === pid ? f.b : f.a));
@@ -200,7 +200,7 @@ const RPC = {
     return r;
   },
   ovalia_invite({ p_secret, p_to, p_code, p_k, p_t }) {
-    const pid = who(p_secret); if (!/^[A-HJ-NP-Z2-9]{6}$/.test(p_code || '')) raise('room');
+    const pid = who(p_secret); if (!/^[A-HJ-NP-Z2-9]{6}([A-HJ-NP-Z2-9]{2})?$/.test(p_code || '')) raise('room');
     const f = friendRow(pid, p_to); if (!f || !f.ok) raise('not-friend');
     db.inbox = db.inbox.filter((m) => !(m.player === p_to && m.src === pid && m.kind === 'inv' && !m.read));
     const w = (v) => (/^[a-z0-9_]{1,24}$/.test(v || '') ? v : null);

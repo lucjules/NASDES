@@ -13,11 +13,11 @@ const Input = (() => {
      d'origine des autres : qui conduit aux flèches navigue dans le menu avec I K J L (ALT).
      Replacer la voiture est loin de la main qui conduit (avant : R, entre E et la direction, un doigt qui glisse perdait la course). */
   const DEFAULT_KEYS = { left: ['KeyA', 'KeyQ'], right: ['KeyD'], gas: ['KeyW', 'KeyZ'], brake: ['KeyS', 'Space'],
-    pit: ['KeyE', 'KeyU'], cam: ['KeyC'], reset: ['Backspace'], pause: ['KeyP', 'Escape'], mirror: ['KeyO', 'KeyM', 'Semicolon'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'], look: ['KeyR'],
+    pit: ['KeyE', 'KeyU'], cam: ['KeyC'], reset: ['Backspace'], pause: ['KeyP', 'Escape'], mirror: ['KeyO', 'KeyM', 'Semicolon'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'], look: ['KeyR'], report: ['F9'],
     mUp: ['ArrowUp'], mDown: ['ArrowDown'], mLeft: ['ArrowLeft'], mRight: ['ArrowRight'], mOk: ['Enter'] };          // m… : menu rapide · boost (audit 8, lot D) : DRS, mode attaque, push-to-pass
   const ALT = { mUp: 'KeyI', mDown: 'KeyK', mLeft: 'KeyJ', mRight: 'KeyL', mOk: 'NumpadEnter' };
   const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down', look: 'look' };      // action tenue -> champ de `keys`
-  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost', mUp: 'menuUp', mDown: 'menuDown', mLeft: 'menuLeft', mRight: 'menuRight', mOk: 'menuOk' };      // action ponctuelle -> nom du gestionnaire
+  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost', report: 'report', mUp: 'menuUp', mDown: 'menuDown', mLeft: 'menuLeft', mRight: 'menuRight', mOk: 'menuOk' };      // action ponctuelle -> nom du gestionnaire
   let MAP = {}, CODES = {};          // code -> action · action -> ses codes, le premier est celui qu'on montre
   function buildMap(custom) {
     MAP = {}; CODES = {}; const C = custom || {}, put = (c, a) => { if (!MAP[c]) { MAP[c] = a; (CODES[a] = CODES[a] || []).push(c); } };
@@ -128,7 +128,7 @@ const Input = (() => {
   function pedal(g, m) { if (!m) return 0; const v = ax(g, m.i), span = m.full - m.rest; return span === 0 ? 0 : clamp((v - m.rest) / span, 0, 1); }
   const padOut = { steer: 0, fin: 0, gas: 0, brake: 0, any: false };
   /* croix : menu rapide · LB / RB : rapports · Y : caméra (dans la voie des stands : limiteur, mécanos) */
-  const BTN = { gas: [0, 7], brake: [1, 6], padY: 3, pause: 9, mirror: 8, gearUp: 5, gearDown: 4, boost: 2, mUp: 12, mDown: 13, mLeft: 14, mRight: 15 }, PAD_ONCE = Object.assign({ padY: 'padY' }, ONCE), MENU_BTN = ['mUp', 'mDown', 'mLeft', 'mRight'];
+  const BTN = { gas: [0, 7], brake: [1, 6], padY: 3, pause: 9, mirror: 8, gearUp: 5, gearDown: 4, boost: 2, report: 10, mUp: 12, mDown: 13, mLeft: 14, mRight: 15 }, PAD_ONCE = Object.assign({ padY: 'padY' }, ONCE), MENU_BTN = ['mUp', 'mDown', 'mLeft', 'mRight'];
   const btnOf = (k) => (padMap.btns && Number.isInteger(padMap.btns[k]) ? padMap.btns[k] : BTN[k]);          // B69 : bouton remappé ou défaut
   let learnBtnCb = null;
   let menuRep = 0;          // audit 8 (lot D) : X = DRS / mode attaque / push-to-pass (avant : un 3e bouton de frein)
@@ -156,7 +156,7 @@ const Input = (() => {
     // boutons ponctuels (front montant)
     const swap = wheelDev && /g29|g920|g923|g27/i.test(g.id || '');          // volants Logitech : la palette de droite est le bouton 4
     if (learnBtnCb) { for (let i = 0; i < g.buttons.length; i++) if (pressed(g, i)) { const cb = learnBtnCb; learnBtnCb = null; cb(i); break; } }
-    for (const k of ['padY', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost']) { const custom = padMap.btns && Number.isInteger(padMap.btns[k]); const on = free(g, custom ? btnOf(k) : swap && k === 'gearUp' ? 4 : swap && k === 'gearDown' ? 5 : BTN[k]); if (on && !padPrev[k] && !learnBtnCb) act(PAD_ONCE[k]); padPrev[k] = on; }
+    for (const k of ['padY', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost', 'report']) { const custom = padMap.btns && Number.isInteger(padMap.btns[k]); const on = free(g, custom ? btnOf(k) : swap && k === 'gearUp' ? 4 : swap && k === 'gearDown' ? 5 : BTN[k]); if (on && !padPrev[k] && !learnBtnCb) act(PAD_ONCE[k]); padPrev[k] = on; }
     for (const k of MENU_BTN) { const on = free(g, BTN[k]), t = performance.now(); if (on && (!padPrev[k] || t > menuRep)) { menuRep = t + (padPrev[k] ? 130 : 400); act(ONCE[k]); } padPrev[k] = on; }
     // apprentissage d'un axe (volant) : on mesure l'axe qui bouge le plus par rapport au repos
     if (learnPad) {

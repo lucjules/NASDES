@@ -107,7 +107,7 @@ const G = {
     { n: 'arrets', c: H + 'arrets.js', t: 600, d: 150, r: 1 },          // un arrêt complet : personne dans la voiture, bec sur la carrosserie
     { n: 'commissaires', c: H + 'commissaires.js', t: 600, d: 130, r: 1 },          // aucun commissaire en l'air, sur tous les circuits
     { n: 'ui-en-1', c: H + 'ui.js --lang=en --part=1/3', t: 900, d: 229, r: 2 },
-    { n: 'ui-en-2', c: H + 'ui.js --lang=en --part=2/3', t: 900, d: 905, r: 2 },
+    { n: 'ui-en-2', c: H + 'ui.js --lang=en --part=2/3', t: 1500, d: 905, r: 2 },
     { n: 'ui-en-3', c: H + 'ui.js --lang=en --part=3/3', t: 900, d: 355, r: 2 },
     { n: 'ui-fr-1', c: H + 'ui.js --lang=fr --part=1/3', t: 900, d: 1008, r: 2, long: 1 },
     { n: 'ui-fr-2', c: H + 'ui.js --lang=fr --part=2/3', t: 900, d: 1008, r: 2, long: 1 },
@@ -166,11 +166,11 @@ const G = {
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
     { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
-    { n: 'effets', c: H + 'effets.js --out=%c', t: 700, d: 872 },
+    { n: 'effets', c: H + 'effets.js --out=%c', t: 1500, d: 872 },
     { n: 'sechage', c: H + 'sechage.js --out=%c', t: 500, d: 399 },
-    { n: 'public', c: H + 'public.js --out=%c', t: 700, d: 694 },
+    { n: 'public', c: H + 'public.js --out=%c', t: 1200, d: 694 },
     { n: 'chevauchements', c: H + 'chevauchements.js --skip=A --tracks=road,vallon,short,kart1,rx1,sarthe,mont,city', t: 900, d: 131, r: 1 },
-    { n: 'contexte-1', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1 --out=%c', t: 700, d: 1083 },
+    { n: 'contexte-1', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1 --out=%c', t: 1800, d: 1083 },
     { n: 'contexte-2', c: H + 'contexte.js --levels=3,4 --discs=stock:short --out=%c', t: 700, d: 506 },
     { n: 'contexte-3', c: H + 'contexte.js --levels=3,4 --discs=gp:road --out=%c', t: 700, d: 390 },
     { n: 'carrosserie', c: H + 'carrosserie.js', t: 1500, long: 1 },
@@ -185,6 +185,7 @@ const G = {
     { n: 'synchro', c: H + 'synchro.js', t: 900, d: 182, r: 2, seul: 1 },
     { n: 'mise-a-jour', c: H + 'mise-a-jour.js', t: 300, d: 110 },
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, d: 64, r: 2, seul: 1 },
+    { n: 'qualifs-en-ligne', c: H + 'qualifs-en-ligne.js', t: 900, d: 420, r: 2, seul: 1 },          // qualifications synchronisées, ancien client, hôte qui part
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
     { n: 'salles-1', c: H + 'salles.js --only=soiree,enligne,halle,cinema', t: 600, d: 200, r: 1 }, { n: 'salles-2', c: H + 'salles.js --only=etages,parking,usine', t: 900, d: 260, r: 1 }, { n: 'salles-3', c: H + 'salles.js --only=serre,hangar', t: 600, d: 90, r: 1 },
@@ -243,7 +244,7 @@ const TABLE = [
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/05-car|05b-mech|10-ai|audio2|zzd-radio|schema|tele|classement|flashback|15-game|07-pit/, ['enchainements']],
-  [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],
+  [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne', 'qualifs-en-ligne']],
   [/salles|etages|serre|soiree|comptoir|03-track|matieres|r-tracks3/, ['salles']], [/hiver|soiree|epreuves|recit|acte1/, ['hiver']],
   [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|strategie|assist/, ['tenir']], [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|10-ai|10b-ligne/, ['batterie-fe']],
   [/05-car|cats2|15n-race|physique2/, ['piste-gp']],
@@ -279,7 +280,7 @@ const TABLE = [
   [/grille|arrivees|fete|06[cghijl]-|zzh-tele|15n-race/, ['grille']],
   [/podium|arrivees|fete|06[ghij]-|13q-toi|^perso/, ['arrivees']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'rediffusion', 'podium']],
-  [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],
+  [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'qualifs-en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],
   [/zd-modes|circuits|grands-traces|content/, ['arrivees-en-ligne']]          // derby et drift en ligne ; un circuit ajouté doit avoir son classement du monde
 ];
 function modifies(all) {

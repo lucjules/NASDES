@@ -345,6 +345,18 @@ const AI = (() => {
     }
     if (!pit && ai.block > 0) { ai.block -= dt; if (ai.blockLat != null) latT = ai.blockLat; }          // l'attaquant déjà à côté (moins de 5 m) : pas de défense, les règles d'espace s'appliquent
     if (!pit && ai.wideT > 0) { ai.wideT -= dt; latT += ai.wideD * 2.6; }          // erreur : trajectoire élargie
+    /* cushion de terre (15zn-matieres.js) : une partie du plateau va chercher l'adhérence en haut du virage,
+       surtout les agressifs et quand le bas est bouché ; les autres restent en bas. Pas sous neutralisation. */
+    if (T.dirt && !pit && !yellow && ai.mode === 'follow' && car.restartLat == null && typeof TrackState !== 'undefined') {
+      const hsh = ((car.idx * 37 + 11) % 10) / 10, fan = hsh < 0.3 + 0.35 * ai.aggr, stuck = lead && leadDs < 26;
+      if ((fan || stuck) && (car.lapNo + car.idx) % 3 !== 0) {
+        const kA = T.curvAt(pj.s + clamp(0.7 * v, 18, 55));
+        if (Math.abs(kA) > 1 / 220) {
+          const top = -Math.sign(kA) * (T.HW - 2.1), cu = TrackState.cushionAt(pj.s + clamp(0.7 * v, 18, 55), top);
+          if (cu > 0.25) latT = lerp(latT, top, clamp(0.35 + 0.55 * cu, 0, 0.85));
+        }
+      }
+    }
     const lx = ai.lw > 0 ? ai.lw * Math.max(0, Line.W - LANE_MAX) : 0;          // sur la ligne, on va chercher la corde et l'extérieur plus près du bord que les couloirs
     const inLaneQ = !pit && car.restartLat != null && car.restartLat > LANE_MAX && !CFG.pit.none && ss > CFG.pit.entryS - 320 && ss < CFG.pit.exitS + 40;          // A5 : cible dans la voie des stands (qualifications)
     const lmin = pit ? -99 : LANE_MIN - lx, lmax = pit || inLaneQ ? 99 : LANE_MAX + lx;           // la voie des stands est hors de la piste

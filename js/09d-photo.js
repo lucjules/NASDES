@@ -273,7 +273,7 @@ const Photo = (() => {
 })();
 
 Object.assign(I18N.en, {
-  'MODE PHOTO': 'PHOTO MODE', 'Caméra': 'Camera', 'Netteté': 'Focus', 'Image': 'Picture', 'Cadre': 'Frame', 'Zoom': 'Zoom', 'Voiture dans l\'image': 'Car in the picture', 'à gauche': 'to the left', 'à droite': 'to the right', 'au centre': 'centred', 'Inclinaison': 'Tilt',
+  'MODE PHOTO': 'PHOTO MODE', 'Caméra': 'Camera', 'Netteté': 'Focus', 'Image': 'Picture', 'Cadre': 'Frame', 'Zoom': 'Zoom', 'Voiture dans l\'image': 'Car in the picture', 'à gauche': 'on the left', 'à droite': 'on the right', 'au centre': 'centred', 'Inclinaison': 'Tilt',
   'Flou de l\'arrière-plan': 'Background blur', 'Point net': 'Focus point', 'la voiture': 'the car', 'Flou de vitesse': 'Motion blur', 'Force du filtre': 'Filter strength', 'Luminosité': 'Brightness', 'Contraste': 'Contrast', 'Couleurs': 'Colours', 'Chaleur': 'Warmth', 'Bords sombres': 'Dark edges', 'Grain': 'Grain',
   'Filtre': 'Filter', 'Format': 'Format', 'Logo du jeu': 'Game logo', 'Taille du fichier': 'File size', 'Grande (4K)': 'Large (4K)', 'Aucun': 'None', 'Vif': 'Vivid', 'Cinéma': 'Cinema', 'Soleil': 'Sunny', 'Glacial': 'Icy', 'Noir et blanc': 'Black and white', 'Sépia': 'Sepia', 'Pellicule': 'Film', 'Néon': 'Neon',
   'Écran': 'Screen', '4:3': '4:3', '16:9': '16:9', 'Carré': 'Square', 'Portrait': 'Portrait', 'Vertical': 'Vertical', 'Blanc': 'White', 'Noir': 'Black', 'Affiche': 'Poster', 'REMETTRE À ZÉRO': 'RESET', 'CACHER LES RÉGLAGES': 'HIDE SETTINGS', 'ENREGISTRER LA PHOTO': 'SAVE THE PHOTO', 'Voiture d\'avant': 'Previous car', 'Voiture d\'après': 'Next car',

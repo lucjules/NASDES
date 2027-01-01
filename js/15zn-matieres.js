@@ -73,7 +73,7 @@ const Mat = (() => {
 
 const TrackState = (() => {
   const NL = 16;                       // cases en travers de la piste
-  let ns = 0, ds = 2, hw = 6, cw = 0.75, Ab = null, Rb = null, Mb = null, Db = null, Eb = null, K = null, wetOn = false, row = 0, best = 0,  tex = null, mesh = null, key = '', dirty = false, upT = 0;
+  let ns = 0, ds = 2, hw = 6, cw = 0.75, Ab = null, Rb = null, Mb = null, Db = null, Eb = null, K = null, Cb = null, cushBuild = 0.55, wetOn = false, row = 0, best = 0,  tex = null, mesh = null, key = '', dirty = false, upT = 0;          // Cb : cushion de terre (bande meuble en haut des virages)
   const F = {}, Fa = {}, Fb = {};
   /* lissage circulaire (moyenne glissante sur ±h cases) */
   function box(A, h) {
@@ -97,7 +97,7 @@ const TrackState = (() => {
   /* état « après les essais » : trajectoire gommée (plus dans les virages), gravillons à l'extérieur des virages et le long des bords */
   function reset(G) {
     const T = Track.total; ds = Math.max(2, T / 2048); ns = Math.max(8, Math.ceil(T / ds)); ds = T / ns; hw = Track.HW; cw = 2 * hw / NL;
-    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL); Db = new Float32Array(ns * NL); wetOn = false; row = 0; best = 0; soak(); abris();
+    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL); Db = new Float32Array(ns * NL); Cb = Track.dirt ? new Float32Array(ns * NL) : null; cushBuild = 0.55; wetOn = false; row = 0; best = 0; soak(); abris();
     const line = geometry();
     if (typeof Line !== 'undefined') { Line.ensure(); for (let i = 0; i < ns; i++) line[i] = Line.latAt(i * ds); }          // lot 7 : la gomme suit la vraie ligne de course
     for (let i = 0; i < ns; i++) {
@@ -106,6 +106,10 @@ const TrackState = (() => {
         const lat = -hw + (j + 0.5) * cw, d = lat - line[i], k = i * NL + j;
         Rb[k] = 0.06 + 0.42 * (0.65 + 0.35 * c) * Math.exp(-(d * d) / (1.3 * 1.3));
         Mb[k] = 0.3 * c * clamp((out * d - 2.4) / 2.2, 0, 1) + 0.12 * clamp(1 - (hw - Math.abs(lat)) / 1.2, 0, 1);
+        /* cushion (terre) : la terre repoussée s'accumule en haut du virage, côté extérieur (lat négatif sur un ovale
+           qui tourne à gauche) ; bande meuble d'environ 3 m, plus forte au cœur du virage, absente en ligne droite.
+           Elle se voit (Mb : bande sombre et motteuse) et elle accroche (gripAt), au prix d'un peu de traînée. */
+        if (Cb) { const ctr = out * (hw - 1.9); Cb[k] = c * Math.exp(-((lat - ctr) * (lat - ctr)) / (1.5 * 1.5)); Mb[k] = Math.max(Mb[k], 0.8 * Cb[k]); }
       }
     }
     if (!tex || tex.image.height !== ns) { if (tex) tex.dispose(); tex = new THREE.DataTexture(new Uint8Array(NL * ns * 4), NL, ns, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping; }
@@ -166,7 +170,7 @@ const TrackState = (() => {
     '  if (terre > 0.0) { float o1 = vn(vec2((q.x + wob) * 1.5, q.y * 0.022)), o2 = vn(vec2((q.x + wob * 0.6) * 5.2, q.y * 0.07)), o3 = vn(vec2(q.x * 15.0, q.y * 0.3)); float so = 0.34 * smoothstep(0.5, 0.85, o1) + n1 * (0.3 * smoothstep(0.45, 0.8, o2) + 0.18 * o3) + 0.16 * smoothstep(0.45, 0.8, vn(q * vec2(0.22, 0.07) + 30.0));\n' +
     '   for (int k = 0; k < 4; k++) { float K = float(k), xs = (q.x - (h21(vec2(K, 3.0)) - 0.5) * uTrk.x * 0.7 - (vn(vec2(q.y * 0.016 + K * 9.0, K)) - 0.5) * 5.0), a = abs(abs(xs) - 0.8), on = smoothstep(0.42, 0.6, vn(vec2(q.y * 0.02, K * 5.0 + 60.0))), cr = 0.55 + 0.45 * step(0.0, sin(q.y * 34.0 + abs(a) * 26.0)) * (1.0 - smoothstep(0.03, 0.12, py)); so += 0.3 * on * trait(a, 0.13, px) * cr; }\n' +
     '   vec2 mq = vWP.xz * 7.0, mc = floor(mq), mo = 0.28 + 0.44 * vec2(h21(mc + 1.7), h21(mc + 9.1)), md = mq - mc - mo; float mr = 0.08 + 0.2 * h21(mc + 4.4), pr = 1.0 - smoothstep(10.0, 34.0, d), bord = smoothstep(0.25, 0.48, abs(vUv.x - 0.5)); so += pr * step(0.72 - 0.35 * bord, h21(mc + 2.0)) * (0.42 * (1.0 - smoothstep(mr * 0.7, mr, length(md + vec2(0.05, 0.05)))) - 0.3 * (1.0 - smoothstep(mr * 0.5, mr * 0.75, length(md))));\n' +
-    '   so = 0.55 * (1.0 - exp(-1.9 * so)); asp += terre * so * (1.0 - 0.6 * uWet); teinte = mix(teinte, mix(vec3(1.0), vec3(0.94, 0.97, 1.06), clamp(so, 0.0, 1.0)), terre); }\n' +
+    '   so += 0.42 * smoothstep(0.25, 0.8, st.g); so = 0.55 * (1.0 - exp(-1.9 * so)); asp += terre * so * (1.0 - 0.6 * uWet); teinte = mix(teinte, mix(vec3(1.0), vec3(0.94, 0.97, 1.06), clamp(so, 0.0, 1.0)), terre); }\n' +
     '  if (uSol > 1.5) { float so = 0.1 * smoothstep(0.4, 0.8, vn(vec2((q.x + wob) * 1.1, q.y * 0.03))); for (int k = 0; k < 3; k++) { float K = float(k), s = 2.2 + K * 1.7, a = q.x * s + (vn(vec2(q.y * 0.05, K + 3.0)) - 0.5) * (5.0 + 3.0 * K), c = floor(a); so += 0.14 * step(0.55, h21(vec2(c, floor(q.y / 40.0 + h21(vec2(c, K)))))) * trait((fract(a) - 0.5) / s, 0.012 + 0.012 * K, px); }\n' +
     '   vec2 g = vWP.xz * 0.45 + (vn(vWP.xz * 1.3) - 0.5) * 0.6; float cr = abs(vn(g) - 0.5); so += 0.22 * (1.0 - smoothstep(0.004, 0.012 + px * 0.25, cr)) * (1.0 - smoothstep(0.02, 0.1, px)); asp += so; teinte = mix(teinte, vec3(0.8, 0.93, 1.06), clamp(so * 1.6, 0.0, 1.0)); } }\n' +
     ' float f = 1.0 - (asp + 0.5 * st.r * (1.0 - 0.75 * (1.0 - exp(-6.0 * uWet)) * (1.0 - st.b)) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
@@ -223,6 +227,7 @@ const TrackState = (() => {
   /* simulation : chaque voiture gomme sa trajectoire, balaie les gravillons sous ses roues et en rejette à l'extérieur des virages */
   function step(G, dt) {
     if (!Rb || G.race.state === 'menu') return;
+    if (Cb) { let ml = 0; for (const c of G.cars) if (!c.absent && !c.gone) ml = Math.max(ml, c.lapNo || 1); cushBuild = clamp(0.55 + 0.06 * ml, 0.55, 1); }          // le cushion se construit au fil des tours (terre rejetée en haut) : plein vers le 8e tour
     water(dt); const blow = wetOn ? 0.075 * clamp(1 - Weather.rain / 0.25, 0, 1) : 0;          // eau chassée par passage : la trajectoire est presque sèche après une trentaine de voitures
     for (const c of G.cars) {
       if (!c || c.absent || c.gone || c.out || !c.pj) continue;
@@ -237,13 +242,22 @@ const TrackState = (() => {
         for (let j = ja; j <= jb; j++) { const d = Math.abs(-hw + (j + 0.5) * cw - lat), k = i * NL + j; Db[k] += b * clamp((h + 0.6 - d) / 0.6, 0, 1) * (1 - Db[k]); }
       }
       const a = v * v * Math.abs(K[i]);          // accélération latérale : les pneus s'usent et rejettent des gravillons vers l'extérieur
-      if (a > 4) { const jm = Math.floor((lat + (K[i] >= 0 ? -2.4 : 2.4) + hw) / cw); if (jm >= 0 && jm < NL) { const k = i * NL + jm; Mb[k] += 0.0035 * pass * Math.min(1, a / 12) * (1 - Mb[k]); } }
+      if (a > 4) { const jm = Math.floor((lat + (K[i] >= 0 ? -2.4 : 2.4) + hw) / cw); if (jm >= 0 && jm < NL) { const k = i * NL + jm; Mb[k] += 0.0035 * pass * Math.min(1, a / 12) * (1 - Mb[k]); if (Cb) Cb[k] = Math.min(1, Cb[k] + 0.002 * pass * Math.min(1, a / 12)); } }
+      if (Cb && cushionAt(c.pj.s, lat) > 0.4) { const k = at(c.pj.s, lat); Cb[k] = Math.max(0.25, Cb[k] - 0.0015 * pass); }          // rouler dedans le tasse un peu : il faut le mériter à chaque tour
       dirty = true;
     }
   }
-  /* adhérence au point (s, lat) : multiplie celle des pneus ; sur la terre, la trajectoire tassée n'accroche pas plus */
+  /* cushion au point (s, lat) : 0 hors bande, ~1 au cœur de la bande en haut d'un virage de terre, une fois construit */
+  function cushionAt(s, lat) { return Cb && Math.abs(lat) <= hw ? Cb[at(s, lat)] * cushBuild : 0; }
+  /* adhérence au point (s, lat) : multiplie celle des pneus ; sur la terre, la trajectoire tassée n'accroche pas plus.
+     Terre : le cushion accroche (+7,5 % au cœur, on s'appuie sur la terre meuble), le bas du virage se polit et
+     glisse un peu quand la piste sèche, et passer PAR-DESSUS le cushion (tout en haut, contre le mur) fait perdre
+     l'appui d'un coup : trajectoire haute viable, mais risquée. */
   function gripAt(s, lat) {
-    if (!Rb || Math.abs(lat) > hw) return 1; const k = at(s, lat), w = wetAt(s, lat);
+    if (!Rb) return 1;
+    if (Cb && Math.abs(lat) > hw - 0.5) { const top = cushionAt(s, Math.sign(lat) * (hw - 1.9)); if (top > 0.3 && Math.sign(lat) === -Math.sign(K[((Math.floor(s / ds) % ns) + ns) % ns] || 1)) return 1 - 0.13 * top; }          // sauté par-dessus le cushion : plus rien pour s'appuyer
+    if (Math.abs(lat) > hw) return 1; const k = at(s, lat), w = wetAt(s, lat);
+    if (Cb) { const cu = cushionAt(s, lat), turn = cushionAt(s, -(hw - 1.9)) + cushionAt(s, hw - 1.9), sgK = Math.sign(K[((Math.floor(s / ds) % ns) + ns) % ns] || 1), low = lat * sgK > hw - 4.5 ? 0.035 * Rb[k] * Math.min(1, turn * 1.6) : 0; return 1 + 0.075 * cu - 0.06 * Mb[k] * (1 - cu) - low; }
     return 1 + (Track.dirt ? 0 : 0.03 * Rb[k] * (1 - 2 * clamp(w * 2, 0, 1))) - 0.06 * Mb[k];
   }
   function frame(G, dt) {
@@ -255,9 +269,9 @@ const TrackState = (() => {
     mat.uniforms.uSrgb.value = Post.wanted(G) ? 0 : 1; mat.uniforms.uWet.value = Weather.wet || 0;
   }
   /* lot 10 : état gardé d'une course à l'autre de la même soirée (soirée de terre, 15zx : manches, repêchage, finale A) */
-  const snap = () => (Rb ? { key, Rb: Rb.slice(), Mb: Mb.slice() } : null);
-  function load(sv) { if (!sv || !Rb || sv.key !== key || sv.Rb.length !== Rb.length) return false; Rb.set(sv.Rb); Mb.set(sv.Mb); upload(); return true; }
-  return { reset, step, gripAt, wetAt, frame, snap, load, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)], Db[at(s, lat)]] : null) };
+  const snap = () => (Rb ? { key, Rb: Rb.slice(), Mb: Mb.slice(), cb: cushBuild } : null);
+  function load(sv) { if (!sv || !Rb || sv.key !== key || sv.Rb.length !== Rb.length) return false; Rb.set(sv.Rb); Mb.set(sv.Mb); if (sv.cb) cushBuild = clamp(sv.cb, 0.55, 1); upload(); return true; }
+  return { reset, step, gripAt, cushionAt, wetAt, frame, snap, load, get cushBuild() { return cushBuild; }, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)], Db[at(s, lat)]] : null) };
 })();
 
 /* ---------- branchements ---------- */
@@ -269,5 +283,5 @@ const TrackState = (() => {
   let last = 0;
   G.render = function () { const now = performance.now() / 1000, d = last ? Math.min(0.1, now - last) : 0; last = now; TrackState.frame(this, this.paused ? 0 : d); return oldRender.apply(this, arguments); };
   const cp = carPerf;
-  carPerf = function (car, out) { const o = cp(car, out); if (car.pj) o.grip *= TrackState.gripAt(car.pj.s, car.pj.lat); return o; };
+  carPerf = function (car, out) { const o = cp(car, out); if (car.pj) { o.grip *= TrackState.gripAt(car.pj.s, car.pj.lat); const cu = TrackState.cushionAt(car.pj.s, car.pj.lat); if (cu > 0) { o.accel *= 1 - 0.07 * cu; o.vMax *= 1 - 0.025 * cu; } } return o; };          // cushion : adhérence en plus, traînée de la terre meuble en échange
 }

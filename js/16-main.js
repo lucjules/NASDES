@@ -25,7 +25,7 @@ if (gameReady && !Save.opt.autoLv && !/[?&]fixedres=1/.test(location.search)) {
   const benchWhenFree = () => {
     const busy = Game.m2Open || Game.settingsOpen || Game.calibOpen || (typeof Tuto !== 'undefined' && Tuto.on);
     if (busy && ++tries < 60) { setTimeout(benchWhenFree, 2000); return; }
-    if (!busy) { try { Game.runBench(false); } catch (e) {} }
+    if (!busy) { try { Game.runBench(false); } catch (e) { if (window.OVALIA_JOURNAL) OVALIA_JOURNAL.add('banc graphique : ' + e.message, '16-main.js'); }          /* D20 */ }
   };
   setTimeout(benchWhenFree, 700);
 }

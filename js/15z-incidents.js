@@ -375,7 +375,8 @@ let prevIncident = null;
     const R = this.race, p = this.player; if (!p || R.state !== 'green') return;
     const md = $('mode'), ff = $('flagFrame'); if (!md) return;
     let txt = null;
-    if (Incidents.vsc) txt = T('VSC');
+    if (R.flag === 'yellow' && R.cphase && R._frozen) txt = T(R._controlled ? 'NEUTRALISATION CONTRÔLÉE' : 'ORDRE GELÉ') + (R._pitPhase === 'closed' ? ' · ' + T('STANDS FERMÉS') : R._pitPhase === 'lead' ? ' · ' + T('STANDS : TOUR DU LEADER') : R._pitPhase === 'all' ? ' · ' + T('STANDS OUVERTS') : '');
+    else if (Incidents.vsc) txt = T('VSC');
     else if (R.flag !== 'yellow') { const z = Incidents.zoneAt(p.pj.s + 120) || Incidents.zoneAt(p.pj.s); if (z) txt = T('JAUNE LOCAL'); }
     if (txt) { if (md._v !== txt) { md._v = txt; md.textContent = txt; } md.classList.add('yel'); if (ff) ff.classList.toggle('on', !!Incidents.vsc); }
   };

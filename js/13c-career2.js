@@ -205,7 +205,7 @@ const Career2 = (() => {
     return { inIt };
   }
   /* ---------- ta propre écurie (après un titre en division reine) ---------- */
-  function canFound(c) { return !Pilote.on(c) && !c.owner &&          /* R5 : plus d'écurie à soi en carrière de pilote */ c.totals.titles >= 1 && c.div === C.divs.length - 1; }
+  function canFound(c) { return c.age >= 18 && !Pilote.on(c) && !c.owner &&          /* C28 : pas de patron mineur */          /* R5 : plus d'écurie à soi en carrière de pilote */ c.totals.titles >= 1 && c.div === C.divs.length - 1; }
   function found(c, name, mateId) {
     c.owner = { name: String(name || (ownName(c) + ' Racing')).replace(/[<>"`]/g, '').slice(0, 28), since: c.season, mate: mateId || 0, pts: 0 };
     c.ownTr = clamp(c.tr[c.team] - 0.05, 0.3, 0.95); c.contractLeft = 0; c.salary = 0; c.offers = [];

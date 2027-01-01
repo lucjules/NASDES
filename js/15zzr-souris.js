@@ -90,7 +90,7 @@ const MouseWheel = (() => {
   const at = (key, ...items) => { const i = SETTINGS.findIndex((s) => s.key === key); SETTINGS.splice(i < 0 ? SETTINGS.length : i + 1, 0, ...items); };
   at('padk',
     { key: 'mouse', g: 'ctrl', only: 'mouse', label: 'Volant à la souris', hint: 'En course, clique sur l\'image puis glisse à gauche ou à droite : le volant reste où tu le laisses. Gaz et frein au clavier', opts: ['Non', 'Oui'] },
-    { key: 'mousek', g: 'ctrl', only: 'mouse', label: 'Sensibilité de la souris', hint: 'Distance à parcourir pour braquer à fond', opts: ['Très douce', 'Douce', 'Normale', 'Vive', 'Très vive'] },
+    { key: 'mousek', g: 'ctrl', only: 'mouse', label: 'Sensibilité de la souris', hint: 'Distance à parcourir pour braquer à fond. Normale ≈ 100 % au clavier ; Vive ≈ 115 % ; Douce ≈ 85 %', opts: ['Très douce', 'Douce', 'Normale', 'Vive', 'Très vive'] },
     { key: 'mousebtn', g: 'ctrl', only: 'mouse', label: 'Clics de la souris', hint: 'Clic gauche : gaz · clic droit : frein', opts: ['Non', 'Gaz et frein'] });
   MouseWheel.init();
 }
@@ -99,7 +99,7 @@ Object.assign(I18N.en, {
   'Volant à la souris': 'Mouse steering',
   'En course, clique sur l\'image puis glisse à gauche ou à droite : le volant reste où tu le laisses. Gaz et frein au clavier': 'In a race, click the picture then move left or right: the wheel stays where you leave it. Throttle and brake on the keyboard',
   'Sensibilité de la souris': 'Mouse sensitivity',
-  'Distance à parcourir pour braquer à fond': 'How far to move for full lock',
+  'Distance à parcourir pour braquer à fond. Normale ≈ 100 % au clavier ; Vive ≈ 115 % ; Douce ≈ 85 %': 'How far to move for full lock. Normal \u2248 100% keyboard; Lively \u2248 115%; Soft \u2248 85%',
   'Très douce': 'Very low', 'Douce': 'Low', 'Normale': 'Normal', 'Vive': 'High', 'Très vive': 'Very high',
   'Clics de la souris': 'Mouse buttons',
   'Clic gauche : gaz · clic droit : frein': 'Left click: throttle · right click: brake',

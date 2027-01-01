@@ -72,7 +72,7 @@ Object.assign(Game, {
       R.innerHTML = '<div class="pcard"><h3>' + T('RECORDS DES CIRCUITS') + '</h3><table class="tbl">' + rec + '</table></div><div class="pcard"><h3>' + T('LÉGENDES DU CHAMPIONNAT') + '</h3><table class="tbl">' + all.map((q) => '<tr><td>' + escH(q.name) + '</td><td>' + q.t + ' ' + T('titre(s)') + '</td><td>' + q.w + ' ' + T('victoire(s)') + '</td></tr>').join('') + '</table></div>';
     } else if (k === 'trophies') {
       const m = this.root.meta, n = ACH.filter((a) => m.ach[a.id]).length; $('pnTitle').textContent = T('TROPHÉES'); $('pnSub').textContent = T('{n} sur {m} débloqués', { n, m: ACH.length });
-      const card = (a) => '<div class="acard' + (m.ach[a.id] ? '' : ' lock') + '"><div class="ic">' + (m.ach[a.id] ? '✓' : '🔒') + '</div><div><b>' + T(a.name) + '</b>' + T(a.desc) + '</div></div>';
+      const card = (a) => '<div class="acard' + (m.ach[a.id] ? '' : ' lock') + '"><div class="ic">' + (m.ach[a.id] ? '✓' : '🔒') + '</div><div><b>' + T(a.name) + '</b>' + T(a.desc) + (Ach.progress(m, a.id) ? '<br><small>' + Ach.progress(m, a.id) + '</small>' : '') + '</div></div>';
       L.innerHTML = ACH.slice(0, 12).map(card).join(''); R.innerHTML = ACH.slice(12).map(card).join('');
     } else if (k === 'journal') this.journalPanel(L, R);          // la Gazette du paddock (15zzzf-journal.js)
     else if (k === 'paint') {

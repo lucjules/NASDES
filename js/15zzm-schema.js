@@ -110,7 +110,7 @@ const CarMap = (() => {
     if (show) paint(cv, p, now);
     el.classList.toggle('on', show);
     el.classList.toggle('withTy', !!o.tyres && !el.classList.contains('lfree'));
-    const t = worst >= 25 ? T(pieceName(p, worstK)).toUpperCase() + ' ' + Math.round(worst) + ' %' : '';
+    const t = worst >= 25 ? T(pieceName(p, worstK)).toUpperCase() + ' ' + fmtPct(worst) : '';
     if (lab._t !== t) { lab._t = t; lab.textContent = t; }
   }
   /* flashback (15zzl-flashback.js) : une pièce remise à neuf ne clignote plus, et l'ingénieur pourra prévenir à nouveau */

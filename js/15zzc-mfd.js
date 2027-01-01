@@ -19,7 +19,7 @@ const MFD = (() => {
   let open = false, page = 0, sel = [0, 0, 0, 0, 0], drawT = 9, prevY = false, scr = null, ahead = 0, tap = false;          // sel −1 : les onglets · ahead : tours d'avance du radar
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const sg = (d) => (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0');
-  const pct = (x) => Math.round(clamp(x, 0, 1) * 100) + ' %';
+  const pct = (x) => fmtPct(clamp(x, 0, 1) * 100);          /* B61 */
   const lapOf = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0);
   const inRace = (G) => { const R = G.race; return !!(G.player && R && R.state !== 'menu' && (R.state !== 'qualy' || (G.qualy && (G.qualy.phase === 'out' || G.qualy.phase === 'lap'))) && !G.paused && !Replay.on.v && !Photo.on && !Flashback.on && !(G.overlayOpen && G.overlayOpen())); };
   const qu = (G) => G.race.state === 'qualy';          // qualifications : une seule page, ce qui sert pendant un tour lancé
@@ -206,7 +206,7 @@ const MFD = (() => {
   function infoOf(G, pg) {
     const c = G.player, D = G.curDisc || {}, R = G.race, key = KEYS_PG[pg]; let h = '';
     const line = (a, b, cls) => '<div class="mi' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><b>' + b + '</b></div>';
-    if (qu(G)) return line(T('Pneus'), compName(c.comp) + ' · ' + pct(c.tire || 0) + (Phys.temp ? ' · ' + Math.round(c.tt || 0) + ' °C' : ''), (c.tire || 0) > 0.6 ? 'warn' : '') + (c.ers != null ? line(T('Batterie hybride'), Math.round(c.ers) + ' %', c.ers < 10 ? 'warn' : '') : '') + line(T('Piste'), T(Weather.lineWet() > 0.45 ? 'mouillée' : Weather.lineWet() > 0.15 ? 'humide' : 'sèche') + ' · ' + Math.round(Weather.tTrack) + ' °C');
+    if (qu(G)) return line(T('Pneus'), compName(c.comp) + ' · ' + pct(c.tire || 0) + (Phys.temp ? ' · ' + Math.round(c.tt || 0) + ' °C' : ''), (c.tire || 0) > 0.6 ? 'warn' : '') + (c.ers != null ? line(T('Batterie hybride'), fmtPct(c.ers), c.ers < 10 ? 'warn' : '') : '') + line(T('Piste'), T(Weather.lineWet() > 0.45 ? 'mouillée' : Weather.lineWet() > 0.15 ? 'humide' : 'sèche') + ' · ' + Math.round(Weather.tTrack) + ' °C');
     if (key === 'meteo') {
       const W = Weather, P = W.plan, rt = raceT(G), lt = lapOf(c) || lapRace(Track.def, D), n = clamp(R.laps - c.lapNo + 1, 1, 10), tv = Math.round((rt + ahead * lt) / 2) * 2;
       const at = (t) => (P.rainAt >= 0 && t >= P.rainAt && t < P.rainEnd ? P.peak : 0);
@@ -235,8 +235,8 @@ const MFD = (() => {
       if (RaceK.mstop && R.laps >= 4 && !c.svcStops) h += line(T('Règle'), T('arrêt obligatoire à faire'), 'warn');
       if (Tyres.twoDue(G, c) && c.compsUsed && c.compsUsed.size < 2) h += line(T('Règle'), T('deuxième gomme à monter'), 'warn');
     } else if (key === 'engine') {
-      if (c.ers != null) h += line(T('Batterie hybride'), '<u class="mg"><i style="width:' + Math.round(c.ers) + '%"></i></u> ' + Math.round(c.ers) + ' %', c.ers < 10 ? 'warn' : '');
-      if (D.energy && c.energy != null) h += line(T('Batterie'), '<u class="mg"><i style="width:' + Math.round(c.energy) + '%"></i></u> ' + Math.round(c.energy) + ' %', c.energy < 10 ? 'warn' : '');
+      if (c.ers != null) h += line(T('Batterie hybride'), '<u class="mg"><i style="width:' + Math.round(c.ers) + '%"></i></u> ' + fmtPct(c.ers), c.ers < 10 ? 'warn' : '');
+      if (D.energy && c.energy != null) h += line(T('Batterie'), '<u class="mg"><i style="width:' + Math.round(c.energy) + '%"></i></u> ' + fmtPct(c.energy), c.energy < 10 ? 'warn' : '');
       if (Phys.fuel && RaceK.fuel > 0 && !D.energy) {
         const per = Strat.lapFuel(G, c), left = Strat.left(G, c), can = per > 0 ? c.fuel / per : 99, m = can - left;
         h += line(T('Carburant'), T('{f} L · {n} tours', { f: FUEL.txt(c.fuel), n: dec(can, 1) }));
@@ -256,7 +256,7 @@ const MFD = (() => {
       h += '<div class="mcarr"><canvas class="mcar"></canvas><div><div class="ms">' + T('PNEUS (USURE)') + ' · ' + compName(c.comp) + ' · ' + ((n) => T(n > 1 ? '{n} tours' : '{n} tour', { n }))(Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastTyreLap > -90 ? c.lastTyreLap : 1))) + (c.S ? ' · ' + T('pression {p}', { p: sg(c.S.press | 0) }) : '') + '</div><div class="mt">';
       for (const [n, w, temp] of ty) h += '<div class="' + (w > 0.75 ? 'warn' : '') + '"><small>' + T(n) + '</small><b>' + pct(w) + '</b><em>' + (Phys.temp ? Math.round(temp) + '°' : '') + '</em></div>';
       h += '</div>' + (Phys.temp ? line(T('Cœur des pneus'), Math.round(c.tt || 0) + ' °C · ' + T('idéal {t} °C', { t: (COMP[c.comp] || COMP[1]).topt })) : '');
-      const lost = c.lost || 0, dm = (v) => Math.round(v || 0) + ' %';
+      const lost = c.lost || 0, dm = (v) => fmtPct(v || 0);
       h += '<div class="ms">' + T('DÉGÂTS') + ' · ' + dm(c.dmg) + '</div>';
       /* pièce par pièce (05o-pieces.js) : l'avant, l'arrière et le moteur toujours, les autres dès qu'elles sont touchées */
       const Q = c.pz || Pieces.ZERO;
@@ -372,7 +372,7 @@ const MFD = (() => {
   el.addEventListener('touchstart', () => { tap = true; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, () => { tap = false; }, { passive: true });
   document.body.appendChild(el);
 
-  return { tick, plans, exitEst, adv, rowsOf, infoOf, screen: () => scr, toggle: (G, pg) => setOpen(G, !open, open ? null : pg == null ? utile(G) : pg), close: (G) => setOpen(G, false), nav, get open() { return open; }, get page() { return page; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); }, PAGES };
+  return { tick, plans, exitEst, adv, rowsOf, infoOf, screen: () => scr, toggle: (G, pg) => Duo.on && !open ? false : setOpen(G, !open, open ? null : pg == null ? utile(G) : pg),          /* écran partagé : chaque joueur a ses touches stand/pneus, pas de menu pour un seul */ close: (G) => setOpen(G, false), nav, get open() { return open; }, get page() { return page; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); }, PAGES };
 })();
 
 Object.assign(I18N.en, {

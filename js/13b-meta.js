@@ -294,10 +294,13 @@ const ACH = [
   { id: 'lic_a', name: 'Licence A', desc: 'Toutes les leçons de l\'école en or.', ok: () => false }
 ];
 const Ach = {
+  /* B57 : progression chiffrée des trophées à compteur, affichée avant de les gagner */
+  progress(meta, id) { const c = meta.cnt || {}, P = { wins5: [c.wins, 5], wins20: [c.wins, 20], podium10: [c.podiums, 10], laps100: [c.laps, 100], passes100: [c.passes, 100], rival5: [c.rival, 5], medals6: [Object.keys(meta.medals || {}).length, 6] }[id];
+    return P ? T('Progression : {a} / {b}', { a: Math.min(P[0] || 0, P[1]), b: P[1] }) : ''; },
   /* évalue tous les trophées ; renvoie la liste des trophées nouvellement obtenus */
   check(meta, x) {
     const out = [];
-    for (const a of ACH) if (!meta.ach[a.id] && !(x.rep && x.rep.assisted && ['first_win', 'comeback', 'rain_win', 'night_win', 'sim_win'].includes(a.id))) { let ok = false; try { ok = !!a.ok(meta, x); } catch (e) {} if (ok) { meta.ach[a.id] = 1; out.push(a); } }
+    for (const a of ACH) if (!meta.ach[a.id] && !(x.rep && x.rep.assisted && ['first_win', 'comeback', 'rain_win', 'night_win', 'sim_win'].includes(a.id))) { let ok = false; try { ok = !!a.ok(meta, x); } catch (e) { if (window.OVALIA_JOURNAL) OVALIA_JOURNAL.add('trophée ' + a.id + ' : ' + e.message, '13b-meta.js'); }          /* D20 : plus de catch vide sur un chemin critique */ if (ok) { meta.ach[a.id] = 1; out.push(a); } }
     return out;
   },
   /* met à jour les compteurs avec le rapport de course */

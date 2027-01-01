@@ -23,7 +23,7 @@ const Temps = (() => {
   /* ---------- la journée libre : une par course, à peu près à mi-chemin ; le pilote choisit ce qu'il en fait ---------- */
   const freeDay = (c) => raceDay(c, c.round) - Math.max(3, Math.round(gap(c) * 0.45));
   const free = (c) => !c.storyKey && !c.mgr && !(c.ez && c.season === 1 && c.round === 0) && left(c) > 0 && get(c).d === freeDay(c) && get(c).a !== c.round + 1;
-  const promo = (c) => Argent.round((Patron.on(c) ? Patron.W(c) * 0.05 : Argent.ref(c) * 0.02) * Argent.durK(c) * (get(c).lf === 'spon' ? 0.4 : 1));          /* suit la durée, lassitude si sponsor deux fois de suite (C8, C15) */          // volet C : la journée sponsor rapporte, sans valoir un demi-salaire
+  const promo = (c) => Argent.round((Patron.on(c) ? Patron.W(c) * 0.05 : Argent.ref(c) * 0.02) * Argent.durK(c) * (get(c).lf === 'spon' ? 0.4 : get(c).lf2 === 'spon' ? 0.7 : 1));          /* C13 : lassitude sur deux manches, alterner ne réinitialise plus */          /* suit la durée, lassitude si sponsor deux fois de suite (C8, C15) */          // volet C : la journée sponsor rapporte, sans valoir un demi-salaire
   function choices(c) {
     return [
       { id: 'spon', name: 'Journée avec le sponsor', fx: '+' + fmtMoney(promo(c)) },
@@ -32,7 +32,7 @@ const Temps = (() => {
     ];
   }
   function choose(c, id) {
-    if (!free(c)) return false; const lf = get(c).lf; get(c).a = c.round + 1; get(c).lf = id;
+    if (!free(c)) return false; get(c).a = c.round + 1; get(c).lf2 = get(c).lf; get(c).lf = id;
     if (id === 'spon') { const n = promo(c); c.money += n; Inter.book(c, 'spon', n); }
     else if (id === 'work') {
       if (Dev.jobs(c).length) for (const p of Dev.jobs(c)) p.l = Math.max(1, p.l - 2);
@@ -60,7 +60,7 @@ const Temps = (() => {
   /* sauvegarde. Une carrière d'avant le calendrier : au week-end de course s'il est commencé, sinon au lendemain de la dernière course */
   function san(t, o) {
     const I = (v, b) => (typeof v === 'number' && isFinite(v) ? Math.round(clamp(v, 0, b)) : 0);
-    if (t && typeof t === 'object') return { s: Math.max(1, I(t.s, 999)), d: I(t.d, 999), a: I(t.a, 99), lf: ['spon', 'work', 'fans'].includes(t.lf) ? t.lf : '' };
+    if (t && typeof t === 'object') return { s: Math.max(1, I(t.s, 999)), d: I(t.d, 999), a: I(t.a, 99), lf: ['spon', 'work', 'fans'].includes(t.lf) ? t.lf : '', lf2: ['spon', 'work', 'fans'].includes(t.lf2) ? t.lf2 : '' };
     return o.started ? { s: o.season, d: begun(o) || o.storyKey ? raceDay(o, o.round) : o.round > 0 ? raceDay(o, o.round - 1) : 0, a: 0 } : null;
   }
   return { gap, get, raceDay, dateOf, left, label, today, endOf, free, freeDay, choices, choose, step, toRace, san };
