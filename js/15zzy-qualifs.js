@@ -208,12 +208,12 @@
         for (let back = 0; back <= Math.max(240, Math.min(400, 0.45 * L)); back += 40) { const s = Track.wrap(fs.s - back); if (freeAt(G, Q, c, s)) { enter(G, Q, c, r, s); break; } }
         continue;
       }
-      const d = c.dist, v = Math.max(1, Math.hypot(c.vx, c.vz));
+      let d = c.dist; const v = Math.max(1, Math.hypot(c.vx, c.vz));
       r.stuck = v < 3 ? r.stuck + dt : 0;
       if (c.out || r.stuck > 6) { if (r.ph === 'lap') r.cut = true; if (Q.clock < Q.D) Q.holdT = Math.max(Q.holdT || 0, 9); leave(c, r); continue; }          // A10 : gros crash, horloge arrêtée le temps de dégager          // voiture hors d'usage, ou arrêtée : fin de la sortie
       if (r.pitOut) {          // A5 : dans la voie, puis tour de sortie complet (la ligne ne lance pas le chrono)
         const ss = Track.sSigned(c.pj.s);
-        if (ss > CFG.pit.exitS || c.pj.lat < CFG.pit.laneIn) { r.pitOut = false; c.restartLat = null; if (c.dist >= 0) c.dist -= L; }
+        if (ss > CFG.pit.exitS || c.pj.lat < CFG.pit.laneIn) { r.pitOut = false; c.restartLat = null; if (c.dist >= 0) c.dist -= L; d = c.dist; }          // d relu : sinon le chrono partait à la sortie des stands, et le tour de sortie comptait comme temps
         else { c.restartLat = CFG.pit.lat; continue; }
       }
       if (r.ph === 'out' && d >= 0) {
@@ -279,6 +279,7 @@
     const REEL = { ko: Q.sq ? [720, 600, 480] : [1080, 900, 720], fast: [600, 600, 360], hp: [900, 600], grp: [600, 420, 300], time: [480] };
     Q.D = G.profile && G.profile.opt.qdur && REEL[Q.code] && !Q.laps ? REEL[Q.code][k] || REEL[Q.code][REEL[Q.code].length - 1]
       : Q.ref * (Q.practice ? (Save.opt.practice === 2 ? 4.5 : 2.2) : Q.laps === 1 ? 1.7 : Q.code === 'avg2' ? 2.6 : Q.gar ? (Q.segs.length === 1 ? 6.5 : Q.segs.length === 2 ? [5.5, 4.5][k] : [6.5, 5.5, 5.0][k] || 5.0) * (Q.sq ? 0.75 : 1) : k === 0 ? 3.4 : 3.2);
+    if (Q.gar && !Q.practice && !(G.profile && G.profile.opt.qdur)) Q.D = Math.min(Q.D, Math.max(3.6 * Q.ref, [420, 360, 330][k] || 330));          // durées compressées : un long tour (poids lourds, 1 min 56) donnait 35 minutes de qualifications
     Q.best = new Map(); Q.evI = 0; Q.flash = new Map(); Q.runs = null; Q.fix = 0; Q.go = false; Q.ob = [Infinity, Infinity, Infinity]; Q.pb = [Infinity, Infinity, Infinity];          // références de secteurs par partie, pas entre segments
     if (Q.phys && Q.pool.includes(G.player)) { Q.ev = []; planRuns(G, Q); } else Q.ev = genLaps(G, Q);          // lot A4 : en piste, ou simulée
   }
@@ -375,11 +376,11 @@
   }
   /* ton chrono : tour de sortie, tours lancés, secteurs (tiers de la distance du tour), limites de piste */
   function timing(G, dt) {
-    const Q = G.qualy, me = Q.me, p = G.player, L = Track.total, d = p.dist, v = Math.max(1, Math.hypot(p.vx, p.vz));
+    const Q = G.qualy, me = Q.me, p = G.player, L = Track.total, v = Math.max(1, Math.hypot(p.vx, p.vz)); let d = p.dist;
     if (Q.phase === 'out') {
       if (Q.pitOut) {          // A5 : sortie de la voie, puis tour de sortie complet
         const ss = Track.sSigned(p.pj.s);
-        if (ss > CFG.pit.exitS || p.pj.lat < CFG.pit.laneIn) { Q.pitOut = false; p.restartLat = null; p.limiter = false; if (p.dist >= 0) p.dist -= L; G.toast(T('Tour de sortie : chauffe les pneus'), 2200); }
+        if (ss > CFG.pit.exitS || p.pj.lat < CFG.pit.laneIn) { Q.pitOut = false; p.restartLat = null; p.limiter = false; if (p.dist >= 0) p.dist -= L; d = p.dist; G.toast(T('Tour de sortie : chauffe les pneus'), 2200); }
         else { p.restartLat = CFG.pit.lat; return; }
       }
       if (d >= 0) {

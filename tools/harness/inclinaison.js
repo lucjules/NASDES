@@ -41,7 +41,7 @@ const phone = (br, opt, init) => L.open(br, 'menu=0&fixedres=1&seed=4', { storag
     ok(near(d[0], d[1], 0.02), 'même réponse à 30 et à 120 images par seconde ' + JSON.stringify(d));
 
     const z = await page.evaluate(() => {
-      const G = NASDES.Game; G.setMode('quick'); G.trackOverride = 'road'; G.raceDiscId = 'gt'; G.startRace(4); const st0 = G.race.state;
+      const G = NASDES.Game; G.setMode('quick'); G.trackOverride = 'road'; G.raceDiscId = 'tour'; G.startRace(4); const st0 = G.race.state;
       __pose(12); for (let i = 0; i < 200 && (G.race.state === 'grid' || G.race.state === 'countdown'); i++) G.update(1 / 60);
       const held = __steer(); __pose(60); Input.recenterTilt(); __pose(25); const cap = __steer(); __pose(0); Input.recenterTilt(); return { st0, held, cap, back: __steer() }; });
     ok(near(z.held, 0, 0.03), 'sur la grille, la façon de tenir le téléphone devient le point zéro ' + JSON.stringify(z));

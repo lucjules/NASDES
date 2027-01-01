@@ -419,8 +419,8 @@ function stepCar(car, h) {
       /* A33 : l'avant chauffe au freinage (et au blocage), l'arrière à la motricité et à la glisse.
          Un changement de train pose car.tt de l'extérieur : les deux essieux repartent de là. */
       if (car.ttF == null || Math.abs(car.tt - (car.ttF + car.ttR) / 2) > 0.5) { car.ttF = car.tt; car.ttR = car.tt; }
-      const base = C.hk * TIRE_HEAT * Math.pow(load, 1.5) * (S ? 1 - 0.02 * S.press * F.press * KS + 0.02 * S.camber * F.camber * KS : 1);
-      const hF = base + C.hk * (3.4 * brk + 5 * car.lockK + 3 * sl), hR = base + C.hk * (2.2 * (car.thr || 0) * Math.min(1, sp / 40) + 9 * sl + 2 * (car.spinK || 0));
+      const kh = C.hk * (S ? 1 - 0.02 * S.press * F.press * KS + 0.02 * S.camber * F.camber * KS : 1), base = kh * TIRE_HEAT * Math.pow(load, 1.5);          // pression et carrossage jouent sur toute la chaleur, freinage et glisse compris
+      const hF = base + kh * (3.4 * brk + 5 * car.lockK + 3 * sl), hR = base + kh * (2.2 * (car.thr || 0) * Math.min(1, sp / 40) + 9 * sl + 2 * (car.spinK || 0));
       const cF = (car.ttF - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
       const cR = (car.ttR - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
       car.ttF = clamp(car.ttF + (hF - cF) / (C.tm || 1) * h, 0, 160);
