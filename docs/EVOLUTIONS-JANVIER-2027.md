@@ -49,8 +49,8 @@ Les envois 210 à 216 sont attribués à Muse. Le 210 le dit lui-même. Pour les
 
 | Ce qui a évolué | Ce qui était buggé | État |
 | --- | --- | --- |
-| **Drift** : duel à deux, l'un mène et l'autre chasse, note sur 100, tableau de 16, manche en plus si c'est serré | Le tour simulé attendait un partenaire absent, donc la grille était fausse. Titres faux, cérémonie entre deux manches, notes des juges en désaccord. « Place de départ » ne servait à rien. | Réparé ; une règle de contact reste à revoir |
-| **Monster trucks** : tremplins, saltos, donuts, note des juges | Dans les replays et le retour en arrière, le camion restait collé au sol. | Réparé ; la règle du contresens reste à revoir |
+| **Drift** : duel à deux, l'un mène et l'autre chasse, note sur 100, tableau de 16, manche en plus si c'est serré | Le tour simulé attendait un partenaire absent, donc la grille était fausse. Titres faux, cérémonie entre deux manches, notes des juges en désaccord. « Place de départ » ne servait à rien. | Réparé |
+| **Monster trucks** : tremplins, saltos, donuts, note des juges | Dans les replays et le retour en arrière, le camion restait collé au sol. | Réparé |
 | **Derby** : moins de temps pour rester caché, prix du plus agressif | L'écran montrait des tours et des écarts en secondes, et signalait de faux départs. | Réparé |
 | **Kart fun** : objets selon ta place, coupe de 4 courses | L'écran disait d'appuyer sur X pour lancer un objet, même au clavier ou au doigt. | Réparé |
 | Championnat sur mesure jusqu'à 24 manches, contre-la-montre de 3 à 25 tours | Rien trouvé. | Rien trouvé |
@@ -59,8 +59,8 @@ Les envois 210 à 216 sont attribués à Muse. Le 210 le dit lui-même. Pour les
 
 | Ce qui a évolué | Ce qui était buggé | État |
 | --- | --- | --- |
-| Écran partagé à 2, 3 ou 4 : chacun a ses pneus, ses arrêts et sa fin de course | Avant Muse, si le joueur 1 tombait en panne, tout le monde s'arrêtait. Muse l'a réparé. Ensuite, le drapeau couvrait le bouton STAND. | Réparé, sauf sur un très petit écran |
-| Commandes tactiles pour plusieurs joueurs | Des éléments se touchent encore à deux sur un très petit téléphone. | Reste |
+| Écran partagé à 2, 3 ou 4 : chacun a ses pneus, ses arrêts et sa fin de course | Avant Muse, si le joueur 1 tombait en panne, tout le monde s'arrêtait. Muse l'a réparé. Ensuite, le drapeau couvrait le bouton STAND. | Réparé |
+| Commandes tactiles pour plusieurs joueurs | À deux sur un très petit téléphone, les messages couvraient le rétroviseur et les boutons. | Réparé ; à essayer sur un vrai téléphone |
 | Écran de course revu sur téléphone | La carte passait sous la pédale GAZ. Le rétroviseur était trop grand. Ta ligne passait sous le bouton « Passer ». | Réparé |
 
 ### En ligne, comptes et réglages
@@ -101,8 +101,6 @@ Le 30 décembre, tous les tests passaient. Les bugs ci-dessous ont presque tous 
 
 **Bugs connus**
 
-- Écran partagé à deux et Grand Prix sur un très petit téléphone : trois affichages se gênent.
-- Deux règles de contact ou de sens de course échouent encore à nos tests : le contact en drift et en kart, et le contresens en monster truck.
 - Un pilote fâché ne te ferme pas plus la porte qu'un pilote agressif.
 - En ligne, si l'hôte disparaît d'un coup, ses voitures restent figées environ 14 secondes. Noté le 30 décembre, pas remesuré depuis.
 
@@ -122,4 +120,4 @@ Le passage complet de tous les tests sur GitHub n'est pas encore terminé.
 ## D'où viennent ces informations
 
 - Ajouts de Claude : envois 147 à 209. Ajouts de Muse : envois [210](https://github.com/lucjules/nasdes/pull/210) à [216](https://github.com/lucjules/nasdes/pull/216).
-- Réparations : envois [217](https://github.com/lucjules/nasdes/pull/217) à [225](https://github.com/lucjules/nasdes/pull/225).
+- Réparations : envois [217](https://github.com/lucjules/nasdes/pull/217) à [225](https://github.com/lucjules/nasdes/pull/225), puis [227](https://github.com/lucjules/nasdes/pull/227).

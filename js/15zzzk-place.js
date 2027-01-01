@@ -9,7 +9,7 @@
    Nouvel élément affiché en course : l'ajouter à FIXES (il ne bouge pas) ou à ORDRE. Banc : tools/harness/superpositions.js.
    ===================================================================== */
 const HudPlace = (() => {
-  const FIXES = ['lapBox', 'qualy', 'chrono', 'minimap', 'spdBox', 'drsTag', 'feHud', 'driftHud', 'mfd', 'redPanel', 'mgrBar', 'enduBar', 'tiltBar', 'steerZone', 'btnPit', 'btnGup', 'btnGdn', 'btnBrake', 'btnGas', 'btnAtk', 'duo1', 'duo2', 'duo3', 'duo4'];
+  const FIXES = ['lapBox', 'qualy', 'chrono', 'minimap', 'spdBox', 'drsTag', 'feHud', 'driftHud', 'mfd', 'redPanel', 'mgrBar', 'enduBar', 'tiltBar', 'steerZone', 'btnPit', 'btnGup', 'btnGdn', 'btnBrake', 'btnGas', 'btnAtk', 'duo1', 'duo2', 'duo3', 'duo4', 'duomir1', 'duomir2', 'duomir3', 'duomir4'];
   /* du plus important au moins important ; d'abord ce qui reste affiché (un message ne le fait jamais bouger), puis les messages */
   const RESTE = ['tBar', 'tower', 'mirror', 'qBreak', 'tuto', 'elimHud', 'enduClock', 'vscD', 'wx', 'tyres', 'carMap', 'relative', 'delta'];
   const PASSE = ['wrongWay', 'lights', 'passe', 'pitgame', 'stuck', 'funHud', 'f2Hud', 'banner', 'warn', 'toast', 'pitBoard', 'hlAsk', 'tvFlag', 'radio', 'cast', 'tvPit', 'tvg', 'assistTag', 'cash', 'nowPlay', 'help', 'fps'];
