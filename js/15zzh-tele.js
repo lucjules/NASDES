@@ -103,7 +103,7 @@ const Tele = (() => {
       const st = wet > 0.6 ? 'Piste mouillée' : wet > 0.15 ? 'Piste humide' : 'Piste sèche';
       const fc = P.forecast > 0 ? T('Pluie : {p} %', { p: Math.round(P.forecast * 100) }) : T('Pas de pluie annoncée');
       h = (opt().tvintro === 2 && !rapide(G) ? '' : head) + '<i class="tvwx">' + T('MÉTÉO ET PISTE') + '</i><div class="tvrows">' +
-        '<div><span>' + T('Ciel') + '</span><em>' + T(sk) + '</em></div><div><span>' + T('Air · piste') + '</span><em>' + Math.round(W.tAir) + ' °C · ' + Math.round(W.tTrack) + ' °C</em></div>' +
+        '<div><span>' + T('Ciel') + '</span><em>' + (W.rain > 0.08 ? T(sk === 'Nuit' ? 'Nuit, pluie' : 'Pluie') : T(sk)) + '</em></div><div><span>' + T('Air · piste') + '</span><em>' + Math.round(W.tAir) + ' °C · ' + Math.round(W.tTrack) + ' °C</em></div>' +
         '<div><span>' + T('Vent') + '</span><em>' + Math.round(W.windSpd * 3.6) + ' km/h</em></div><div><span>' + T('État') + '</span><em>' + T(st) + '</em></div><div><span>' + T('Prévision') + '</span><em>' + fc + '</em></div></div>';
     } else if (k === 'grid') h = I.rows ? '' : '<i class="tvwx">' + T('LA GRILLE') + '</i>';
     else if (k === 'strat') h = '<i class="tvwx">' + T('STRATÉGIE CONSEILLÉE') + '</i>' + I.st.map((p, i) => '<div class="tvst' + (i ? ' alt' : '') + '"><u>' + T('Plan {p}', { p: 'AB'[i] }) + '</u>' + tyre(G.player.comp) + (p.n ? p.laps.map((l, j) => '<s>' + T('tour {n}', { n: l }) + '</s>' + tyre(p.comps[j])).join('') : '<s>' + T('Sans arrêt') + '</s>') + '</div>').join('');

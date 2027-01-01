@@ -208,12 +208,13 @@
         for (let back = 0; back <= Math.max(240, Math.min(400, 0.45 * L)); back += 40) { const s = Track.wrap(fs.s - back); if (freeAt(G, Q, c, s)) { enter(G, Q, c, r, s); break; } }
         continue;
       }
-      const d = c.dist, v = Math.max(1, Math.hypot(c.vx, c.vz));
+      let d = c.dist; const v = Math.max(1, Math.hypot(c.vx, c.vz));
       r.stuck = v < 3 ? r.stuck + dt : 0;
       if (c.out || r.stuck > 6) { if (r.ph === 'lap') r.cut = true; if (Q.clock < Q.D) Q.holdT = Math.max(Q.holdT || 0, 9); leave(c, r); continue; }          // A10 : gros crash, horloge arrêtée le temps de dégager          // voiture hors d'usage, ou arrêtée : fin de la sortie
       if (r.pitOut) {          // A5 : dans la voie, puis tour de sortie complet (la ligne ne lance pas le chrono)
         const ss = Track.sSigned(c.pj.s);
-        if (ss > CFG.pit.exitS || c.pj.lat < CFG.pit.laneIn) { r.pitOut = false; c.restartLat = null; if (c.dist >= 0) c.dist -= L; }
+        if (ss > CFG.pit.exitS || c.pj.lat < CFG.pit.laneIn) { r.pitOut = false; c.restartLat = null; if (c.dist >= 0) c.dist -= L; d = c.dist; }          // d suivait l'ancienne distance : le chrono partait à la sortie des stands, le tour de sortie comptait dans le temps (59 s au lieu de 27 s en kart)
+       
         else { c.restartLat = CFG.pit.lat; continue; }
       }
       if (r.ph === 'out' && d >= 0) {
@@ -412,7 +413,7 @@
     if (Q.phase === 'break') { placeMe(G, false); Q.brk -= dt; tickBreak(G); if (Q.brk <= 0) cont(G); render(G); return; }
     if (Q.phase === 'garage') { garageTick(G, dt); if (Q.phase === 'garage') render(G); return; }
     if (Q.holdT > 0) {          // A10 : drapeau rouge de qualifications, le chrono de la partie est figé
-      Q.holdT -= dt;
+      fige(Q, dt);
       if (!Q._holdSaid) { Q._holdSaid = true; G.flagBanner = { txt: T('DRAPEAU ROUGE : HORLOGE ARRÊTÉE'), cls: 'red', until: G.time + 2.6 }; G.toast(T('Accident : la séance est interrompue, le chrono est figé'), 3000); if (Q.phase === 'lap') Q.me.bad = true; }
       if (Q.holdT <= 0) Q._holdSaid = false;
     } else Q.clock += dt;
@@ -520,9 +521,11 @@
     G.trackStateStep(dt);
     Q.clock += dt; if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
   }
+  /* horloge de la séance arrêtée : les tours lancés continuent d'être chronométrés (avant : un tour de 27 s comptait 18 s pendant un drapeau rouge) */
+  function fige(Q, dt) { Q.holdT -= dt; if (Q.runs) for (const r of Q.runs.values()) if (r.ph === 'lap') r.lap0 -= dt; }
   function garageTick(G, dt) {
     const Q = G.qualy; if (Q.att) { if (auto(G)) out(G); else drawGarage(G); return; }          // pilote automatique : personne n'appuiera sur le bouton
-    if (Q.holdT > 0) Q.holdT -= dt; else Q.clock += dt;          // A10 : horloge figée sous drapeau rouge
+    if (Q.holdT > 0) fige(Q, dt); else Q.clock += dt;          // A10 : horloge figée sous drapeau rouge
     if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
     if (auto(G) && (Q.fix || 0) <= Q.clock) { out(G); if (Q.phase !== 'garage') return; }          // pilote automatique : personne n'appuiera sur EN PISTE
     if (Q.go) { out(G); if (Q.phase !== 'garage') return; }

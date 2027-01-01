@@ -277,7 +277,7 @@ const Game = {
     for (let k = 0; k < gridCars.length; k++) {
       const car = gridCars[k];
       const q = Starts.slot(this, k), { s, lat } = q;
-      car.comp = Tyres.fold(car === this.player ? this.playerSetup().comp : this.aiComp()); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0; car.tireF = car.tireR = car.ttF = car.ttR = null;          // par essieu aussi : sinon un reste de la course d'avant changeait la suivante
+      car.comp = Tyres.fold(car === this.player ? this.departComp(this.playerSetup().comp) : this.aiComp()); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0; car.tireF = car.tireR = car.ttF = car.ttR = null;          // par essieu aussi : sinon un reste de la course d'avant changeait la suivante
      
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); if (this.curDisc && this.curDisc.energy) car.fuel = FUEL.tank / 2;          // électrique : poids constant, sans essence
       car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
@@ -688,7 +688,9 @@ const Game = {
     this.toast(this.pitReq ? 'Stand demandé : le pilote auto entre au prochain passage devant les stands' : 'Arrêt aux stands annulé', 1800);          // audit 4 : avant « entrée en fin de virage 4 », faux hors des ovales
   },
   /* gommes d'un adversaire : pluie si la piste est mouillée, sinon un mélange tendre / medium / dure */
-  aiComp() { if (!Tyres.dry()) { const lw = Weather.lineWet(), k = Tyres.best(Weather.rain > 0.3 ? Math.max(lw, 0.5) : lw); if (lw > 0.17 && k != null) return this.rand() < 0.85 ? k : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return Tyres.inter() ? 4 : 3; } const r = this.rand(); return Tyres.fold(r < 0.25 ? 0 : r < 0.75 ? 1 : 2); },
+  /* départ sous la pluie : l'équipe monte les pneus pluie du joueur, comme pour les autres (avant : il partait en slicks sur piste détrempée, seul, sans qu'on lui dise). Un choix de pneus pluie déjà fait est gardé */
+  departComp(k) { const w = Tyres.dry() || Tyres.rain(k) ? null : Tyres.best(Weather.rain > 0.3 ? Math.max(Weather.lineWet(), 0.5) : Weather.lineWet()); return w == null ? k : w; },
+  aiComp() { if (!Tyres.dry()) { const lw = Weather.lineWet(), k = Tyres.best(Weather.rain > 0.3 ? Math.max(lw, 0.5) : lw); if (lw > 0.17 && k != null) return this.rand() < 0.85 || lw > 0.6 ? k : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return Tyres.inter() ? 4 : 3; } const r = this.rand(); return Tyres.fold(r < 0.25 ? 0 : r < 0.75 ? 1 : 2); },
   fuelStep(c, dt) {            // consommation : plein gaz et pleine vitesse = FUEL.rate L/s
     if (!Phys.fuel || c.out || (c.pit && c.pit.stage === 'service')) return;
     const v = Math.hypot(c.vx, c.vz); c.fuel = Math.max(0, c.fuel - FUEL.rate * RaceK.fuel * (c.P.fuelK || 1) * PU.fuelK(c) * (0.35 + 0.65 * c.thr) * (0.5 + 0.5 * Math.min(v / 70, 1)) * dt);
@@ -1408,7 +1410,7 @@ const Game = {
     if (q) Qualy.start(this, Qualy.practiceWanted && Qualy.practiceWanted(this));           // essais libres courts d'abord (réglage), puis qualifications au format de la série ou du réglage
     else if (R.state === 'grid') Avant.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
     if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
-    if (wk && this.wkRun && ['prefinal', 'heats', 'survival', 'lcq', 'freestyle'].includes(this.wkRun.k)) this.flagBanner = { txt: Weekend.name(this.wkRun).toUpperCase(), cls: 'fin', until: this.time + 2.4 };          // A44/A47 ; volet C : manches conduites
+    if (wk && this.wkRun && this.race.state !== 'qualy' && ['prefinal', 'heats', 'survival', 'lcq', 'freestyle'].includes(this.wkRun.k)) this.flagBanner = { txt: Weekend.name(this.wkRun).toUpperCase(), cls: 'fin', until: this.time + 2.4 };          // A44/A47 ; volet C : manches conduites
   },
   onAgain() {                  // bouton principal des résultats (R9 : les cas des modules, autrefois 6 surcouches, dans l'ordre où elles s'appliquaient)
     if (this.againDirt() || this.againTour() || this.againHist() || this.againModes() || this.againPar() || this.againSide()) return;
@@ -1593,7 +1595,7 @@ const Game = {
       { const o = this.order, i = p.rank - 1, on = R.state === 'green' && !p.out && !p.finished, vr = Math.max(30, Math.hypot(p.vx, p.vz));
         const ah = on && i > 0 ? o[i - 1] : null, be = on && i < o.length - 1 ? o[i + 1] : null;
         const ga = ah && !ah.gone && !ah.out ? Math.max(0, (ah.dist - p.dist) / vr) : 99, gb = be && !be.gone && !be.out ? Math.max(0, (p.dist - be.dist) / vr) : 99;
-        set('gapA', ah && !this.derby ? '▲ ' + ah.tag + ' ' + dec(ga, 1) + ' s ' + T('devant') : ''); set('gapB', be && !this.derby ? '▼ ' + be.tag + ' ' + dec(gb, 1) + ' s ' + T('derrière') : ''); }          // N-B6 : des mots, pas un signe à deviner
+        set('gapA', ah && ga < 99 && !this.derby ? '▲ ' + ah.tag + ' ' + dec(ga, 1) + ' s ' + T('devant') : ''); set('gapB', be && gb < 99 && !this.derby ? '▼ ' + be.tag + ' ' + dec(gb, 1) + ' s ' + T('derrière') : ''); }          // N-B6 : des mots, pas un signe à deviner
       MiniMap.draw(this);
       set('dmgPct', fmtPct(p.dmg)); { const e = $('dmg'), d = p.dmg >= 1 ? '' : 'none'; if (e.style.display !== d) e.style.display = d; }          // une seule fois : le schéma de la voiture montre déjà les dégâts, pièce par pièce
       set('tirePct', Math.round(p.tire * 100) + ' % · ' + T(Tyres.info(p.comp).name) + (p.gd > 0.25 ? ' · ' + T('SALES') : '') + (p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : '') + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));          // B47 : tout se cumule          // B52 : 0 % sur la grille (l'usure du tour de lancement ne s'affiche pas) ; B41 : nom de gomme en toutes lettres
