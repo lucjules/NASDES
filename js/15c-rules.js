@@ -175,7 +175,7 @@ const Rules = {
     if (R.flag === 'yellow') { R.clearT = 0; return; }
     R.flag = 'yellow'; R.flagT = 0; R.clearT = 0; R.cphase = 'pace'; R.cwhy = why; Caution.cap = 0; G.stats.cautions++;
     const ld = G.order.find((c) => !c.gone && !c.out); if (ld) PaceCar.spawn(ld);
-    if (G.curDisc && /^(stock|truck|indy)$/.test(G.curDisc.id) && why !== 'start' && why !== 'formation') { G.pitsClosedUntil = G.time + 18; const dog = G.order.find((c) => c !== ld && !c.gone && !c.out && !c.absent && ld && c.dist < ld.dist - Track.total * 0.9); if (dog) { dog.dist += Track.total; dog.lapNo = Math.min(R.laps, (dog.lapNo || 1) + 1); G.detail(T('Lucky dog : {n} récupère un tour', { n: dog.name }), 2800); } }          // A45 : lucky dog et stands fermés au début de la neutralisation (ovales US)
+    if (G.curDisc && /^(stock|truck|indy)$/.test(G.curDisc.id) && why !== 'start' && why !== 'formation') { G.pitsClosedUntil = G.time + 18; const dog = G.order.find((c) => c !== ld && !c.gone && !c.out && !c.absent && ld && c.dist < ld.dist - Track.total * 0.9); R._dog = dog ? dog.id : -1; if (dog) { dog.dist += Track.total; dog.lapNo = Math.min(R.laps, (dog.lapNo || 1) + 1); G.detail(T('Lucky dog : {n} récupère un tour', { n: dog.name }), 2800); } }          // A45 : lucky dog et stands fermés au début de la neutralisation (ovales US)
     if (why !== 'stage') { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800); }
     Sound.horn();
   },
@@ -183,10 +183,33 @@ const Rules = {
   beginRestart(G) {
     const R = G.race; if (R.cphase !== 'pace') return; R.restarts = (R.restarts || 0) + 1;
     R.cphase = 'restart'; R.restartT = 0; PaceCar.leave();
-    const one = this.singleFile(G);
+    const one = this.singleFile(G), us = G.curDisc && /^(stock|truck|indy)$/.test(G.curDisc.id) && R.cwhy !== 'start' && R.cwhy !== 'formation';
+    /* A36/A45 : vague de retardataires (« wave-around ») avant la relance US : ceux qui sont à un tour
+       récupèrent leur tour (le lucky dog, déjà servi, n'en prend pas un deuxième). */
+    if (us) {
+      const run0 = G.order.filter((c) => !c.gone && !c.out && !c.absent), ld = run0[0], waved = [];
+      if (ld) for (const c of run0) if (c !== ld && c.id !== R._dog && !c.pit && c.dist < ld.dist - Track.total * 0.9) { c.dist += Track.total; c.lapNo = Math.min(R.laps, (c.lapNo || 1) + 1); waved.push(c); }
+      if (waved.length) G.detail(T('Vague de retardataires : {n} récupère(nt) un tour', { n: waved.map((c) => c.name).join(', ') }), 3200);
+      G.updateRanking();
+    }
+    /* A36/A45 : choix de file à la relance (double file US) : chacun choisit intérieur ou extérieur et se
+       range derrière le dernier de sa file ; toi, ta file est celle où tu te places pendant la relance. */
+    for (const c of G.cars) c._rLane = null;
+    if (us && !one) {
+      const run1 = G.order.filter((c) => !c.gone && !c.out && !c.pit).sort((a, b) => b.dist - a.dist), cnt = { in: 0, out: 0 };
+      for (const c of run1) {
+        let inside;
+        if (c === G.player) inside = c.pj.lat >= 0;
+        else if (cnt.in > cnt.out + 1) inside = false;
+        else if (cnt.out > cnt.in + 1) inside = true;
+        else inside = G.rng() < (c.ai && c.ai.aggr > 0.65 ? 0.45 : 0.68);          // l'intérieur d'abord, les agressifs tentent l'extérieur
+        c._rLane = inside ? 3.2 : -3.4; cnt[inside ? 'in' : 'out']++;
+      }
+    }
     G.flagBanner = { txt: one ? 'RELANCE EN FILE INDIENNE' : 'RELANCE EN DOUBLE FILE', cls: 'yel', until: G.time + 2.4 };
     const run = G.order.filter((c) => !c.gone && !c.out && !c.pit), k = run.indexOf(G.player);
     if (k >= 0 && one) G.toast(T('Relance en file indienne : P{r}', { r: k + 1 }), 2600);
+    else if (k >= 0 && us) G.toast(T('Relance : choisis ta file, intérieur ou extérieur (P{r})', { r: k + 1 }), 3200);          // A36/A45
     else if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T(R.rolling && G.player.startLane === 2 ? 'du milieu' : (G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
   },
   /* audit 6 : Grand Prix, formule électrique, endurance et GT relancent en file indienne derrière la voiture de sécurité (le départ lancé reste en double file) */
@@ -194,7 +217,7 @@ const Rules = {
   greenFlag(G) {
     const R = G.race, ld = G.order.find((c) => !c.gone && !c.out);
     R.cphase = ''; PaceCar.hide(); R.rsT = G.time;          // heure de la relance : l'IA reste prudente quelques secondes (10-ai.js)
-    for (const c of G.cars) { c.capV = 0; c.restartLat = null; }
+    for (const c of G.cars) { c.capV = 0; c.restartLat = null; c._rLane = null; }
     if (R.gwc && ld && R.laps - ld.lapIdx < 2) R.laps = ld.lapIdx + 2;           // prolongation : il faut 2 tours en vert
     G.clearYellow(); G.player.boostT = 15;
   },
@@ -210,13 +233,17 @@ const Rules = {
           if (PaceCar.state !== 'off') { const gap = Track.wrapDelta(PaceCar.s, c.pj.s); c.capV = clamp(pace + (gap - 30) * 0.25, pace * 0.6, pace * 1.4); }
           else c.capV = pace;
         } else c.capV = R.cphase === 'restart' ? pace * 1.15 : pace * 1.35;
-        c.restartLat = R.cphase === 'restart' ? (one ? 0 : i % 2 === 0 ? 3.2 : -3.4) : null;
+        c.restartLat = R.cphase === 'restart' ? (one ? 0 : c._rLane != null ? c._rLane : i % 2 === 0 ? 3.2 : -3.4) : null;          // A36/A45 : file choisie
       });
       if (R.cphase === 'restart') {
+        if (G.player._rLane != null && Math.abs(G.player.pj.lat) > 1.2) G.player._rLane = G.player.pj.lat > 0 ? 3.2 : -3.4;          // A36/A45 : tu choisis en te plaçant
         R.restartT += dt; const ld = run[0];
         const ss = ld ? Track.sSigned(ld.pj.s) : 0;
-        const late = R.cwhy === 'start' ? ((R.laps || 0) >= 8 ? 60 : 18) : R.cwhy === 'formation' ? ((R.laps || 0) >= 8 ? 120 : 45) : 70;          // A16 : plafond relevé quand le tour complet est demandé
-        if ((PaceCar.state === 'off' && ld && (R.cwhy === 'formation' ? ld.dist > Track.total * 0.5 && ss > -70 : ss > -200 && ss < -20)) || R.restartT > late) this.greenFlag(G);          // formation : on rentre jusqu'à la grille, pas de téléportation de loin
+        const late = R.cwhy === 'start' ? ((R.laps || 0) >= 5 ? 60 : 18) : R.cwhy === 'formation' ? ((R.laps || 0) >= 5 ? 120 : 45) : 70;          // A16 : plafond relevé quand le tour complet est demandé
+        /* A15 : retour de formation conduit — les feux ne partent que quand chacun est (presque) sur sa case ;
+           le plafond de temps reste le repli pour un retardataire ou un joueur qui s'arrête. */
+        const inPlace = R.cwhy !== 'formation' || (ld && ld.dist > Track.total * 0.5 && (G.gridSlots || []).every((g) => g.c.gone || g.c.out || g.c.absent || (g.s + Track.total - g.c.dist) < 9));
+        if ((PaceCar.state === 'off' && ld && (R.cwhy === 'formation' ? inPlace : ss > -200 && ss < -20)) || R.restartT > late) this.greenFlag(G);
       }
     }
     if (R.state !== 'green') return;
@@ -550,11 +577,11 @@ const Qualy = {
     this.sec[key] = r.sec; this.ref[key] = r.t; return r.t;
   },
   /* audit 8 (lot A4) : tour lancé d'une voiture seule sur la piste, avec son pilote (c.ai déjà posé), simulé (≈ 50 ms) : { t, sec }.
-     Pneus neufs à leur température, demi-réservoir, sans erreur de pilotage ni tirage au sort (le hasard de la course reste intact).
+     Pneus neufs à leur température, charge de qualifications (A9), sans erreur de pilotage ni tirage au sort (le hasard de la course reste intact).
      La voiture retrouve ensuite sa place, sa vitesse, son carburant et ses pneus */
   simLap(G, c, comp = 1, hill) {          // hill : une montée chronométrée (départ arrêté à s0, arrivée à top, temps de passage à marks), épreuve sur invitation
     const pj0 = Object.assign({}, c.pj), keep = { gone: c.gone, visible: c.group.visible, fuel: c.fuel, tire: c.tire, comp: c.comp, tt: c.tt, capV: c.capV, x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, w: c.w, dist: c.dist, prevS: c.prevS, lapIdx: c.lapIdx, surface: c.surface };
-    c.gone = false; c.capV = 0; c.resetDamage(); c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = comp; c.tt = COMP[comp].topt;
+    c.gone = false; c.capV = 0; c.resetDamage(); c.fuel = FUEL.tank * 0.18; c.tire = 0; c.comp = comp; c.tt = COMP[comp].topt;
     const s0 = hill ? Track.wrap(hill.s0) : Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {}), end = hill ? hill.top : Track.total; c.place(s0, 0); c.dist = hill ? hill.s0 : s0 - Track.total; c.prevS = c.pj.s;
     const v0 = hill ? 0 : c.P.vMax * 0.6; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
     const R = G.race, st = R.state, rt = R.t, gt = R.goTime, gT = R.greenTime, rs = R.rsT, fl = R.flag; R.state = 'green'; R.t = 999; R.greenTime = G.time - 100; R.rsT = 0; if (fl === 'yellow') R.flag = 'green'; let t0 = -1, t = 0, h = 1 / 120; const sx = [];          // lot 7 : pas de « prudence du départ » pour ce tour lancé (sinon la ligne de course est ignorée)
@@ -622,6 +649,12 @@ Rules.regrid = function (G, order) {
 const PitPlay = {
   update(G, dt) {
     const p = G.player, PT = CFG.pit, R = G.race;
+    if (R.state === 'qualy') {          // A5 : limiteur dans la voie en qualifications, pas de service
+      const inArea = Track.inPit(p.pj.s, p.pj.lat);
+      if (inArea && Math.max(G.profile.opt.assist, G.profile.opt.brakeA) >= 1) p.limiter = true;
+      if (!inArea) p.limiter = false;
+      return;
+    }
     if (G.profile.opt.pitmode !== 1 || p.out || p.gone || G.derby || R.state !== 'green') { p.limiter = false; return; }          // derby : l'arène n'a pas de stands (passer devant leur place prenait le volant au joueur)
     const ss = Track.sSigned(p.pj.s), inArea = Track.inPit(p.pj.s, p.pj.lat), lane = inArea && ss > PT.laneStart - 30 && ss < PT.laneEnd + 10;
     if (lane && !p._inLane && Math.max(G.profile.opt.assist, G.profile.opt.brakeA) >= 1) p.limiter = true;                 // aide : limiteur automatique en entrant dans la voie

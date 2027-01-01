@@ -5,7 +5,7 @@
      points  « Points »                 championnat, gagnés à l'arrivée ;
      pieces  « Pièces à dépenser »      elles paient les améliorations de la voiture (dc.dev.pts) ; seulement sous contrat ;
      conf    « Confiance de l'écurie »  0 à 100, l'avis de l'écurie sur son pilote (dc.recog[équipe]) ; seulement sous contrat ;
-     fans    « Cote auprès des fans »   0 à 100, la même chose pour le patron : le public juge son écurie (boss.fan) ;
+     fans    « Cote auprès des fans »   0 à 100, dérivée du compteur unique c.fans (100·√(fans/plafond)) : le même public juge le pilote et son écurie ;
      argent  « Ton argent »             la caisse (career.money).
    Un patron n'a ni pièces ni confiance : son argent paie la voiture, ses fans ouvrent les sponsors.
    ===================================================================== */
@@ -28,7 +28,7 @@ const Compteurs = (() => {
   const why = (c, k) => T(D[k === 'argent' && Patron.on(c) ? 'argentB' : k]);
   /* ---------- la confiance : une seule note, celle de l'écurie pour son pilote, ou celle des fans pour un patron ---------- */
   const trustKey = (c) => (Patron.on(c) ? 'fans' : Pilote.on(c) ? 'conf' : '');
-  const trust = (c) => { const k = trustKey(c), d = k === 'conf' ? Pilote.dcOf(c) : null; return k === 'fans' ? c.boss.fan : d ? d.recog[d.team] : c.sat; };
+  const trust = (c) => { const k = trustKey(c), d = k === 'conf' ? Pilote.dcOf(c) : null; return k === 'fans' ? Career2.fanRating(c) : d ? d.recog[d.team] : c.sat; };
   function trustAdd(c, n) {
     if (!n) return; const k = trustKey(c);
     if (k === 'fans') Patron.fans(c, n); else if (k === 'conf') { const d = Pilote.dcOf(c); d.recog[d.team] = clamp(Math.round(d.recog[d.team] + n), 0, 100); } else c.sat = clamp(c.sat + n, 0, 100);

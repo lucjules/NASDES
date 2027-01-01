@@ -228,7 +228,7 @@ const Career4 = (() => {
     c.gen++; c.genStart = c.season; c.genBase = { races: c.totals.races, wins: c.totals.wins, podiums: c.totals.podiums, titles: c.totals.titles };
     c.age = 18; c.fit = 100; c.trained = 0; c.heat = 0; c.reconcile = 0; c.streak = 0;
     for (const k in c.xp) c.xp[k] = Math.round(c.xp[k] * 0.3);
-    c.fans = Math.max(500, Math.round(c.fans * 0.5)); c.fansMax = c.fans; c.mgr = null;          /* la relève ne hérite pas du pic de fans (C29) */
+    c.fans = Math.max(500, Math.round(c.fans * 0.5)); c.fansMax = c.fans; Career2.syncFans(c); c.mgr = null;          /* la relève ne hérite pas du pic de fans (C29) */
     return e;
   }
   /* ---------- mode manager : un pilote engagé conduit ta voiture ---------- */

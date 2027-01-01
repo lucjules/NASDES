@@ -19,8 +19,21 @@ const netLaps = (c) => !c.fun && Sport.of(CAT[c.cat].disc).laps, netDur = (c) =>
 const netName = () => (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || T('Pilote');          // pilote en ligne, sinon pseudo d'invité (15zzw-comptes.js)
 const roomCodeOk = (c) => /^[A-HJ-NP-Z2-9]{6}([A-HJ-NP-Z2-9]{2})?$/.test(c);          // nouveaux codes de 8 ; les anciens de 6 restent valables
 const roomCodeIn = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-/* circuits possibles en ligne : ceux du jeu (un circuit dessiné dans l'éditeur n'existe que chez celui qui l'a fait) */
-const netTracks = (cat) => DISC[CAT[cat].disc].tracks.filter((t) => TRACKS[t] && !TRACKS[t].user);
+/* circuits possibles en ligne : ceux du jeu, plus ceux que l'hôte a créés (D51) : leur définition (code OVT2, ~2 000 car.)
+   part dans la configuration du salon ; l'invité l'inscrit sous l'id temporaire « usrnet », jamais sauvegardé chez lui,
+   et le retire en quittant le salon. Le nom est filtré comme le chat à l'arrivée. */
+const netTracks = (cat) => DISC[CAT[cat].disc].tracks.filter((t) => TRACKS[t] && !TRACKS[t].user && !TRACKS[t].salle);
+const netOwnCirc = () => { try { return Game.root.meta.circ || []; } catch (e) { return []; } };
+const netUserTracks = (cat) => netOwnCirc().filter((c) => TRACKS[c.id] && DISC[CAT[cat].disc].tracks.includes(c.id)).map((c) => c.id);
+const netAllTracks = (cat) => netTracks(cat).concat(netUserTracks(cat));
+function netGuestCirc(code) {
+  if (typeof code !== 'string' || code.length > 6000 || typeof CircShare === 'undefined') return false;
+  const r = CircShare.decode(code); if (!r) return false;
+  r.id = 'usrnet'; r.name = typeof netFilter === 'function' ? netFilter(r.name) : r.name;
+  if (!CE.register(r)) return false;
+  if (TRACKS.usrnet) TRACKS.usrnet.netTemp = true;
+  return true;
+}
 const NET_AI = [0, 3, 5, 7, 11, 15, 21];
 const NET_ROUNDS = [[1, 'Course seule'], [3, 'Championnat · 3 manches'], [5, 'Championnat · 5 manches']];
 
@@ -46,12 +59,15 @@ const netNameSan = (n) => { const s = Online.cleanName(n); return s || T('Pilote
 const NetRoom = {
   on: false, host: false, code: '', self: '', sig: null, hostId: '', hostPeer: null, peers: new Map(),
   st: 'idle', cfg: null, champ: null, pub: false, ready: false, list: [], busy: '', draft: '', joinT: 0,
-  defCfg() { const q = quickCfg(), k = CAT[q.cat] && catFree(CAT[q.cat]) ? q.cat : 'stock'; return { cat: k, track: netTracks(k).includes(q.track) ? q.track : netTracks(k)[0], laps: Math.min(q.laps | 0, 4), skill: q.skill | 0, ai: 7, weather: q.weather | 0, sky: q.sky || 'day', dmg: q.dmg | 0, phys: q.phys | 0, rounds: 1, fun: 0, era: Epoques.has(k) ? Epoques.clean(k, q.era) : '' }; },
-  cfgSan(c) {
+  defCfg() { const q = quickCfg(), k = CAT[q.cat] && catFree(CAT[q.cat]) ? q.cat : 'stock'; return { cat: k, track: netAllTracks(k).includes(q.track) ? q.track : netTracks(k)[0], laps: Math.min(q.laps | 0, 4), skill: q.skill | 0, ai: 7, weather: q.weather | 0, sky: q.sky || 'day', dmg: q.dmg | 0, phys: q.phys | 0, rounds: 1, fun: 0, era: Epoques.has(k) ? Epoques.clean(k, q.era) : '' }; },
+  cfgSan(c, fromNet) {
     const d = this.defCfg(); if (!c || typeof c !== 'object') return d;
     const k = CAT[c.cat] && catFree(CAT[c.cat]) ? c.cat : d.cat, W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg');
     const TL = netTracks(k), fun = k === 'kart' && c.fun ? 1 : 0;          // Kart fun : sans dégâts, conduite Arcade, comme en course rapide
-    return { cat: k, track: TL.includes(c.track) ? c.track : TL[0], laps: clamp(c.laps | 0, 0, 4), skill: clamp(c.skill | 0, 0, 100), ai: clamp(c.ai | 0, 0, 39), weather: clamp(c.weather | 0, 0, W.opts.length - 1),
+    let track = TL.includes(c.track) ? c.track : TL[0], uc = '';
+    if (fromNet && c.uc) { if (netGuestCirc(c.uc)) { track = 'usrnet'; uc = c.uc; } }          // circuit de l'hôte, inscrit temporairement
+    else if (!fromNet && netUserTracks(k).includes(c.track)) { const own = netOwnCirc().find((x) => x.id === c.track); if (own) { track = c.track; try { uc = CircShare.encode(own); } catch (e) { uc = ''; } if (!uc) track = TL[0]; } }
+    return { cat: k, track, uc, laps: clamp(c.laps | 0, 0, 4), skill: clamp(c.skill | 0, 0, 100), ai: clamp(c.ai | 0, 0, 39), weather: clamp(c.weather | 0, 0, W.opts.length - 1),
       sky: QUICK_SKIES.some((s) => s[0] === c.sky) ? c.sky : 'day', dmg: fun ? 0 : clamp(c.dmg | 0, 0, DM.opts.length - 1), phys: fun ? 0 : clamp(c.phys | 0, 0, PHYS_MODES.length - 1), rounds: NET_ROUNDS.some((r) => r[0] === c.rounds) ? c.rounds : 1, fun, era: Epoques.has(k) ? Epoques.clean(k, c.era) : '' };
   },
   /* une course est lancée (dès le clic de l'hôte, jusqu'à la fin pour tous) : plus personne ne peut se dire prêt */
@@ -66,6 +82,7 @@ const NetRoom = {
     const cut = () => { for (const p of ps) { try { p.close('leave'); } catch (e) { /* */ } } if (sig) { try { sig.leave(); } catch (e) { /* */ } } };
     if (later) setTimeout(cut, 250); else cut();
     clearInterval(this._ping); clearInterval(this._cs); clearTimeout(this._sigRe); clearTimeout(this._joinTmo); Lobby.unannounce(); NetClock.reset();
+    if (TRACKS.usrnet) { try { CE.unregister('usrnet'); } catch (e) { /* déjà retiré */ } }          // circuit de l'hôte : temporaire, jamais gardé
     Object.assign(this, { on: false, host: false, code: '', self: '', sig: null, hostId: '', hostPeer: null, st: 'idle', cfg: null, champ: null, pub: false, ready: false, starting: false, list: [], busy: '' });
     this.peers = new Map();
   },
@@ -190,7 +207,8 @@ const NetRoom = {
     if (m.t === 'room') {
       clearTimeout(this._joinTmo);
       const first = this.st === 'joining';
-      this.st = m.st === 'race' ? 'race' : 'lobby'; this.starting = !!m.sl; this.cfg = this.cfgSan(m.cfg); this.pub = !!m.pub;
+      this.st = m.st === 'race' ? 'race' : 'lobby'; this.starting = !!m.sl; this.cfg = this.cfgSan(m.cfg, true); this.pub = !!m.pub;
+      if (!this.cfg.uc && TRACKS.usrnet && !NetRace.live) CE.unregister('usrnet');          // l'hôte est revenu à un circuit du jeu
       this.list = Array.isArray(m.pl) ? m.pl.slice(0, ROOM_MAX).map((x) => ({ id: String(x.id).slice(0, 40), n: netNameSan(x.n), h: x.h ? 1 : 0, r: x.r ? 1 : 0, ping: clamp(x.ping | 0, 0, 9999) })) : [];
       this.champ = m.champ && Array.isArray(m.champ.tracks) ? { tracks: m.champ.tracks.filter((t) => TRACKS[t]).slice(0, 5), r: clamp(m.champ.r | 0, 0, 5), table: Array.isArray(m.champ.table) ? m.champ.table.slice(0, 12).map((x) => ({ n: netNameSan(x.n), p: clamp(x.p | 0, 0, 9999), me: x.k === 'h:' + this.self })) : [] } : null;
       if (first) {
@@ -253,7 +271,7 @@ function champNetTable(C) { return Object.keys(C.pts).map((k) => ({ k, n: C.name
    Qui ouvre la liste demande « who » : les hôtes répondent aussitôt. La liste se tient à jour seule tant qu'elle est à l'écran. */
 const Lobby = {
   sig: null, watch: null, list: new Map(), bc: new Map(), gone: new Map(), watching: false, _sig: '',
-  meta() { const R = NetRoom; return { c: R.code, n: netName(), k: R.cfg.cat, f: R.cfg.fun, e: R.cfg.era, t: R.nextTrack(), p: R.humans(), m: R.cap(), s: R.st === 'race' ? 'race' : 'lobby', v: NET_VER }; },
+  meta() { const R = NetRoom, nt = R.nextTrack(), user = !!(TRACKS[nt] && TRACKS[nt].user); return { c: R.code, n: netName(), k: R.cfg.cat, f: R.cfg.fun, e: R.cfg.era, t: user ? netTracks(R.cfg.cat)[0] : nt, u: user ? 1 : 0, un: user ? String(TRACKS[nt].name).slice(0, 24) : '', p: R.humans(), m: R.cap(), s: R.st === 'race' ? 'race' : 'lobby', v: NET_VER }; },
   async announce(force) {
     const R = NetRoom; if (!R.on || !R.host || !R.pub) return;
     if (this.sig && !force) { const m = this.meta(); this.sig.track(m); this.shout(m); return; }
@@ -281,7 +299,7 @@ const Lobby = {
     try { s.bcast({ k: 'down', id: NetRoom.self }); } catch (e) { /* */ }
     setTimeout(() => s.leave(), 200);          // le temps que l'annonce de fermeture parte
   },
-  ok(m) { return m && typeof m === 'object' && roomCodeOk(m.c) && m.v === NET_VER && CAT[m.k] && TRACKS[m.t] && typeof m.n === 'string' && m.n.length <= 40 && Number.isInteger(m.p) && m.p >= 1 && m.p <= ROOM_MAX && Number.isInteger(m.m) && m.m >= 2 && m.m <= ROOM_MAX && (m.s === 'lobby' || m.s === 'race'); },
+  ok(m) { return m && typeof m === 'object' && roomCodeOk(m.c) && m.v === NET_VER && CAT[m.k] && TRACKS[m.t] && typeof m.n === 'string' && m.n.length <= 40 && (!m.un || (typeof m.un === 'string' && m.un.length <= 24)) && Number.isInteger(m.p) && m.p >= 1 && m.p <= ROOM_MAX && Number.isInteger(m.m) && m.m >= 2 && m.m <= ROOM_MAX && (m.s === 'lobby' || m.s === 'race'); },
   /* la liste sert-elle encore ? (écrans Multijoueur et Salons publics, onglet En ligne, partie rapide en recherche) */
   needed() { const G = Game; return !!((G.m2Open && (G.m2Scr === 'multi' || G.m2Scr === 'pubs')) || (G.quickOpen && G.qTab === 'online' && !NetRoom.on) || NetRoom.busy === 'find'); },
   async start() {
@@ -342,10 +360,10 @@ const NetRace = {
   glob(L) { return this.loc(L); },          // (l'échange est symétrique)
   /* départ : même graine, mêmes réglages ; host : la grille est calculée ici puis envoyée */
   begin(G, m) {
-    const R0 = NetRoom, host = R0.host, cfg = R0.cfgSan(m.cfg);
+    const R0 = NetRoom, host = R0.host, cfg = R0.cfgSan(m.cfg, !host);
     const hum = {}; for (const k of Object.keys(m.hum || {}).slice(0, ROOM_MAX)) { const g = k | 0; if (g >= 0 && g < 64) hum[g] = { n: netNameSan(m.hum[k].n), paint: netPaintSan(m.hum[k].paint), id: String(m.hum[k].id || '').slice(0, 40) }; }
     const H = Object.keys(hum).length, myG = clamp(m.you | 0, 0, 63);
-    const q = Save.sanQCfg(Object.assign(Save.QUICK_DEF(), { cat: cfg.cat, track: netTracks(cfg.cat).includes(m.track) ? m.track : cfg.track, laps: cfg.laps, skill: cfg.skill, weather: cfg.weather, sky: cfg.sky, dmg: cfg.dmg, phys: cfg.phys, era: cfg.era,
+    const q = Save.sanQCfg(Object.assign(Save.QUICK_DEF(), { cat: cfg.cat, track: cfg.uc && !host ? 'usrnet' : netAllTracks(cfg.cat).includes(m.track) ? m.track : cfg.track, laps: cfg.laps, skill: cfg.skill, weather: cfg.weather, sky: cfg.sky, dmg: cfg.dmg, phys: cfg.phys, era: cfg.era,
       field: clamp(H + cfg.ai, 1, catMaxField(cfg.cat)), rules: 'simple', start: 0, assist: -1, autogas: -1, hint: -1, cu: 0, wear: 0, mstop: 0, tyre: 0, stype: 1, aggr: 0 }));
     Object.assign(this, { live: true, t0Ok: false, released: false, myG, tr: new Map(), hum, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Map(), meSent: false, settleDue: false, ended: false, waitT: 0, left: null, champRes: null, goAt: 0, lock: null, ldN: 0, ldT0: netNow(), lastPre: 0 });
     if (!host) NetClock.burst();          // horloge fraîche juste avant le départ
@@ -399,7 +417,7 @@ const NetRace = {
     let track = R0.cfg.track;
     if (R0.cfg.rounds > 1) {
       if (!R0.champ || R0.champ.r >= R0.champ.tracks.length || R0.champ.n !== R0.cfg.rounds || R0.champ.cat !== R0.cfg.cat) {
-        const L = netTracks(R0.cfg.cat), i0 = Math.max(0, L.indexOf(R0.cfg.track)), tracks = [];
+        const L = netTracks(R0.cfg.cat), i0 = Math.max(0, L.indexOf(R0.cfg.track)), tracks = [];          // championnat : circuits du jeu (le circuit créé vaut pour la course seule)
         for (let i = 0; i < R0.cfg.rounds; i++) tracks.push(L[(i0 + i) % L.length]);
         R0.champ = { n: R0.cfg.rounds, cat: R0.cfg.cat, tracks, r: 0, pts: {}, names: {}, wins: {} };
       }
@@ -646,7 +664,7 @@ Object.assign(Game, {
     let pub = '<div class="qh">' + T('Salons publics') + '<span class="olref" data-q="olpubref" role="button" aria-label="' + T('Actualiser') + '">↻</span></div>';
     if (!Lobby.watch && Lobby.watching) pub += '<div class="qnote">' + T('Recherche des salons…') + '</div>';
     else if (!rooms.length) pub += '<div class="qnote">' + T('Aucun salon public pour l\'instant. La partie rapide en ouvre un, où d\'autres pourront te rejoindre.') + '</div>';
-    else pub += '<div class="oltab olpub">' + rooms.slice(0, 12).map((m) => '<div><em>' + m.p + '/' + m.m + '</em><span>' + escH(m.n) + ' · ' + escH(netCatName(m.k, m.f, m.e)) + ' · ' + escH(T(TRACKS[m.t].name)) + '</span><b>' + (m.s === 'race' ? T('en course') : '') + '</b>' + (m.s === 'lobby' && m.p < m.m ? '<span class="chip olgh" data-q="olpubj:' + m.c + '" role="button">' + T('Rejoindre') + '</span>' : '<span></span>') + '</div>').join('') + '</div>';
+    else pub += '<div class="oltab olpub">' + rooms.slice(0, 12).map((m) => '<div><em>' + m.p + '/' + m.m + '</em><span>' + escH(m.n) + ' · ' + escH(netCatName(m.k, m.f, m.e)) + ' · ' + (m.u ? escH(typeof netFilter === 'function' ? netFilter(String(m.un || '')) : m.un) + ' (' + T('circuit créé') + ')' : escH(T(TRACKS[m.t].name))) + '</span><b>' + (m.s === 'race' ? T('en course') : '') + '</b>' + (m.s === 'lobby' && m.p < m.m ? '<span class="chip olgh" data-q="olpubj:' + m.c + '" role="button">' + T('Rejoindre') + '</span>' : '<span></span>') + '</div>').join('') + '</div>';
     pub += '<div class="qchips">' + b('olquick', T('Partie rapide')) + b('olnewp', T('Créer un salon public'), 1) + '</div>';
     if (Online.cfg && !Lobby.watch && !Lobby.watching) setTimeout(() => Lobby.start(), 0);
     return this.qSection(T('Course entre amis'), h) + '<div class="qsec">' + pub + '</div>';
@@ -674,7 +692,8 @@ Object.assign(Game, {
     if (host) {
       L += this.qSection(T('Catégorie'), '<div class="qcats">' + this.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-q="olcat:') + '</div>');
       if (Epoques.has(c.cat)) L += this.qSection(T(Epoques.kinds(c.cat) ? 'Kart' : 'Époque'), Epoques.cards(c.cat, c.era, 'olera') + Epoques.card(c.cat, c.era));          // l'hôte choisit, tout le monde roule avec la même
-      L += this.qSection(T('Circuit'), '<div class="qtracks">' + netTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-q="oltrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join('') + '</div>');
+      L += this.qSection(T('Circuit'), '<div class="qtracks">' + netAllTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-q="oltrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + (TRACKS[id].user ? ' (' + T('créé') + ')' : '') + '</span></div>').join('') + '</div>' +
+        (netUserTracks(c.cat).length ? '<div class="qnote">' + T('Tes circuits créés sont proposables ici : leur définition est envoyée aux invités (course seule ; un championnat enchaîne les circuits du jeu).') + '</div>' : ''));
       L += '<div class="qrow3">' + (netLaps(c) ? this.qSection(T('Durée'), this.qChips('ollaps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps)) : '') +
         this.qSection(T('Adversaires (IA)'), this.qChips('olai', NET_AI.filter((n) => n <= mx).concat(mx > 0 && !NET_AI.includes(mx) ? [mx] : []).map((n) => [n, String(n)]), Math.min(c.ai, mx))) +
         this.qSection(T('Niveau des adversaires') + ' <b id="olSkillV">' + c.skill + ' · ' + skillName(c.skill) + '</b>', '<input type="range" id="olSkill" class="qrange" min="0" max="100" step="1" value="' + c.skill + '" aria-label="' + T('Niveau des adversaires') + '">') + '</div>';
@@ -729,9 +748,9 @@ Online.parts.push({
     }
     if (k === 'olpub') { R0.pub = +v === 1; if (R0.pub) Lobby.announce(); else Lobby.unannounce(); R0.sendRoom(); return true; }
     if (R0.st === 'race') return true;
-    if (k === 'olcat') { if (!CAT[v] || !catFree(CAT[v])) return true; if (catMaxField(v) < R0.humans()) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return true; } c.cat = v; c.era = Epoques.has(v) ? Epoques.clean(v, c.era) : ''; if (!netTracks(v).includes(c.track)) c.track = netTracks(v)[0]; c.ai = Math.min(c.ai, R0.maxAi()); R0.champ = null; }
+    if (k === 'olcat') { if (!CAT[v] || !catFree(CAT[v])) return true; if (catMaxField(v) < R0.humans()) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return true; } c.cat = v; c.era = Epoques.has(v) ? Epoques.clean(v, c.era) : ''; if (!netAllTracks(v).includes(c.track)) c.track = netTracks(v)[0]; c.ai = Math.min(c.ai, R0.maxAi()); R0.champ = null; }
     else if (k === 'olera') { c.era = Epoques.clean(c.cat, v); R0.champ = null; }
-    else if (k === 'oltrk') { if (!netTracks(c.cat).includes(v)) return true; c.track = v; R0.champ = null; }
+    else if (k === 'oltrk') { if (!netAllTracks(c.cat).includes(v)) return true; c.track = v; R0.champ = null; }
     else if (k === 'ollaps') c.laps = clamp(+v | 0, 0, 4);
     else if (k === 'olai') c.ai = clamp(+v | 0, 0, R0.maxAi());
     else if (k === 'olwx') c.weather = +v | 0;
@@ -860,6 +879,8 @@ Object.assign(I18N.en, {
   'en course': 'racing', 'Partie rapide': 'Quick match', 'Créer un salon public': 'Create a public room', 'Course entre amis': 'Race with friends',
   'Salon {c}': 'Room {c}', 'Connexion à l\'hôte…': 'Connecting to the host…', 'Salon': 'Room', 'Copier le code': 'Copy the code', 'Privé': 'Private', 'Public': 'Public',
   'Donne ce code à tes amis : ils l\'entrent dans « Rejoindre ». Jusqu\'à {n} pilotes.': 'Give this code to your friends: they enter it in “Join”. Up to {n} drivers.',
+  'circuit créé': 'created track', 'créé': 'created', 'circuit créé par l\'hôte': 'track created by the host',
+  'Tes circuits créés sont proposables ici : leur définition est envoyée aux invités (course seule ; un championnat enchaîne les circuits du jeu).': 'Your created tracks can be offered here: their definition is sent to guests (single race; a championship runs the game tracks).',
   'Une course est en cours : tu entreras dans la suivante.': 'A race is running: you will enter the next one.', 'L\'hôte choisit la course et la lance.': 'The host picks the race and starts it.',
   'Pilotes ({n}/{m})': 'Drivers ({n}/{m})', 'toi': 'you', 'hôte': 'host', 'prêt': 'ready', 'pas prêt': 'not ready', 'Retirer du salon': 'Remove from the room',
   'Championnat · après {a} manche(s) sur {b}': 'Championship · after {a} of {b} round(s)', 'Championnat terminé.': 'Championship over.', 'Manche suivante : {t}': 'Next round: {t}',

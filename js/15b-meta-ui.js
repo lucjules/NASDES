@@ -10,7 +10,7 @@ Object.assign(Game, {
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
     $('panel').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-pn]') : null; if (c) { e.preventDefault(); this.panelAct(c.dataset.pn); } });
     tap('pnBack', () => this.closePanel());
-    $('panel').addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.col) { const hex = parseInt(t.value.slice(1), 16); if (t.dataset.col === 'bc' && !Ach.freeColOk(this.root.meta, hex)) { this.toast(T('Teinte réservée : peinture à débloquer'), 1400); return; } this.root.meta.paint[t.dataset.col] = hex; this.applyPaint(); this.persist(); } });          // volet C : pas de contournement des peintures verrouillées par la couleur libre
+    $('panel').addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.col) { const hex = parseInt(t.value.slice(1), 16); if (!Ach.freeColOk(this.root.meta, hex))          /* carrosserie ET accent (C24/N-C22 v3) */ { this.toast(T('Teinte réservée : peinture à débloquer'), 1400); return; } this.root.meta.paint[t.dataset.col] = hex; this.applyPaint(); this.persist(); } });          // volet C : pas de contournement des peintures verrouillées par la couleur libre
   },
 
   /* ---------- récit : une séquence à la fois, jouée en 3D (storyScene, 15zqc-recits-familles.js), avec éventuellement un choix ---------- */
@@ -67,9 +67,9 @@ Object.assign(Game, {
       let h = '<div class="pcard"><h3>' + T('CARRIÈRE') + '</h3>' + row(T('Courses'), t.races) + row(T('Victoires'), t.wins) + row(T('Podiums'), t.podiums) + row(T('Abandons'), t.dnf) + row(T('Titres'), t.titles) + row(T('Tours courus'), t.laps) + '</div>';
       h += '<div class="pcard"><h3>' + T('SAISONS') + '</h3>' + (cr.hist.length ? '<table class="tbl">' + cr.hist.slice().reverse().map((q) => '<tr><td>S' + q.season + '</td><td>' + T(Career.histDiv(cr, q).name) + '</td><td>' + ord(q.rank) + '</td><td>' + q.pts + ' pts' + (Career.histDiv(cr, q).flat ? '' : q.res === 'promo' ? ' ▲' : q.res === 'releg' ? ' ▼' : '') + '</td></tr>').join('') + '</table>' : '<div class="note">' + T('Aucune saison terminée.') + '</div>') + '</div>';
       L.innerHTML = h;
-      const rec = TRACK_ORDER.map((id) => { const r = cr.records[id]; return '<tr><td>' + T(TRACKS[id].name) + '</td><td>' + (r ? fmtTime(r.t) + '</td><td>' + (r.you ? '<b style="color:#ffd23f">' + T('Toi') + '</b>' : r.who) : '—</td><td>') + '</td></tr>'; }).join('');
+      const rec = TRACK_ORDER.map((id) => { const r = cr.records[id]; return '<tr><td>' + T(TRACKS[id].name) + '</td><td>' + (r ? fmtTime(r.t) + '</td><td>' + (r.you ? '<b style="color:#ffd23f">' + T('Toi') + '</b>' : escH(r.who)) : '—</td><td>') + '</td></tr>'; }).join('');
       const all = Object.keys(cr.drivers).map((id) => ({ name: cr.drivers[id].name, w: cr.drivers[id].wins, t: cr.drivers[id].titles })).concat(cr.legends.map((q) => ({ name: q.name + ' †', w: q.wins, t: q.titles }))).sort((a, b) => b.t * 10 + b.w - (a.t * 10 + a.w)).slice(0, 6);
-      R.innerHTML = '<div class="pcard"><h3>' + T('RECORDS DES CIRCUITS') + '</h3><table class="tbl">' + rec + '</table></div><div class="pcard"><h3>' + T('LÉGENDES DU CHAMPIONNAT') + '</h3><table class="tbl">' + all.map((q) => '<tr><td>' + q.name + '</td><td>' + q.t + ' ' + T('titre(s)') + '</td><td>' + q.w + ' ' + T('victoire(s)') + '</td></tr>').join('') + '</table></div>';
+      R.innerHTML = '<div class="pcard"><h3>' + T('RECORDS DES CIRCUITS') + '</h3><table class="tbl">' + rec + '</table></div><div class="pcard"><h3>' + T('LÉGENDES DU CHAMPIONNAT') + '</h3><table class="tbl">' + all.map((q) => '<tr><td>' + escH(q.name) + '</td><td>' + q.t + ' ' + T('titre(s)') + '</td><td>' + q.w + ' ' + T('victoire(s)') + '</td></tr>').join('') + '</table></div>';
     } else if (k === 'trophies') {
       const m = this.root.meta, n = ACH.filter((a) => m.ach[a.id]).length; $('pnTitle').textContent = T('TROPHÉES'); $('pnSub').textContent = T('{n} sur {m} débloqués', { n, m: ACH.length });
       const card = (a) => '<div class="acard' + (m.ach[a.id] ? '' : ' lock') + '"><div class="ic">' + (m.ach[a.id] ? '✓' : '🔒') + '</div><div><b>' + T(a.name) + '</b>' + T(a.desc) + '</div></div>';
@@ -89,7 +89,7 @@ Object.assign(Game, {
       const m = this.root.meta; $('pnTitle').textContent = T('MODES SPÉCIAUX'); $('pnSub').textContent = T('Défis sans argent ni contrats : médailles bronze, argent et or, enregistrées par circuit.');
       L.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('CIRCUIT') + '</h3><div class="chips">' + TRACK_ORDER.map((id) => '<div class="chip' + (this.spTrack === id ? ' on' : '') + '" data-pn="sptrack:' + id + '" role="button">' + T(TRACKS[id].name) + '</div>').join('') + '</div>' +
         SPECIAL.map((s) => { const md = m.medals[s.id + ':' + this.spTrack] || 0; return '<div class="kcard' + (this.spMode === s.id ? ' on' : '') + '" data-pn="spmode:' + s.id + '" role="button"><b>' + T(s.name) + '</b> <span style="float:right">' + [1, 2, 3].map((q) => '<span class="medal' + (md >= q ? ' m' + q : '') + '"></span>').join('') + '</span><br>' + T(s.desc) + '</div>'; }).join('');
-      R.innerHTML = '<div class="pcard"><h3>' + T(SPECIAL.find((s) => s.id === this.spMode).name).toUpperCase() + '</h3><div class="note" style="opacity:.9">' + T(this.specialGoal(this.spMode)) + '</div><div class="btn" style="margin-top:10px" data-pn="spgo" role="button">' + T('LANCER LE DÉFI') + '</div></div>';
+      R.innerHTML = '<div class="pcard"><h3>' + T(SPECIAL.find((s) => s.id === this.spMode).name).toUpperCase() + '</h3><div class="note" style="opacity:.9">' + T(this.specialGoal(this.spMode)) + '</div>' + (m.medals[this.spMode + ':' + this.spTrack] ? '<div class="note">' + T('Médaille gagnée avec : {c}', { c: MedalCfg.text(m, this.spMode + ':' + this.spTrack) }) + '</div>' : '<div class="note">' + T('Tes aides et flashbacks restent libres ; ils seront affichés à côté de la médaille.') + '</div>') + '<div class="btn" style="margin-top:10px" data-pn="spgo" role="button">' + T('LANCER LE DÉFI') + '</div></div>';
     }
   },
   specialGoal(id) {
@@ -108,7 +108,11 @@ Object.assign(Game, {
     else if (k === 'num') { m.paint.num = clamp(m.paint.num + +v, 0, 99); this.applyPaint(); }
     else if (k === 'pat' || k === 'font' || k === 'wing') { const L = k === 'pat' ? LIVERY.PATTERNS : k === 'font' ? LIVERY.FONTS : LIVERY.WINGS, it = L[+v]; if (!it || !liveryOk(m, it.need)) { this.toast(T('Verrouillé : {n}', { n: it && it.need ? needText(it.need) : '' }), 1600); return; } m.paint[k] = +v; this.applyPaint(); }
     else if (k === 'ncol' || k === 'rim' || k === 'logo') { m.paint[k] = +v; this.applyPaint(); }
-    else if (k === 'nocol') { m.paint[v] = -1; this.applyPaint(); }
+    else if (k === 'nocol') {          /* C24 v3 : avertissement avant de perdre les couleurs libres (deux appuis) */
+      if (m.paint.bc < 0 && m.paint.ac < 0) { this.toast(T('Aucune couleur libre à effacer'), 1400); return; }
+      if (!this._nocolAsk || Date.now() - this._nocolAsk > 4000) { this._nocolAsk = Date.now(); this.toast(T('Effacer tes couleurs libres (carrosserie et accent) ? Appuie encore sur Palette pour confirmer.'), 3600); return; }
+      this._nocolAsk = 0; m.paint.bc = -1; m.paint.ac = -1; this.applyPaint(); this.toast(T('Couleurs libres effacées : retour à la palette'), 1800);
+    }
     else if (k === 'class') { if (Ach.classOk(m, +v)) { m.klass = +v; this.applyUpgrades(this.player); } else { this.toast(T('Classe verrouillée'), 1200); return; } }
     else if (k === 'sptrack') this.spTrack = v;
     else if (k === 'spmode') this.spMode = v;

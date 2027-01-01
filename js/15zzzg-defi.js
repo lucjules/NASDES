@@ -55,7 +55,7 @@ const Defi = (() => {
     const getV = () => { let v = 0, m = 1, b; do { if (i >= end || m > 2 ** 28) throw new Error('v'); b = a[i++]; v += (b % 128) * m; m *= 128; } while (b >= 128); return v; };
     const getS = () => { const n = getV(); if (n > 96 || i + n > end) throw new Error('s'); const t = new TextDecoder().decode(new Uint8Array(a.slice(i, i + n))); i += n; return t; };
     try {
-      const cat = getS(), track = getS(), t = getV() / 100, name = m3s(getS(), 20, '').trim(), n = getV();
+      const cat = getS(), track = getS(), t = getV() / 100, name = ghName(getS()).slice(0, 20), n = getV();          // nom du défi filtré comme le chat (D50)
       if (!can(cat, track) || !(t >= 5 && t <= 900) || n < 10 || n > 1000) return null;
       const r = reader(a, i, end), g = new Array(n * 6);
       for (let k = 0; k < 6; k++) {
@@ -78,7 +78,7 @@ const Defi = (() => {
   const link = (r) => location.origin + location.pathname + '#defi=' + encode(r);
 
   /* ---------- mon nom sur le défi ---------- */
-  function myName() { let s = ''; try { s = localStorage.getItem(KEY) || ''; } catch (e) { s = ''; } return m3s(s, 20, '') || (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || ''; }
+  function myName() { let s = ''; try { s = localStorage.getItem(KEY) || ''; } catch (e) { s = ''; } return ghName(s).slice(0, 20) || (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || ''; }
   function setName(n) { try { localStorage.setItem(KEY, n); } catch (e) { /* stockage bloqué : le nom vaut pour ce lien */ } }
 
   /* ---------- lien reçu ---------- */
@@ -141,7 +141,7 @@ Object.assign(Game, {
   /* le lien part : copié, ou donné au partage du téléphone ; s'il ne peut pas être copié, il reste affiché et sélectionné */
   defiOut(how) {
     const r = Defi.out; if (!r) return;
-    const name = m3s(m2Val('defiName'), 20, '').trim(); Defi.setName(name);
+    const name = ghName(m2Val('defiName')).slice(0, 20); Defi.setName(name);          // ton nom part chez un ami : filtré comme le chat
     const url = Defi.link(Object.assign({}, r, { name })), text = T(HT('Bats mon temps sur OVALIA : {t} ({k}, {c})', 'Beat my time on OVALIA: {t} ({k}, {c})'), { t: defiTime(r.t), k: T(CAT[r.cat].name), c: T(TRACKS[r.track].name) });
     const show = () => { const e = $('defiLink'); if (e) { e.hidden = false; e.value = url; e.focus(); e.select(); } this.toast(T(HT('Copie le lien affiché', 'Copy the link shown')), 2400); };
     const copy = () => { try { navigator.clipboard.writeText(text + '\n' + url).then(() => this.toast(T(HT('Lien copié : colle-le dans un message', 'Link copied: paste it in a message')), 2400), show); } catch (e) { show(); } };

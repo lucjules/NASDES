@@ -159,7 +159,7 @@ async function partB(br, cats) {
       const G = NASDES.Game, W = window.__wk, cr = W.career(cat, 500 + cat.length * 7, round), steps = [], P = Weekend.prog(cr);
       const prog = P.map((s) => s.k + (s.f ? ':' + s.f : '')).join(' ');
       // sprint puis course (ou course seule)
-      for (let k = 0, main = false; k < 3 && !main; k++) {
+      for (let k = 0, main = false; k < 4 && !main; k++) {          // A44/A47 : préfinale jouable avant la finale
         const ses = Weekend.runSes(cr); if (!ses) break; main = Weekend.isMain(cr, ses.i);
         const before = W.snap(cr), round0 = cr.round; G.beginRace();
         let q = null;
@@ -167,6 +167,12 @@ async function partB(br, cats) {
         const kind = ses.k === 'sprint' ? 'sprint' : 'race', laps0 = G.race.laps; let x = W.run(1500, kind === 'sprint' ? 2 : 3);
         for (let d = 0; d < 4 && !x.err && G.report && G.report.tour && !G.report.career; d++) { G.againTour(); if (G.race.state === 'menu') G.beginRace(); x = W.run(1500, 3); }          // drift : duel gagné, le tour suivant
         if (x.err) return { err: x.err, steps };
+        if (ses.k === 'prefinal') {          // A44/A47 : ni points, ni manche avancée, grille de la finale posée
+          if (!G.report || !G.report.prefinal) return { err: 'préfinale sans résultat (' + x.phase + ')', steps };
+          const ptsAdv = Object.keys(before).some((id) => cr.table[id] && cr.table[id].p !== before[id]);
+          steps.push({ ses: ses.k, laps0, q, t: x.t, rank: G.report.rank, pts: 0, bad: ptsAdv ? ['préfinale : points distribués'] : [], free: 0, sum: 0, n: G.cars.filter((c) => !c.absent).length, out: 0, roundAdv: cr.round - round0, sprintFlag: false });
+          G.enterHub(); continue;
+        }
         if (!G.report || !G.report.career) return { err: 'pas de résultat (' + x.phase + ', ' + x.t + ' s)', steps };
         const ck = W.check(cr, before, kind);
         steps.push({ ses: ses.k, laps0, q, t: x.t, rank: G.report.career.rank, pts: G.report.career.pts, bad: ck.bad, free: ck.freeSum, sum: ck.sum, n: ck.n, out: ck.out, roundAdv: cr.round - round0, sprintFlag: !!G.report.career.sprint });
@@ -181,7 +187,8 @@ async function partB(br, cats) {
       parts.push(s.ses + (s.q ? ' (qualif. format ' + s.q.fmt + ', P' + s.q.my + ', ' + s.q.t + ' s)' : '') + ' : P' + (s.rank || 'ab.') + ', ' + s.pts + ' pts, ' + s.n + ' voitures, ' + s.out + ' ab.' + (s.free ? ', freestyle ' + s.free : ''));
       if (s.bad.length) fail(cat + ' · ' + s.ses + ' : points hors barème ' + s.bad.slice(0, 4).join(' '));
       if (s.ses === 'sprint' && (s.roundAdv !== 0 || !s.sprintFlag)) fail(cat + ' : le sprint a fait avancer la manche');
-      if (s.ses !== 'sprint' && s.roundAdv !== 1) fail(cat + ' : la course n\'a pas fait avancer la manche (' + s.roundAdv + ')');
+      if (s.ses === 'prefinal' && s.roundAdv !== 0) fail(cat + ' : la préfinale a fait avancer la manche');
+      if (s.ses !== 'sprint' && s.ses !== 'prefinal' && s.roundAdv !== 1) fail(cat + ' : la course n\'a pas fait avancer la manche (' + s.roundAdv + ')');
       if (s.q && !s.q.ok) fail(cat + ' : qualifications non terminées');
       if (cat === 'monster' && s.ses === 'race') { const want = REF.monster.slice(0, Math.min(10, s.n)).reduce((a, b) => a + b, 0) / 2; if (s.free !== want) fail('monster : freestyle ' + s.free + ' pts distribués (attendu ' + want + ' pour ' + s.n + ' engagés)'); }
     }

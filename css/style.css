@@ -1033,6 +1033,7 @@ body.duo3 .duohud,body.duo4 .duohud{font-size:12px;padding:4px 8px}
 }
 
 /* bandeau de mise à jour (17-pwa.js) */
+#saveBar{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9998;background:#c0392b;color:#fff;font:700 14px var(--fb,sans-serif);padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;text-align:center}
 #updBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;background:var(--y,#ffd23f);color:#1a1300;font:700 15px var(--fb,sans-serif);padding:11px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;text-align:center}
 /* Audit joueur (lot 1) : onglets de la course rapide sur leur propre ligne (avant : « Éditeur » passait à la ligne), longueur sous chaque circuit, bouton de départ sur une ligne */
 #quick .scrhead{flex-wrap:wrap}#quick .qtabs{margin-left:0;width:100%;order:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#quick .qtabs::-webkit-scrollbar{display:none}
@@ -2436,3 +2437,9 @@ body.cb1 #btnPit.ctx-game{background:rgba(47,127,214,.95);color:#fff}
 @media (max-height:460px){#minimap{display:block;width:84px;height:84px;opacity:.9}}
 @media (pointer:coarse){.qsb{min-width:44px;min-height:44px}#quick.stage .qpick .qsb,#quick.stage .qmdl .qsb{min-width:44px;min-height:44px}}
 @media (max-width:480px){.chip{max-width:100%}.srow{gap:6px}.sl{min-width:min(180px,55vw)}}
+
+/* B67 daltonisme : les médailles se distinguent aussi par la forme, pas seulement la couleur
+   (bronze = carré, argent = losange, or = étoile via clip-path) */
+.qmed.m1 i{border-radius:2px}
+.qmed.m2 i{border-radius:2px;transform:rotate(45deg) scale(.82)}
+.qmed.m3 i{border-radius:0;clip-path:polygon(50% 0,63% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,37% 35%)}

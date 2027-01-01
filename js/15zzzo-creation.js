@@ -60,7 +60,7 @@ const Passe = {
   /* à la création, une fois l'écurie fondée */
   apply(c, id) {
     if (!Passe.is(id)) return; const p = PASTS[id]; c.past = id;
-    if (p.fan) { c.boss.fan = clamp(c.boss.fan + p.fan, 0, 100); const d = Pilote.dcOf(c); d.recog = d.recog.map((v) => clamp(v + p.rec, 0, 100)); }
+    if (p.fan) { Career2.setFanRating(c, clamp(Career2.fanRating(c) + p.fan, 0, 100)); const d = Pilote.dcOf(c); d.recog = d.recog.map((v) => clamp(v + p.rec, 0, 100)); }
     if (p.cash) c.money += Argent.round(p.cash * Patron.W(c));
   }
 };

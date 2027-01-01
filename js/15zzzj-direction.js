@@ -71,8 +71,9 @@ const RedFlag = {
     if (R.flag === 'yellow') { R.flag = 'green'; R.flagT = 0; R.cphase = ''; }
     G.redFlag(true); W.plan.rainAt = 0; W.plan.rainEnd = 1e6; W.plan.peak = 0.8; W.rain = 0.35;
   },
-  /* l'averse est passée, la piste est sèche */
-  sec() { const W = Weather; W.plan.rainAt = W.plan.rainEnd = -1; W.rain = W.wet = W.dry = 0; },
+  /* l'averse est passée : les souffleuses ont fait le gros, il reste une piste humide qui finit de sécher
+     en roulant (A41 : avant, sèche d'un coup à la reprise). La trajectoire sèche d'abord (Weather.dry). */
+  sec() { const W = Weather; W.plan.rainAt = W.plan.rainEnd = -1; W.plan.fc = null; W.rain = 0; W.wet = Math.min(Math.max(W.wet, 0.16), 0.34); W.dry = 0.45; },
   /* nouveau départ arrêté : seulement si la série part arrêtée, hors ligne, sans autre humain sur l'écran */
   standing(G) { return Starts.arrested(G.startMode) && G.startMode !== 'flag' && !G.netRun && !(typeof Duo !== 'undefined' && Duo.on) && G.gridSlots.length > 1; },
   grid(G) {
@@ -101,7 +102,7 @@ const RedFlag = {
     const R = G.race, p = G.player; let el = $('redPanel'); if (!el) { el = document.createElement('div'); el.id = 'redPanel'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('[data-rf]'); if (b) this.act(Game, b.dataset.rf); }); }
     const O = this.opts(G), tile = (k, n, name, sub, i) => '<button type="button" class="ts' + (this.pick === k ? ' on' : '') + '" data-rf="' + k + '" style="--c:' + i.col + '"><kbd>' + n + '</kbd><b>' + i.letter + '</b><span>' + escH(name) + '</span><small>' + sub + '</small></button>';
     const cur = Tyres.info(p.comp);
-    el.innerHTML = '<h3>' + T('DRAPEAU ROUGE') + '</h3><p>' + T(R.redRain ? 'L\'averse est passée, la piste est sèche. Nouveau départ aux feux.' : 'Course interrompue. Voiture réparée, nouveau départ aux feux.') + ' ' + T('Changement de pneus gratuit ici : il ne compte ni pour l\'arrêt obligatoire ni pour les deux gommes.') + '</p>          // N-A11<p class="ps">' + T('Tu repars P{r}', { r: p.rank }) + ' · ' + T('{n} tours restants', { n: R.laps - p.lapIdx - 1 }) + '</p><div class="sets">'
+    el.innerHTML = '<h3>' + T('DRAPEAU ROUGE') + '</h3><p>' + T(R.redRain ? 'L\'averse est passée, la piste finit de sécher. Nouveau départ aux feux, prudence sur les plaques humides.' : 'Course interrompue. Voiture réparée, nouveau départ aux feux.') + ' ' + T('Changement de pneus gratuit ici : il ne compte ni pour l\'arrêt obligatoire ni pour les deux gommes.') + '</p>          // N-A11<p class="ps">' + T('Tu repars P{r}', { r: p.rank }) + ' · ' + T('{n} tours restants', { n: R.laps - p.lapIdx - 1 }) + '</p><div class="sets">'
       + tile('keep', 1, T('Garder'), T('usés à {n} %', { n: Math.round((p.tire || 0) * 100) }), cur)
       + O.map((k, i) => { const I = Tyres.info(k); return tile(String(k), i + 2, T(I.name), Trains.state(G, k) || T('neuf'), I); }).join('')
       + '</div><div class="gb"><div class="btn" role="button" data-rf="go">' + T('REPARTIR') + ' <span id="redT"></span></div></div>';

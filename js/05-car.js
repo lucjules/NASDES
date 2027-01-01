@@ -135,7 +135,7 @@ class Car {
     this.vs = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend = []; this.dents = 0; this.hitCool = 0;
     this.pit = null; this.pitStops = 0; this.lastPitLap = -99; this.lastTyreLap = -99; this.retired = false; this.hold = false;   // stands ; hold : frein de parking
     this.tire = 0;                                    // usure des pneus 0 (neufs) .. 1 (lisses)
-    this.comp = 1; this.tt = 90; this.fuel = FUEL.tank; this.fuelPerLap = 0; this.S = null;   // gommes (index COMP), température des pneus (°C), carburant (L), consommation mesurée, réglages (joueur seulement)
+    this.comp = 1; this.tt = 90; this.ttF = 90; this.ttR = 90;          // A33 : températures avant/arrière (tt = moyenne, lue par le HUD et la radio) this.fuel = FUEL.tank; this.fuelPerLap = 0; this.S = null;   // gommes (index COMP), température des pneus (°C), carburant (L), consommation mesurée, réglages (joueur seulement)
     // visuel
     this.y = 0; this.vp = this.vb = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
@@ -415,8 +415,16 @@ function stepCar(car, h) {
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
       /* audit 8 (lot B) : moins de chaleur (avant 6 : 106 à 115 °C en Grand Prix comme en stock-car, loin au-dessus des tendres) ; une glissade
          chauffe ; la gomme a sa chaleur (hk) et sa masse thermique (tm) */
-      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 - 0.02 * S.press * F.press * KS + 0.02 * S.camber * F.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
-      car.tt = clamp(car.tt + (heat - cool) / (C.tm || 1) * h, 0, 160);
+      /* A33 : l'avant chauffe au freinage (et au blocage), l'arrière à la motricité et à la glisse.
+         Un changement de train pose car.tt de l'extérieur : les deux essieux repartent de là. */
+      if (car.ttF == null || Math.abs(car.tt - (car.ttF + car.ttR) / 2) > 6) { car.ttF = car.tt; car.ttR = car.tt; }
+      const base = C.hk * TIRE_HEAT * Math.pow(load, 1.5) * (S ? 1 - 0.02 * S.press * F.press * KS + 0.02 * S.camber * F.camber * KS : 1);
+      const hF = base + C.hk * (3.4 * brk + 5 * car.lockK + 3 * sl), hR = base + C.hk * (2.2 * (car.thr || 0) * Math.min(1, sp / 40) + 9 * sl + 2 * (car.spinK || 0));
+      const cF = (car.ttF - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
+      const cR = (car.ttR - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
+      car.ttF = clamp(car.ttF + (hF - cF) / (C.tm || 1) * h, 0, 160);
+      car.ttR = clamp(car.ttR + (hR - cR) / (C.tm || 1) * h, 0, 160);
+      car.tt = (car.ttF + car.ttR) / 2;
     }
   }
   collideWalls(car);

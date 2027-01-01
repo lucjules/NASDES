@@ -201,7 +201,7 @@ const Motoriste = (() => {
 
   /* ---------- choisir : avant la première séance de la saison ; le motoriste seulement quand son contrat est fini ---------- */
   const canB = (c) => Patron.canHire(c), canA = (c) => canB(c) && (!on(c) || c.boss.eng.s === c.season || c.boss.eng.y <= 0);
-  const okFan = (c, x) => !x.fan || c.boss.fan >= x.fan;
+  const okFan = (c, x) => !x.fan || Career2.fanRating(c) >= x.fan;
   function pick(c, slot, id) {
     const x = find(c.cat, slot, id); if (!x || !(slot === 'a' ? canA(c) : canB(c)) || !okFan(c, x)) return false;
     if (!on(c)) start(c, slot === 'a' ? { id } : { ch: id });

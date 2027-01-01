@@ -33,7 +33,7 @@ const Strat = {
       : one || sec <= 460 ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
     const sprint = !!(G.wkRun && G.wkRun.k === 'sprint');
     const mstop = S.stops !== 'none' && !(D && (D.energy || D.elec)) && !sp && !G.netRun && !sprint && (R.laps || 0) >= 4 && (G.mode === 'quick' ? !!q && !!q.mstop          // N-A2/N-A3 : jamais en électrique (pas d'arrêt, comme en vrai), jamais sous 4 tours (menu, IA et pénalité alignés) ; course rapide : le choix du menu (Oui par défaut)
-      : !G.qm && !(D && D.twoComp) && sec >= 540 && (R.laps || 0) >= 6);          // carrière et course longue : un arrêt obligatoire (les deux gommes couvrent déjà Grand Prix et Formule Espoirs sur le sec)
+      : !G.qm && (!(D && D.twoComp) || (typeof Weather !== 'undefined' && (Weather.lineWet() > 0.3 || Weather.rain > 0.1))) && sec >= 540 && (R.laps || 0) >= 6);          /* C41 v3 : sous la pluie, les deux gommes ne s'appliquent pas — l'arrêt obligatoire prend le relais en carrière longue */
     Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D) && !(sec >= 1800 && /^(tour|heavy|freg)$/.test(D.id)), mstop });          // A26 : tourisme, camions et formule régionale ravitaillent en très longue course (30 min et plus)
     if (mode === 3) { RaceK.wear = 1; RaceK.fuel = RaceK.noRefuel ? clamp(0.8 * TANK_SEC / sec, 0.01, 1) : 1; }          // A25 « Durées réelles » : un train et un plein durent ce qu'ils durent, quelle que soit la course (arrêts en conséquence)
     else if (mode === 1) { RaceK.wear = clamp(2.4 * TYRE_SEC / sec, 1, 2.4); RaceK.fuel = clamp(1.8 * TANK_SEC / sec, 1, 1.8); }          // « même en course courte » : au moins un ou deux arrêts en 5 min (avant : le même rythme qu'en réaliste, aucun arrêt)

@@ -31,7 +31,7 @@ const Career2 = (() => {
   const C = CFG.career;
   const defaults = () => ({
     driver: { name: '', nat: 'FR', num: 24, helmet: [0xffc400, 0x111827, 1], suit: [0x111827, 0xffc400] },
-    xp: { pass: 0, tyre: 0, restart: 0, rain: 0, tough: 0, fuel: 0 }, fans: 500, fansMax: 500, heat: 0, reconcile: 0,
+    xp: { pass: 0, tyre: 0, restart: 0, rain: 0, tough: 0, fuel: 0 }, fans: 500, fansMax: 500, fansV: 2, fanTier: 0, heat: 0, reconcile: 0,
     inbox: [], interviews: 0, chase: [], sponsorOffers: [], age: 19, owner: null, ownTr: 0.55, retired: false
   });
   const lvl = (xp) => { let l = 0; for (let i = 1; i < XP_LV.length; i++) if (xp >= XP_LV[i]) l = i; return l; };
@@ -68,9 +68,29 @@ const Career2 = (() => {
   const FANS_CAP = 250000, FANS_OF = { mower: 12000, kart: 20000, derby: 25000, legends: 25000, midget: 40000, mod: 40000, smod: 40000, freg: 40000, late: 50000, tour: 60000, sprint: 80000, heavy: 80000, rx: 80000,
     truck: 100000, stock: 180000, gp: 250000, fesp: 100000, monster: 120000, drift: 120000, retro: 120000, fe: 120000, gt: 120000, endu: 150000, indy: 180000, hyper: 200000 };
   const fansCap = (c) => (c.storyKey ? FANS_CAP : FANS_OF[c.cat] || FANS_CAP);
+  /* C9/C10 (v3) : UN seul compteur de fans. c.fans est la source ; la « cote » 0–100 du patron en est dérivée :
+     cote = 100·√(fans/plafond de la catégorie). La racine garde les paliers historiques atteignables
+     (cote 10 = 1 % du plafond, 40 = 16 %, 80 = 64 %) et le merch suit la même part du plafond.
+     boss.fan ne subsiste que comme cache synchronisé pour les écrans/moteurs qui le lisent. */
+  const fanRating = (c) => Math.round(clamp(100 * Math.sqrt(Math.min(1, Math.max(0, c.fans || 0) / fansCap(c))), 0, 100) * 10) / 10;
+  function syncFans(c) { const r = c ? fanRating(c) : 0; if (c && c.boss) { c.boss.fan = r;
+      /* surprise v3 : un mot du paddock quand la cote franchit un palier, une seule fois par palier */
+      const tier = [80, 60, 40, 25].find((n) => r >= n) || 0;
+      if (tier > (c.fanTier | 0) && c.inbox && c.started) { c.fanTier = tier; mail(c, 'Paddock', 'Cote auprès des fans : {n}/100', 'Ton public grandit : de nouveaux sponsors et partenaires regardent ton écurie.', { n: tier }, true); }
+      else if (tier > (c.fanTier | 0)) c.fanTier = tier;
+    } return r; }
+  function setFanRating(c, r) { const cap = fansCap(c), q = clamp(r, 0, 100) / 100; c.fans = Math.max(100, Math.round(cap * q * q)); c.fansMax = Math.max(c.fansMax || 0, c.fans); return syncFans(c); }
+  /* migration des anciennes sauvegardes (deux compteurs) : on garde le meilleur des deux, sans perte.
+     L'ancienne cote boss.fan est convertie en fans (plafond·(cote/100)²) et comparée aux fans personnels. */
+  function migrateFans(c, oldFan) {
+    if (!c || c.fansV === 2) { if (c) syncFans(c); return false; }
+    const fromRating = Math.round(fansCap(c) * Math.pow(clamp(+oldFan || 0, 0, 100) / 100, 2));
+    if (fromRating > c.fans) c.fans = fromRating;
+    c.fansMax = Math.max(c.fansMax || 0, c.fans); c.fansV = 2; syncFans(c); return true;
+  }
   function addFans(c, k) {
     const cap = fansCap(c), room = Math.max(0, 1 - c.fans / cap), pct = k.pct || 0, add = (k.add || 0) * Math.max(0.15, cap / FANS_CAP);
-    c.fans = Math.max(100, Math.round(c.fans * (1 + (pct > 0 ? pct * room : pct)) + (add > 0 ? add * room : add))); c.fansMax = Math.max(c.fansMax, c.fans);
+    c.fans = Math.max(100, Math.round(c.fans * (1 + (pct > 0 ? pct * room : pct)) + (add > 0 ? add * room : add))); c.fansMax = Math.max(c.fansMax, c.fans); syncFans(c);
   }
   const merch = (c) => Argent.round(Math.min(1, c.fans / fansCap(c)) * 0.35 * CFG.eco.payTop * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c) * Argent.durK(c));          /* même formule en histoire, suit la durée des courses (N-C20, C8) */          // volet C : plafond à 35 % d'une victoire (avant 50 %, plus qu'un salaire en karting)
   /* ---------- expérience gagnée à chaque course ---------- */
@@ -162,7 +182,7 @@ const Career2 = (() => {
     const out = [], seen = new Set();
     for (let i = 0; i < 3 && !(!all && Patron.on(c) && i && !Patron.fanAt(c, i === 1 ? 10 : 40)); i++) {          // écurie : la cote auprès des fans ouvre les gros sponsors
       const g = GOALS_BY[i].filter((x) => !seen.has(x[0])), [id, n, base] = g[(rng() * g.length) | 0], target = Array.isArray(n) ? n[Math.min(c.div, 2)] : n; seen.add(id);          // du plus sûr au plus dur : la prime monte avec l'objectif
-      const k = Career.pickContract(c, rng), per = all ? Argent.round(Patron.title(c, 0) * [1.08, 1, 0.9][i]) : Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c) * Argent.durK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
+      const k = Career.pickContract(c, rng), per = all ? Argent.round(Patron.title(c, 0) * [1.08, 1, 0.9][i]) : Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c) * Argent.durK(c) * Argent.crisisK(c))          /* crise : le sponsor du pilote paie aussi moins (C1 v3) */;          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
       if (out.some((o) => o.brand === k.brand)) { const L = Marques.pool(c.cat).map((m) => MARQUES[m].n).filter((n) => !out.some((o) => o.brand === n)); k.brand = L[(c.season * 3 + i) % L.length]; }          // trois marques différentes
       out.push({ id, brand: k.brand, target, reward: Argent.round(base * dv.pay * ecoOf(c) * Argent.seasonK(c) * fansK * Math.sqrt(Math.max(5, Career.races(c)) / Math.max(5, typeof CatCareer !== 'undefined' && CatCareer.baseRaces ? CatCareer.baseRaces(c) : Career.races(c)))), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
     }
@@ -214,7 +234,7 @@ const Career2 = (() => {
       const lk = Toi.san(d.look); if (lk) o.driver.look = lk;          // visage et corps choisis à la création (13q-toi.js)
     }
     if (c.xp && typeof c.xp === 'object') for (const s of SKILLS) o.xp[s.id] = int(c.xp[s.id], 0, 9999, 0);
-    o.fans = int(c.fans, 100, 1e8, 500); o.fansMax = int(c.fansMax, o.fans, 1e8, o.fans); o.heat = num(c.heat, 0, 10, 0); o.reconcile = int(c.reconcile, 0, 9, 0);
+    o.fans = int(c.fans, 100, 1e8, 500); o.fansMax = int(c.fansMax, o.fans, 1e8, o.fans); o.fansV = c.fansV === 2 ? 2 : 1; o.fanTier = int(c.fanTier, 0, 100, 0); o.heat = num(c.heat, 0, 10, 0); o.reconcile = int(c.reconcile, 0, 9, 0);          /* fansV 1 = ancienne sauvegarde à deux compteurs : fusionnée dans sanCareer, une fois le boss lu */
     o.interviews = int(c.interviews, 0, 1e5, 0); if (c.ivAt) o.ivAt = int(c.ivAt, 0, 1e6, 0); if (c.ivWin) o.ivWin = int(c.ivWin, 0, 1e4, 0); o.age = int(c.age, 10, 70, 19); o.retired = c.retired === true; o.ownTr = num(c.ownTr, 0.3, 0.97, 0.55);
     if (Array.isArray(c.inbox)) o.inbox = c.inbox.slice(0, 40).filter((m) => m && typeof m === 'object').map((m) => { const p = {}; if (m.p && typeof m.p === 'object') for (const k of Object.keys(m.p).slice(0, 6)) { const v = m.p[k]; p[k.slice(0, 10)] = typeof v === 'number' ? num(v, -1e9, 1e9, 0) : str(v, 40, ''); } return { s: int(m.s, 1, 999, 1), r: int(m.r, 0, 20, 0), from: str(m.from, 30, ''), subj: str(m.subj, 60, ''), body: str(m.body, 200, ''), p, read: m.read === true }; });
     if (Array.isArray(c.chase)) o.chase = c.chase.slice(0, 8).map((x) => int(x, 0, CFG.race.cars - 1, 0));
@@ -223,5 +243,5 @@ const Career2 = (() => {
     if (c.contract && o.contract) { o.contract.per = int(c.contract.per, 0, 1e6, 0); o.contract.col = str(c.contract.col, 9, ''); }
   }
   function sanHall(h) { return Array.isArray(h) ? h.slice(0, 12).filter((e) => e && typeof e === 'object').map((e) => ({ name: String(e.name || '').replace(/[<>]/g, '').slice(0, 20), nat: NATS.some((n) => n[0] === e.nat) ? e.nat : 'FR', num: Math.round(clamp(+e.num || 0, 0, 99)), seasons: Math.round(clamp(+e.seasons || 0, 0, 999)), titles: Math.round(clamp(+e.titles || 0, 0, 999)), wins: Math.round(clamp(+e.wins || 0, 0, 1e5)), podiums: Math.round(clamp(+e.podiums || 0, 0, 1e5)), races: Math.round(clamp(+e.races || 0, 0, 1e6)), fans: Math.round(clamp(+e.fans || 0, 0, 1e9)), legacy: Math.round(clamp(+e.legacy || 0, 0, 1e7)), owner: String(e.owner || '').replace(/[<>]/g, '').slice(0, 28) })) : []; }
-  return { defaults, mark, gains, useless, lvl, skillLv, nameOf, ownName, applySkills, applyBranches, addFans, fansCap, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, legacy, ivFx, sanitize, sanHall };
+  return { defaults, mark, gains, useless, lvl, skillLv, nameOf, ownName, applySkills, applyBranches, addFans, fansCap, fanRating, setFanRating, syncFans, migrateFans, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, legacy, ivFx, sanitize, sanHall };
 })();

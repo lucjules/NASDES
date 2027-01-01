@@ -343,7 +343,8 @@ const AI = (() => {
     if (!pit && ai.block > 0) { ai.block -= dt; if (ai.blockLat != null) latT = ai.blockLat; }          // l'attaquant déjà à côté (moins de 5 m) : pas de défense, les règles d'espace s'appliquent
     if (!pit && ai.wideT > 0) { ai.wideT -= dt; latT += ai.wideD * 2.6; }          // erreur : trajectoire élargie
     const lx = ai.lw > 0 ? ai.lw * Math.max(0, Line.W - LANE_MAX) : 0;          // sur la ligne, on va chercher la corde et l'extérieur plus près du bord que les couloirs
-    const lmin = pit ? -99 : LANE_MIN - lx, lmax = pit ? 99 : LANE_MAX + lx;           // la voie des stands est hors de la piste
+    const inLaneQ = !pit && car.restartLat != null && car.restartLat > LANE_MAX && !CFG.pit.none && ss > CFG.pit.entryS - 320 && ss < CFG.pit.exitS + 40;          // A5 : cible dans la voie des stands (qualifications)
+    const lmin = pit ? -99 : LANE_MIN - lx, lmax = pit || inLaneQ ? 99 : LANE_MAX + lx;           // la voie des stands est hors de la piste
     latT = clamp(latT + (pit ? 0 : push), lmin, lmax);
     // interdit de croiser une voiture : à côté (< 5,5 m) ou devant nous SI on la rattrape (portée = 5,5 m + 1,6 s de vitesse de rapprochement)
     // (une voiture qui suit à vitesse égale n'est pas retenue : elle doit pouvoir changer de côté pour dépasser)
@@ -380,7 +381,7 @@ const AI = (() => {
        et se déclencher pour toute voiture lente au bord de la piste (dans une épingle, une voiture qui passait normalement freinait).
        Par sécurité, l'attente d'affilée est bornée à 10 s (rjW, remis à zéro après 3 s sans attendre, rjN) */
     ai.rj = false;
-    if (!pit && (R.state === 'green' || R.state === 'qualy') && v < 0.5 * pf.vMax) {
+    if (!pit && !inLaneQ && (R.state === 'green' || R.state === 'qualy') && v < 0.5 * pf.vMax) {          // A5 : dans la voie, pas une sortie de piste
       const alat = Math.abs(pj.lat), sg = Math.sign(pj.lat) || 1, inw = -latV(car) * sg / Math.max(v, 1), eL = T.HW - 1;          // inw : part de la vitesse qui va vers le milieu de la piste
       if (car.surface >= 2 || alat > T.HW + 1.5 || ai.rec || (alat > LANE_MAX && (v < 4 || (inw > 0.5 && v < 0.25 * pf.vMax)))) ai.inc = true;          // pas une roue sur le vibreur : l'herbe, le gravier, nettement dehors, ou en remise en piste
       if (ai.inc) {

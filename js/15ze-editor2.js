@@ -623,7 +623,7 @@ Object.assign(Game, {
         '<div class="chips" style="margin-top:8px">' + chip(false, 'dup', T('Dupliquer')) + chip(C.ask === c.id, 'del', C.ask === c.id ? T('Confirmer la suppression') : T('Supprimer'), ' danger') + chip(false, 'champ', T('Championnat avec mes circuits'), L0.length > 1 ? '' : ' off') + '</div>');
       h += card(T('Code de partage'), '<textarea id="cedCode" class="qinput ghcode" rows="3" spellcheck="false" autocomplete="off" placeholder="OVT2.…" aria-label="' + T('Code de circuit') + '">' + escH(C.code || '') + '</textarea>' +
         '<div class="chips">' + chip(false, 'copy', T('Copier le code du circuit')) + chip(false, 'share', T('Partager le lien')) + chip(false, 'imp', T('Importer ce code')) + '</div>' +
-        '<p class="qnote">' + T('Les circuits créés se partagent par code ou par lien ; ils ne sont pas encore proposables dans un salon en ligne.') + '</p>');
+        '<p class="qnote">' + T('Les circuits créés se partagent par code ou par lien ; l\'hôte d\'un salon en ligne peut aussi proposer les siens (leur définition est envoyée aux invités).') + '</p>');
     }
     side.innerHTML = h; side.scrollTop = keep;
     const hn = $('cedHint'), ht = T(CED_HINT[C.tool] || ''); if (hn.textContent !== ht) { hn.textContent = ht; hn.classList.remove('off'); }          // l'aide revient à chaque changement d'outil

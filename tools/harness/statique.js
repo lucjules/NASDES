@@ -9,7 +9,7 @@
    E. manifestes et fixtures : JSON lisible ;
    F. pas de code avalé par un commentaire de fin de ligne ;
    G. anti-XSS : pas de puits dangereux (eval, document.write, outerHTML, gestionnaires en ligne), CSP stricte,
-      et les fonctions d'échappement/filtrage du chat sont exercées sur des charges d'injection ;
+      chaque puits HTML est classé point par point (D54, docs/XSS.md), et les fonctions d'échappement/filtrage sont exercées sur des charges d'injection ;
    H. confiance/publication : licence, crédits et vie privée présents, aucune promesse fausse dans la vitrine,
       et le banc de déterminisme échoue vraiment quand les courses diffèrent.
    Usage : node tools/harness/statique.js [--root=dossier]     Code de sortie 1 au premier défaut (tous sont listés). */
@@ -123,7 +123,36 @@ step('G. anti-XSS', () => {
       if (!netFilter(x).includes(doit)) ko('G. netFilter(' + JSON.stringify(x) + ') = ' + JSON.stringify(netFilter(x)) + ', attendu contenant ' + doit);
   } catch (e) { ko('G. extraction des fonctions du chat impossible : ' + e.message); }
   if (!/escH\(m\.n\)/.test(chat) || !/escH\(m\.q \? netQuickTxt\(m\.q\) : m\.x\)/.test(chat)) ko('G. la discussion du salon doit afficher pseudo et texte échappés (escH)');
-  return 'puits interdits absents, CSP stricte, échappement et filtre exercés';
+  /* D54 : chaque puits HTML est classé point par point (tools/audit-xss.js, docs/XSS.md) ;
+     un puits nouveau/modifié/disparu sans relecture fait échouer le banc */
+  const crypto = require('crypto');
+  let classified = [];
+  try { classified = JSON.parse(read('tools/harness/xss-sinks.json')); } catch (e) { ko('G. liste des puits XSS illisible : ' + e.message); }
+  const bag = new Map(); for (const x of classified) bag.set(x.h, (bag.get(x.h) || 0) + 1);
+  let sinks = 0; const byClass = {};
+  for (const x of classified) byClass[x.c] = (byClass[x.c] || 0) + 1;
+  for (const f of jsDir) read(f).split('\n').forEach((l, i) => {
+    if (!/\.innerHTML\s*[+]?=|insertAdjacentHTML|\.outerHTML\s*=/.test(l)) return;
+    sinks++;
+    const h = crypto.createHash('sha1').update(f + '\n' + l.trim()).digest('hex').slice(0, 12);
+    if (!bag.get(h)) ko('G. puits HTML non classé ' + f + ':' + (i + 1) + ' : relire puis node tools/audit-xss.js --write');
+    else bag.set(h, bag.get(h) - 1);
+  });
+  for (const [h, n] of bag) if (n > 0) ko('G. puits XSS classé mais disparu (' + h + ') : régénérer la liste après relecture');
+  /* noms reçus d'ailleurs filtrés comme le chat (D50) : fantôme/défi via ghName, écurie via cleanF */
+  const modes3 = read('js/15w-modes3.js'), ecuries = read('js/13l-ecuries.js');
+  const code2 = grab(menus, 'const escH', '\n') + '\n' + grab(chat, 'const netChatSan', '\n') + '\n' + grab(chat, 'const NET_BAD', 'const netPingTxt')
+    + '\n' + grab(modes3, 'const m3s', '\n') + '\n' + grab(modes3, 'const ghName', '\n')
+    + '\n' + grab(ecuries, 'const clean =', '\n') + '\n' + grab(ecuries, 'const cleanF', '\n');
+  try {
+    const ctx2 = { localStorage: { getItem: () => null, setItem: () => {} } };
+    vm.runInNewContext(code2 + '\nthis.__g = { ghName, cleanF };', ctx2);
+    for (const x of ['connard', 'c o n n a r d', 'moi@exemple.fr', '06 12 34 56 78', '<img src=x onerror=alert(1)>'])
+      if (!ctx2.__g.ghName(x).includes('***') && /[<]/.test(ctx2.__g.ghName(x))) ko('G. ghName laisse passer ' + x + ' → ' + ctx2.__g.ghName(x));
+    if (ctx2.__g.ghName('Pilote sympa') !== 'Pilote sympa') ko('G. ghName abîme un nom propre');
+    if (!ctx2.__g.cleanF('Écurie connard', 24).includes('***')) ko('G. cleanF (écuries) ne filtre pas');
+  } catch (e) { ko('G. extraction ghName/cleanF impossible : ' + e.message); }
+  return 'puits interdits absents, CSP stricte, ' + sinks + ' puits HTML classés (' + Object.entries(byClass).map(([c, n]) => c + ' ' + n).join(', ') + '), échappement et filtres exercés';
 });
 
 /* H : les promesses de la vitrine (README, publication, manifestes, page) ne doivent pas contredire le jeu réel */
@@ -138,6 +167,7 @@ step('H. confiance', () => {
   if (!/process\.exit\(allErr\.length \|\| diff \? 1 : 0\)/.test(read('tools/harness/determinism.js')))
     ko('H. determinism.js doit sortir en échec quand les courses diffèrent');
   /* garde-fous volet D : les correctifs ne doivent pas régresser en silence */
+  if (!/ETAT:DEBUT/.test(read('README.md')) || !has('docs/ETAT.md') || !has('docs/XSS.md')) ko('H. bloc état généré du README, docs/ETAT.md ou docs/XSS.md absent (node tools/inventaire.js --write)');
   if (!/property="og:image"/.test(html)) ko('H. og:image absent de index.html');
   if (/salons? privés?/.test(read('README.md'))) ko('H. README dit encore « salon privé » (qui a le code peut entrer)');
   if (/De 6 à 72 caractères/.test(read('js/15zzw-comptes.js'))) ko('H. indice mot de passe de récupération revenu à 6 caractères');

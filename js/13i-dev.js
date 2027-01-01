@@ -215,7 +215,7 @@ const Dev = (() => {
     else if (t) { const q = Career4.node(c, t).fx; v = (q.vMax || 0) * B.vMax * kv; a = q.accel || 0; g = q.grip || 0; b = q.brake || 0; w = -(q.wear || 0); d = -(q.armor || 0); f = -(q.fuelK || 0); x = q.draftK || 0; if (q.pitK) s = -q.pitK * CFG.pit.base; }
     else { const o = {}; o[key] = 1; const q = bonusOf(c, o, { eng: 0 }); v = q.vMax * kv; a = q.accel / B.accel; g = q.grip / B.grip; b = q.brake / B.brake; w = q.wear; d = q.armor; }
     const n1 = (y) => { const z = Math.abs(y) < 0.95 ? Math.max(0.1, Math.round(y * 10) / 10) : Math.round(y * 10) / 10; return I18N.lang === 'en' ? String(z) : String(z).replace('.', ','); };
-    if (v > 0) out.push(T('+{n} km/h en pointe', { n: n1(v * 3.6) })); if (a > 0) out.push(T('+{n} % d\'accélération', { n: n1(a * 100) })); if (g > 0) out.push(T('+{n} % d\'adhérence', { n: n1(g * 100) }));
+    if (v > 0) { const mph = typeof Game !== 'undefined' && Game.profile && Game.profile.opt.units; out.push(mph ? T('+{n} mph en pointe', { n: n1(v * 2.23694) }) : T('+{n} km/h en pointe', { n: n1(v * 3.6) })); } if (a > 0) out.push(T('+{n} % d\'accélération', { n: n1(a * 100) })); if (g > 0) out.push(T('+{n} % d\'adhérence', { n: n1(g * 100) }));
     if (b > 0) out.push(T('+{n} % de freinage', { n: n1(b * 100) })); if (w > 0) out.push(T('−{n} % d\'usure des pneus', { n: n1(w * 100) })); if (d > 0) out.push(T('−{n} % de dégâts', { n: n1(d * 100) }));
     if (f > 0) out.push(T('−{n} % de carburant', { n: n1(f * 100) })); if (x > 0) out.push(T('+{n} % d\'aspiration', { n: n1(x * 100) })); if (s > 0) out.push(T('arrêts au stand {n} s plus courts', { n: n1(s) }));
     return out;
@@ -281,7 +281,7 @@ const Dev = (() => {
     if (!Array.isArray(c.tr)) return; let best = -1, bi = -1;
     for (let i = 0; i < c.tr.length; i++) {
       if (i === c.team || !TEAMS[i]) continue;
-      const g = P.rv * 0.0025 * (0.5 + TEAMS[i].base) * rng() * (1 + 0.5 * Math.min(1, made(c) / 8)) * (typeof Inter !== 'undefined' && Inter.on(c) && Inter.left(c) === 1 ? 1 - Inter.aiPrep(c, i) : 1); c.tr[i] = Math.min(0.97, c.tr[i] + g);          // audit 8 (lot J) : en saison d'annonce, chaque écurie prépare aussi la suivante
+      const stack = ['engine', 'tires', 'body', 'crew'].reduce((a, k) => a + ((c.up && c.up[k]) | 0), 0) + ['aero', 'engine', 'chassis', 'rel'].reduce((a, k) => a + (c.rd[k] | 0), 0), g = P.rv * 0.0025 * (0.5 + TEAMS[i].base) * rng() * (1 + 0.25 * Math.min(1, made(c) / 8) + 0.45 * Math.min(1, stack / 24))          /* développement rival symétrique à l'empilement total du joueur (C39 v3) : +45 % de croissance à 24 niveaux cumulés */ * (typeof Inter !== 'undefined' && Inter.on(c) && Inter.left(c) === 1 ? 1 - Inter.aiPrep(c, i) : 1); c.tr[i] = Math.min(0.97, c.tr[i] + g);          // audit 8 (lot J) : en saison d'annonce, chaque écurie prépare aussi la suivante
       if (g > best) { best = g; bi = i; }
     }
     if (bi >= 0 && c.round % 3 === 1 && P.depts.length > 1) {
@@ -332,3 +332,5 @@ const Dev = (() => {
 
 /* nouvelle saison : le règlement tombe juste après le passage à la saison suivante ; Career.endSeason appelle Dev.season (audit 8,
    lot J : l'ancienne surcouche de Career.endSeason est retirée) */
+
+Object.assign(I18N.en, { '+{n} mph en pointe': '+{n} mph top speed' });          // B40

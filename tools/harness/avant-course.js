@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Banc de l'avant-course (docs/AVANT-COURSE.md). Usage : node tools/harness/avant-course.js [--out=dossier]
-   La pluie annoncée est celle qui tombe ; l'écran s'ouvre quand il y a un choix, se pilote au clavier, monte les pneus choisis ; en kart, ces
+   La prévision est probabiliste (A34) ; l'écran s'ouvre quand il y a un choix, se pilote au clavier, monte les pneus choisis ; en kart, ces
    pneus restent toute la course ; sur un ovale, l'averse interrompt la course, puis elle repart au sec. Sortie 1 si un contrôle échoue. */
 const L = require('./lib.js');
 const fails = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fails.push(m); };
@@ -51,9 +51,9 @@ async function ovale(br) {
     const G = NASDES.Game, o = {}; G.setMode('quick'); Object.assign(Save.quick.last, { field: 12, weather: 1, laps: 3, phys: 1 }); G.raceDiscId = 'stock'; G.trackOverride = 'inter'; G.startRace(7); o.proba = RedFlag.averse > 0; const R = G.race; R.laps = 12;
     Avant.close(); Tele.skip(G); G.beginRace(); const run = (f, n) => { for (let i = 0; i < n * 30; i++) { if (f()) return true; G.step(1 / 30); } return false; };
     o.vert = run(() => R.state === 'green' && !R.rolling, 90); RedFlag.at = 8; o.rouge = run(() => R.red, 60); run(() => false, 6.5); o.eau = Weather.rain; o.lent = G.cars.filter((c) => !c.gone && !c.out && Math.hypot(c.vx, c.vz) > 30).length;
-    o.repart = run(() => !R.red, 20); o.sec = Weather.wet; o.reprend = run(() => R.state === 'green' && R.flag !== 'yellow' && !R.red, 120); o.pluie = Weather.rain; o.encore = R.redDone; return o;
+    o.repart = run(() => !R.red, 20); o.sec = Weather.wet; o.lw = Weather.lineWet(); o.reprend = run(() => R.state === 'green' && R.flag !== 'yellow' && !R.red, 120); o.pluie = Weather.rain; o.encore = R.redDone; return o;
   });
-  ok(r.proba && r.vert && r.rouge && r.eau > 0.3, 'ovale : l\'averse interrompt la course (pluie ' + (+r.eau).toFixed(2) + ')'); ok(r.repart && r.sec === 0 && r.reprend && r.pluie === 0, 'ovale : la course repart sur une piste sèche'); ok(r.lent === 0, 'ovale : tout le monde ralentit sous le drapeau rouge (' + r.lent + ')');
+  ok(r.proba && r.vert && r.rouge && r.eau > 0.3, 'ovale : l\'averse interrompt la course (pluie ' + (+r.eau).toFixed(2) + ')'); ok(r.repart && r.sec > 0 && r.sec < 0.4 && r.lw < 0.25 && r.reprend && r.pluie === 0, 'ovale : la course repart sur une piste qui finit de sécher (humidité ' + (+r.sec).toFixed(2) + ')');          // A41 : séchage progressif, plus instantané ok(r.lent === 0, 'ovale : tout le monde ralentit sous le drapeau rouge (' + r.lent + ')');
   ok(!errs.length, 'ovale : aucune erreur de page ' + (errs[0] || '')); await ctx.close();
 }
 (async () => {

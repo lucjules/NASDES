@@ -108,7 +108,7 @@ const SET_FOLDS = {
 };
 const SET_REGROUP = {
   game: ['lang', 'units'],
-  start: ['startLock', 'formation', 'qualyFmt'],
+  start: ['startLock', 'formation', 'qualyFmt', 'qdur'],
   rules: ['redflag', 'limits'],
   drs: ['drs', 'p2p'],
   foes: ['chaos', 'aiAdapt', 'coach'],
@@ -242,10 +242,10 @@ Object.assign(Game, {
         '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
         (Save.ok ? '' : row('Sauvegarde indisponible', 'Le navigateur refuse d\'écrire : la progression sera perdue à la fermeture. Exporte ta partie maintenant pour garder une copie.', chip('export', 'Exporter maintenant', 'danger'))) +
         (Save.avantImportInfo && Save.avantImportInfo() ? row('Copie d\'avant import', 'La partie gardée avant le dernier import ou remplacement. La restaurer échange les deux parties : rien n\'est perdu.', chip('restoreimp', 'Restaurer')) : '') +
-        row('Hors ligne et voix', 'État de la copie hors ligne et des voix enregistrées sur cet appareil. Les voix se téléchargent à la demande (environ 8 Mo par langue) ; sans elles, la synthèse du navigateur prend le relais.', chip('voixdl', 'Télécharger les voix') + chip('majcheck', 'Vérifier les mises à jour')) +
+        row('Hors ligne et voix', 'État de la copie hors ligne et des voix enregistrées sur cet appareil. Les voix se téléchargent à la demande (environ 8 Mo par langue) ; sans elles, la synthèse du navigateur prend le relais.', chip('voixdl', 'Télécharger les voix') + chip('voixpurge', 'Effacer les voix téléchargées') + chip('majcheck', 'Vérifier les mises à jour')) +
         '<div class="note" id="pwaEtat"></div>' +
         row('Journal technique', 'Les dernières erreurs vues par le jeu sur cet appareil (jamais envoyées). À copier si tu signales un bug.', chip('journal', 'Copier')) +
-        row('Tout effacer', 'Efface sur cet appareil : carrières, trophées, livrée, réglages, replays, pseudo d\'invité et session connectée. Ton compte et ta sauvegarde en ligne ne sont pas effacés (Mon compte → Supprimer mon compte).', chip('wipe', 'Effacer', 'danger')) +
+        row('Tout effacer', 'Efface sur cet appareil : carrières, trophées, livrée, réglages, replays, pseudo d\'invité, session connectée, copie hors ligne et voix téléchargées. Ton compte et ta sauvegarde en ligne ne sont pas effacés (Mon compte → Supprimer mon compte).', chip('wipe', 'Effacer', 'danger')) +
         row('Crédits', 'Les outils, polices, pictogrammes, personnages et voix utilisés par le jeu, avec leurs licences.', chip('credits', 'Voir')) + '<div class="credits" id="slCred" hidden></div>';
     } else if (g === 'online') {
       const chatOff = typeof netStore === 'function' && netStore('ovalia.chatoff.v1', 0) === 1;
@@ -309,6 +309,7 @@ Object.assign(Game, {
       setTimeout(() => { if (el.isConnected && el._t) { el._t = 0; el.textContent = T('Restaurer'); } }, 4000);
     }
     else if (a === 'voixdl') this.voixDownload(el);
+    else if (a === 'voixpurge') { const G = this; (window.PWA && PWA.purgerVoix ? PWA.purgerVoix() : Promise.resolve(0)).then((n) => { G.toast(n ? T('Voix téléchargées effacées ({n} fichiers)', { n }) : T('Aucune voix téléchargée à effacer'), 3000); G.renderSettings(); }); }
     else if (a === 'majcheck') { if (window.PWA && PWA.verifier()) this.toast(T('Vérification des mises à jour…'), 2000); else this.toast(T('Hors ligne non disponible ici (page ouverte depuis le disque ?).'), 3000); setTimeout(() => this.pwaEtatMaj(), 2500); }
     else if (a === 'journal') {
       const txt = (window.OVALIA_JOURNAL && OVALIA_JOURNAL.text()) || '';
@@ -374,6 +375,8 @@ Object.assign(Game, {
     /* pas de persist() ici : « tout effacer » ne réécrit pas aussitôt une sauvegarde neuve ;
        elle naîtra au premier vrai changement. Les replays (IndexedDB) sont attendus, échec dit. */
     this.renderSettings(); this.homeBar && this.homeBar();
+    /* purge aussi la copie hors ligne et les voix téléchargées (D28) : « tout effacer » doit tout effacer */
+    if (window.caches) caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('ovalia')).map((k) => caches.delete(k)))).catch(() => {});
     Rejeux.clear().then(
       () => this.toast(T('Reparti de zéro sur cet appareil, session déconnectée. Ton compte en ligne, lui, existe toujours.'), 3600),
       () => this.toast(T('Données effacées, mais les replays n\'ont pas pu être supprimés sur cet appareil.'), 4200));
