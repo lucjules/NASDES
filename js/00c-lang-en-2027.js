@@ -1718,3 +1718,68 @@ Object.assign(I18N.en, {
   "Voix téléchargées effacées ({n} fichiers)": "Downloaded voices erased ({n} files)",
   "Aucune voix téléchargée à effacer": "No downloaded voices to erase"
 });
+/* volet D : allocation de trains, pénalités US en positions, lest tourisme, CLM, championnat 24 manches */
+Object.assign(I18N.en, {
+  "NEUTRALISATION CONTRÔLÉE": "CONTROLLED CAUTION",
+  "Fin de manche : stands ouverts, ordre figé pour la relance": "Stage break: pits open, order frozen for the restart",
+  "QUEUE DE TOUR": "TAIL OF THE LAP",
+  "Passage non effectué : tu seras classé en queue de ton tour": "Pass-through not served: you will be scored at the tail of your lap",
+  "QUEUE DE FILE": "TAIL END",
+  "Pénalité ({w}) : tu relanceras en queue de la file la plus longue": "Penalty ({w}): you will restart at the tail end of the longest line",
+  "Pénalité ({w}) : tu seras classé en queue de ton tour": "Penalty ({w}): you will be scored at the tail of your lap",
+  "ligne de sortie des stands franchie trop tôt": "pit exit line crossed too early",
+  "Seul en piste, {n} tours. Ton meilleur tour devient le record de ce circuit dans cette catégorie, et la voiture fantôme le rejoue.": "Alone on track, {n} laps. Your best lap becomes the record for this track in this class, and the ghost car replays it.",
+  "Lest de succès : {n}": "Success ballast: {n}",
+  "Chaque touche ajoute une manche : le même circuit peut revenir plusieurs fois.": "Each tap adds a round: the same track can come back several times.",
+  "Retirer cette manche": "Remove this round",
+  "Points de manche (stages)": "Stage points",
+  "Oui, ajoutés au championnat": "Yes, added to the championship",
+  "{n} manches au maximum": "{n} rounds at most",
+  "Plus de train option : train prime monté": "No option set left: primary set fitted",
+  "Allocation de trains": "Tyre allocation",
+  "{p} prime · {o} option": "{p} primary · {o} option",
+  "option montée": "option set on",
+  "← train prime au prochain arrêt · → train option (plus tendre, s'use plus vite). Allocation épuisée : on remonte le train le moins usé.": "← primary set at the next stop · → option set (softer, wears faster). Allocation used up: the least worn set goes back on.",
+  "Lest de succès : +{n} kg sur ta voiture.": "Success ballast: +{n} kg on your car.",
+  "Allocation : {p} trains prime et {o} train(s) option pour la course (qualifications comprises).": "Allocation: {p} primary sets and {o} option set(s) for the race (qualifying included)."
+});
+Object.assign(I18N.en, {          /* volet E : monoplaces, endurance, en ligne */
+  "Essais libres avant les qualifications": "Free practice before qualifying",
+  "Monoplaces et endurance : une séance libre courte pour apprendre le circuit et régler la voiture, avant les qualifications. Bouton Passer si tu es pressé.": "Single-seaters and endurance: a short free session to learn the track and set up the car, before qualifying. Skip button if you are in a hurry.",
+  "Courts": "Short", "Longs": "Long",
+  "Mode attaque (Formule électrique)": "Attack mode (electric formula)",
+  "À activer en passant dans la zone d'activation, hors trajectoire : puissance en plus, mais chaque activation est obligatoire, sinon pénalité de temps à l'arrivée.": "Activate it by driving through the activation zone, off the racing line: extra power, but every activation is mandatory, otherwise a time penalty at the finish.",
+  "2 × 45 s, obligatoires": "2 × 45 s, mandatory", "1 × 90 s, obligatoire": "1 × 90 s, mandatory",
+  "3 × 30 s, obligatoires": "3 × 30 s, mandatory", "Libre, sans obligation": "Free, no obligation",
+  "Relais de pilotes (endurance)": "Driver stints (endurance)",
+  "Sur les courses longues de GT, proto et hyper : tu partages la voiture avec un coéquipier, changement de pilote aux stands.": "In long GT, prototype and hypercar races: you share the car with a team-mate, driver change in the pits.",
+  "ESSAIS LIBRES": "FREE PRACTICE", "2 TOURS · MOYENNE": "2 LAPS · AVERAGE", "TOUR 1/2": "LAP 1/2",
+  "{t} · premier tour, encore un : la moyenne des deux comptera": "{t} · first lap, one more: the average of the two will count",
+  "Deux tours lancés, la moyenne compte. Choisis tes pneus, la séance commence quand tu sors.": "Two flying laps, the average counts. Choose your tyres, the session starts when you go out.",
+  "Essais libres terminés : place aux qualifications": "Free practice over: time for qualifying",
+  "Q1 puis hyperpole (les 10 meilleurs, 5 par classe en multi-classes)": "Q1 then hyperpole (top 10, 5 per class in multi-class)",
+  "deux tours lancés, la moyenne compte (ovale)": "two flying laps, the average counts (oval)",
+  "mode attaque non utilisé": "attack mode not used",
+  "Dernier tour : il te reste {a} mode(s) attaque obligatoire(s), sinon pénalité de temps !": "Last lap: you still have {a} mandatory attack mode(s), otherwise a time penalty!",
+  "Zone d'activation : touche le bouton MODE ATTAQUE ({a} restant(s), {s} s)": "Activation zone: hit the ATTACK MODE button ({a} left, {s} s)",
+  "Mode attaque {s} s · encore {a} activation(s) obligatoire(s)": "Attack mode {s} s · {a} mandatory activation(s) left",
+  "Mode attaque {s} s · activations terminées": "Attack mode {s} s · activations done",
+  "Ton coéquipier": "Your team-mate",
+  "Grille de départ": "Starting grid", "Tirage": "Draw", "Classement du salon": "Room standings",
+  "Grille au classement du salon": "Grid by room standings",
+  "Lancé sur ovale": "Rolling on ovals", "Départ lancé sur ovale": "Rolling start on ovals",
+  "Neutralisations et manches": "Cautions and stages",
+  "Neutralisations et manches : salon privé seulement.": "Cautions and stages: private rooms only.",
+  "Oui, arbitrées par l'hôte": "Yes, host-refereed"
+});
+Object.assign(I18N.en, { "Un pilote a une ancienne version : neutralisations, départ lancé et 25 % désactivés pour cette course": "A driver has an older version: cautions, rolling start and 25% are off for this race" });
+
+Object.assign(I18N.en, {          /* volet A v5 : honnêteté qualifications */
+  "Panne sèche : retour au garage, la séance continue sans toi": "Out of fuel: back to the garage, the session goes on without you",
+  "Voie des stands : limiteur {n} km/h, ton emplacement est indiqué": "Pit lane: limiter {n} km/h, your box is marked",
+  "Vitesse dans la voie : avertissement de la direction, tour annulé": "Pit lane speeding: stewards' warning, lap deleted",
+  "Classement : écart avec la pole": "Standings: gap to pole",
+  "Classement : meilleur temps": "Standings: best lap",
+  "Tab ou L3 maintenu · G ou R3 : écart, intervalle, meilleur temps": "Hold Tab or L3 · G or R3: gap, interval, best lap",
+  "EN TOUR": "ON A LAP", "AU STAND": "IN THE PITS", "ÉLIMINÉ": "ELIMINATED"
+});

@@ -66,7 +66,8 @@ const Avant = (() => {
   }
   /* ce que la pluie change dans ce sport */
   function note() {
-    const regles = [O.min ? T('Arrêt obligatoire : au moins un arrêt avec changement de pneus.') : '', O.two ? T('Deux gommes sèches obligatoires (sauf pneus pluie montés).') : '', Game.parcFerme ? T('Parc fermé : réglages figés.') : '', T('Carburant au départ : {n} %.', { n: Math.round(100 * Game.player.fuel / FUEL.tank) })].filter(Boolean).join(' ');          // A35 : charge de départ visible
+    const al = Trains.left(Game), lest = Game.player.lest > 0 ? T('Lest de succès : +{n} kg sur ta voiture.', { n: Game.player.lest }) : '';
+    const regles = [al ? T('Allocation : {p} trains prime et {o} train(s) option pour la course (qualifications comprises).', { p: al.primeTot, o: al.optTot }) : '', lest, O.min ? T('Arrêt obligatoire : au moins un arrêt avec changement de pneus.') : '', O.two ? T('Deux gommes sèches obligatoires (sauf pneus pluie montés).') : '', Game.parcFerme ? T('Parc fermé : réglages figés.') : '', T('Carburant au départ : {n} %.', { n: Math.round(100 * Game.player.fuel / FUEL.tank) })].filter(Boolean).join(' ');          // A35 : charge de départ visible
     if (regles) return regles + (O.averse ? ' ' + T('On ne court pas mouillé ici : la piste est séchée, puis on repart.') : '');          // A23/A46 : seuils et règles de ce mode, avant le départ
     if (O.averse) return T(Track.dirt ? 'On ne court pas sur la terre détrempée : elle est retassée, puis on repart.' : 'On ne court pas mouillé sur un ovale : la piste est séchée, puis on repart. Un arrêt juste avant l\'averse serait perdu.');
     if (O.lock) return T('Ces pneus restent toute la course, pour tous les pilotes.');

@@ -226,7 +226,7 @@ function carPerf(car, out) {
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
   const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK, F = car.fx || SETUP_FX;          // F : poids de chaque réglage dans ce sport (05z-sports.js)
-  let g = C.grip, vm = 1, ac = 1, br = 1;
+  let g = C.grip * (car._optTire ? 1.045 : 1), vm = 1, ac = 1, br = 1;          // train option stock-car (05z-trains.js) : plus tendre, plus d'adhérence
   const wet = Weather.wet > 0 ? wetAt(car) : 0;          // humidité sous la voiture : la trajectoire sèche avant le reste
   g *= compWet(C, wet, v, Phys.wetK, Phys.aqua, P.wetK || 1);
   if (Phys.temp) g *= tireTempGrip(car);
@@ -400,7 +400,7 @@ function stepCar(car, h) {
   if (!car.hold) {
     const wet = Weather.wet > 0 ? wetAt(car) : 0;          // des pneus pluie s'épargnent en roulant dans l'humide, à côté de la trajectoire sèche
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
-    let wm = C.wear * Phys.wearK * (S ? setupWear(S, F, KS) : 1);
+    let wm = C.wear * (car._optTire ? 1.55 : 1) * Phys.wearK * (S ? setupWear(S, F, KS) : 1);          // l'option s'use vite : c'est le prix de l'adhérence
     wm *= fond(C, wet);                                                       // pneus pluie sur le sec : ils fondent
     { const dw = CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk + 3 * car.lockK + 1.5 * (car.spinK || 0)) * h;
       if (car.tireF == null || car.tire < car.tireF - 0.002 || car.tire < car.tireR - 0.002) { car.tireF = car.tire; car.tireR = car.tire; }          // A33 : usure par essieu (freinage devant, motricité et glisse derrière)

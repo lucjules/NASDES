@@ -42,6 +42,7 @@ const Classement = (() => {
       if (d >= L) { const n = Math.floor(d / L); return '+' + n + ' ' + T(n > 1 ? 'tours' : 'tour'); }
       return fmtGap(Math.max(0, G.time - R.greenTime + (R.tOff || 0) - a.finishTime + Math.max(0, d) / v));
     }
+    if (R.state === 'grid' || R.state === 'countdown') return '—';          // pas d'écart avant le départ
     const d = a.dist - c.dist;
     if (d >= L) { const n = Math.floor(d / L); return '+' + n + ' ' + T(n > 1 ? 'tours' : 'tour'); }
     return fmtGap(Math.max(0, d / v));          // B44
@@ -141,8 +142,9 @@ const Classement = (() => {
       if (i > prev + 1) h += '<div class="gap"></div>';
       else if (B.keep && i === B.keep && !r.el) h += '<div class="cut"></div>';
       if (r.el && !elSaid) { elSaid = true; h += '<div class="elh">' + T('ÉLIMINÉS') + '</div>'; }
+      const qm2 = (G.profile.opt.twGap | 0) % 3, prev2 = idx[idx.indexOf(i) - 1], qtxt = r.el || !isFinite(r.t) ? r.txt : qm2 === 1 && prev2 != null && isFinite(B.rows[prev2].t) && !B.rows[prev2].el ? '+' + dec(r.t - B.rows[prev2].t, 3) : qm2 === 2 ? t3(r.t) : r.txt;          // G en qualifications : écart pole / intervalle / meilleur temps
       h += '<div class="row q' + (c === p ? ' me' : '') + (r.ko ? ' ko' : '') + (r.el ? ' el' : '') + (r.fl ? ' ' + r.fl : '') + '"><b>' + r.pos + '</b><i style="background:' + hex6(c.color) + '"></i>' +
-        '<small class="n">' + c.num + '</small><span>' + esc(c.tag) + '</span><small class="rn' + (r.pit ? ' p' : '') + '">' + (r.run ? '●' : r.pit ? 'P' : '') + '</small><em>' + r.txt + '</em>' + (B.tyres ? '<small class="y" style="color:' + Tyres.info(c.comp).col + '">' + (r.pit && r.txt === '—' ? '' : letter(c)) + '</small>' : '') + '</div>';
+        '<small class="n">' + c.num + '</small><span>' + esc(c.tag) + '</span><small class="rn' + (r.pit ? ' p' : '') + '">' + (r.run ? '●' : r.pit ? 'P' : '') + '</small><em>' + qtxt + '</em>' + (B.tyres ? '<small class="y" style="color:' + Tyres.info(c.comp).col + '">' + (r.pit && r.txt === '—' ? '' : letter(c)) + '</small>' : '') + '</div>';
       prev = i;
     }
     return h;
@@ -182,6 +184,12 @@ const Classement = (() => {
 
   /* ---------- classement plein écran ---------- */
   function fullHtml(G) {
+    if (G.race.state === 'qualy' && G.qualy) {          // Tab en qualifications : le classement de la séance, pas celui d'une course qui n'a pas commencé
+      const B = Qualy.board(G); if (!B) return '';
+      let h = '<div class="sh"><b>' + esc(B.name) + '</b><span>' + esc(B.clock) + '</span></div><table><thead><tr>' + ['P', 'N°', 'Pilote', 'Meilleur tour', 'Écart', 'Gomme', 'État'].map((x, i) => '<th' + (i === 2 ? ' class="l"' : '') + '>' + T(x) + '</th>').join('') + '</tr></thead><tbody>';
+      for (const r of B.rows) { const c = r.c, cp = Tyres.info(c.comp); h += '<tr class="' + (c === G.player ? 'me' : '') + (r.el ? ' ab' : '') + '"><td><b>' + r.pos + '</b></td><td><i style="background:' + hex6(c.color) + '"></i>' + c.num + '</td><td class="l">' + esc(c.name) + '</td><td>' + (isFinite(r.t) ? t3(r.t) : '—') + '</td><td>' + r.txt + '</td><td style="color:' + cp.col + '">' + letter(c) + ' ' + esc(T(cp.name)) + '</td><td>' + (r.el ? T('ÉLIMINÉ') : r.run ? T('EN TOUR') : r.pit ? T('AU STAND') : '') + '</td></tr>'; }
+      return h + '</tbody></table><div class="sf">' + T('Tab ou L3 maintenu · G ou R3 : écart, intervalle, meilleur temps') + '</div>';
+    }
     const o = G.order, p = G.player, R = G.race, M = marks(G, o), rv = G.mode === 'career' && G.career ? G.career.rival : -1, sp = special(G);
     const sb = [Infinity, Infinity, Infinity];
     for (const c of o) if (c.secBest) for (let k = 0; k < 3; k++) if (c.secBest[k] < sb[k]) sb[k] = c.secBest[k];
@@ -206,7 +214,7 @@ const Classement = (() => {
   const wanted = (G) => (held || padHeld || pinned) && inRace(G);
   function setGap(G, v) {
     const o = G.profile.opt; o.twGap = v == null ? ((o.twGap | 0) + 1) % (noSec(G) ? 3 : 4) : v; G.towerT = 9; fullT = 9;
-    if (G.toast) G.toast(T(['Classement : écart au leader', 'Classement : intervalle avec la voiture de devant', 'Classement : dernier tour', 'Classement : secteurs du tour'][o.twGap]), 1600);
+    if (G.toast) G.toast(G.race.state === 'qualy' ? T(['Classement : écart avec la pole', 'Classement : intervalle avec la voiture de devant', 'Classement : meilleur temps'][o.twGap % 3]) : T(['Classement : écart au leader', 'Classement : intervalle avec la voiture de devant', 'Classement : dernier tour', 'Classement : secteurs du tour'][o.twGap]), 1600);
     if (G.persist) G.persist();
   }
   /* appelé à chaque image par Game.updateHud : manette (L3 maintenu, R3), plein écran rafraîchi 4 fois par seconde */

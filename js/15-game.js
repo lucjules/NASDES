@@ -214,7 +214,7 @@ const Game = {
     this.seed = seed; this.rng = mulberry32(seed); this.simRng = mulberry32(((seed ^ 0x5bd1e995) >>> 0) || 1);
     { const off = this.time; this.time = 0; this.time0 = 0; if (this._raisedAt != null) this._raisedAt -= off; this._blueShown = 0; this._rkT = -9; this._aidT = 0; this._fsT = 0; this._acT = 0; }          // l'horloge de jeu repart de 0 à chaque course : avec la même graine, les mêmes calculs donnent les mêmes arrondis (plan 2027, lot 2)
     const R = this.race; R.state = 'grid'; R.t = 0; R.goTime = CFG.race.goTime; /* avant : gardé de la course d'avant ; en ligne, chacun partait à une heure différente */ R.finishCount = 0; R.cut = false; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.gridSet = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
-    R.sb = [null, null, null]; R.fl = null;          // audit 8 (lot D) : meilleur temps de la course par secteur et meilleur tour, avec leur auteur ({ t, c })
+    R.sb = [null, null, null]; R.fl = null; this._pracDone = false;          // audit 8 (lot D) : meilleur temps de la course par secteur et meilleur tour, avec leur auteur ({ t, c })
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; this.orderLoss = 0; PitCrew.clear();
     $('results').classList.remove('on');
@@ -236,7 +236,7 @@ const Game = {
     this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D), disc: D && D.id, field: D && D.field, twoComp: !!(D && D.twoComp), mstop: !!(career && D && !D.twoComp && this.venue && this.venue.laps >= 6 && this.venue.laps * lapRef(tdef, D) >= 540) }) : []; /* les primes passent à l'échelle de la catégorie plus bas, avec Diff.pay (lot G : elles l'étaient deux fois) */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this._resGel = false; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
-    R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? (sp.essai ? 3 : 5) : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
+    R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? (sp.essai ? 3 : (Save.quick.last.ttLaps || 5)) : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp || (this.qm && (this.qm.id === 'duel' || this.qm.id === 'inv')) ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
     const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : !sp ? this.quickTeam() : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide si tu cours pour ton compte ; lot G : ou l'écurie choisie)
     /* toutes les voitures, même celles qui ne courent pas cette fois : sinon le vainqueur de la course d'avant, absent de celle-ci, gardait sa
@@ -815,7 +815,7 @@ const Game = {
             PitCrew.leave(p.stall, c); p.stage = 'out';
             if (c === this.player && p.assist) { c.ctrl = this.playerCtrl; c.ai = null; c.hold = false; c.limiter = Math.max(this.profile.opt.assist, this.profile.opt.brakeA) >= 1; this.toast(T('C\'est reparti : sors des stands au limiteur'), 1800); }      // stands pilotés : on rend le volant dès la fin du service
           }
-        } else { if (!p._linePen && ss > PT.laneStart && ss < PT.laneEnd - 5 && Math.abs(c.pj.lat) < Track.HW - 0.5 && spd > PT.limit * 0.8) { p._linePen = true; Rules.penalize(this, c, 'line', { k: 5 }); if (c === this.player) this.toast(T('Ligne de sortie des stands franchie trop tôt : pénalité'), 3000); } if (ss > PT.endS) this.leavePit(c, !p.miss); }          // A28 : ligne de sortie sanctionnée
+        } else { if (!p._linePen && ss > PT.laneStart && ss < PT.laneEnd - 5 && Math.abs(c.pj.lat) < Track.HW - 0.5 && spd > PT.limit * 0.8) { p._linePen = true; Rules.penalize(this, c, 'pitline', { k: 5 }); if (c === this.player) this.toast(T('Ligne de sortie des stands franchie trop tôt : pénalité'), 3000); } if (ss > PT.endS) this.leavePit(c, !p.miss); }          // A28 : ligne de sortie sanctionnée
         continue;
       }
       if (c.ai && c !== this.player && !c.out && !this.derby && R.state === 'green' && c.stillT > 6 && Track.inPit(c.pj.s, c.pj.lat)) { const ss = Track.sSigned(c.pj.s); if (ss > PT.laneStart && ss < PT.laneEnd) { c.pit = { stage: 'out', stall: -1, sStall: ss, t: 0, dur: 0, age: 0, lat0: c.pj.lat, takeS: ss, pass: true, miss: true }; continue; } }          // arrêt abandonné, coincée dans la voie : on la guide jusqu'à la sortie (avant : la dépanneuse l'enlevait au bout de 20 s)
@@ -1008,7 +1008,7 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() { Humeur.save(this); if (this.dirtSettle() || this.duelEnd() || this.prefinalEnd()) return; this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
+  settle() { Humeur.save(this); if (this.dirtSettle() || this.duelEnd() || this.prefinalEnd() || this.heatEnd()) return; this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
   settleRace() {
     if (this.report) return;
     if (this.special) { this.settleSpecial(); return; }
@@ -1390,10 +1390,10 @@ const Game = {
     if (R.state === 'grid' && (this.netRun || (typeof Duo !== 'undefined' && Duo.on) || this.special)) this.detail(T('Règles de ce mode : pas d\'avant-course ni de tour de formation ; arrêt obligatoire et deux gommes selon la longueur, comme en course rapide.'), 3600);          // A46
     const wk = this.mode === 'career' && !this.special && R.state === 'grid' && Weekend.on(this.career);          // R4 : séances du week-end avant la course (passées, simulées ou jouées)
     const q = wk ? Weekend.go(this) : this.profile.opt.qualy && !this.special && R.state === 'grid' && Sport.of(this).quali;          // derby, camions monstres, drift : pas de tour chronométré, on part de la place choisie
-    if (q) Qualy.start(this);           // qualifications au format de la série (carrière) ou du réglage (course rapide)
+    if (q) Qualy.start(this, Qualy.practiceWanted && Qualy.practiceWanted(this));           // essais libres courts d'abord (réglage), puis qualifications au format de la série ou du réglage
     else if (R.state === 'grid') Avant.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
     if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
-    if (wk && this.wkRun && this.wkRun.k === 'prefinal') this.flagBanner = { txt: Weekend.name(this.wkRun).toUpperCase(), cls: 'fin', until: this.time + 2.4 };          // A44/A47
+    if (wk && this.wkRun && ['prefinal', 'heats', 'survival'].includes(this.wkRun.k)) this.flagBanner = { txt: Weekend.name(this.wkRun).toUpperCase(), cls: 'fin', until: this.time + 2.4 };          // A44/A47 ; volet C : manches conduites
   },
   onAgain() {                  // bouton principal des résultats (R9 : les cas des modules, autrefois 6 surcouches, dans l'ordre où elles s'appliquaient)
     if (this.againDirt() || this.againTour() || this.againHist() || this.againModes() || this.againPar() || this.againSide()) return;
@@ -1516,7 +1516,10 @@ const Game = {
   },
   onPlayerFinish() {         // drapeau à damier : l'IA prend le volant pour le tour d'honneur
     const p = this.player, R = this.race;
-    if (R.fl && R.fl.c === p && p.finishPos > 0 && p.finishPos <= 10 && Sport.of(this).chrono) { this.stats.flPoint = (this.stats.flPoint || 0) + 1; this.toast(T('Meilleur tour en course et dans les points : le point bonus est pour toi !'), 4200); this.flagBanner = { txt: T('POINT DU MEILLEUR TOUR'), cls: 'fin', until: this.time + 3 }; }          // surprise sport : le point du meilleur tour
+    if (R.fl && R.fl.c === p && p.finishPos > 0 && Sport.of(this).chrono && typeof Weekend !== 'undefined' && Weekend.flPoint(this.mode === 'career' && this.career ? this.career.cat : this.curDisc && this.curDisc.id)
+      && ((this.mode === 'career' && Weekend.on(this.career) && !(this.wkRun && this.wkRun.k === 'sprint') && Weekend.points(this.career.cat, 'race', p.finishPos, false) > 0)
+        || (this.champRun && p.finishPos <= 10) || (this.netRun && typeof NetRoom !== 'undefined' && NetRoom.champ && p.finishPos <= 10))) {          // annoncé seulement là où le point est réellement ajouté
+      this.stats.flPoint = (this.stats.flPoint || 0) + 1; this.toast(T('Meilleur tour en course et dans les points : le point bonus est pour toi !'), 4200); this.flagBanner = { txt: T('POINT DU MEILLEUR TOUR'), cls: 'fin', until: this.time + 3 }; }          // surprise sport : le point du meilleur tour
     R.state = 'finished'; R.endT = 0; this.resT = 9;
     this.settle();
     AI.make(p, this.rng, p.pj.lat, false);
@@ -1581,7 +1584,7 @@ const Game = {
       set('wx', this.wxLine());
       const pit = p.pit; let pl = '', fr = -1;
       /* B49 : « Emplacement » (pas « boîte », confondu avec la boîte de vitesses), cumulé avec la pénalité, masqué hors phase d'arrêt et à distance nulle au lancement */
-      const boxTxt = this.boxDist != null && !pit && R.state === 'green' && Math.round(this.boxDist) > 0 ? T('Emplacement : {d} m', { d: Math.max(0, Math.round(this.boxDist)) }) + (p.limiter ? ' · ' + T('LIMITEUR') : '') : '';
+      const boxTxt = this.boxDist != null && !pit && (R.state === 'green' || R.state === 'qualy') && Math.round(this.boxDist) > 0 ? T('Emplacement : {d} m', { d: Math.max(0, Math.round(this.boxDist)) }) + (p.limiter ? ' · ' + T('LIMITEUR') : '') : '';
       if (p.pen && !pit) pl = T(p.pen.k === 'sg' ? 'STOP-AND-GO : stands avant le tour {n}' : 'PÉNALITÉ : stands avant le tour {n}', { n: p.pen.by + 1 }) + (boxTxt ? ' · ' + boxTxt : '');
       else if (boxTxt) pl = boxTxt;
       else if (pit) { if (pit.stage === 'in') pl = T('Stands · entrée'); else if (pit.stage === 'service') { pl = this.pitLabel ? this.pitLabel(pit) : T('Réparation {s} s', { s: dec(Math.max(0, pit.dur - pit.t), 1) }); fr = pit.t / pit.dur; } else pl = T('Sortie des stands'); }
@@ -1617,6 +1620,7 @@ const Game = {
 
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */
   gapText(c) {
+    if (this.race.state === 'grid' || this.race.state === 'countdown') return '—';          // pas d'écart avant le départ
     const lead = this.order[0];
     if (this.qm && this.qm.id === 'elim') { const t = this.qmGap(c); if (t) return t; }
     if ((c.gone || c.out) && !c.finished) return T('ABD');          // cassée après la ligne : elle est arrivée

@@ -110,6 +110,16 @@ Rules.WHY.limits = 'limites de piste';
        avant, un passage par les réglages ou le garage avant le départ l'enlevait au joueur, et son poids ne jouait que sur l'accélération */
     for (const c of this.cars) c.lest = c._toC = 0; this._toM = null;
     if (cr && Save.opt.ballast) for (const c of this.cars) { if (c.absent) continue; const w = (cr.table[c.id] && cr.table[c.id].w) || 0, kg = Math.min(50, 10 * w); if (kg) { c.lest = kg; c.mass += kg * clamp(c.mass / CFG.car.mass, 0.05, 2); c.inertia = carInertia(c); } }
+    /* volet D : lest de succès tourisme (+30/+20/+10 kg pour le podium de la manche précédente), toujours en tourisme —
+       carrière ou championnat sur mesure ; il remplace le lest d'option pour ne pas compter double. Physique : carPerf (05-car.js). */
+    if (this.curDisc && this.curDisc.id === 'tour' && !this.special) {
+      const src = (cr && cr.ballast) || (this.champRun && typeof champState !== 'undefined' && champState(this.root.meta).run && champState(this.root.meta).run.ballast) || null;
+      if (src) { const noms = [];
+        for (const c of this.cars) { if (c.absent) continue; const kg = Math.min(60, src[c.id] | 0); if (!kg) continue;
+          if (c.lest) c.mass -= c.lest * clamp(c.mass / CFG.car.mass, 0.05, 2);
+          c.lest = kg; c.mass += kg * clamp(c.mass / CFG.car.mass, 0.05, 2); c.inertia = carInertia(c); noms.push(c.name + ' +' + kg + ' kg'); }
+        if (noms.length) this.detail(T('Lest de succès : {n}', { n: noms.join(' · ') }), 3600); }
+    }
     for (const c of this.cars) { c.limitsN = 0; c.grain = 0; }
     this.race.redDone = false; this.race.red = false; this.race.redGrid = false; this.race.tOff = 0; this.rcLog = []; RedFlag.reset(); VscDelta.off(this);
   };

@@ -197,6 +197,7 @@ const Strat = {
   G.stratStart = function () {          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
     try {
       Strat.compute(this); Strat.cal = { done: false, s: new Map(), res: null }; Strat.perLap = 0; Strat.wearLapM = 0;
+      Trains.openUS(this); for (const c of this.cars) { c._optTire = false; c._optUsed = false; }          // volet D : allocation de trains stock-car/camions, dès le départ (qualifications comprises)
       for (const c of this.cars) {
         c.svcStops = 0; c.wearLap = 0; c._tw = null; c._mstopChecked = false; c.fuelSave = false; c._fsWarn = false; c._cov = c._covN = c._ucLap = null;
         if (Phys.fuel && RaceK.fuel > 0 && (RaceK.noRefuel || (RaceK.stints === 1 && c !== this.player))) { c.fuel = Math.max(c.fuel, Strat.need(c, RaceK.raceSec)); c.fuelAtLap = c.fuel; }
@@ -269,6 +270,8 @@ const Strat = {
     if (c !== this.player) {
       const prev = c.compsUsed ? new Set(c.compsUsed) : null, before = c.comp, two = this.twoTyres(c), D = this.curDisc;
       rp.call(this, c); c.svcStops = (c.svcStops || 0) + 1; c._tw = null;
+      /* volet D : les adversaires gardent leur train option pour la fin de course (un sur deux environ, selon le baquet) */
+      if ((D.id === 'stock' || D.id === 'truck') && !c._optUsed && c.idx % 2 === 0 && Strat.left(this, c) < this.race.laps * 0.35 && !Tyres.rain(c.comp)) { c._optUsed = true; c._optTire = true; c.tire = 0; } else if (c._optTire && !c._optUsed) c._optTire = false;
       /* gomme choisie pour le relais qui commence (au lieu du hasard) ; 2 pneus : on garde la même ; règle des deux gommes respectée */
       const need2 = Tyres.two(this) && prev && prev.size === 1, k = two ? before : Strat.pickNext(this, c, before, need2 ? prev : null);
       if (k != null && k !== c.comp && !(need2 && prev.has(k)) && !(Tyres.rain(c.comp) || Weather.lineWet() > 0.3)) {
@@ -290,7 +293,7 @@ const Strat = {
     if (rmode === 0) c.resetDamage();
     else { if (rmode === 1) { const k = 0.4, sw = Pieces.toChange(c); c.dz.f *= k; c.dz.r *= k; c.dz.l *= k; c.dz.rt *= k; c.dmg *= k; c.pull *= k; Pieces.scale(c, k); for (const q of sw) c.pz[q] = 0; } Mech.reset(c); if (typeof DmgVis !== 'undefined') DmgVis.reset(c); }          // rapides : 60 % des dégâts ; aucune : la carrosserie reste comme elle est
     if (ty) c.gd = c.sf = 0;
-    if (ty === 4) { c.comp = comp; c.tire = Trains.mount(this, c, c.comp); c.tt = COMP[c.comp].topt - 22; } else if (ty === 2) { c.tire *= 0.5; c.tt = Math.max(c.tt - 8, COMP[c.comp].topt - 25); }
+    if (ty === 4) { c.comp = comp; const ow = pl.opt && !Tyres.rain(comp) ? Trains.mountOpt(this, c) : null; c.tire = ow != null ? ow : Trains.mount(this, c, c.comp); if (pl.opt && ow == null && this.tyreAlloc) this.toast(T('Plus de train option : train prime monté'), 2600); pl.opt = 0; c.tt = COMP[c.comp].topt - 22; } else if (ty === 2) { c.tire *= 0.5; c.tt = Math.max(c.tt - 8, COMP[c.comp].topt - 25); }
     if (!RaceK.noRefuel) { c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel; }
     if (c.S) { c.S.df = clamp(c.S.df + (pl.df | 0), -5, 5); c.S.press = clamp(c.S.press + (pl.press | 0), -5, 5); } pl.df = pl.press = 0; pl.man = null;
     if (ty > 0) { c.lastTyreLap = c.lapNo; if (c.compsUsed) c.compsUsed.add(c.comp); }

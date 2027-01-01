@@ -10,7 +10,7 @@
 const ZERO_UP = { engine: 0, tires: 0, body: 0, crew: 0 };
 const SETUP_BASE = setupDefaults();
 const QUICK_TABS = [['race', 'Course'], ['fun', 'Kart fun'], ['hall', 'Kart fun'], ['elim', 'Survie et duels'], ['duel', 'Survie et duels'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['champ', 'Championnat'], ['daily', 'Défis'], ['week', 'Défis']];
-const QUICK_FIELDS = [0, 8, 12, 16, 22, 30];
+const QUICK_FIELDS = [0, 8, 12, 16, 22, 27, 30, 36];          // 27 Indy, 36 stock-car
 const QUICK_TITLES = { race: 'COURSE RAPIDE', fun: 'KART FUN', hall: 'SOIRÉE EN SALLE', elim: 'ÉLIMINATION', duel: 'DUELS', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFIS', week: 'DÉFIS', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
 const QARR = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>'];
 const fmtKm = (m) => { const mi = typeof Game !== 'undefined' && Game.profile && Game.profile.opt.units; return (Math.round(m / (mi ? 16.0934 : 10)) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + (mi ? ' mi' : ' km'); };          // B40 : miles si les unités sont en mph
@@ -85,7 +85,7 @@ const Ghost = (() => {
     if (lapTime >= best) return false;
     best = lapTime; const own = rec.slice(); if (!rival) ghost = own; const T2 = Save.quick.tt;
     T2[key] = { t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
-    const ks = Object.keys(T2); if (ks.length > 12) delete T2[ks.find((k2) => k2 !== key)];
+    const ks = Object.keys(T2); while (ks.length > 40) { const old = ks.find((k2) => k2 !== key); if (!old) break; delete T2[old]; ks.splice(ks.indexOf(old), 1); }          // volet D : 40 records au plus (quota), le plus ancien part
     G.persist(); return true;
   }
   return { begin, update, lap, get best() { return best; }, get rival() { return rival; }, ref: (G) => (on(G) ? ref : null), hide() { if (mesh) mesh.visible = false; } };
@@ -94,8 +94,8 @@ const Ghost = (() => {
 /* ---------- configuration ---------- */
 const quickCfg = () => Save.quick.last;
 /* nombre maximum de voitures pour une catégorie (rallycross : 6, comme en vrai ; karting : 30…) */
-const catMaxField = (cat) => { const k = CAT[cat], D = k && DISC[k.disc]; return Math.min(Game.cars.length || CFG.race.maxCars || 30, (D && D.field) || 30); };
-const quickField = (q) => Math.min(catMaxField(q.cat), q.field || FIELD[q.track] || 22);
+const catMaxField = (cat) => { const k = CAT[cat], D = k && DISC[k.disc]; return Math.min(Game.cars.length || CFG.race.maxCars || 36, (D && D.field) || 36); };
+const quickField = (q) => Math.min(catMaxField(q.cat), q.field || (DISC[(CAT[q.cat] || {}).disc] || {}).fieldDef || FIELD[q.track] || 22);          // Auto suit le plateau de la discipline
 const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], d = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * D.pct / 100)) : lapsForMin(D.min, d, q.cat, q.phys); };
 const quickMinutes = (q) => Math.max(1, Math.round(raceSecs(quickLaps(q), q.track, q.cat, q.phys) / 60));
 const durLabel = (i) => { const L = SETTINGS.find((s) => s.key === 'laps'); return L && L.opts[i] != null ? T(L.opts[i]) : ''; };
@@ -159,8 +159,9 @@ Object.assign(Game, {
           '<div class="qnote">' + (np === 2 ? T('Joueur 1 : {k} (tes touches) ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.', { k: k1 }) : k3) + ' ' + T('Se replacer sur la piste : joueur 2 : . ou Suppr, joueur 3 : O, joueur 4 : . du pavé, ou bouton Select.') + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), T('Plus d\'options'));
       } else {
         const key = this.qKey(q), rec = Save.quick.tt[key], md = Math.max(this.root.meta.medals[ttKey(key)] || 0, rec ? ttMedal(rec.t, q.track, q.cat, q.phys) : 0);          // médaille de cette catégorie sur ce circuit (avant : celle du circuit, gagnée avec n'importe quelle voiture)
-        L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Mon record')], [2, T('Celui d\'un ami')]], q.ghost)) +
-          '<div class="qnote">' + T('Seul en piste, 5 tours. Ton meilleur tour devient le record de ce circuit dans cette catégorie, et la voiture fantôme le rejoue.') + '</div>';
+        L += this.qSection(T('Nombre de tours'), this.qChips('ttLaps', [3, 5, 10, 15, 25].map((n) => [n, n + ' ' + T('tours')]), q.ttLaps || 5)) +
+          this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Mon record')], [2, T('Celui d\'un ami')]], q.ghost)) +
+          '<div class="qnote">' + T('Seul en piste, {n} tours. Ton meilleur tour devient le record de ce circuit dans cette catégorie, et la voiture fantôme le rejoue.', { n: q.ttLaps || 5 }) + '</div>';
         R = this.qSide(q, rec ? T('Record : {t}', { t: fmtTime(rec.t) }) : T('Pas encore de record ici'),
           '<div class="qmedals">' + [[1, 'Bronze'], [2, 'Argent'], [3, 'Or']].map(([m, n]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(ttGoal(m, q.track, q.cat, q.phys)) + '</span>').join('') + '</div>' + this.defiChip(key.split(':')[0], q.track), T('DÉPART'), T('Classement et fantôme'));
       }
@@ -218,10 +219,10 @@ Object.assign(Game, {
         })();
     const foe = (() => { const mx = catMaxField(q.cat), list = QUICK_FIELDS.filter((v) => v <= mx); if (!list.includes(mx)) list.push(mx);          // seulement les nombres possibles dans cette catégorie
           return '<div class="srow"><div class="sl"><b>' + T('Nombre de voitures') + '</b><small>' + T('Toi compris · {n} au maximum en {k}', { n: mx, k: T(CAT[q.cat].name) }) + '</small></div>' +
-            this.qChips('field', list.map((v) => [v, v ? String(v) : T('Auto ({n})', { n: Math.min(mx, FIELD[q.track] || 22) })]), q.field > mx ? mx : q.field) + '</div>'; })() +
+            this.qChips('field', list.map((v) => [v, v ? String(v) : T('Auto ({n})', { n: quickField(Object.assign({}, q, { field: 0 })) })]), q.field > mx ? mx : q.field) + '</div>'; })() +
       '<div class="srow"><div class="sl"><b>' + T('Combativité des adversaires') + '</b><small>' + T(['Comme leurs pilotes', 'Ils laissent de la place et prennent moins de risques', 'Ils attaquent, ferment la porte et se touchent plus'][q.aggr | 0]) + '</small></div>' + this.qChips('aggr', [[0, T('Normale')], [1, T('Calme')], [2, T('Agressive')]], q.aggr | 0) + '</div>' +
       (() => {          // audit 8 (lot A3) : les écuries en piste (deux voitures chacune, même livrée), avec leur voiture (lot A2)
-          const dId = (CAT[q.cat] || {}).disc, D = DISC[dId] || {}, n = Math.max(2, Math.min(q.field || FIELD[q.track] || 22, D.field || CFG.race.maxCars, CFG.race.maxCars)), nT = Math.ceil((n - 1) / 2), ids = [];
+          const dId = (CAT[q.cat] || {}).disc, D = DISC[dId] || {}, n = Math.max(2, Math.min(q.field || D.fieldDef || FIELD[q.track] || 22, D.field || CFG.race.maxCars, CFG.race.maxCars)), nT = Math.ceil((n - 1) / 2), ids = [];
           for (let i = 0; i < nT; i++) if (Meta.team(i)) ids.push(i);
           const cpt = !q.same && Concept.on(dId);
           if (q.tm > 0 && !ids.includes(q.tm - 1) && Meta.team(q.tm - 1)) { ids.pop(); ids.push(q.tm - 1); }          // lot G : ton écurie est toujours au départ
@@ -339,7 +340,7 @@ Object.assign(Game, {
     if (k === 'track') { q.track = v; this.qView = ''; return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
-    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'duoN', 'elN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen', 'tm', 'seat', 'skill'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
+    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'ttLaps', 'duoN', 'elN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen', 'tm', 'seat', 'skill'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
     if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
     if (k.startsWith('aid-')) { q[k.slice(4)] = +v; return redraw(); }
     if (k === 'paint') { this.hideQuick(); this.openPanel('paint', () => this.showQuick()); return; }

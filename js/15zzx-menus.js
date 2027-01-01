@@ -311,7 +311,7 @@ Object.assign(M2S, {
         let u = R0.code; try { u = location.origin + location.pathname + '?room=' + R0.code; } catch (e) { /* */ }
         m2Copy(G, u, T('Lien du salon copié : {c}. Quiconque a ce lien peut entrer dans le salon.', { c: R0.code })); return;
       }
-      if (k === 'rpub' && R0.host) { R0.pub = +v === 1; if (R0.pub) Lobby.announce(); else Lobby.unannounce(); R0.sendRoom(); return; }
+      if (k === 'rpub' && R0.host) { R0.pub = +v === 1; if (R0.pub && R0.cfg) R0.cfg.yellow = 0; if (R0.pub) Lobby.announce(); else Lobby.unannounce(); R0.sendRoom(); return; }
       if (k === 'rkick' && R0.host) {
         const x = R0.list.find((p) => String(p.id) === String(v)), who = x ? x.n : T('Pilote');
         if (G._kickAsk !== v || performance.now() - (G._kickAskT || 0) > 5000) { G._kickAsk = v; G._kickAskT = performance.now(); Online.msg = { t: T('Retirer {n} du salon ? Touche encore ✕ pour confirmer.', { n: who }), bad: true }; G.m2Redraw(); return; }
@@ -346,13 +346,17 @@ Object.assign(M2S, {
       const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), hum = R0.humans(), mx = Math.max(0, catMaxField(c.cat) - hum);
       const row = (lbl, body) => '<div class="srow"><div class="sl"><b>' + lbl + '</b></div>' + body + '</div>';
       let L = row(T('Format'), ch('rounds', NET_ROUNDS.map(([v, n]) => [v, T(n)]), c.rounds)) +
-        (!netLaps(c) ? '' : row(T('Durée de chaque manche'), ch('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps))) +
+        (!netLaps(c) ? '' : row(T('Durée de chaque manche'), ch('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 6), c.laps))) +
         row(T('Voitures de l\'ordinateur'), ch('ai', NET_AI.filter((n) => n <= mx).concat(mx > 0 && !NET_AI.includes(mx) ? [mx] : []).map((n) => [n, String(n)]), Math.min(c.ai, mx))) +
         row(T('Niveau des adversaires'), ch('skill', SKILL_PRESETS.map(([v, n]) => [v, T(n)]), SKILL_PRESETS.reduce((a, p) => (Math.abs(p[0] - c.skill) < Math.abs(a - c.skill) ? p[0] : a), SKILL_PRESETS[0][0]))) +
         row(T('Météo'), ch('wx', W.opts.map((o, i) => [i, T(o)]), c.weather)) +
         row(T('Heure'), ch('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), c.sky)) +
         (c.fun ? '' : row(T('Dégâts'), ch('dmg', DM.opts.map((o, i) => [i, T(o)]), c.dmg)) +
-        row(T('Mode de conduite'), ch('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), c.phys)));
+        row(T('Mode de conduite'), ch('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), c.phys)) +
+        row(T('Grille de départ'), ch('grid', [[0, T('Tirage')], [1, T('Classement du salon')]], c.grid || 0)) +
+        row(T('Départ'), ch('start', [[0, T('Arrêté')], [1, T('Lancé sur ovale')]], c.start || 0)) +
+        (R0.pub ? '' : row(T('Neutralisations et manches'), ch('yel', [[0, T('Non')], [1, T('Oui, arbitrées par l\'hôte')]], c.yellow || 0))) +
+        (DISC[CAT[c.cat].disc].energy ? row(T('Mode attaque'), ch('featk', SETTINGS.find((s) => s.key === 'feAtk').opts.map((o, i) => [i, T(o)]), c.feAtk || 0)) : ''));
       const Rr = G.qSection(T('Mode'), G.qChips('fun', [[0, T('Course')], [1, T('Kart fun')]], c.fun ? 1 : 0).replace(/data-q="/g, 'data-m="e') + (c.fun ? '<div class="qnote">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '</div>' : '')) + (c.fun ? '' : G.qSection(T('Catégorie'), '<div class="qcats">' + G.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-m="ecat:') + '</div>')) +
         (c.fun || !Epoques.has(c.cat) ? '' : G.qSection(T(Epoques.kinds(c.cat) ? 'Kart' : 'Époque'), Epoques.cards(c.cat, c.era, 'eera').replace(/data-q="/g, 'data-m="') + Epoques.card(c.cat, c.era))) +
         G.qSection(T('Circuit') + (c.rounds > 1 ? ' <small>' + T('puis les suivants') + '</small>' : ''), '<div class="qtracks">' + netTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-m="etrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join('') + '</div>');
@@ -373,6 +377,10 @@ Object.assign(M2S, {
       else if (k === 'esky') c.sky = v;
       else if (k === 'edmg') c.dmg = +v | 0;
       else if (k === 'ephys') c.phys = +v | 0;
+      else if (k === 'egrid') c.grid = clamp(+v | 0, 0, 1);
+      else if (k === 'estart') c.start = clamp(+v | 0, 0, 1);
+      else if (k === 'eyel') c.yellow = R0.pub ? 0 : clamp(+v | 0, 0, 1);
+      else if (k === 'efeatk') c.feAtk = clamp(+v | 0, 0, 3);
       else if (k === 'eok') {
         const old = R0.cfg, nw = R0.cfgSan(c); nw.ai = Math.min(nw.ai, Math.max(0, catMaxField(nw.cat) - R0.humans()));
         const changed = JSON.stringify(old) !== JSON.stringify(nw);

@@ -131,8 +131,23 @@ const Duo = (() => {
     for (let i = 1; i < n; i++) if (P[i].car) P[i].cc.update(P[i].car, dt, P[i].cam);
     if ((hudT += dt) < 0.1) return; hudT = 0;
     const N = G.fieldN || G.cars.length, line = (c, k) => T('J{n}', { n: k }) + ' · P' + c.rank + '/' + N + ' · ' + T('TOUR {a}/{b}', { a: Math.min(c.lapNo, G.race.laps), b: G.race.laps }) + ' · ' + G.speedOut(Math.hypot(c.vx, c.vz)) + ' ' + (G.profile.opt.units ? 'mph' : 'km/h') + (c.finished ? ' · ' + T('ARRIVÉE') : c.out || c.derbyOut ? ' · ' + T('ABANDON') : c.pit ? ' · ' + T('STANDS') : k > 1 && pitAsked(c) ? ' · ' + T('Stand demandé') : '');
-    $('duo1').textContent = line(G.player, 1);
-    for (let i = 1; i < n; i++) { const el = $('duo' + (i + 1)); if (el && P[i].car) el.textContent = line(P[i].car, i + 1); }
+    /* télémétrie de chaque joueur, dans son quadrant (le HUD du joueur 1 est masqué en écran partagé) :
+       gomme en toutes lettres (pas seulement sa couleur : daltonisme, A51), usure, carburant ou batterie/hybride,
+       dégâts, écart au leader, alertes en texte (crevaison, moteur chaud). Avant : position, tour et vitesse seulement,
+       impossible de décider un arrêt pour les joueurs 2 à 4. textContent uniquement : aucun puits HTML. */
+    const tele = (c) => {
+      const a = [T(Tyres.info(c.comp).name), T('Pneus') + ' ' + Math.round((c.tire || 0) * 100) + ' %'];
+      if (c.energy != null) a.push(T('Batterie {e} %', { e: Math.round(c.energy) }));
+      else if (Phys.fuel) a.push(T('Carburant') + ' ' + FUEL.txt(Math.max(0, c.fuel || 0)) + ' L');
+      if (c.ers != null) a.push(T('Hybride') + ' ' + Math.round(c.ers) + ' %');
+      a.push(T('Dégâts') + ' ' + Math.round(c.dmg || 0) + ' %');
+      if (G.race.state === 'green' || G.race.state === 'finished') a.push(T('Écart') + ' ' + G.gapText(c));
+      if (c.flat) a.push(T('CREVAISON')); else if ((c.heat || 0) > 108) a.push(T('MOTEUR {n} °C', { n: Math.round(c.heat) }));
+      return a.join(' · ');
+    };
+    const put = (el, c, k) => { if (!el) return; const v = line(c, k) + '\n' + tele(c); if (el._v !== v) { el._v = v; el.textContent = v; } };
+    put($('duo1'), G.player, 1);
+    for (let i = 1; i < n; i++) if (P[i].car) put($('duo' + (i + 1)), P[i].car, i + 1);
   }
   /* rendu : une vue par joueur */
   function render(G) {

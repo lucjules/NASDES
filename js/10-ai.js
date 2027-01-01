@@ -14,7 +14,10 @@ const LIVERIES = [   // [carrosserie, accent, numéro, nom] — pilotes fictifs
   [0x0ea5e9, 0xf97316, 42, 'Petrov'], [0xb91c1c, 0xffffff, 43, 'Quinn'], [0x14b8a6, 0x111827, 48, 'Ibarra'], [0x64748b, 0xfde047, 77, 'Fontaine'],
   [0x1e3a8a, 0xef4444, 88, 'Whitaker'],
   [0xa16207, 0xffffff, 1, 'Lambert'], [0x0d9488, 0xfde047, 2, 'Sato'], [0x9333ea, 0xffffff, 4, 'Novak'], [0xdc2626, 0x0f172a, 6, 'Ferreira'],
-  [0x16a34a, 0xffffff, 10, 'Holm'], [0xf59e0b, 0x1e293b, 13, 'Duarte'], [0x3b82f6, 0xf8fafc, 15, 'Kaur'], [0x475569, 0xfacc15, 16, 'Becker']
+  [0x16a34a, 0xffffff, 10, 'Holm'], [0xf59e0b, 0x1e293b, 13, 'Duarte'], [0x3b82f6, 0xf8fafc, 15, 'Kaur'], [0x475569, 0xfacc15, 16, 'Becker'],
+  /* invités des grands plateaux (jusqu'à 36 voitures, volet D) : numéros et noms à eux, hors championnat */
+  [0x0ea5e9, 0xffffff, 31, 'Vidal'], [0xdc2626, 0x111827, 25, 'Kane'], [0x65a30d, 0xffffff, 26, 'Roux'], [0x7c2d12, 0xfde68a, 27, 'Baker'],
+  [0x155e75, 0xa5f3fc, 28, 'Lind'], [0x9d174d, 0xffffff, 29, 'Sora'], [0x365314, 0xd9f99d, 30, 'Fenn']
 ];
 function mulberry32(a) {
   return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
