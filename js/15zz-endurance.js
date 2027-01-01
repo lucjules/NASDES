@@ -42,9 +42,9 @@ const Endu = (() => {
     const sp = Gm.special; if (sp && sp.id === 'hist') return (sp.cfg && sp.cfg.endu) || null;          // course finale de la voie (HIST_PRO[k].endu, 15zza)
     if (Gm.mode === 'career' && !sp && Gm.venue && Gm.venue.endu) return Gm.venue.endu;
     /* volet E : relais de pilotes hors histoire — course rapide et carrière d'endurance (GT, proto, hyper), courses longues
-       seulement (15 min et plus : deux changements de pilote en 5 min n'avaient pas de sens), réglage « Relais de pilotes », jamais en ligne (le coéquipier IA désynchroniserait le salon) ni en sprint */
+       seulement (20 min et plus : deux changements de pilote en 5 min n'avaient pas de sens), réglage « Relais de pilotes », jamais en ligne (le coéquipier IA désynchroniserait le salon) ni en sprint */
     const D = Gm.curDisc;
-    if (!sp && !Gm.netRun && D && D.relay && (Save.opt.relay | 0) && Gm.race && Gm.race.laps >= 8 && Gm.race.laps * lapRace(Track.def, D) >= 900 && !(Gm.wkRun && (Gm.wkRun.k === 'sprint' || Gm.wkRun.k === 'prefinal'))) {
+    if (!sp && !Gm.netRun && D && D.relay && (Save.opt.relay | 0) && Gm.race && Gm.race.laps >= 8 && Gm.race.laps * lapRace(Track.def, D) >= 1200 && !(Gm.wkRun && (Gm.wkRun.k === 'sprint' || Gm.wkRun.k === 'prefinal'))) {
       const mateCar = Gm.mode === 'career' && Gm.career && Gm.cars[Gm.career.mate];
       return { st: ['me', 'mate', 'me'], mate: mateCar ? mateCar.name : T('Ton coéquipier'),
         mk: mateCar && mateCar.ai ? clamp(0.72 + 0.28 * (mateCar.ai.skill || 0.6), 0.7, 0.98) : clamp(0.72 + 0.28 * ((Save.quick.last.skill | 0) / 100), 0.7, 0.98) };
