@@ -169,9 +169,20 @@ const Game = {
     window.addEventListener('blur', () => setTimeout(() => { const s = this.race.state; if (!document.hasFocus() && !this.paused && !this.netRun && !this.overlayOpen() && !Photo.on && !Replay.on.v && (s === 'grid' || s === 'countdown' || s === 'green' || s === 'qualy')) this.setPause(true); }, 120));
     /* Ctrl rétrograde et W accélère : Ctrl+W ferme l'onglet, et le navigateur ne laisse pas l'empêcher ; il demande au moins confirmation */
     window.addEventListener('beforeunload', (e) => { if (Input.ctrl && this.race.state === 'green' && !this.paused && !this.overlayOpen()) { e.preventDefault(); e.returnValue = ''; } });
-    const portraitPause = () => { if (Input.state.touch && innerHeight > innerWidth && !this.paused && !Rejeux.now && this.race.state !== 'menu' && !document.body.classList.contains('inmenu') && !this.overlayOpen()) this.setPause(true); };          // téléphone tourné en vertical pendant la course : pause (un message demande de le tourner)
-    window.addEventListener('resize', () => { this.resize(); portraitPause(); });
-    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
+    /* téléphone en vertical pendant la course : pause + message « tourne ton téléphone » (portraitSync, aussi appelé
+       par phoneHudTick : démarrer une course déjà en vertical mettait le voile sans pause, la course courait dessous).
+       Retour à l'horizontale : reprise automatique seulement si la pause vient du portrait (une pause manuelle reste).
+       En ligne, la course ne se met pas en pause : le message le dit (l'IA conduit) au lieu d'annoncer une pause fausse. */
+    this.portraitSync = () => {
+      const portrait = Input.state.touch && innerHeight > innerWidth;
+      if (portrait && !Rejeux.now && this.race.state !== 'menu' && this.race.state !== 'finished' && !document.body.classList.contains('inmenu') && !this.overlayOpen()) {
+        const sp = document.querySelector('#rotHint span');
+        if (sp) sp.textContent = this.netRun ? T('La course se joue à l\'horizontale. En ligne, elle continue : l\'IA conduit ta voiture en attendant.') : T('La course se joue à l\'horizontale. Elle est en pause.');
+        if (!this.paused) { this._portraitPaused = true; this.setPause(true); }
+      } else if (!portrait && this._portraitPaused) { this._portraitPaused = false; if (this.paused && this.race.state !== 'menu') this.setPause(false); }
+    };
+    window.addEventListener('resize', () => { this.resize(); this.portraitSync(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { this.resize(); this.portraitSync(); }, 200));
     if (/[?&]debug=1/.test(location.search)) document.body.classList.add('debug');
     if (/[?&]fixedres=1/.test(location.search)) this.perf.adaptive = false;
     { const tm = /[?&]track=(\w+)/.exec(location.search); if (tm && TRACKS[tm[1]]) this.trackOverride = tm[1]; }      // ?track=short|inter|super|roval : circuit de la course rapide (tests)
@@ -1166,7 +1177,7 @@ const Game = {
     const cmd = S.pad ? kv('Direction', T('stick gauche ou volant')) + kv('Accélérer et freiner', T('gâchettes RT · LT ou pédales')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + kv('Menu rapide (arrêt, moteur, pneus)', T('croix')) + kv('Pause', 'Start')
       : S.touch ? kv('Direction', T('à gauche : volant, flèches, glissière ou inclinaison, au choix dans Réglages')) + kv('Accélérer et freiner', T('les deux pédales à droite')) + kv('Pause, caméra, flashback, menu rapide', T('les boutons ronds en haut'))
         : kv('Accélérer et freiner', k('gas', 'brake')) + kv('Tourner', k('left', 'right')) + kv('Menu rapide (arrêt, moteur, pneus)', k('mUp', 'mDown', 'mLeft', 'mRight')) + kv('Page arrêt, limiteur', k('pit')) + kv('DRS / mode attaque / push-to-pass', k('boost')) +
-          kv('Caméra', k('cam')) + kv('Regarder derrière', k('look')) + kv('Rétroviseur', k('mirror')) + kv('Flashback', k('flash')) + kv('Signaler un bug / pénalité injuste', k('report')) + kv('Replacer la voiture', k('reset')) + kv('Pause', k('pause') + '  ' + T('Échap'));
+          kv('Caméra', k('cam')) + kv('Regarder derrière', k('look')) + kv('Rétroviseur', k('mirror')) + kv('Flashback', k('flash')) + kv('Signaler un bug / pénalité injuste', k('report')) + kv('Klaxon', k('horn')) + kv('Replacer la voiture', k('reset')) + kv('Pause', k('pause') + '  ' + T('Échap'));
     const P = (l) => l.map((x) => '<p>' + T(x) + '</p>').join('');
     const TABS = [['Commandes', cmd + '<div class="note">' + T('Tout se change dans Réglages, Commandes.') + '</div>'],
       ['Conduire', P(['<b>Freine avant le virage</b>, tourne, puis remets les gaz en sortie. « Conseils de pilotage » affiche LÂCHE et FREINE au bon moment.', '<b>Sillage</b> : juste derrière une voiture, tu vas plus vite en ligne droite, mais tu perds de l\'appui en virage.', '<b>Trop difficile ?</b> Réglages, Pilotage : aides à la direction, au freinage, trajectoire au sol.'])],
@@ -1185,7 +1196,7 @@ const Game = {
   /* calibrage : les commandes tactiles restent visibles au-dessus du panneau ; la barre montre ce que le jeu reçoit réellement */
   renderCalib() {
     const touch = Input.state.touch, pad = Input.state.pad, keyLab = Input.label;
-    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Menu rapide · limiteur', cam: 'Caméra', look: 'Regarder derrière', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass', report: 'Signaler un bug / pénalité injuste', mUp: 'Menu rapide : haut', mDown: 'Menu rapide : bas', mLeft: 'Menu rapide : gauche', mRight: 'Menu rapide : droite', mOk: 'Menu rapide : valider' };
+    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Menu rapide · limiteur', cam: 'Caméra', look: 'Regarder derrière', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass', report: 'Signaler un bug / pénalité injuste', horn: 'Klaxon', mUp: 'Menu rapide : haut', mDown: 'Menu rapide : bas', mLeft: 'Menu rapide : gauche', mRight: 'Menu rapide : droite', mOk: 'Menu rapide : valider' };
     let h = this.optRows(['ctrl']);
     if (!touch) {
       h += '<h3 class="sech">' + T('TOUCHES DU CLAVIER') + '</h3>';
@@ -1200,7 +1211,7 @@ const Game = {
         ['steer', 'gas', 'brake'].map((w) => '<div class="chip' + (m[w] ? ' on' : '') + '" data-act="learn:' + w + '" role="button">' + T({ steer: 'Direction', gas: 'Gaz', brake: 'Frein' }[w]) + '</div>').join('') + '<div class="chip" data-act="padreset" role="button">↺</div></div></div>';
       h += '<h3 class="sech">' + T('BOUTONS DE LA MANETTE') + '</h3>';          // B69 : remapping des boutons, comme les touches
       const PN = { padY: 'Menu rapide · limiteur', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', boost: 'DRS / mode attaque / push-to-pass', report: 'Signaler un bug / pénalité injuste' };
-      for (const a of Object.keys(PN)) h += '<div class="srow"><div class="sl"><b>' + T(PN[a]) + '</b></div><div class="chips"><div class="chip" data-act="padbtn:' + a + '" role="button">' + T('Bouton {n}', { n: Input.btnOf(a) }) + '</div>' + (Save.pad.btns && Save.pad.btns[a] != null ? '<div class="chip" data-act="padbtnreset:' + a + '" role="button">↺</div>' : '') + '</div></div>';
+      for (const a of Object.keys(PN)) h += '<div class="srow"><div class="sl"><b>' + T(PN[a]) + '</b></div><div class="chips"><div class="chip" data-act="padbtn:' + a + '" role="button">' + Input.btnOf(a) < 0 ? T('Aucun · menu pause') : T('Bouton {n}', { n: Input.btnOf(a) }) + '</div>' + (Save.pad.btns && Save.pad.btns[a] != null ? '<div class="chip" data-act="padbtnreset:' + a + '" role="button">↺</div>' : '') + '</div></div>';
       h += Volant.lignes(this) + avant;
     }
     if (touch) h += '<div class="note">' + T('Inclinaison : sur iPhone, Safari redemande l\'autorisation du capteur de mouvement à chaque ouverture du jeu ; si elle est refusée, le volant tactile reste affiché. Ferme puis rouvre le jeu pour la redemander.') + '</div>';
@@ -1784,6 +1795,7 @@ const Game = {
     if (typeof Chatter !== 'undefined' && Chatter.mech) Chatter.mech(this, car, kind);
   },
   toggleMirror() {
+    if (Duo.on) { Duo.toggleMirror(0); return; }          // écran partagé : chacun son rétro, le réglage global ne bouge pas
     const o = this.profile.opt; o.mirror = (o.mirror + 1) % 3; this.persist();
     this.toast(T('Rétroviseur : {n}', { n: T(['Auto', 'Oui', 'Non'][o.mirror]) }), 1200);
   },

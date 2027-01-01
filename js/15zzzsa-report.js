@@ -317,7 +317,7 @@ const Report = (() => {
     const g = G(); if (!g) return;
     if (netAI) {
       const pl = g.player;
-      if (pl && pl._repAI) { pl._repAI = 0; if (!pl.finished && !pl.out && !pl.pit) { pl.ctrl = g.playerCtrl; pl.ai = null; } }
+      if (pl && pl._repAI) { pl._repAI = 0; pl.ctrl = g.playerCtrl; pl.ai = null; }          /* toujours rendre le volant : aux stands ou arrivé, l'IA ne doit pas garder la voiture à la sortie (v7-E) */
       g.runPaused = !!g.paused;
       netAI = false;
     } else if (!wasPaused && g.paused) {
@@ -327,48 +327,110 @@ const Report = (() => {
   }
 
   /* ---------- retrait d'une pénalité : immédiat, expliqué, jamais silencieux ---------- */
+  /* reclasser les arrivés au temps corrigé (même tri que Rules.finishPen) */
+  function reclassify(g) {
+    const fin = g.cars.filter((c) => c.finished && !c.absent);
+    const laps = (c) => Math.round((c.finishDist || 0) / ((typeof Track !== 'undefined' && Track.total) || 1));
+    fin.sort((a, b) => laps(b) - laps(a) || (a._demote ? 1 : 0) - (b._demote ? 1 : 0) || a.finishTime - b.finishTime)
+      .forEach((c, i) => { c.finishPos = i + 1; if (c.rank) c.rank = c.finishPos; });
+    return fin;
+  }
+  /* v7 · restauration complète quand c'est possible, y compris temps déjà perdu :
+     - passage/stop-and-go déjà purgé : crédit du temps perdu dans la voie (Rules.laneLoss, +10 s d'arrêt pour un sg),
+       appliqué au temps d'arrivée (tout de suite si arrivé, sinon à l'arrivée via _repCredit) puis reclassement ;
+     - secondes déjà purgées à un arrêt : crédit du même montant ; secondes ajoutées au temps : retirées et reclassé ;
+     - queue de tour : retirée et reclassé même après l'arrivée ; queue de file déjà relancée : crédit estimé
+       d'après les places perdues depuis l'émission (0,7 s par place, plafond 15 s) ;
+     - course de carrière déjà réglée (mais saison non terminée) : points de tous les arrivés dont la place bouge,
+       prime de place, prime rival et primes d'équipe du patron sont recalculés en delta. Saison déjà terminée ou
+       objectif sponsor touché : restauration partielle, dite comme telle. */
   function removePenalty(car, pn, item, explanation) {
     const g = G(), rec = item.rec, before = { penS: car.penS || 0, penF: car.penF || 0, pen: car.pen ? Object.assign({}, car.pen) : null, tailEnd: !!car._tailEnd, demote: car._demote || 0, finishTime: car.finishTime, finishPos: car.finishPos };
-    let restored = 'full';
+    const beforePos = {}; for (const c of g.cars) if (c.finished) beforePos[c.id] = c.finishPos;
+    let restored = 'full', credit = 0;
+    const lane = () => (typeof Rules !== 'undefined' && Rules.laneLoss ? Rules.laneLoss(g) : 20);
     if (rec.k === 'dt' || rec.k === 'sg') {
-      if (car.pen && car.pen.why === rec.why) car.pen = null; else restored = 'partial';
+      if (car.pen && car.pen.why === rec.why) car.pen = null;
+      else if (rec.served) credit = Math.round((lane() + (rec.k === 'sg' ? (Rules.SG_STOP || 10) : 0)) * 10) / 10;
+      else restored = 'partial';          // convertie en secondes/queue de tour : c'est cette sanction-là qu'il faut retirer
     } else if (rec.k === 's') {
       const take = Math.min(car.penS || 0, rec.s || 0);
       car.penS = (car.penS || 0) - take;
-      if (take < (rec.s || 0)) restored = 'partial';
+      let left = (rec.s || 0) - take;
+      if (left > 0 && car.finished && (car.penAdded || 0) > 0) { const t2 = Math.min(car.penAdded, left); car.penAdded -= t2; car.finishTime -= t2; left -= t2; }
+      if (left > 0) credit = left;          // purgées pendant un arrêt : rendues en crédit de temps
     } else if (rec.k === 'f') {
       let left = rec.s || 0;
       const takeF = Math.min(car.penF || 0, left); car.penF = (car.penF || 0) - takeF; left -= takeF;
-      if (left > 0 && car.finished && (car.penAdded || 0) > 0) {
-        const takeA = Math.min(car.penAdded, left);
-        car.penAdded -= takeA; car.finishTime -= takeA; left -= takeA;
-        if (typeof Rules !== 'undefined' && Rules.finishPen) { /* reclassement des arrivés au nouveau temps */ 
-          const fin = g.cars.filter((c) => c.finished && !c.absent);
-          const laps = (c) => Math.round((c.finishDist || 0) / ((typeof Track !== 'undefined' && Track.total) || 1));
-          fin.sort((a, b) => laps(b) - laps(a) || (a._demote ? 1 : 0) - (b._demote ? 1 : 0) || a.finishTime - b.finishTime)
-            .forEach((c, i) => { c.finishPos = i + 1; });
-          if (car.rank) car.rank = car.finishPos;
-        }
-      }
-      if (left > 0) restored = 'partial';
+      if (left > 0 && car.finished && (car.penAdded || 0) > 0) { const t2 = Math.min(car.penAdded, left); car.penAdded -= t2; car.finishTime -= t2; left -= t2; }
+      if (left > 0) credit = left;
     } else if (rec.k === 'tail') {
-      if (car._tailEnd) car._tailEnd = false; else restored = 'partial';
+      if (car._tailEnd) car._tailEnd = false;
+      else { const lost = Math.max(0, (car.finishPos || car.rank || 0) - (rec.rank || 0)); credit = Math.min(15, Math.round(lost * 0.7 * 10) / 10); if (!credit) restored = 'partial'; }
     } else if (rec.k === 'demote') {
       if ((car._demote || 0) > 0) car._demote--; else restored = 'partial';
-      if (car.finished) restored = 'partial';
     }
-    car.penTot = Math.max(0, (car.penTot || 0) - (rec.s || 0));
-    rec.removed = true; rec.removedWhy = explanation; rec.removedAt = new Date().toISOString();
+    if (credit > 0) {
+      if (car.finished && isFinite(car.finishTime)) car.finishTime -= credit;
+      else car._repCredit = Math.round(((car._repCredit || 0) + credit) * 10) / 10;          // appliqué à l'arrivée (branchement Rules.finishPen)
+    }
+    if (car.finished) reclassify(g);
+    car.penTot = Math.max(0, (car.penTot || 0) - (rec.s || 0) - credit);
+    rec.removed = true; rec.removedWhy = explanation; rec.removedAt = new Date().toISOString(); rec.credit = credit;
     g._repPen = (g._repPen || 0) + 1;
     g.penLog.push({ id: car.id, why: 'report', k: 'removed', s: rec.s || 0, of: rec.why, lap: car.lapNo, rid: 'rm-' + Date.now() });
-    const after = { penS: car.penS || 0, penF: car.penF || 0, pen: car.pen, tailEnd: !!car._tailEnd, demote: car._demote || 0, finishTime: car.finishTime, finishPos: car.finishPos };
+    /* course de carrière déjà réglée : recalculer points et argent en delta, quand la saison n'est pas terminée */
+    let adjusted = null;
+    const cs = g.mode === 'career' && g.report && g.report.career, cr = g.career;
+    if (cs && cr && car.id === 0 && car.finished && beforePos[0] && beforePos[0] !== car.finishPos) {
+      if (cs.done) restored = 'partial';          // saison terminée : primes et montée déjà jugées
+      else {
+        const wk = typeof Weekend !== 'undefined' && Weekend.on(cr), mult = (g.venue && g.venue.pts) || 1;
+        const ptsFor = (rank, out) => (wk ? Math.round(Weekend.points(cr.cat, cs.sprint ? 'sprint' : 'race', rank, out) * mult)
+          : Career.racePoints(rank, out, cs.sprint ? mult * 0.35 : mult));
+        let dPts = 0;
+        for (const c of g.cars) {
+          if (!c.finished || !beforePos[c.id] || beforePos[c.id] === c.finishPos || !cr.table[c.id]) continue;
+          const d = ptsFor(c.finishPos, false) - ptsFor(beforePos[c.id], false);
+          cr.table[c.id].p += d;
+          if (!cs.sprint) { cr.table[c.id].w += (c.finishPos === 1) - (beforePos[c.id] === 1); cr.table[c.id].t += (c.finishPos <= 3) - (beforePos[c.id] <= 3); }
+          if (c.id === 0) dPts = d;
+        }
+        cs.pts += dPts; cs.rank = car.finishPos; g.report.rank = car.finishPos;
+        if (Array.isArray(cr.rr) && cr.rr.length) cr.rr[cr.rr.length - 1] = [car.finishPos, cs.pts];
+        if (cr.last) { cr.last.rank = car.finishPos; cr.last.pts = cs.pts; }
+        if (!cs.sprint && cr.totals) { cr.totals.wins += (car.finishPos === 1) - (beforePos[0] === 1); cr.totals.podiums += (car.finishPos <= 3) - (beforePos[0] <= 3); }
+        /* argent : prime de place (même formule que Game.settleRace), prime rival, primes d'équipe du patron */
+        const E = CFG.eco, sc = g.payScale ? g.payScale() : 1, nF = g.cars.filter((c) => !c.absent).length;
+        const payFor = (rank) => { const rq = wk || nF < 2 || nF >= 22 ? rank : (rank - 0.5) * 22 / nF + 0.5;
+          return Argent.pilot(cr) ? Argent.round(E.payTop * sc * Argent.bonusK(rq)) : Math.round((E.payBase + (E.payTop - E.payBase) * Math.pow(E.payDecay, rq - 1)) * sc / 10) * 10; };
+        let dMoney = payFor(car.finishPos) - payFor(beforePos[0]);
+        const newRival = cs.rivalRank && car.finishPos < cs.rivalRank ? Argent.rivalPay(cr, g.venue) : 0;
+        dMoney += newRival - (g.report.rivalPay || 0); g.report.rivalPay = newRival; cs.beat = newRival > 0;
+        if (typeof Patron !== 'undefined' && Patron.on(cr)) dMoney -= Patron.primAt(cr, car.finishPos) - Patron.primAt(cr, beforePos[0]);
+        cr.money += dMoney; g.report.payPos += payFor(car.finishPos) - payFor(beforePos[0]); g.report.total += dMoney; g.report.money = cr.money;
+        if (typeof Inter !== 'undefined') Inter.book(cr, 'race', dMoney);
+        if ((g.sponsors || []).some((o) => o.kind === 'end')) restored = 'partial';          // objectif sponsor déjà jugé à l'ancienne place
+        adjusted = { from: beforePos[0], to: car.finishPos, dPts, dMoney };
+      }
+    }
+    /* marque de carrière persistée dans la sauvegarde (v7) : compteur + dernier retrait, bornés par le sanitiseur */
+    let marked = false;
+    if (g.mode === 'career' && cr && car.id === 0) {
+      if (!cr.repPen || typeof cr.repPen !== 'object') cr.repPen = { n: 0, last: null };
+      cr.repPen.n = (cr.repPen.n | 0) + 1;
+      cr.repPen.last = { season: cr.season | 0, round: Math.max(0, (cr.round | 0) - (cs ? 1 : 0)), cat: cr.cat || '', track: (typeof Track !== 'undefined' && Track.id) || '',
+        why: rec.why || '', k: rec.k, s: rec.s || 0, credit, restored, at: new Date().toISOString() };
+      marked = true; if (g.persist) g.persist();
+    }
+    const after = { penS: car.penS || 0, penF: car.penF || 0, pen: car.pen, tailEnd: !!car._tailEnd, demote: car._demote || 0, finishTime: car.finishTime, finishPos: car.finishPos, credit, repCredit: car._repCredit || 0 };
     g.flagBanner = { txt: T('REPORT PÉNALITÉ'), cls: 'yel', until: g.time + 2.6 };
     g.toast(T('Pénalité retirée après report : course marquée, temps non classé.'), 3600);
     if (g.netRun && typeof NetRoom !== 'undefined' && NetRoom.on && NetRoom.host && NetRoom.say2 && !NetRoom.pub) {
       try { NetRoom.say2(null, T('Report pénalité : pénalité retirée par l’hôte ({p}).', { p: item.label }).slice(0, 120)); } catch (e) { /* salon public : texte libre refusé, le journal local garde la trace */ }
     }
     if (g.updateRanking) g.updateRanking();
-    return { before, after, restored, label: item.label, why: rec.why, k: rec.k, s: rec.s || 0, player: pn };
+    return { before, after, restored, credit, adjusted, marked, label: item.label, why: rec.why, k: rec.k, s: rec.s || 0, player: pn };
   }
   const onlineBlocked = () => {
     const g = G();
@@ -561,7 +623,7 @@ const Report = (() => {
       const row = el('div', 'reppenrow');
       const state = item.rec.removed ? T('déjà retirée') : item.rec.served ? T('déjà purgée') : item.active ? T('active') : T('récente');
       row.appendChild(el('span', '', item.label + ' · ' + state));
-      if (!item.rec.removed && !item.rec.served && !onlineBlocked()) {
+      if (!item.rec.removed && !onlineBlocked()) {          /* v7 : même purgée, elle peut être retirée (crédit du temps perdu) */
         row.appendChild(btn(T('Retirer cette pénalité'), 'danger', () => withdraw(item)));
       }
       els.penBox.appendChild(row);
@@ -581,8 +643,9 @@ const Report = (() => {
     snap.ctx = context(p.car, p.n);
     renderPens();
     say(res.restored === 'full'
-      ? T('Pénalité retirée. Enregistre ou envoie le report pour garder la trace.')
-      : T('Pénalité retirée, restauration partielle : le temps déjà perdu en piste ne peut pas être rendu. Enregistre ou envoie le report.'));
+      ? (res.credit > 0 ? T('Pénalité retirée : {s} s de crédit rendent le temps perdu, classement et points recalculés. Enregistre ou envoie le report pour garder la trace.', { s: String(res.credit).replace('.', ',') })
+        : T('Pénalité retirée. Enregistre ou envoie le report pour garder la trace.'))
+      : T('Pénalité retirée, restauration partielle : une partie du temps ou des gains déjà réglés ne peut pas être recalculée. Enregistre ou envoie le report.'));
   }
   function renderList() {
     els.list.textContent = '';
@@ -654,6 +717,15 @@ const Report = (() => {
   /* ---------- ouverture, fermeture ---------- */
   function openPanel(playerIdx) {
     const g = G(); if (!g || !g.player || open) return false;
+    /* seulement en course (ou en pause de course) : dans les menus, la photo, le replay ou le flashback,
+       le panneau gèlerait un instant qui n'existe pas et montrerait les pénalités d'une autre course */
+    const st = g.race && g.race.state;
+    if (!['grid', 'countdown', 'green', 'qualy', 'finished'].includes(st) || document.body.classList.contains('inmenu') ||
+        (typeof Photo !== 'undefined' && Photo.on) || (typeof Replay !== 'undefined' && Replay.on && Replay.on.v) ||
+        (typeof Flashback !== 'undefined' && Flashback.on)) {
+      if (g.toast) g.toast(T('Signaler un bug : pendant une course, avec {k} ou le menu pause.', { k: (typeof Input !== 'undefined' && Input.keyLabel) ? Input.keyLabel('report') : 'F9' }), 3000);
+      return false;
+    }
     build();
     lastFocus = document.activeElement;
     freeze();
@@ -727,7 +799,17 @@ const Report = (() => {
   /* nouvelle course : la marque « report pénalité » repart de zéro */
   if (typeof Game !== 'undefined' && Game.startRace) {
     const sr = Game.startRace;
-    Game.startRace = function () { this._repPen = 0; return sr.apply(this, arguments); };
+    Game.startRace = function () { this._repPen = 0; const r = sr.apply(this, arguments); for (const c of this.cars || []) { c._repCredit = 0; c._repCredited = 0; } return r; };
+  }
+  /* crédit de temps d'un report : appliqué à l'arrivée, avant le classement final et les points */
+  if (typeof Rules !== 'undefined' && Rules.finishPen) {
+    const fp = Rules.finishPen;
+    Rules.finishPen = function (g, c) {
+      const r = fp.call(this, g, c);
+      if (c && c._repCredit > 0 && c.finished && isFinite(c.finishTime)) { c.finishTime -= c._repCredit; c._repCredited = c._repCredit; c._repCredit = 0; }
+      if (g.cars && g.cars.some((x) => x._repCredited > 0)) reclassify(g);          /* les arrivées suivantes se reclassent aussi au temps crédité */
+      return r;
+    };
   }
   /* temps classé seulement sans retrait : le record contre-la-montre ne part pas après un retrait */
   if (typeof Game !== 'undefined' && Game.olRecord) {
@@ -810,5 +892,6 @@ Object.assign(I18N.en, {
   'En ligne, la course continue et l’ordinateur conduit pour toi pendant le report.': 'Online, the race continues and the computer drives for you during the report.',
   'Écran partagé : pause commune, tout le monde attend. Choisis le joueur concerné.': 'Split screen: shared pause, everyone waits. Pick the player concerned.',
   'Course en pause : l’instant est gelé, prends ton temps.': 'Race paused: the moment is frozen, take your time.',
-  'Temps non classé : une pénalité a été retirée après report dans cette course.': 'Time not classified: a penalty was removed after a report in this race.'
+  'Temps non classé : une pénalité a été retirée après report dans cette course.': 'Time not classified: a penalty was removed after a report in this race.',
+  'Signaler un bug : pendant une course, avec {k} ou le menu pause.': 'Report a bug: during a race, with {k} or the pause menu.'
 });

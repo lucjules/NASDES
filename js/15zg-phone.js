@@ -134,7 +134,7 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
   };
 
   let syncT = 0;
-  G.phoneHudTick = function (dt) { syncT -= dt || 0.016; if (syncT <= 0) { syncT = 0.2; sideSync(); } tiltTick(); wakeTick(dt); };          // R7 : appelé par Game.updateHud
+  G.phoneHudTick = function (dt) { syncT -= dt || 0.016; if (syncT <= 0) { syncT = 0.2; sideSync(); if (G.portraitSync) G.portraitSync(); } tiltTick(); wakeTick(dt); };          // portraitSync ici : une course démarrée déjà en vertical se met en pause sans attendre un redimensionnement          // R7 : appelé par Game.updateHud
 
   /* résultats et grille de départ ouverts : la course est finie ou pas commencée, on range les commandes et la radio */
   const resSync = () => document.body.classList.toggle('resopen', ['results', 'qres'].some((id) => { const e = $(id); return e && e.classList.contains('on'); }));

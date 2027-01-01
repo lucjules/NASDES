@@ -10,17 +10,17 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 
 | Classe | Puits |
 |---|---:|
-| echappe | 19 |
+| echappe | 20 |
 | interne | 65 |
-| relu | 19 |
-| statique | 115 |
-| **total** | **218** |
+| relu | 18 |
+| statique | 116 |
+| **total** | **219** |
 
 ## Puits « relu » (à relire à chaque changement)
 
 | Fichier:ligne | Raison |
 |---|---|
-| `js/15-game.js:1272` | division interne (nom et couleur du jeu) |
+| `js/15-game.js:1287` | division interne (nom et couleur du jeu) |
 | `js/15b-meta-ui.js:61` | nom d'écurie : renommages nettoyés par Ecuries.clean (ni < > " ` { } & \) et filtrés comme le chat |
 | `js/15b-meta-ui.js:90` | énumération interne du jeu, aucune donnée externe |
 | `js/15b-meta-ui.js:92` | énumération interne du jeu, aucune donnée externe |
@@ -37,7 +37,6 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzy-qualifs.js:564` | gommes : énumération interne (nom, lettre, couleur du jeu) |
 | `js/15zzy-qualifs.js:568` | gommes : énumération interne (nom, lettre, couleur du jeu) |
 | `js/15zzzc-intersaison.js:53` | noms échappés dans le constructeur appelé (standRows : escH sur chaque nom) |
-| `js/15zzzc-intersaison.js:72` | division interne (nom et couleur du jeu) |
 | `js/15zzze-trophees.js:299` | pastille trophées : icône interne + compteur numérique |
 
 ## Par fichier
@@ -71,7 +70,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zz-endurance.js` | 0 | 4 | 0 | 0 | 0 |
 | `js/15zzb-classement.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15zzc-mfd.js` | 0 | 2 | 0 | 0 | 0 |
-| `js/15zze-weekend.js` | 0 | 4 | 0 | 1 | 0 |
+| `js/15zze-weekend.js` | 0 | 5 | 0 | 1 | 0 |
 | `js/15zzg-nav.js` | 0 | 0 | 0 | 1 | 0 |
 | `js/15zzh-tele.js` | 0 | 3 | 1 | 5 | 0 |
 | `js/15zzha-grille.js` | 0 | 0 | 0 | 1 | 0 |
@@ -87,7 +86,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzw-comptes.js` | 0 | 3 | 1 | 0 | 0 |
 | `js/15zzy-qualifs.js` | 0 | 3 | 1 | 0 | 2 |
 | `js/15zzz-arbitre.js` | 0 | 2 | 0 | 0 | 0 |
-| `js/15zzzc-intersaison.js` | 0 | 6 | 1 | 2 | 2 |
+| `js/15zzzc-intersaison.js` | 0 | 6 | 2 | 2 | 1 |
 | `js/15zzzd-ecurie.js` | 0 | 2 | 0 | 1 | 0 |
 | `js/15zzze-coach.js` | 0 | 2 | 0 | 0 | 0 |
 | `js/15zzze-trophees.js` | 0 | 1 | 0 | 2 | 1 |

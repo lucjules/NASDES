@@ -1,7 +1,10 @@
 # Reports de bug et de pénalité injuste — schéma de relecture (pour Muse / Claude)
 
-Panneau en jeu : touche **F9** par défaut (remappable dans Réglages → Commandes, clavier et
-manette bouton 10 par défaut), bouton **⚑** tactile en course. Le rapport est pensé pour être relu
+Panneau en jeu, pendant une course seulement : touche **F9** par défaut (remappable dans
+Réglages → Commandes), **menu pause → SIGNALER UN BUG** (le chemin manette : aucun bouton
+par défaut, L3 ouvre déjà le menu rapide ; un bouton se remappe dans le calibrage),
+bouton **⚑** tactile en course. Dans les menus, la photo, le replay ou le flashback,
+F9 dit où signaler au lieu d'ouvrir un panneau sur un instant qui n'existe pas. Le rapport est pensé pour être relu
 par une IA : résumé humain court + dump machine exhaustif. Ce document décrit le format.
 
 ## Où vivent les reports
@@ -89,14 +92,23 @@ Retrait immédiat depuis le panneau, explication obligatoire (bloquant si vide),
 même temps. Jamais silencieux : bannière « REPORT PÉNALITÉ », ligne `why:'report', k:'removed'`
 dans le journal des pénalités, course marquée (`Game._repPen`), temps non classé (le record
 contre-la-montre ne part pas), en ligne seul l'hôte retire et le salon est informé quand le texte
-libre y est permis (salon privé). Restauration : secondes et passage/stop-and-go annulés, temps
-d'arrivée corrigé et reclassé si déjà ajouté ; le temps déjà perdu en piste (passage purgé, arrêt
-fait) n'est pas rendu et le panneau le dit (`restored: 'partial'`).
+libre y est permis (salon privé). Restauration complète quand c'est possible, y compris le temps déjà perdu : passage/stop-and-go déjà purgé
+(même purgé, le bouton de retrait reste proposé) = crédit du temps perdu dans la voie des stands
+(`Rules.laneLoss`, +10 s d'arrêt pour un stop-and-go), secondes déjà purgées à un arrêt = crédit du même
+montant, queue de file déjà relancée = crédit estimé d'après les places perdues (0,7 s par place, plafond
+15 s). Le crédit s'applique au temps d'arrivée (tout de suite si le joueur est arrivé, sinon à l'arrivée) et
+le classement est recalculé ; la queue de tour se retire et se reclasse même après l'arrivée. Si la course de
+carrière est déjà réglée mais la saison non terminée, les points de tous les arrivés dont la place bouge, la
+prime de place, la prime rival et les primes d'équipe du patron sont recalculés en delta. Restauration
+partielle seulement quand c'est impossible : saison déjà terminée, objectif sponsor déjà jugé à l'ancienne
+place, ou sanction déjà convertie en une autre (c'est alors celle-là qu'il faut retirer). Le panneau dit
+le crédit rendu (`credit` dans le report, `restored: 'full'|'partial'`).
 
-Limites honnêtes : la marque de carrière n'est pas écrite dans la sauvegarde de carrière (le
-sanitiseur la retirerait) ; elle vit dans le report, le journal de course et le blocage du temps
-classé. En salon public, pas de message libre aux autres joueurs (règle du salon) : la trace reste
-le journal et le report envoyé.
+La marque de carrière est écrite dans la sauvegarde de carrière (`career.repPen` : compteur de retraits et
+dernier retrait — saison, manche, catégorie, circuit, motif, sanction, crédit, restauration), bornée par le
+sanitiseur (`js/12-save.js`, migration idempotente : absente des anciennes sauvegardes, elle vaut zéro) et
+affichée dans « Mon argent ». En salon public, pas de message libre aux autres joueurs (règle du salon) : la
+trace reste le journal et le report envoyé.
 
 ## Comment reproduire un bug depuis un rapport (agent)
 

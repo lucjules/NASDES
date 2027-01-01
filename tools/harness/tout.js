@@ -186,6 +186,7 @@ const G = {
     { n: 'mise-a-jour', c: H + 'mise-a-jour.js', t: 300, d: 110 },
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, d: 64, r: 2, seul: 1 },
     { n: 'qualifs-en-ligne', c: H + 'qualifs-en-ligne.js', t: 900, d: 420, r: 2, seul: 1 },          // qualifications synchronisées, ancien client, hôte qui part
+    { n: 'salon-circuit', c: H + 'salon-circuit.js', t: 600, d: 240, r: 2, seul: 1 },          // D51 : circuit créé par l'hôte, reçu et couru par l'invité, retiré en partant
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
     { n: 'salles-1', c: H + 'salles.js --only=soiree,enligne,halle,cinema', t: 600, d: 200, r: 1 }, { n: 'salles-2', c: H + 'salles.js --only=etages,parking,usine', t: 900, d: 260, r: 1 }, { n: 'salles-3', c: H + 'salles.js --only=serre,hangar', t: 600, d: 90, r: 1 },
@@ -326,7 +327,8 @@ function run(b, k) {
     const stop = () => { try { process.kill(process.platform === 'win32' ? p.pid : -p.pid, 'SIGKILL'); } catch (e) { /* déjà fini */ } };          // tout le groupe : le navigateur part avec le banc
     p.stop = stop;
     const tm = setTimeout(() => { late = true; stop(); }, b.t * SLOW * 1000);
-    p.stdout.on('data', (d) => { txt += d; }); p.stderr.on('data', (d) => { txt += d; });
+    const add = (d) => { txt += d; if (txt.length > 4e6) txt = txt.slice(-2e6); };          // saturation : un banc bavard ne doit pas manger la mémoire de la machine
+    p.stdout.on('data', add); p.stderr.on('data', add);
     p.on('close', (code) => {
       clearTimeout(tm); live.delete(p); fs.writeFileSync(file, '$ node tools/' + a.join(' ') + '\n\n' + txt);
       const lines = txt.split('\n'), said = lines.filter((l) => BAD.test(l)), okRun = !late && code === 0 && !said.length;

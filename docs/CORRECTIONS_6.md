@@ -1,5 +1,8 @@
 # Corrections de l'audit 6
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Après l'audit 6 (analyse seule, voir [`AUDIT_6.md`](AUDIT_6.md)), tu m'as dit : « Ok les modif maintenant ».
 
 Voici ce que j'ai fait :

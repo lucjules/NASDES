@@ -275,12 +275,15 @@ const Weekend = (() => {
   }
   const foe = (cr) => { const D = duel(cr); return D.b[D.b.indexOf(0) ^ 1]; };
   const beats = (cr, a, z, rng) => rng() < 1 / (1 + Math.exp(5 * (level(cr, z) - level(cr, a))));
-  /* fin d'un duel : les autres duels du tour sont simulés ; null si tu passes au tour suivant, sinon le classement complet de l'épreuve */
-  function duelStep(cr, won) {
-    const D = duel(cr); let mine = won;
+  /* fin d'un duel : les autres duels du tour sont regardés en piste (winners : { index de paire : id du vainqueur },
+     v7 spectateur réel) ; sans winners (simulation explicite, tours après ton élimination) ils sont simulés.
+     null si tu passes au tour suivant, sinon le classement complet de l'épreuve */
+  function duelStep(cr, won, winners) {
+    const D = duel(cr); let mine = won, first = true;
     do {
       const rng = rngOf(cr, 50 + D.r), up = [], out = [];
-      for (let i = 0; i < D.b.length; i += 2) { const a = D.b[i], z = D.b[i + 1], x = beats(cr, a, z, rng), aw = a === 0 ? mine : z === 0 ? !mine : x; up.push(aw ? a : z); out.push(aw ? z : a); }
+      for (let i = 0; i < D.b.length; i += 2) { const a = D.b[i], z = D.b[i + 1], w = first && winners ? winners[i / 2] : null, x = w === a ? true : w === z ? false : beats(cr, a, z, rng), aw = a === 0 ? mine : z === 0 ? !mine : x; up.push(aw ? a : z); out.push(aw ? z : a); }
+      first = false;
       D.lost.unshift(out.sort((a, z) => D.seed.indexOf(a) - D.seed.indexOf(z))); D.b = up; D.r++;
       if (up.length > 1 && up.includes(0)) return null;
     } while (D.b.length > 1);
@@ -291,7 +294,14 @@ const Weekend = (() => {
     if (!d || typeof d !== 'object' || ![0, 1, 2, 3].includes(d.r) || !Array.isArray(d.b) || d.b.length !== 16 >> d.r || !d.b.includes(0) || !Array.isArray(d.lost) || d.lost.length !== d.r || !d.lost.every(Array.isArray) || !Array.isArray(d.rest) || !Array.isArray(d.seed)) return null;
     const all = d.b.concat(...d.lost, d.rest), n = CFG.race.cars, ok = (L, k) => L.length === k && L.every((x, i) => Number.isInteger(x) && x >= 0 && x < n && L.indexOf(x) === i);
     const pair = (a) => (Array.isArray(a) && a.length === 2 ? a.map((x) => clamp(Math.round(+x || 0), 0, 400)) : [0, 0]);
-    return ok(all, n) && ok(d.seed, 16) ? { r: d.r, b: d.b.slice(), lost: d.lost.map((L) => L.slice()), rest: d.rest.slice(), seed: d.seed.slice(), leg: [0, 1, 2].includes(d.leg) ? d.leg : 0, sc: pair(d.sc), prox: pair(d.prox) } : null;
+    if (!(ok(all, n) && ok(d.seed, 16))) return null;
+    const out = { r: d.r, b: d.b.slice(), lost: d.lost.map((L) => L.slice()), rest: d.rest.slice(), seed: d.seed.slice(), leg: [0, 1, 2].includes(d.leg) ? d.leg : 0, sc: pair(d.sc), prox: pair(d.prox) };
+    /* duel décidé, autres duels du tour à regarder en piste (v7) : file bornée, paires du tableau courant seulement */
+    if (d.pend && typeof d.pend === 'object' && Array.isArray(d.specQ)) {
+      const q = d.specQ.slice(0, 7).map((e) => Array.isArray(e) && e.length === 8 ? e.map((x, k) => clamp(Math.round(+x || 0), 0, k < 2 ? n - 1 : k === 2 ? 3 : 400)) : null).filter((e) => e && out.b.includes(e[0]) && out.b.includes(e[1]) && e[0] !== e[1] && e[0] !== 0 && e[1] !== 0);
+      if (q.length) { out.pend = { won: d.pend.won ? 1 : 0, foe: clamp(Math.round(+d.pend.foe || 0), 0, n - 1), sc: pair(d.pend.sc) }; out.specQ = q; out.specI = clamp(Math.round(+d.specI || 0), 0, q.length); }
+    }
+    return out;
   }
   /* temps de référence (Qualy.reference) sans changer l'IA de la voiture qui a servi à le mesurer */
   const refOf = (G) => { const c = G.cars[1], a = c && c.ai, r = Qualy.reference(G); if (c) c.ai = a || null; return r; };
@@ -406,7 +416,7 @@ const Weekend = (() => {
   }
   /* texte du bouton DÉMARRER du QG : la prochaine séance au volant */
   function goLabel(cr) { const s = runSes(cr); if (Save.ceff(cr, 'qualy') && qBefore(cr)) return 'QUALIFICATIONS'; if (!s) return 'COURSE';
-    if (s.k === 'duels') { const D = duel(cr); return ROUNDS[D.r].toUpperCase() + (D.leg === 2 ? ' · ONE MORE TIME' : ' · RUN ' + (D.leg + 1)); }
+    if (s.k === 'duels') { const D = duel(cr); if (D.pend) return 'REGARDER LES AUTRES DUELS'; return ROUNDS[D.r].toUpperCase() + (D.leg === 2 ? ' · ONE MORE TIME' : ' · RUN ' + (D.leg + 1)); }
     return s.k === 'sprint' ? 'COURSE SPRINT' : s.k === 'prefinal' ? (s.tag === 'semi' ? 'DEMI-FINALES' : 'PRÉFINALE') : s.k === 'heats' ? 'MANCHE QUALIFICATIVE' : s.k === 'survival' ? 'MANCHE DE SURVIE' : s.k === 'lcq' ? 'REPÊCHAGE · DERNIÈRE CHANCE' : s.k === 'freestyle' ? 'FREESTYLE NOTÉ' : 'COURSE'; }
   /* ce qui fera la grille de la prochaine course : la dernière séance d'avant, et les qualifications seulement si la carrière en a */
   function gridNote(cr) {
@@ -479,6 +489,7 @@ Object.assign(Game, {
         break;
       }
       won = D.sc[0] > D.sc[1] || (D.sc[0] === D.sc[1] && D.seed.indexOf(0) < D.seed.indexOf(foe));
+      delete D.pend; delete D.specQ; delete D.specI;          // « Simuler » explicite : les autres duels sont simulés, annoncés comme tels
       order = Weekend.duelStep(cr, won); D.leg = 0; D.sc = [0, 0]; D.prox = [0, 0];
     } while (!order);
     this._tour = { order, r, foe, won };
@@ -495,6 +506,7 @@ Object.assign(Game, {
     this.updateRanking();
     const p = this.player, D = Weekend.duel(cr), foe = Weekend.foe(cr), r = D.r, run = this._driftRun || (typeof Fun2 !== 'undefined' && Fun2.finish ? Fun2.finish(this) : null);
     const me = run ? run.me : 0, fo = run ? run.foe : 0;          // sans notes mesurées : double zéro, le run se refait (avant : 70/40 inventés)
+    if (run && run.spec && D.pend && D.specQ) return this.specDuelEnd(D, run);          // v7 : run spectateur d'un autre duel du tableau
     D.sc = D.sc || [0, 0]; D.prox = D.prox || [0, 0];
     const hold = (extra) => {
       cr.inRace = null;
@@ -506,12 +518,54 @@ Object.assign(Game, {
     if (D.leg === 0) { D.leg = 1; return hold({}); }          // run 2 : rôles inversés
     if (D.leg === 1 && Math.abs(D.sc[0] - D.sc[1]) <= 2) { D.leg = 2; return hold({ omt: true }); }          // One More Time
     const won = D.sc[0] > D.sc[1] || (D.sc[0] === D.sc[1] && (D.prox[0] > D.prox[1] || (D.prox[0] === D.prox[1] && D.seed.indexOf(0) < D.seed.indexOf(foe))));
-    const sc = D.sc.slice(), order = Weekend.duelStep(cr, won);
+    const sc = D.sc.slice();
+    /* v7 : les autres duels du tour se regardent en piste (runs IA réels, notes mesurées), plus de tirage abstrait.
+       File : [a, z, leg, scA, scB, proxA, proxB, paire] par duel, sauvegardée bornée (sanDuel). */
+    const others = [];
+    for (let i2 = 0; i2 < D.b.length; i2 += 2) if (D.b[i2] !== 0 && D.b[i2 + 1] !== 0) others.push([D.b[i2], D.b[i2 + 1], 0, 0, 0, 0, 0, i2 / 2]);
     D.leg = 0; D.sc = [0, 0]; D.prox = [0, 0];
+    if (others.length && !this._wkSim) {
+      D.pend = { won: won ? 1 : 0, foe, sc }; D.specQ = others; D.specI = 0;
+      cr.inRace = null;
+      this.report = { tour: { r, foe: this.cars[foe].name, next: this.cars[others[0][0]].name + ' – ' + this.cars[others[0][1]].name, leg: 0, sc, run: [me, fo], duelWon: won, spec: true, specN: others.length }, rank: 1, out: false, retired: false, payPos: 0, passes: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: this.profile.money };
+      this.persist(); return true;
+    }
+    const order = Weekend.duelStep(cr, won);
     if (order) { this._tour = { order, r, foe, won, sc }; return false; }
     cr.inRace = null;
     this.report = { tour: { r, foe: this.cars[foe].name, next: this.cars[Weekend.foe(cr)].name, leg: 0, sc, run: [me, fo], duelWon: true }, rank: 1, out: false, retired: false, payPos: 0, passes: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: this.profile.money };
     this.persist(); return true;
+  },
+  /* v7 : fin d'un run spectateur ; enchaîne les runs/duels, puis résout le tour avec les vainqueurs mesurés en piste */
+  specDuelEnd(D, run) {
+    const cr = this.career, e = D.specQ[D.specI]; if (!e) { delete D.pend; delete D.specQ; delete D.specI; return true; }
+    if (!(run.me === 0 && run.foe === 0 && e[2] < 2)) { e[3] += run.me; e[4] += run.foe; e[5] += run.meProx || 0; e[6] += run.foeProx || 0; e[2]++; }          // double zéro : run refait, rôles inchangés
+    if (e[2] === 2 && Math.abs(e[3] - e[4]) <= 2) e[2] = 3;          // One More Time spectateur (leg 2 : a remène, comme toi)
+    const r = D.r, pend = D.pend, done = e[2] >= 3 || (e[2] === 2 && Math.abs(e[3] - e[4]) > 2);
+    if (!done || D.specI + 1 < D.specQ.length) {
+      if (done) D.specI++;
+      const nx = D.specQ[D.specI];
+      cr.inRace = null;
+      this.report = { tour: { r, foe: this.cars[pend.foe].name, next: this.cars[nx[0]].name + ' – ' + this.cars[nx[1]].name, leg: nx[2] === 3 ? 2 : nx[2], sc: pend.sc, run: [run.me, run.foe], duelWon: !!pend.won, spec: true, specN: D.specQ.length - D.specI }, rank: 1, out: false, retired: false, payPos: 0, passes: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: this.profile.money };
+      this.persist(); return true;
+    }
+    const winners = {};
+    for (const q of D.specQ) winners[q[7]] = q[3] > q[4] || (q[3] === q[4] && (q[5] > q[6] || (q[5] === q[6] && D.seed.indexOf(q[0]) < D.seed.indexOf(q[1])))) ? q[0] : q[1];
+    const won = !!pend.won, foe = pend.foe, sc = pend.sc;
+    delete D.pend; delete D.specQ; delete D.specI;
+    const order = Weekend.duelStep(cr, won, winners);
+    if (order) { this._tour = { order, r, foe, won, sc }; return false; }
+    cr.inRace = null;
+    this.report = { tour: { r, foe: this.cars[foe].name, next: this.cars[Weekend.foe(cr)].name, leg: 0, sc, run: [run.me, run.foe], duelWon: true }, rank: 1, out: false, retired: false, payPos: 0, passes: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: this.profile.money };
+    this.persist(); return true;
+  },
+  /* v7 : lance le prochain run spectateur (faux s'il n'y en a pas) */
+  specLaunch() {
+    const cr = this.career; if (!cr || !Weekend.on(cr)) return false;
+    const D = Weekend.duel(cr); if (!D.pend || !D.specQ || !D.specQ[D.specI]) return false;
+    const e = D.specQ[D.specI], sk = (id) => clamp(0.15 + Weekend.level(cr, id) * 0.75, 0.1, 0.95);
+    Fun2.spectate({ a: e[0], z: e[1], leg: e[2] === 3 ? 2 : e[2], nameA: this.cars[e[0]].name, nameB: this.cars[e[1]].name, skillA: sk(e[0]), skillB: sk(e[1]) });
+    $('results').classList.remove('on'); this.hideHub(); this.startRace(this.raceSeed()); this.race.state = 'menu'; this._specLaunch = true; try { this.beginRace(); } finally { this._specLaunch = false; } return true;
   },
   prefinalEnd() {
     const s = this.wkRun, cr = this.career; if (this.mode !== 'career' || this.special || !s || s.k !== 'prefinal' || !Weekend.on(cr)) return false;
@@ -615,6 +669,14 @@ Object.assign(Game, {
     }
     if (r && r.career && r.career.freeSim) { const rg = $('resGains'), h = '<div class="note">' + T('Freestyle simulé (course simulée) : tu termines {r} des juges.', { r: ord(r.career.free) }) + '</div>'; if (rg && rg._h !== h) { rg._h = h; rg.innerHTML = h; } return; }
     const x = r && r.tour; if (!x) return; const nm = T(Weekend.ROUNDS[x.r]);
+    if (x.next && x.spec) {          // v7 : ton duel est décidé, les autres se regardent en piste
+      $('resTitle').textContent = T(x.duelWon ? 'DUEL GAGNÉ' : 'DUEL PERDU');
+      $('resSub').textContent = nm + ' · ' + T('total du duel : {a} – {b}', { a: x.sc ? x.sc[0] : 0, b: x.sc ? x.sc[1] : 0 }) + ' · ' + T('les autres duels se courent en piste, notes mesurées');
+      $('againTxt').textContent = T('REGARDER LES AUTRES DUELS'); $('btnGarage').textContent = T('RETOUR AU QG');
+      const h = '<h3>' + T('LE TABLEAU') + '</h3><div class="g tot"><span>' + T('Prochain duel spectateur') + '</span><em>' + escH(x.next) + '</em></div><div class="note">' + T('Runs IA réels, 1 tour, rôles inversés au run 2 ; touche X pour passer un run. Rien n\'est tiré au hasard.') + '</div>', rg = $('resGains');
+      if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
+      return;
+    }
     if (x.next) {
       const sameDuel = !x.duelWon;
       $('resTitle').textContent = T(x.omt ? 'ONE MORE TIME !' : x.rerun ? 'DOUBLE ZÉRO : ON REFAIT LE RUN' : sameDuel ? 'RUN 1 TERMINÉ' : 'DUEL GAGNÉ');
@@ -627,7 +689,7 @@ Object.assign(Game, {
       $('resSub').textContent = nm + ' · ' + T(x.won ? '{n} est battu : l\'épreuve est à toi' : 'battu par {n} · {r} de l\'épreuve sur {k}', { n: x.foe, r: ord(r.rank), k: CFG.race.cars }) + (x.sc ? ' · ' + T('total du duel : {a} – {b}', { a: x.sc[0], b: x.sc[1] }) : '');
     }
   },
-  againTour() { const r = this.report; if (!(((r && r.tour && r.tour.next) || (r && r.monsterHold)) && this.mode === 'career')) return false; $('results').classList.remove('on'); this.hideHub(); this.startRace(this.raceSeed()); this.race.state = 'menu'; this.beginRace(); return true; },
+  againTour() { const r = this.report; if (!(((r && r.tour && r.tour.next) || (r && r.monsterHold)) && this.mode === 'career')) return false; if (r && r.tour && r.tour.spec) return this.specLaunch(); $('results').classList.remove('on'); this.hideHub(); this.startRace(this.raceSeed()); this.race.state = 'menu'; this.beginRace(); return true; },
   backTour() { const r = this.report; if (!(((r && r.tour && r.tour.next) || (r && r.monsterHold)) && this.mode === 'career')) return false; $('results').classList.remove('on'); this.enterHub(); return true; },
   /* carte du QG : le programme du week-end, séance par séance */
   wkCardHtml() {
@@ -651,7 +713,8 @@ Object.assign(Game, {
     if (w.parc) h += '<div class="note">' + T('Parc fermé : les réglages de la voiture sont bloqués jusqu\'à la course.') + '</div>';
     return h + '</div>';
   }
-});
+});          // v7 : au QG, un tableau en attente de spectateur repart sur les autres duels, pas sur ton duel déjà décidé
+{ const br = Game.beginRace; Game.beginRace = function () { if (!this._specLaunch && this.mode === 'career' && !this.special && this.race.state === 'menu' && Weekend.on(this.career) && Weekend.duel(this.career).pend) return this.specLaunch(); return br.call(this); }; }
 
 Object.assign(I18N.en, {
   'Non qualifié : la finale se court sans toi, tu seras classé derrière les finalistes': 'Not qualified: the final runs without you, you will be classified behind the finalists',
@@ -675,7 +738,11 @@ Object.assign(I18N.en, {
   'Après la course, au volant : 100 s notées, tremplins, backflip, donuts, combos ; moitié du barème pour les 10 premiers': 'After the race, at the wheel: 100 scored seconds, ramps, backflip, donuts, combos; half points for the top 10',
   'tandem lead/chase en 2 runs, proximité notée': 'lead/chase tandem over 2 runs, proximity scored',
   'Non qualifié au repêchage : finale sans toi, classé derrière les finalistes': 'Not qualified in the LCQ: final without you, classified behind the finalists',
-  'Départ : manches et repêchage (4 transférés, les autres non qualifiés)': 'Start: heats and LCQ (4 transfer, the others do not qualify)'
+  'Départ : manches et repêchage (4 transférés, les autres non qualifiés)': 'Start: heats and LCQ (4 transfer, the others do not qualify)',
+  'DUEL PERDU': 'DUEL LOST', 'REGARDER LES AUTRES DUELS': 'WATCH THE OTHER DUELS',
+  'les autres duels se courent en piste, notes mesurées': 'the other duels run on track, scores measured',
+  'Prochain duel spectateur': 'Next spectated duel',
+  'Runs IA réels, 1 tour, rôles inversés au run 2 ; touche X pour passer un run. Rien n\'est tiré au hasard.': 'Real AI runs, 1 lap, roles swapped in run 2; X skips a run. Nothing is drawn at random.'
 });
 Object.assign(I18N.en, {
   'REPÊCHAGE · DERNIÈRE CHANCE': 'LAST CHANCE QUALIFIER', 'FREESTYLE NOTÉ': 'SCORED FREESTYLE',

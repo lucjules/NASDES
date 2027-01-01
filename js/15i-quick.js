@@ -158,7 +158,7 @@ Object.assign(Game, {
         const lignes = []; for (let i = 0; i < np; i++) lignes.push(escH(Duo.describe(i)));
         const note = lignes.join('<br>') + '<br>' + escH(T('Stand : un appui demande l’arrêt, le pilote auto entre et ressort ; un 2e appui annule. Pneus : chaque appui change la gomme du prochain arrêt (puis Auto).')) +
           '<br>' + escH(T('Si un joueur casse, abandonne ou arrive, les autres continuent leur course.')) +
-          (Input.state.touch ? '<br>' + escH(T('Le tactile ne conduit personne ici : il faut un clavier ou des manettes, une par joueur.')) : '');
+          (Input.state.touch ? '<br>' + escH(T('Au tactile, chaque joueur a ses boutons dans son quart d’écran : direction à gauche, frein et gaz à droite, stand, caméra, pneus et rétro en haut.')) : '') + (() => { const d = Duo.score ? Duo.score() : null; return d && d.r ? '<br>' + escH(T('Score familial ({r} courses) : {s}', { r: d.r, s: d.w.slice(0, np).map((w, i) => 'J' + (i + 1) + ' ' + w).join(' · ') })) : ''; })();
         R = this.qSide(q, T('écran partagé à {n}', { n: np }),
           this.qSection(T('Joueurs'), this.qChips('duoN', [[2, '2'], [3, '3'], [4, '4']], np)) + this.qSection(T('Durée'), this.qLaps(q)) +
           '<div class="qnote">' + note + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), T('Plus d\'options'));

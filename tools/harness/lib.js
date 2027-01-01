@@ -20,7 +20,7 @@ function server() {          // une seule attente, partagée par les pages ouver
   return ready || (ready = new Promise((ok) => { srv = start(0, (s) => ok(s.address().port), require('./faux-serveur.js').hook); }));          // + faux serveur en ligne (?online=local)
 }
 async function browser() {
-  return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--no-proxy-server'] });          // bancs 100 % locaux : un proxy d'environnement sature les 246 scripts et fausse les temps
 }
 /* ouvre le jeu ; q : paramètres d'URL ; errs : tableau qui reçoit les erreurs de la page */
 async function tryOpen(br, q, opts) {
@@ -43,7 +43,7 @@ async function tryOpen(br, q, opts) {
   /* le faux serveur en ligne du banc (faux-serveur.js), sauf demande contraire : un banc ne parle jamais au vrai serveur du jeu */
   if (!/(^|&)online=/.test(q || '')) q = (q ? q + '&' : '') + 'online=local';
   try {
-    await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load', timeout: lim });          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
+    await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'domcontentloaded', timeout: lim });          // pas 'load' : une ressource lente (voix, SW) bloquait des bancs alors que le jeu était prêt (vérifié juste après)          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
     await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 120000 });
   } catch (e) {
     const st = await Promise.race([page.evaluate(() => document.readyState + ', ' + document.scripts.length + ' scripts, jeu ' + (window.NASDES ? 'lancé' : 'absent')), new Promise((r) => setTimeout(() => r('page figée'), 5000))]).catch((x) => String(x.message || x).split('\n')[0]);

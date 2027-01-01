@@ -148,7 +148,8 @@ const MiniMap = (() => {
   function init() {
     cv = $('minimap'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const big = !document.body.classList.contains('touch'), w = big ? 224 : 132, h = big ? 156 : 80; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr; W = cv.width; H = cv.height;
+    const big = !document.body.classList.contains('touch'), compact = window.innerHeight <= 460;          // B51 : petit écran en hauteur, mini-carte compacte 84 px au lieu de disparaître (la taille inline écrasait la règle CSS)
+    const w = compact ? 84 : big ? 224 : 132, h = compact ? 84 : big ? 156 : 80; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr; W = cv.width; H = cv.height;
     const f = {}; pts = []; const n = 180;
     for (let i = 0; i < n; i++) { Track.frame(i * Track.total / n, f); pts.push([f.x, f.z, Track.etages ? Track.elevAt(i * Track.total / n) : 0]); }
     haut = Track.etages ? Math.max(...pts.map((q) => q[2])) / 2 : 0;

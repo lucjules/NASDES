@@ -76,7 +76,7 @@
     parts(cr) {
       const n = Patron.slots(cr), P = cr.boss.part, L = P.length < n ? Patron.partOffers(cr) : [], w = Patron.W(cr), $m = (x) => fmtMoney(Math.round(w * x / 10) * 10);
       const line = (o) => '<div><b>' + escH(o.b) + '</b><br>' + Marques.html(o.b) + '<br><small>' + T(PATRON_PART[o.k].t) + '</small></div><div class="bsr"><small>' + $m(o.p) + ' ' + T('par course') + (o.x ? '<br>' + T('prime {m}', { m: '+' + $m(o.x) }) : '') + '</small>';
-      let h = note(T('Partenaires signés : {a} sur {b}. La cote auprès des fans ouvre les places suivantes.', { a: P.length, b: n })) + P.map((o) => '<div class="bsc on">' + line(o) + '</div></div>').join('');
+      let h = note(T('Partenaires signés : {a} sur {b}. La cote auprès des fans ouvre les places suivantes.', { a: P.length, b: n }) + ' ' + T('Échelle : une victoire de l\'écurie vaut {b}.', { b: fmtMoney(Math.round(w)) })) + P.map((o) => '<div class="bsc on">' + line(o) + '</div></div>').join('');
       if (L.length) h += '<div class="bsl">' + T('Propositions pour cette saison') + '</div>' + L.map((o, i) => '<div class="bsc">' + line(o) + chip('part:' + i, T('Signer')) + '</div></div>').join('');
       return [T('PARTENAIRES'), h];
     },
@@ -200,7 +200,7 @@
     bossMarket(cr, cls) {
       const L = Patron.market(cr); if (!L.length) return '';
       const best = Math.min(...L.map((o) => o.price)), can = L.some((o) => o.ok), op = this.bossMk;
-      return '<div class="' + (cls || 'hcard') + ' bscard"><h3>' + T('DEVENIR PATRON') + '</h3>' + note(T('Rachète une petite écurie : tu engages deux pilotes, tu choisis lequel tu conduis, et tu décides du budget et du développement.')) +
+      return '<div class="' + (cls || 'hcard') + ' bscard"><h3>' + T('DEVENIR PATRON') + '</h3>' + note(T('Rachète une petite écurie : tu engages deux pilotes, tu choisis lequel tu conduis, et tu décides du budget et du développement.') + ' ' + T('Échelle de la catégorie (salaire / victoire) : {s} ; victoire de l\'écurie : {b}.', { s: Argent.scaleLabel(cr, {}), b: fmtMoney(Math.round(Patron.W(cr))) })) +
         (op ? L.map((o) => { const t = TEAMS[o.t]; return '<div class="bsc' + (o.ok ? '' : ' no') + '"><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b><br>' + stars(o.tr) + ' <small>' + T('usine niveau {n}', { n: o.fac }) + '</small></div><div class="bsr"><small>' + fmtMoney(o.price) + (o.ok ? '' : '<br>' + T('il manque {m}', { m: fmtMoney(o.price - cr.money) })) + '</small>' + (o.ok ? chip('buy:' + o.t, T('Racheter')) : '') + '</div></div>'; }).join('')
           : row(T('À partir de'), fmtMoney(best), can ? 'ok' : 'no') + note(T('dont {m} pour démarrer', { m: fmtMoney(Argent.round(Patron.W(cr) * PATRON_K.cash)) })) + chips([chip('market', T('Voir les écuries à vendre ▸'))])) + '</div>';
     },

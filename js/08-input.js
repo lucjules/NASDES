@@ -13,11 +13,11 @@ const Input = (() => {
      d'origine des autres : qui conduit aux flèches navigue dans le menu avec I K J L (ALT).
      Replacer la voiture est loin de la main qui conduit (avant : R, entre E et la direction, un doigt qui glisse perdait la course). */
   const DEFAULT_KEYS = { left: ['KeyA', 'KeyQ'], right: ['KeyD'], gas: ['KeyW', 'KeyZ'], brake: ['KeyS', 'Space'],
-    pit: ['KeyE', 'KeyU'], cam: ['KeyC'], reset: ['Backspace'], pause: ['KeyP', 'Escape'], mirror: ['KeyO', 'KeyM', 'Semicolon'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'], look: ['KeyR'], report: ['F9'],
+    pit: ['KeyE', 'KeyU'], cam: ['KeyC'], reset: ['Backspace'], pause: ['KeyP', 'Escape'], mirror: ['KeyO', 'KeyM', 'Semicolon'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'], look: ['KeyR'], report: ['F9'], horn: ['KeyH'],
     mUp: ['ArrowUp'], mDown: ['ArrowDown'], mLeft: ['ArrowLeft'], mRight: ['ArrowRight'], mOk: ['Enter'] };          // m… : menu rapide · boost (audit 8, lot D) : DRS, mode attaque, push-to-pass
   const ALT = { mUp: 'KeyI', mDown: 'KeyK', mLeft: 'KeyJ', mRight: 'KeyL', mOk: 'NumpadEnter' };
   const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down', look: 'look' };      // action tenue -> champ de `keys`
-  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost', report: 'report', mUp: 'menuUp', mDown: 'menuDown', mLeft: 'menuLeft', mRight: 'menuRight', mOk: 'menuOk' };      // action ponctuelle -> nom du gestionnaire
+  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost', report: 'report', horn: 'horn', mUp: 'menuUp', mDown: 'menuDown', mLeft: 'menuLeft', mRight: 'menuRight', mOk: 'menuOk' };      // action ponctuelle -> nom du gestionnaire
   let MAP = {}, CODES = {};          // code -> action · action -> ses codes, le premier est celui qu'on montre
   function buildMap(custom) {
     MAP = {}; CODES = {}; const C = custom || {}, put = (c, a) => { if (!MAP[c]) { MAP[c] = a; (CODES[a] = CODES[a] || []).push(c); } };
@@ -27,7 +27,7 @@ const Input = (() => {
   }
   /* nom d'une touche tel qu'il est écrit sur le clavier du joueur : la disposition donnée par le navigateur (Chrome, Edge), sinon ce que la touche a déjà
      tapé, sinon la langue du système (clavier français : AZERTY) */
-  const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Espace', Escape: 'Échap', Enter: 'Entrée', Backspace: 'Retour arrière', NumpadEnter: 'Entrée', ShiftLeft: 'Maj', ShiftRight: 'Maj', ControlLeft: 'Ctrl', ControlRight: 'Ctrl' };
+  const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Espace', Escape: 'Échap', Enter: 'Entrée', Backspace: 'Retour arrière', NumpadEnter: 'Entrée', ShiftLeft: 'Maj', ShiftRight: 'Maj', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', PageUp: 'Page haut', PageDown: 'Page bas', Home: 'Début', End: 'Fin', Insert: 'Inser', Delete: 'Suppr' };
   const AZERTY = { KeyQ: 'A', KeyA: 'Q', KeyW: 'Z', KeyZ: 'W', Semicolon: 'M', KeyM: ',' }, typed = {};
   let layout = null;
   if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then((m) => { layout = m; }, () => {});
@@ -48,7 +48,7 @@ const Input = (() => {
   function setTouch(on) { if (st.touch !== on) { st.touch = on; document.body.classList.toggle('touch', on); } }
   let ctrl = false;
   let block = null;          // flashback (15zzl-flashback.js) : pendant le retour en arrière, les actions passent d'abord par lui
-  const act = (name) => (block && block(name) ? true : handlers[name] ? handlers[name]() : undefined);          // le menu rapide répond vrai quand il a pris la touche
+  const act = (name) => (typeof Report !== 'undefined' && Report.open && name !== 'report' ? true : block && block(name) ? true : handlers[name] ? handlers[name]() : undefined);          // panneau de report ouvert : aucune action de course derrière (pause, caméra, stands…), seule sa touche le referme          // le menu rapide répond vrai quand il a pris la touche
 
   function angleOf(e) {
     const cx = wheelRect.left + wheelRect.width / 2, cy = wheelRect.top + wheelRect.height / 2;
@@ -61,7 +61,8 @@ const Input = (() => {
       ctrl = e.ctrlKey;
       if (learnCb) { e.preventDefault(); if (e.code !== 'Escape') { const cb = learnCb; learnCb = null; cb(e.code); } else { const cb = learnCb; learnCb = null; cb(null); } return; }     // apprentissage d'une touche
       if (e.key && e.key.length === 1 && !e.shiftKey && !e.altKey && !e.ctrlKey && /^(Key|Semicolon|Comma|Quote)/.test(e.code)) typed[e.code] = e.key;
-      const a = MAP[e.code], typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+      const a = MAP[e.code], typing = e.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable);
+      if (typing && a !== 'report') return;          // B13 : écrire dans un champ (chat, recherche, report) ne conduit pas — Retour arrière efface du texte, il ne replace pas la voiture
       if (a && /^m[A-Z]/.test(a)) { if (!typing && !(e.repeat && a === 'mOk') && act(ONCE[a])) { e.preventDefault(); return; } if (e.code !== 'Enter') return; }          // touches du menu rapide (tenues : elles se répètent) ; Entrée garde son rôle quand il est fermé
       else if (a && HOLD[a] && (a !== 'look' || !typing)) { keys[HOLD[a]] = true; e.preventDefault(); if (st.touch && !coarse) setTouch(false); return; }
       if (a && e.ctrlKey && !document.body.classList.contains('inmenu')) e.preventDefault();          // Ctrl tenu pour rétrograder : pas de recherche (F), d'impression (P) ni de favori (D) du navigateur en pleine course
@@ -128,7 +129,8 @@ const Input = (() => {
   function pedal(g, m) { if (!m) return 0; const v = ax(g, m.i), span = m.full - m.rest; return span === 0 ? 0 : clamp((v - m.rest) / span, 0, 1); }
   const padOut = { steer: 0, fin: 0, gas: 0, brake: 0, any: false };
   /* croix : menu rapide · LB / RB : rapports · Y : caméra (dans la voie des stands : limiteur, mécanos) */
-  const BTN = { gas: [0, 7], brake: [1, 6], padY: 3, pause: 9, mirror: 8, gearUp: 5, gearDown: 4, boost: 2, report: 10, mUp: 12, mDown: 13, mLeft: 14, mRight: 15 }, PAD_ONCE = Object.assign({ padY: 'padY' }, ONCE), MENU_BTN = ['mUp', 'mDown', 'mLeft', 'mRight'];
+  /* report : aucun bouton par défaut (-1) : L3 (10) ouvre déjà le menu rapide / classement ; le report se remappe ou passe par le menu pause (v7-E) */
+  const BTN = { gas: [0, 7], brake: [1, 6], padY: 3, pause: 9, mirror: 8, gearUp: 5, gearDown: 4, boost: 2, report: -1, mUp: 12, mDown: 13, mLeft: 14, mRight: 15 }, PAD_ONCE = Object.assign({ padY: 'padY' }, ONCE), MENU_BTN = ['mUp', 'mDown', 'mLeft', 'mRight'];
   const btnOf = (k) => (padMap.btns && Number.isInteger(padMap.btns[k]) ? padMap.btns[k] : BTN[k]);          // B69 : bouton remappé ou défaut
   let learnBtnCb = null;
   let menuRep = 0;          // audit 8 (lot D) : X = DRS / mode attaque / push-to-pass (avant : un 3e bouton de frein)
@@ -156,7 +158,7 @@ const Input = (() => {
     // boutons ponctuels (front montant)
     const swap = wheelDev && /g29|g920|g923|g27/i.test(g.id || '');          // volants Logitech : la palette de droite est le bouton 4
     if (learnBtnCb) { for (let i = 0; i < g.buttons.length; i++) if (pressed(g, i)) { const cb = learnBtnCb; learnBtnCb = null; cb(i); break; } }
-    for (const k of ['padY', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost', 'report']) { const custom = padMap.btns && Number.isInteger(padMap.btns[k]); const on = free(g, custom ? btnOf(k) : swap && k === 'gearUp' ? 4 : swap && k === 'gearDown' ? 5 : BTN[k]); if (on && !padPrev[k] && !learnBtnCb) act(PAD_ONCE[k]); padPrev[k] = on; }
+    for (const k of ['padY', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost', 'report']) { const custom = padMap.btns && Number.isInteger(padMap.btns[k]); const on = free(g, custom ? btnOf(k) : swap && k === 'gearUp' ? 4 : swap && k === 'gearDown' ? 5 : BTN[k]); if (on && !padPrev[k] && !learnBtnCb && !(k === 'mirror' && typeof Duo !== 'undefined' && Duo.on)) act(PAD_ONCE[k]); padPrev[k] = on; }          // écran partagé : Select replace la voiture (15f-duo.js), il ne bascule pas aussi le rétro
     for (const k of MENU_BTN) { const on = free(g, BTN[k]), t = performance.now(); if (on && (!padPrev[k] || t > menuRep)) { menuRep = t + (padPrev[k] ? 130 : 400); act(ONCE[k]); } padPrev[k] = on; }
     // apprentissage d'un axe (volant) : on mesure l'axe qui bouge le plus par rapport au repos
     if (learnPad) {

@@ -73,7 +73,7 @@ Object.assign(Game, {
   /* panneau des offres : statut, objectif, catégorie au-dessus, académie */
   offerExtra(cr, o) {
     const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
-    return row(T('Statut'), T(o.status === 1 ? '1er pilote' : '2e pilote')) + (o.goal ? row(T('Objectif'), escH(Pilote.goalText(o.goal))) : '') +
+    return row(T('Statut'), T(o.status === 1 ? '1er pilote' : '2e pilote')) + row(T(o.cat && o.cat !== cr.cat ? 'Échelle là-bas (salaire / victoire)' : 'Échelle de la catégorie (salaire / victoire)'), Argent.scaleLabel(cr, o)) + (o.goal ? row(T('Objectif'), escH(Pilote.goalText(o.goal))) : '') +
       (o.cat && o.cat !== cr.cat && CAT[o.cat] ? row(T('Catégorie'), '<b>' + escH(T(CAT[o.cat].name)) + '</b> · ' + T(o.kind === 'alt' ? 'autre voie' : 'montée dans la filière')) : '') +
       (o.kind === 'academy' ? '<div class="note">' + T('Offre de l\'académie : l\'écurie te suit depuis longtemps.') + '</div>' : '');
   },

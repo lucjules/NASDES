@@ -442,7 +442,7 @@ const Rules = {
     else if (E && E.pen === 'stop' && typeof k === 'number' && !o.fin && this.pits() && !car.pen && R.laps - car.lapNo >= 3) k = k >= 10 ? 'sg' : 'dt';          // avant les secondes : passage par les stands ou stop-and-go
     if (k === 'dt' || k === 'sg') { if (!this.pits() || car.pen || R.laps - car.lapNo < 3) { conv = k; k = this.CONV[k]; } }
     const fin = typeof k === 'number' && (!!conv || !!o.fin || !this.pits());
-    const rec = { id: car.id, why, k: typeof k === 'number' ? (fin ? 'f' : 's') : k, s: typeof k === 'number' ? k : 0, conv, lap: car.lapNo, vid: o.vid, d: o.d || '', at: o.at };
+    const rec = { id: car.id, why, k: typeof k === 'number' ? (fin ? 'f' : 's') : k, s: typeof k === 'number' ? k : 0, conv, lap: car.lapNo, vid: o.vid, d: o.d || '', at: o.at, rank: car.rank || 0 };          /* v7 : place à l'émission, pour chiffrer le crédit si un report retire la pénalité après coup */
     if (typeof k === 'number') { if (fin) car.penF = (car.penF || 0) + k; else car.penS = (car.penS || 0) + k; car.penTot = (car.penTot || 0) + k; }
     else if (k === 'tail') car._tailEnd = true;
     else if (k === 'demote') car._demote = (car._demote || 0) + 1;

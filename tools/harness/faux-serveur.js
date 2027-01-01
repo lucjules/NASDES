@@ -1,6 +1,9 @@
 'use strict';
 /* Faux serveur « en ligne » des bancs de test (aucune dépendance). Le jeu s'y branche avec ?online=local :
-     /sb/rest/v1/rpc/<fonction>      base en mémoire, mêmes règles que supabase/ovalia-1-en-ligne.sql et ovalia-2-comptes.sql (sans les limites de débit) ;
+     /sb/rest/v1/rpc/<fonction>      base en mémoire, mêmes règles que supabase/ovalia-1..4 et docs/supabase/ovalia-5/6
+                                     (appliqués par l'auteur le 1er janvier 2027 : modération, classements par mode ;
+                                     ovalia-7 rapports de bug NON appliqué : ses fonctions restent absentes ici aussi,
+                                     pour exercer le repli client) ; sans les limites de débit sauf plafond signalements ;
      /sb/realtime/v1/websocket       Realtime minimal : protocole Phoenix 1.0.0 en JSON (jonction, présence avec phx_ref, diffusion, battements) ;
      /sb/__reset, /sb/__db           remise à zéro et lecture de la base (pour les vérifications des bancs).
      /sb/__lag?pres=ms               présence du canal des salons publics retardée (Realtime lent), 0 pour revenir à la normale.
@@ -57,7 +60,7 @@ function ghostOk(code, cat, track, tMs, vmax, len) {
   return true;
 }
 let db;
-function reset() { db = { players: new Map(), bySecret: new Map(), sessions: new Map(), names: new Map(), times: new Map(), weeks: new Map(), saves: new Map(), friends: new Map(), inbox: [], mailN: 0, calls: [] }; }
+function reset() { db = { players: new Map(), bySecret: new Map(), sessions: new Map(), names: new Map(), times: new Map(), weeks: new Map(), saves: new Map(), savesPrev: new Map(), friends: new Map(), blocks: new Set(), reports: [], inbox: [], mailN: 0, calls: [] }; }
 reset();
 class Raise extends Error {}
 const raise = (c) => { throw new Raise('ovalia:' + c); };
@@ -71,7 +74,7 @@ const hashOk = (s) => { if (typeof s !== 'string' || !/^[A-Z2-7]{26}$/.test(s)) 
 const who = (s) => { hashOk(s); const id = db.bySecret.get(s) || db.sessions.get(s); if (!id) raise('unknown'); return id; };
 /* comptes (étape 2) : mot de passe et code de secours gardés en empreinte ; 10 essais faux : 15 min de blocage */
 const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
-const passOk = (p) => { if (typeof p !== 'string' || p.length < 6 || p.length > 72) raise('pass'); return p; };
+const passOk = (p) => { if (typeof p !== 'string' || p.length < 10 || p.length > 72) raise('pass'); return p; };          // ovalia-5 : 10 caractères au moins pour un nouveau mot de passe
 const RESC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rescueMake = () => { const b = crypto.randomBytes(16); let s = ''; for (const x of b) s += RESC[x & 31]; return s; };
 const rescueNorm = (c) => { const s = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^[A-HJ-NP-Z2-9]{16}$/.test(s) ? s : null; };
@@ -82,7 +85,8 @@ const card = (id) => { const p = db.players.get(id), sv = db.saves.get(id); retu
 const sessionAdd = (id, s) => { hashOk(s); if (db.bySecret.has(s)) raise('secret'); db.sessions.set(s, id); };
 const fkey = (a, b) => a + '|' + b;
 const friendRow = (x, y) => db.friends.get(fkey(x, y)) || db.friends.get(fkey(y, x)) || null;
-const mail = (to, src, kind, data) => { db.inbox.push({ id: ++db.mailN, player: to, src, kind, data: data || {}, at: now(), read: false }); };
+const blocked = (a, b) => db.blocks.has(a + '|' + b);
+const mail = (to, src, kind, data) => { if (src && blocked(to, src)) return; db.inbox.push({ id: ++db.mailN, player: to, src, kind, data: data || {}, at: now(), read: false }); };          // ovalia-5 : garde boîte de réception
 const onl = (p) => !!(p.stAt && p.stAt > Date.now() - 150000);
 const nameOk = (n) => { const s = String(n == null ? '' : n).replace(/\s+/g, ' ').trim(); if (!/^[0-9A-Za-zÀ-ÖØ-öø-ÿ][0-9A-Za-zÀ-ÖØ-öø-ÿ ._'-]{1,19}$/.test(s)) raise('name'); return s; };
 const sortedTimes = (b) => [...(db.times.get(b) || new Map()).entries()].map(([p, o]) => ({ p, ...o })).sort((a, c) => a.t - c.t || a.at - c.at);
@@ -144,7 +148,7 @@ const RPC = {
     const id = who(p_secret), p = db.players.get(id); passOk(p_new); if (!p.pass) raise('no-pass');
     if (locked(p)) return { err: 'locked' };
     if (typeof p_old !== 'string' || sha(p_old) !== p.pass) { fail(p); return { err: 'pass-wrong' }; }
-    p.pass = sha(p_new); p.fail = 0; return { ok: true };
+    p.pass = sha(p_new); p.fail = 0; for (const [tok, id] of [...db.sessions]) if (id === pid && tok !== p_secret) db.sessions.delete(tok); return { ok: true };          // ovalia-5 : autres sessions révoquées
   },
   ovalia_rescue_new({ p_secret, p_pass }) {
     const id = who(p_secret), p = db.players.get(id); if (!p.pass) raise('no-pass');
@@ -165,6 +169,7 @@ const RPC = {
   /* ---------- étape 2 : amis, présence, messages ---------- */
   ovalia_friend_add({ p_secret, p_name }) {
     const pid = who(p_secret), tid = byName(p_name); if (!tid) raise('no-player'); if (tid === pid) raise('self');
+    if (blocked(pid, tid) || blocked(tid, pid)) raise('blocked');          // ovalia-5 : garde demandes d'ami, deux sens
     const t = db.players.get(tid), f = friendRow(pid, tid);
     if (f) { if (f.ok || f.a === pid) return { k: f.ok ? 'ok' : 'out', id: tid, name: t.name }; f.ok = true; mail(tid, pid, 'acc'); return { k: 'ok', id: tid, name: t.name }; }
     if ([...db.friends.values()].filter((x) => x.a === pid || x.b === pid).length >= 200) raise('friends-full');
@@ -207,8 +212,8 @@ const RPC = {
     mail(p_to, pid, 'inv', { c: p_code, k: w(p_k), t: w(p_t) }); return true;
   },
   ovalia_submit_time({ p_secret, p_board, p_t_ms, p_ghost }) {
-    const pid = who(p_secret), m = /^(?:tt|wk:([0-9]{6})):([a-z0-9_]{1,24}):([a-z0-9_]{1,24})$/.exec(p_board || '');
-    if (!m) raise('board'); if (m[1] && !weekOk(+m[1])) raise('week');
+    const pid = who(p_secret), m = /^(?:tt|wk:([0-9]{6})):([a-z0-9_]{1,24}):([a-z0-9_]{1,24})(?::m[0-2])?$/.exec(p_board || '');          // ovalia-6 : suffixe de mode, contre-la-montre seulement
+    if (!m || (p_board.startsWith('wk:') && /:m[0-2]$/.test(p_board))) raise('board'); if (m[1] && !weekOk(+m[1])) raise('week');
     const ref = REFS.get(m[2] + ':' + m[3]); if (!ref) raise('board');
     const F = FLOOR.get(m[2] + ':' + m[3]) || { min: Math.round(ref * 0.55), vmax: 0, len: 0 };
     if (!Number.isInteger(p_t_ms) || p_t_ms < Math.max(5000, F.min) || p_t_ms > 900000) raise('time');
@@ -218,7 +223,8 @@ const RPC = {
     const T = db.times.get(p_board), old = T.get(pid), better = !old || p_t_ms < old.t;
     if (better) {
       T.set(pid, { t: p_t_ms, ghost: g, at: now() }); sortedTimes(p_board).forEach((o, i) => { if (i >= 20 && o.ghost) T.get(o.p).ghost = null; });
-      if (p_board.startsWith('tt:')) for (const [fp, o] of T) { if (fp === pid) continue; const f = friendRow(pid, fp); if (f && f.ok && o.t > p_t_ms && (!old || o.t <= old.t)) mail(fp, pid, 'beat', { b: p_board, t: p_t_ms }); }
+      if (p_board.startsWith('tt:') && !/:m[0-2]$/.test(p_board)) for (const [fp, o] of T) {          // mails « battu » : tableau historique seulement
+        if (fp === pid) continue; const f = friendRow(pid, fp); if (f && f.ok && o.t > p_t_ms && (!old || o.t <= old.t)) mail(fp, pid, 'beat', { b: p_board, t: p_t_ms }); }
     }
     return { best: Math.min(old ? old.t : p_t_ms, p_t_ms), improved: better, rank: rankOf(p_board, pid), total: T.size };
   },
@@ -226,7 +232,7 @@ const RPC = {
     if (!p_board || p_board.length > 64) raise('board');
     const L = sortedTimes(p_board), lim = Math.max(1, Math.min(p_limit == null ? 20 : p_limit, 50));
     let me = null; if (p_secret) { const pid = db.bySecret.get(p_secret); if (pid) { const r = rankOf(p_board, pid); if (r) me = { r, t: L[r - 1].t }; } }
-    return { top: L.slice(0, lim).map((o, i) => ({ r: i + 1, p: o.p, n: db.players.get(o.p).name, t: o.t, g: !!o.ghost })), me, open: REFS.has(p_board.replace(/^(tt|wk:\d{6}):/, '')), total: L.length };
+    return { top: L.slice(0, lim).map((o, i) => ({ r: i + 1, p: o.p, n: db.players.get(o.p).name, t: o.t, g: !!o.ghost })), me, open: REFS.has(p_board.replace(/^(tt|wk:\d{6}):/, '').replace(/:m[0-2]$/, '')), total: L.length };
   },
   ovalia_ghost({ p_board, p_player }) {
     const o = (db.times.get(p_board) || new Map()).get(p_player); if (!o || !o.ghost) return null;
@@ -249,14 +255,69 @@ const RPC = {
     W.set(pid, { m, score, tt, at: o && o.score === score && o.tt === tt ? o.at : now() });
     return RPC.ovalia_week_board({ p_week, p_limit: 0, p_secret });
   },
+  /* C46 v7 : miroir de docs/supabase/ovalia-8-medailles-semaine.sql (preuve recalculée, sans les refs : le faux
+     serveur ne connaît pas lapReal, il vérifie kind/need/métriques et la cohérence du chrono) */
+  ovalia_week_submit2({ p_secret, p_week, p_m, p_tt_ms, p_proof }) {
+    const pid = who(p_secret); if (!weekOk(p_week)) raise('week');
+    if (!Array.isArray(p_m) || p_m.length !== 3 || p_m.some((v) => !Number.isInteger(v) || v < 0 || v > 3)) raise('medals');
+    let tt = p_tt_ms == null ? null : p_tt_ms; if (tt != null && (tt < 5000 || tt > 900000)) tt = null;
+    const nm = [0, 0, 0], pp = Array.isArray(p_proof) ? p_proof : [];
+    const q0 = pp[0];
+    if (q0 && q0.kind === 'tt' && tt != null && Math.abs((q0.tt || 0) * 1000 - tt) < 11 && /^[a-z0-9_]{1,24}$/.test(q0.cat || '') && /^[a-z0-9_]{1,24}$/.test(q0.track || '')) nm[0] = Math.min(p_m[0], q0.m | 0);
+    else tt = null;
+    for (const i of [1, 2]) {
+      const q = pp[i]; if (!q || !['rank', 'gain', 'passes'].includes(q.kind) || !Array.isArray(q.need) || q.need.length !== 3) continue;
+      const [a, b, c] = q.need, field = q.field | 0, laps = q.laps | 0, grid = q.grid | 0;
+      if (field < 2 || field > 40 || laps < 1 || laps > 30 || grid < 1 || grid > field || !(q.rank >= 1) || q.rank > field) continue;
+      if (q.gain > grid - 1 || q.passes < 0 || q.passes > laps * field) continue;
+      if (q.kind === 'rank' && !(c === 1 && b >= 2 && b <= 3 && a >= b && a <= 8)) continue;
+      if (q.kind === 'gain' && !(a >= 1 && a <= 4 && b >= a && b <= 8 && c >= b && c <= 12)) continue;
+      if (q.kind === 'passes' && !(a >= 1 && a <= 5 && b >= a && b <= 10 && c >= b && c <= 15)) continue;
+      const calc = q.kind === 'rank' ? (q.rank <= c ? 3 : q.rank <= b ? 2 : q.rank <= a ? 1 : 0)
+        : q.kind === 'gain' ? (q.gain >= c ? 3 : q.gain >= b ? 2 : q.gain >= a ? 1 : 0)
+        : (q.passes >= c ? 3 : q.passes >= b ? 2 : q.passes >= a ? 1 : 0);
+      nm[i] = Math.min(p_m[i], calc);
+    }
+    if (!db.weeks.has(p_week)) db.weeks.set(p_week, new Map());
+    const W = db.weeks.get(p_week), o = W.get(pid);
+    const m = o ? o.m.map((v, i) => Math.max(v, nm[i])) : nm;
+    if (o) tt = o.tt == null ? tt : tt == null ? o.tt : Math.min(o.tt, tt);
+    const score = m[0] + m[1] + m[2];
+    W.set(pid, { m, score, tt, at: o && o.score === score && o.tt === tt ? o.at : now() });
+    return RPC.ovalia_week_board({ p_week, p_limit: 0, p_secret });
+  },
   ovalia_save_put({ p_secret, p_data, p_rev, p_label }) {
     const pid = who(p_secret); if (typeof p_data !== 'string' || p_data.length < 10 || p_data.length > 1500000) raise('size');
     const o = db.saves.get(pid), lab = String(p_label == null ? '' : p_label).slice(0, 120);
     if (!o) { db.saves.set(pid, { data: p_data, rev: 1, label: lab, at: now() }); return { rev: 1, at: iso(db.saves.get(pid).at) }; }
     if (p_rev !== o.rev && p_rev !== -1) return { conflict: true, rev: o.rev, at: iso(o.at), label: o.label };
+    db.savesPrev.set(pid, { data: o.data, rev: o.rev, label: o.label, at: o.at });          // ovalia-5 : version précédente gardée
     Object.assign(o, { data: p_data, rev: o.rev + 1, label: lab, at: now() }); return { rev: o.rev, at: iso(o.at) };
   },
-  ovalia_save_get({ p_secret }) { const pid = who(p_secret), o = db.saves.get(pid); return o ? { data: o.data, rev: o.rev, at: iso(o.at), label: o.label } : null; }
+  ovalia_save_get({ p_secret }) { const pid = who(p_secret), o = db.saves.get(pid); return o ? { data: o.data, rev: o.rev, at: iso(o.at), label: o.label } : null; },
+  ovalia_save_prev_get({ p_secret }) { const pid = who(p_secret), o = db.savesPrev.get(pid); return o ? { data: o.data, rev: o.rev, at: iso(o.at), label: o.label } : null; },
+  /* ---------- ovalia-5 : modération, sessions, présence ---------- */
+  ovalia_report({ p_secret, p_name, p_text, p_room }) {
+    const pid = who(p_secret);
+    if (!String(p_name || '').trim() || !String(p_text || '').trim()) raise('report');
+    if (db.reports.filter((r) => r.reporter === pid && r.at > Date.now() - 864e5).length >= 20) raise('rate');
+    db.reports.push({ reporter: pid, name: String(p_name).trim().slice(0, 24), text: String(p_text).trim().slice(0, 80), room: String(p_room || '').slice(0, 8), at: Date.now() });
+    return { ok: true };
+  },
+  ovalia_block({ p_secret, p_name, p_on }) {
+    const pid = who(p_secret), tid = byName(String(p_name || '').trim());
+    if (!tid) raise('no-player'); if (tid === pid) raise('self');
+    if (p_on) { db.blocks.add(pid + '|' + tid); db.friends.delete(fkey(pid, tid)); db.friends.delete(fkey(tid, pid));
+      db.inbox = db.inbox.filter((m) => !(m.player === pid && m.src === tid && !m.read)); }
+    else db.blocks.delete(pid + '|' + tid);
+    return { ok: true };
+  },
+  ovalia_sessions_revoke_others({ p_secret }) {
+    const pid = who(p_secret); let n = 0;
+    for (const [tok, id] of [...db.sessions]) if (id === pid && tok !== p_secret) { db.sessions.delete(tok); n++; }
+    return { ok: true, revoked: n };
+  },
+  ovalia_presence_clear({ p_secret }) { const p = db.players.get(who(p_secret)); p.st = null; p.room = null; p.stAt = 0; return { ok: true }; }
 };
 
 function rest(req, res, fn) {
@@ -341,10 +402,10 @@ const hook = {
     if (req.url.startsWith('/sb/__lag')) { const m = /pres=(\d+)/.exec(req.url); presLag = m ? +m[1] : 0; res.writeHead(200); res.end('ok'); return true; }
     if (req.url === '/sb/__reset') { reset(); module.exports.down = false; res.writeHead(200); res.end('ok'); return true; }
     if (req.url === '/sb/__db') {
-      const o = { players: [...db.players.values()], times: Object.fromEntries([...db.times].map(([b, m]) => [b, [...m].map(([p, x]) => ({ p, t: x.t, g: !!x.ghost }))])), weeks: Object.fromEntries([...db.weeks].map(([w, m]) => [w, [...m.values()]])), saves: [...db.saves].map(([p, s]) => ({ p, rev: s.rev, len: s.data.length, label: s.label })), sessions: db.sessions.size, friends: [...db.friends.values()], inbox: db.inbox, calls: db.calls, topics: [...topics].map(([t, m]) => [t, [...m.values()].map((e) => e.key)]) };
+      const o = { players: [...db.players.values()], times: Object.fromEntries([...db.times].map(([b, m]) => [b, [...m].map(([p, x]) => ({ p, t: x.t, g: !!x.ghost }))])), weeks: Object.fromEntries([...db.weeks].map(([w, m]) => [w, [...m.values()]])), saves: [...db.saves].map(([p, s]) => ({ p, rev: s.rev, len: s.data.length, label: s.label })), sessions: db.sessions.size, friends: [...db.friends.values()], blocks: [...db.blocks], reports: db.reports, inbox: db.inbox, calls: db.calls, topics: [...topics].map(([t, m]) => [t, [...m.values()].map((e) => e.key)]) };
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); return true;
     }
-    const m = /^\/sb\/rest\/v1\/rpc\/([a-z_]+)$/.exec(req.url.split('?')[0]);
+    const m = /^\/sb\/rest\/v1\/rpc\/([a-z_0-9]+)$/.exec(req.url.split('?')[0]);
     if (m && req.method === 'POST') { rest(req, res, m[1]); return true; }
     res.writeHead(404); res.end(); return true;
   },

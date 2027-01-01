@@ -1,5 +1,8 @@
 # Plan de refonte « OVALIA façon F1 / NASCAR »
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Plan établi à partir des choix du propriétaire du projet (questionnaire du 13 décembre 2026), des analyses `docs/ANALYSE_CODE.md` et `docs/ANALYSE_OUTILLEE.md`, et de recherches sur F1 25, NASCAR 25, NASCAR Heat 5, iRacing et les jeux de voiture Roblox.
 Le prompt prêt à coller pour lancer le travail est dans `docs/PROMPT_REFONTE.md`.
 

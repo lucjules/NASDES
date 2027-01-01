@@ -1,5 +1,8 @@
 # Cinquième audit : simulation, réalisme, stratégie et ponts
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Tu m'as demandé un audit **ultra complet** d'OVALIA. Tu voulais que je cherche par la simulation ce qui est illogique, pas assez amusant ou pas assez détaillé. Tu m'as aussi demandé d'ajouter ce qui manque :
 
 - des **ponts**, pour qu'un circuit passe au-dessus de lui-même, y compris dans l'éditeur ;

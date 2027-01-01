@@ -56,5 +56,21 @@
         }
       ]
     }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/capture-large.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Grid race, 30 cars"
+    },
+    {
+      "src": "icons/capture-narrow.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Welcome screen on a phone, portrait"
+    }
   ]
 }

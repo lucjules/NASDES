@@ -179,6 +179,8 @@ async function classements(br, port) {
   const db = await (await fetch('http://127.0.0.1:' + port + '/sb/__db')).json();
   const t = (db.times['tt:stock:inter'] || [])[0];
   ok(t && Math.abs(t.t / 1000 - r.best) < 0.02 && t.g, 'record envoyé avec son fantôme');
+  const modeKey = Object.keys(db.times).find((k) => /^tt:stock:inter:m[0-2]$/.test(k));
+  ok(!!modeKey && (db.times[modeKey] || []).length === 1, 'classement par mode de conduite alimenté aussi (' + (modeKey || 'aucun tableau :m') + ', ovalia-6)');
   const B = await L.open(br, Q, OPTS);
   await B.page.evaluate(async () => { await Online.register('Bob'); const q = Save.quick.last; q.cat = 'stock'; q.track = 'inter'; Game.showQuick('tt'); Game.quickAct('view:opt'); });
   await sleep(900);

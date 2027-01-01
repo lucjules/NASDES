@@ -509,8 +509,30 @@ body.duo .duohud{display:block}
 body.duo #banner{top:5%}body.duo #toast{top:16%;bottom:auto}
 body.duo :is(#tvg,#tvPit,#tvFlag){bottom:auto;top:calc(50% + 10px)}body:is(.duo3,.duo4) :is(#tvg,#tvPit,#tvFlag){top:calc(50% + 40px)}
 body.duo.resopen .duohud,body.duo.paused .duohud{display:none}
+body.duo #wrongWay{top:12%;max-width:46vw}body:is(.duo3,.duo4) #wrongWay{left:25%}          /* contresens du joueur 1 : dans son quadrant, pas au centre des quatre vues */
 body.duo #hud,body.duo #touch,body.duo #mirror,body.duo #help,body.duo #speedfx,body.duo #radio,body.duo #cast{display:none!important}
 body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2px);height:4px;background:#0b1020;z-index:2;pointer-events:none}
+/* tactile multi-joueurs : les boutons de chaque joueur dans son quadrant (15f-duo.js), jamais sur le voisin */
+#duoTouch{display:none;position:fixed;inset:0;z-index:6;pointer-events:none}
+body.duo.touch #duoTouch{display:block}
+body.duo.paused #duoTouch,body.duo.resopen #duoTouch,body.duo.inmenu #duoTouch{display:none}
+.dtzone{position:absolute;pointer-events:none}
+.dtb{pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;
+  text-shadow:0 2px 4px rgba(0,0,0,.55);border:2.5px solid rgba(255,255,255,.55);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+.dtb.on{filter:brightness(1.5);transform:scale(.96)}
+.dtsteer{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:8px;display:flex;gap:8px}
+.dtped{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dtrow{display:flex;gap:8px;align-items:flex-end}
+.dtgear{display:flex;gap:6px}
+.dttop{position:absolute;right:max(8px,env(safe-area-inset-right));top:8px;display:flex;gap:6px}
+.dtbig{width:clamp(56px,15vmin,84px);height:clamp(56px,15vmin,84px);border-radius:18px;background:rgba(70,120,255,.45);font-size:clamp(20px,5vmin,30px)}
+.dtbrk{background:rgba(230,60,60,.5);font-size:clamp(12px,3vmin,16px);letter-spacing:.05em}
+.dtgas{background:rgba(34,190,100,.5);font-size:clamp(12px,3vmin,16px);letter-spacing:.05em;height:clamp(64px,17vmin,96px)}
+.dtsm{min-width:44px;height:44px;padding:0 8px;border-radius:12px;background:rgba(10,14,26,.55);font-size:11px;letter-spacing:.04em}
+.dtgear .dtsm{font-size:20px}
+/* cadre du rétroviseur de chaque joueur (l'image est dessinée dans le canvas, 09b-replay.js) */
+.duomir{display:none;position:fixed;z-index:4;pointer-events:none;box-sizing:border-box;border:3px solid #10152a;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.18)}
+body.duo.paused .duomir,body.duo.resopen .duomir,body.duo.inmenu .duomir{display:none!important}
 .mtabs{margin-bottom:8px}.mtabs .chip{font-size:12px}
 .g.me{background:rgba(255,196,0,.18);border-radius:6px}
 
@@ -1038,7 +1060,10 @@ body.duo3 .duohud,body.duo4 .duohud{padding:4px 8px}
 
 /* bandeau de mise à jour (17-pwa.js) */
 #saveBar{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9998;background:#c0392b;color:#fff;font:700 14px var(--fb,sans-serif);padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;text-align:center}
-#updBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;background:var(--y,#ffd23f);color:#1a1300;font:700 15px var(--fb,sans-serif);padding:11px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;text-align:center}
+#updBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;background:var(--y,#ffd23f);color:#1a1300;font:700 15px var(--fb,sans-serif);padding:12px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;max-width:min(92vw,640px);text-align:center;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+#updBar span{flex:1 1 260px;line-height:1.35}
+#updBar button{font:800 15px var(--fb,sans-serif);min-height:44px;padding:9px 18px;border-radius:999px;border:2px solid #1a1300;cursor:pointer;background:#1a1300;color:var(--y,#ffd23f)}
+#updBar #updLater{background:transparent;color:#1a1300}
 /* Audit joueur (lot 1) : onglets de la course rapide sur leur propre ligne (avant : « Éditeur » passait à la ligne), longueur sous chaque circuit, bouton de départ sur une ligne */
 #quick .scrhead{flex-wrap:wrap}#quick .qtabs{margin-left:0;width:100%;order:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#quick .qtabs::-webkit-scrollbar{display:none}
 #quick .qtab{flex:1 1 auto;text-align:center}
@@ -2412,6 +2437,13 @@ body.dev-kb #hub.lieu .scr,body.dev-pad #hub.lieu .scr{padding-bottom:46px}
 /* ---------- volet interface : accessibilité et mobile (B65/B66/B68/B70) ---------- */
 @media (pointer:coarse){
   .chip,.btn,.qtab,.sgrp,.sfh{min-height:44px}
+  .chip{min-width:44px;box-sizing:border-box}
+  .tbb{width:44px;height:44px}
+  .sw,.swatches .sw,body.garage3d .swatches .sw{width:44px;height:44px}
+  #qkBack{min-width:44px;min-height:44px}
+  .qmdl>span{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+  .qmore{min-height:44px;display:flex;align-items:center}
+  .qtn,.qpn{min-height:44px;justify-content:center}
   .chip{display:inline-flex;align-items:center;justify-content:center}
   .cdel{width:44px;height:44px}
   .qfav i,.ghrow i,.chip.m2x{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}

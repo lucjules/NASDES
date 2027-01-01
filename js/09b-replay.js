@@ -5,29 +5,34 @@
 
 /* ---------- rétroviseur : une vue arrière rendue dans une petite texture, puis affichée retournée comme dans un vrai miroir ---------- */
 const Mirror = (() => {
-  let rt = null, quadScene = null, quadCam = null, rear = null, on = false, odd = false;
+  let rt = null, quadScene = null, quadCam = null, quadMat = null, rear = null, on = false, odd = false;
+  const slots = [];          // écran partagé : une texture par joueur (15f-duo.js décide qui est recalculé à chaque image)
   const W = 320, H = 96;
+  const mkRt = () => { const k = Gfx.level && Gfx.level() >= 5 ? 1.5 : 1; return new THREE.WebGLRenderTarget(W * k, H * k, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.SRGBColorSpace }); };          // Hyper et Hyper Max : assez fin pour le grand cadre
   function init() {
-    const k = Gfx.level && Gfx.level() >= 5 ? 1.5 : 1;          // Hyper et Hyper Max : assez fin pour le grand cadre
-    rt = new THREE.WebGLRenderTarget(W * k, H * k, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.SRGBColorSpace });
+    rt = mkRt();
     quadScene = new THREE.Scene();
     quadCam = new THREE.OrthographicCamera(1, -1, 1, -1, 0, 1);                       // gauche/droite inversés : l'image est retournée horizontalement
-    quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false, side: THREE.DoubleSide })));
+    quadMat = new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quadMat));
     rear = new THREE.PerspectiveCamera(48, W / H, 0.5, 4500);          // comme la caméra de course : plus court, le ciel (2 600 m) était coupé par un disque pâle au milieu
   }
-  /* rect : position du cadre HTML (pixels CSS) ; le canvas occupe toute la fenêtre */
-  function render(renderer, scene, car, rect) {
+  /* rect : position du cadre HTML (pixels CSS) ; le canvas occupe toute la fenêtre.
+     slot (écran partagé) : texture du joueur, recalculée seulement si fresh — sinon on réaffiche sa dernière image */
+  function render(renderer, scene, car, rect, slot, fresh) {
     if (!on) return;
     if (!rt) init();
+    const target = slot == null ? rt : (slots[slot] = slots[slot] || mkRt());
     const sn = Math.sin(car.th), cs = Math.cos(car.th);
     rear.position.set(car.x - sn * 1.0, car.y + 1.5, car.z - cs * 1.0); rear.lookAt(car.x - sn * 60, car.y + 1.3, car.z - cs * 60);
     /* audit 6 : la scène arrière est redessinée une image sur deux, sans recalculer les ombres (avant : toute la scène une 2e fois, ombres comprises) */
     odd = !odd;
-    if (odd) {
+    if (slot == null ? odd : fresh) {
       const vis = car.group.visible, su = renderer.shadowMap.autoUpdate; car.group.visible = false;                         // on ne voit pas sa propre carrosserie
       renderer.shadowMap.autoUpdate = false;
-      renderer.setRenderTarget(rt); FX.vue(rt.height, rear.fov); renderer.render(scene, rear); FX.vue(); renderer.setRenderTarget(null); car.group.visible = vis; renderer.shadowMap.autoUpdate = su;
+      renderer.setRenderTarget(target); FX.vue(target.height, rear.fov); renderer.render(scene, rear); FX.vue(); renderer.setRenderTarget(null); car.group.visible = vis; renderer.shadowMap.autoUpdate = su;
     }
+    if (quadMat.map !== target.texture) { quadMat.map = target.texture; quadMat.needsUpdate = true; }
     const sz = renderer.getSize(new THREE.Vector2()), cv = renderer.domElement.getBoundingClientRect();
     const vx = Math.round(rect.left - cv.left), vw = Math.round(rect.width), vh = Math.round(rect.height), vy = Math.round(sz.y - (rect.top - cv.top) - rect.height);
     const ac = renderer.autoClear; renderer.autoClear = false;

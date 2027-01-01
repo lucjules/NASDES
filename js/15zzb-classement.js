@@ -223,7 +223,7 @@ const Classement = (() => {
     if (g) {
       const b = (i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
       const l3 = b(10); if (l3 && !padL3) l3T = 0;          // L3 : bref = écran multifonction (R2), maintenu 0,3 s = classement plein écran
-      if (l3) { l3T += dt; padHeld = l3T >= 0.3; } else { if (padL3 && l3T < 0.3 && inRace(G) && typeof MFD !== 'undefined') MFD.toggle(G); padHeld = false; } padL3 = l3;
+      if (l3) { l3T += dt; padHeld = l3T >= 0.3; } else { if (padL3 && l3T < 0.3 && inRace(G) && typeof MFD !== 'undefined' && !(typeof Report !== 'undefined' && Report.open)) MFD.toggle(G); padHeld = false; } padL3 = l3;
       const r3 = b(11); if (r3 && !padR3 && inRace(G) && !special(G)) setGap(G); padR3 = r3;
     } else padHeld = false;
     const el = $('standings'); if (!el) return;

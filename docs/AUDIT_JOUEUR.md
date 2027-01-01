@@ -1,5 +1,8 @@
 # Audit côté joueur
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Cet audit ne regarde pas le code en premier. Il regarde **ce que vit le joueur**.
 
 Comment je l'ai fait :

@@ -61,9 +61,35 @@ const Argent = (() => {
      Effets : sponsor principal ×0,7 / ×0,5, plafond de dépenses patron −15 % / −30 %, un partenaire
      de moins au niveau 2, pas d'entrée dans une catégorie au-dessus au niveau 2. Sortie : dette à zéro
      (remboursement volontaire ci-dessous, ou primes de fin de saison) ; intérêts de report 10 %. */
-  const crisisOf = (c) => { if (!c || !(c.debt > 0)) return 0; const unit = Patron.on(c) ? Patron.W(c) : win(c); return c.debt > unit ? 3 : c.debt > 0.5 * unit ? 2 : 1; };          /* C1 v6 : niveau 3, dette > une victoire entière */
+  const crisisUnit = (c) => (Patron.on(c) ? Patron.W(c) : win(c));          /* l'unité de dette : une victoire de l'écurie (patron) ou du pilote */
+  const crisisOf = (c) => { if (!c || !(c.debt > 0)) return 0; const unit = crisisUnit(c); return c.debt > unit ? 3 : c.debt > 0.5 * unit ? 2 : 1; };          /* C1 v6 : niveau 3, dette > une victoire entière */
   const crisisK = (c) => [1, 0.7, 0.5, 0.3][clamp(c && c.crisis | 0, 0, 3)];
-  function repayDebt(c) { if (!c || !(c.debt > 0) || !(c.money > 0)) return 0; const paid = Math.min(c.money, c.debt); c.money -= paid; c.debt -= paid; if (typeof Inter !== 'undefined') Inter.book(c, 'costs', paid); if (!c.debt) c.crisis = 0; return paid; }
+  /* C1/C11 v7 · faillite définitive, juste et avec sortie : elle ne tombe jamais sans avertissement chiffré, sauf dette
+     manifestement irrécupérable. Deux fins de saison de suite en crise grave (niveau ≥ 2, dette > ½ victoire) après les
+     primes, ou une dette > 2,5 victoires d'un coup : l'écurie du patron est vendue d'office (Patron.bankruptcy, il reste
+     pilote sous contrat) ; sans écurie, la dette est restructurée une fois (plafond ½ victoire, le reste effacé).
+     Sorties avant l'échéance : rembourser (ci-dessous), vendre l'écurie soi-même au prix plein (Patron.sell, intersaison),
+     ou finir une saison sous le niveau 2 (le compteur crisisYears repart de zéro). */
+  const BANKRUPT_RATIO = 2.5, BANKRUPT_YEARS = 2;
+  function bankruptRisk(c) {
+    const unit = Math.max(1, crisisUnit(c)), debt = Math.max(0, (c && c.debt) || 0), ratio = debt / unit, years = clamp((c && c.crisisYears) | 0, 0, 9), level = crisisOf(c);
+    return { unit: Math.round(unit), debt, ratio: Math.round(ratio * 100) / 100, years, level, warn: level >= 2 && years < BANKRUPT_YEARS && ratio <= BANKRUPT_RATIO,
+      bankrupt: debt > 0 && (ratio > BANKRUPT_RATIO || (level >= 2 && years >= BANKRUPT_YEARS)), limit: Math.round(BANKRUPT_RATIO * unit) };
+  }
+  function repayDebt(c) { if (!c || !(c.debt > 0) || !(c.money > 0)) return 0; const paid = Math.min(c.money, c.debt); c.money -= paid; c.debt -= paid; if (typeof Inter !== 'undefined') Inter.book(c, 'costs', paid); if (!c.debt) { c.crisis = 0; c.crisisYears = 0; } return paid; }
+  /* C19 v7 · l'échelle d'une offre, quelle qu'elle soit (renouvellement, montée, autre discipline, engager son écurie,
+     vendre et signer, offre d'autres catégories) : salaire de base et prime de victoire LÀ-BAS, division et durée des
+     courses comprises ; bossWin : la prime de victoire de l'écurie si on y engage son équipe (Patron.winPay). */
+  function offerScale(c, o) {
+    o = o || {}; const cat = CAT[o.cat] ? o.cat : c.cat, div = clamp(o.cat && o.cat !== c.cat ? (o.div | 0) : (o.div != null && o.cat ? o.div | 0 : c.div | 0), 0, C.divs.length - 1), k = divK(div) * durK(c);
+    return { cat, div, salary: round(of(cat)[0] * k), win: round(of(cat)[1] * k), bossWin: typeof Patron !== 'undefined' && Patron.winPay ? Math.round(Patron.winPay(c, cat, div)) : 0 };
+  }
+  /* la même échelle en texte, pour toutes les cartes d'offre (fmtMoney/T sont définis plus tard, lus à l'appel) */
+  function scaleLabel(c, o) {
+    const q = offerScale(c, o), m = (n) => (typeof fmtMoney === 'function' ? fmtMoney(n) : n + ' €');
+    const base = m(q.salary) + ' / ' + m(q.win);
+    return o && o.kind === 'bossup' && q.bossWin ? base + ' · ' + T('victoire écurie {m}', { m: m(q.bossWin) }) : base;
+  }
   const sprintLaps = (v, s) => Math.max(3, Math.round(v.laps * (s.dist || 0.35)));
   const goalPay = (c) => round(3 * (c.dc ? c.dc.salary : c.salary));          // objectif de l'écurie tenu : trois salaires, en fin de saison
   /* une saison ordinaire dans la catégorie : les prix de ce que le pilote s'offre en suivent l'échelle */
@@ -167,5 +193,5 @@ const Argent = (() => {
     if (pilot(o)) d.dev.pts += Math.round(n / 3);
     else if (Patron.on(o)) { o.money += round(Patron.W(o) * (n * 0.0075 + Math.min(400, d.dev.pts) * 0.008)); d.dev.pts = 0; }
   }
-  return { V, rivalPay, canSpend, crisisOf, crisisK, repayDebt, REF_FLOOR, REF_CEIL, onePurse, SCALE, BOSS, BONUS, durK, refFloor, PRIO, KIT, UPS, upsOf, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, ref, upCost, staffCost, grant, PERSO, PERSO_MAX: PERSO_K.length, persoLv, persoPrice, buyPerso, hasMech, mechPrice, buyMech, testOk, testPrice, buyTest, TEST_PTS, speed, sanPerso, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
+  return { V, rivalPay, canSpend, crisisOf, crisisK, crisisUnit, bankruptRisk, BANKRUPT_RATIO, BANKRUPT_YEARS, offerScale, scaleLabel, repayDebt, REF_FLOOR, REF_CEIL, onePurse, SCALE, BOSS, BONUS, durK, refFloor, PRIO, KIT, UPS, upsOf, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, ref, upCost, staffCost, grant, PERSO, PERSO_MAX: PERSO_K.length, persoLv, persoPrice, buyPerso, hasMech, mechPrice, buyMech, testOk, testPrice, buyTest, TEST_PTS, speed, sanPerso, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
 })();

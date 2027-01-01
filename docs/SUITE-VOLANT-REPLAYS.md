@@ -1,5 +1,8 @@
 # Reste à faire : volant, vent, replays, photo (lot 17 de la refonte)
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Pause du 27 décembre 2026. En ligne : plafonds (PR 148), sept vues réglables (PR 150, docs/CAMERAS.md), aides séparées (PR 155, docs/AIDES.md).
 Chaque partie faite renvoie à son document.
 

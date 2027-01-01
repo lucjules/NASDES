@@ -1,5 +1,8 @@
 # Audit complet d'OVALIA
 
+> **Document historique (bannière ajoutée le 1er janvier 2027).** Il décrit l'état du jeu à son époque ; les chiffres, promesses et « reste à faire » peuvent être périmés. État actuel : [`ETAT.md`](ETAT.md) et encadré en tête du README. Index : [`HISTORIQUE.md`](HISTORIQUE.md).
+
+
 Audit demandé après la sortie de l'éditeur de circuits : « tout vérifier, faire des simulations, regarder ce qu'il y a à l'écran, et comprendre pourquoi des boutons remettent la page tout en haut ». Tout ce qui suit a été **exécuté et regardé**, pas deviné : les résultats viennent de vraies sessions de navigateur (Chromium + Playwright, rendu logiciel). Les défauts jugés sûrs à corriger l'ont été ; ce qui ne l'est pas est listé plus bas avec la raison.
 
 ## 1. Ce qui a été fait

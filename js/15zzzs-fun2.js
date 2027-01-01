@@ -6,8 +6,10 @@
      mesurés en direct, 40 % de sa note) ; notation /100 ligne-angle-style
      (+ proximité pour le chase), zéro sur spin, sortie, contact du chase ou
      dépassement du lead ; duel en 2 runs rôles inversés (course rapide et
-     carrière), One More Time si les totaux sont à 2 points près, tableau des
-     16 (les 14 autres notes sont simulées, annoncées comme telles).
+     carrière), One More Time si les totaux sont à 2 points près. Les autres
+     duels du tableau de carrière se regardent en vrai (runs IA en piste,
+     1 tour, touche X pour passer) ; en course rapide, les 14 autres notes
+     du tableau restent simulées, annoncées comme telles.
    - KART FUN : boîtes d'objets (turbo, bouclier, projectile lent, banane),
      équilibrés par la place (le leader reçoit surtout de la défense), touche
      boost (X) pour utiliser, et coupe de 4 courses enchaînées aux points.
@@ -37,6 +39,7 @@ const Fun2 = (() => {
   /* séries enchaînées (course rapide) */
   let cup = null, cupNext = false;          // coupe kart fun : { round, tracks, pts: Map id->{name,p} }
   let series = null, seriesNext = false;    // duel drift : { runs: [{me, foe, foeName}], foeId }
+  let specNext = null;                      // duel spectateur à lancer : { a, z, leg, nameA, nameB, skillA, skillB } (a conduit la voiture du joueur, caméra derrière elle)
   const CUP_PTS = [15, 12, 10, 8, 6, 5, 4, 3, 2, 1, 1, 1];
   const ITEMS = { boost: 'Turbo', shield: 'Bouclier', proj: 'Projectile', banana: 'Banane' };
 
@@ -59,6 +62,7 @@ const Fun2 = (() => {
   function driftRoles(g) {
     const cars = g.cars.filter((c) => !c.absent && !c.gone);
     if (cars.length !== 2 || !cars.includes(g.player)) return null;
+    if (S && S.spec) { const foe = cars.find((c) => c !== g.player), aLead = S.spec.leg % 2 === 0; return { leg: S.spec.leg, lead: aLead ? g.player : foe, chase: aLead ? foe : g.player, foe, spec: true }; }
     let leg = 0;
     if (g.mode === 'career' && g.wkRun && g.wkRun.k === 'duels' && typeof Weekend !== 'undefined' && Weekend.on(g.career)) leg = Weekend.duel(g.career).leg || 0;
     else if (series) leg = series.runs.length;
@@ -93,7 +97,7 @@ const Fun2 = (() => {
       dc.passT = pq.gapS < -5 && slide(roles.lead).v > 10 ? dc.passT + dt : 0;
       if (!dc.zero && (contact || dc.passT > 1)) {
         dc.zero = true; dc.why = contact ? 'contact' : 'pass';
-        g.toast(roles.chase === g.player ? T(contact ? 'Note annulée : contact avec le lead' : 'Note annulée : tu as dépassé le lead') : T(contact ? '{n} te touche : sa note est annulée' : '{n} te dépasse : sa note est annulée', { n: roles.foe.name }), 3200);
+        g.toast(roles.spec ? T(contact ? '{n} : note annulée, contact avec le lead' : '{n} : note annulée, il a dépassé le lead', { n: roles.chase === g.player ? S.spec.nameA : S.spec.nameB }) : roles.chase === g.player ? T(contact ? 'Note annulée : contact avec le lead' : 'Note annulée : tu as dépassé le lead') : T(contact ? '{n} te touche : sa note est annulée' : '{n} te dépasse : sa note est annulée', { n: roles.foe.name }), 3200);
       }
       /* la foule se lève sur une proximité tenue au plus près */
       S.proxCrowdT = pq.judged && pq.q > 0.72 ? S.proxCrowdT + dt : 0;
@@ -123,28 +127,29 @@ const Fun2 = (() => {
     if (roles && !p.finished && !p.out) {
       S.driftEndT = (roles.lead.finished || roles.chase.finished) ? (S.driftEndT || 0) + dt : 0;
       const cap = R.laps * Track.total / 10 + 90;
-      if (S.driftEndT > 25 || g.time - R.greenTime > cap) { p.finished = true; p.finishPos = 2; p.finishTime = g.time - R.greenTime; g.toast(T('Run terminé : les juges ont noté'), 3000); g.onPlayerFinish(); return; }
+      if (S.driftEndT > (S.spec ? 8 : 25) || g.time - R.greenTime > cap) { p.finished = true; p.finishPos = 2; p.finishTime = g.time - R.greenTime; g.toast(T('Run terminé : les juges ont noté'), 3000); g.onPlayerFinish(); return; }
     }
     const role = roles ? (roles.lead === p ? 'LEAD' : 'CHASE') : '';
     const proxTxt = roles && pq ? ' · ' + T('proximité {d} m ({q} %)', { d: Math.round(pq.dist), q: Math.round(pq.q * 100) }) : '';
+    if (roles && roles.spec) { const dB = driftState(roles.foe); setHud(T('SPECTATEUR') + ' · ' + S.spec.nameA + ' ' + noteOf(d) + ' – ' + noteOf(dB) + ' ' + S.spec.nameB + ' · ' + (roles.lead === p ? S.spec.nameA : S.spec.nameB) + ' LEAD' + proxTxt + ' · ' + T('X : passer ce run'), pq && pq.q > 0.72); return; }
     setHud((role ? role + ' · ' : '') + T('NOTE {n}/100', { n: noteOf(d) }) + ' · ' + Math.round(deg) + '°' + proxTxt + (d.zero ? ' · ' + T('annulée') : d.trans ? ' · ' + T('{n} transitions', { n: d.trans }) : ''), deg > 45 || (pq && pq.q > 0.72));
   }
   /* IA tandem : le lead tient un rythme atteignable sur sa ligne ; le chase conduit avec la direction IA normale
      (braquer directement au cap le faisait partir en tête-à-queue), mais sur la ligne du lead, sans jamais le
      dépasser, à son allure plus une marge de rattrapage qui fond quand il se rapproche */
   function driftAIControl(car, dt, g) {
-    const roles = S && S.roles; if (!roles || g.race.state !== 'green' || car === g.player || !car.ai) return;
-    if (car === roles.lead) { car.capV = 23 + (car.ai.skill || 0.5) * 7; return; }
+    const roles = S && S.roles; if (!roles || g.race.state !== 'green' || !car.ai || (car === g.player && !roles.spec)) return;
+    if (car === roles.lead) { car.capV = 24 + (car.ai.skill || 0.5) * 8; return; }
     if (car !== roles.chase) return;
     const lead = roles.lead, gap = Track.wrapDelta(lead.pj.s, car.pj.s), dist = Math.hypot(lead.x - car.x, lead.z - car.z), v = Math.hypot(car.vx, car.vz), lv = Math.hypot(lead.vx, lead.vz);
     car.ai.cool = Math.max(car.ai.cool || 0, 2); if (car.ai.mode === 'pass') { car.ai.mode = 'follow'; car.ai.passTarget = null; }          // jamais de dépassement
-    car.ai.noLine = true; car.ai.wob = 0; car.ai.baseLat = clamp(lead.pj.lat, -Track.HW + 1.5, Track.HW - 1.5);          // la ligne du lead, pas la ligne idéale
+    car.ai.noLine = gap <= 16; car.ai.wob = 0; car.ai.baseLat = clamp(lead.pj.lat, -Track.HW + 1.5, Track.HW - 1.5);          // près : la ligne du lead ; lâché : la ligne de course pour revenir (hors ligne, il freinait là où le lead passait, écart mesuré 465 m)
     if (gap < -2) { car.thr = 0; car.brk = v > 6 ? 0.4 : 0; car.capV = Math.max(8, lv - 3); return; }          // devant le lead : on rend la place
-    car.thr = Math.min(car.thr, gap > 16 ? 1 : gap > 10 ? 0.9 : gap > 7 ? 0.65 : gap > 4.5 ? 0.35 : 0.08);
-    if ((dist < 5.5 && v > lv + 2) || gap < 2) car.brk = Math.max(car.brk, 0.55);
-    if (v > lv + 4 && gap < 16) { car.thr = 0; car.brk = Math.max(car.brk, 0.45); }          // arrivée trop vite sur le lead : on lève avant le contact
-    car.capV = gap < 60 ? Math.max(14, lv + clamp((gap - 8) * 0.55, 0, 14)) : 52;          // allure du lead + marge de rattrapage
-    car.ai.lapK = gap > 24 ? 1.07 : gap > 14 ? 1.04 : 1;          // rythme de virage du chase : sans lui, un lead rapide le lâche et la proximité ne se juge plus
+    car.thr = Math.min(car.thr, gap > 10 ? 1 : gap > 7 ? 0.85 : gap > 4.5 ? 0.5 : 0.15);
+    if ((dist < 5 && v > lv + 3) || gap < 2) car.brk = Math.max(car.brk, 0.55);
+    if (v > lv + 5 && gap < 14) { car.thr = 0; car.brk = Math.max(car.brk, 0.45); }          // arrivée trop vite sur le lead : on lève avant le contact
+    car.capV = gap < 70 ? Math.max(14, lv + clamp((gap - 7) * 0.9, 0, 24)) : 56;          // allure du lead + marge de rattrapage (v7 : 0,55/14 lâchait le chase dès que le lead était rapide, proximité 6-9/100 mesurée)
+    car.ai.lapK = gap > 24 ? 1.22 : gap > 14 ? 1.16 : gap > 9 ? 1.10 : 1.04;          // rythme de virage du chase : en tandem réel, le chase tient l'allure du lead, il ne la subit pas
   }
   /* à l'arrivée : la note remplace les points bruts, le classement juge la note */
   function driftFinish(g) {
@@ -152,13 +157,13 @@ const Fun2 = (() => {
     S.notes = new Map();
     for (const c of g.cars) {
       if (c.absent || c.gone) continue;
-      const d = driftState(c); if (c.out) { d.zero = true; d.why = d.why || 'out'; }
+      const d = driftState(c); if (c.out && !(S.spec && c === g.player)) { d.zero = true; d.why = d.why || 'out'; }          // spectateur : quitter le run ne punit pas le pilote regardé
       const n = noteOf(d); S.notes.set(c, n);
       if (c === g.player) DriftScore.pts = n;
       else { const full = g.race.laps * Track.total; c.driftPts = c.finished ? n : n / clamp(full / Math.max(Track.total * 0.5, c.dist || 0), 1, 3); }          // 15zd-modes prorate les points du rival pas encore arrivé : on divise d'avance pour que la note jugée reste la note affichée
     }
     const roles = S.roles;          // notes du run, lues par le règlement carrière (15zze-weekend.js)
-    g._driftRun = roles ? { leg: roles.leg, me: S.notes.get(g.player) || 0, foe: S.notes.get(roles.foe) || 0, meProx: Math.round(proxNote(driftState(g.player))), foeProx: Math.round(proxNote(driftState(roles.foe))), meLead: roles.lead === g.player } : null;
+    g._driftRun = roles ? { leg: roles.leg, spec: !!roles.spec, me: S.notes.get(g.player) || 0, foe: S.notes.get(roles.foe) || 0, meProx: Math.round(proxNote(driftState(g.player))), foeProx: Math.round(proxNote(driftState(roles.foe))), meLead: roles.lead === g.player } : null;
   }
   /* tableau des 16 en course rapide : toi et ton rival en vrai, les 14 autres simulés (graine de la course) */
   function driftBoard(g) {
@@ -395,7 +400,7 @@ const Fun2 = (() => {
 
   /* ================= départ / pas / règlement ================= */
   function start(g) {
-    clearGroup(g); S = fresh(); setHud('', false); g._freeRows = null; g._driftRun = null;
+    clearGroup(g); S = fresh(); S.spec = specNext; specNext = null; setHud('', false); g._freeRows = null; g._driftRun = null;
     for (const c of g.cars) {
       c.f2item = null; c.f2shieldT = 0; c.f2spinT = 0; c.f2pick = 0; c.f2agg = 0; c.f2hits = 0; c.f2score = 0; c.f2air = null; c.f2prevS = null; c.f2donutT = 0; c.f2donutCd = 0; c.f2shrink = false; c.f2combo = 1; c.f2comboT = 0; c.f2lastKind = ''; if (isDrift(g)) c.capV = null;
       if (c.f2shieldMesh) c.f2shieldMesh.visible = false;
@@ -410,13 +415,15 @@ const Fun2 = (() => {
     if (isDrift(g)) {          // tandem : le lead devant, le chase juste derrière sur la même ligne
       S.roles = driftRoles(g);
       if (S.roles) {
-        g.race.laps = Math.min(g.race.laps, 2);          // un run de tandem, c'est 2 tours (pas les 11 tours d'une course rapide réglée longue)
+        g.race.laps = S.spec ? 1 : Math.min(g.race.laps, 2);          // spectateur : 1 tour par run, le tableau entier reste regardable          // un run de tandem, c'est 2 tours (pas les 11 tours d'une course rapide réglée longue)
         const s0 = Math.min(S.roles.lead.dist, S.roles.chase.dist), lat0 = clamp(S.roles.lead.pj.lat, -Track.HW + 2, Track.HW - 2);
         S.roles.lead.place(s0, lat0); S.roles.lead.dist = s0; S.roles.lead.prevS = S.roles.lead.pj.s; S.roles.lead.rank = S.roles.lead.gpos = 1;
         S.roles.chase.place(s0 - 9, lat0); S.roles.chase.dist = s0 - 9; S.roles.chase.prevS = S.roles.chase.pj.s; S.roles.chase.rank = S.roles.chase.gpos = 2;
         g.gridSlots = [{ c: S.roles.lead, s: s0, lat: lat0, k: 1 }, { c: S.roles.chase, s: s0 - 9, lat: lat0, k: 2 }]; g.startRank = g.player.rank;
         driftState(S.roles.chase).chase = true;
-        g.toast(S.roles.leg >= 2 ? T('ONE MORE TIME : tu mènes, {n} te chasse au plus près', { n: S.roles.foe.name }) : S.roles.lead === g.player ? T('Run {n} : tu es le LEAD, ouvre la ligne, {f} te chasse', { n: S.roles.leg + 1, f: S.roles.foe.name }) : T('Run {n} : tu es le CHASE, colle au pare-chocs de {f} sans le toucher', { n: S.roles.leg + 1, f: S.roles.foe.name }), 4200);
+        if (S.spec) { const p = g.player; AI.make(p, g.rng, p.pj.lat, false); p.ai.skill = clamp(S.spec.skillA, 0.05, 0.98); p.ctrl = (c, dt) => AI.control(c, dt, g); if (S.roles.foe.ai) S.roles.foe.ai.skill = clamp(S.spec.skillB, 0.05, 0.98);
+          g.toast(T('Spectateur : {a} contre {b}, run {n} ({l} mène) — touche X pour passer', { a: S.spec.nameA, b: S.spec.nameB, n: S.spec.leg + 1, l: S.roles.lead === p ? S.spec.nameA : S.spec.nameB }), 4200); }
+        else g.toast(S.roles.leg >= 2 ? T('ONE MORE TIME : tu mènes, {n} te chasse au plus près', { n: S.roles.foe.name }) : S.roles.lead === g.player ? T('Run {n} : tu es le LEAD, ouvre la ligne, {f} te chasse', { n: S.roles.leg + 1, f: S.roles.foe.name }) : T('Run {n} : tu es le CHASE, colle au pare-chocs de {f} sans le toucher', { n: S.roles.leg + 1, f: S.roles.foe.name }), 4200);
       }
     }
     if (isDrift(g) && g.mode === 'quick' && !g.special && !S.roles) g.toast(T('Duel en 2 runs : note /100, zéro sur spin ou sortie'), 3600);
@@ -442,7 +449,7 @@ const Fun2 = (() => {
         e.name = c.name; e.p += CUP_PTS[pos - 1] || 1; cup.pts.set(c.id, e);
       }
     }
-    if (isDrift(g) && series && !S.driftCounted && S.notes) {
+    if (isDrift(g) && series && !S.driftCounted && S.notes && !S.spec) {
       S.driftCounted = true;
       const foe = g.cars.find((c) => c !== g.player && !c.absent && !c.gone);
       series.runs.push({ me: S.notes.get(g.player) || 0, foe: foe ? S.notes.get(foe) || 0 : 0, foeName: foe ? foe.name : '' });
@@ -459,7 +466,10 @@ const Fun2 = (() => {
     const rg = $('resGains'); if (!rg || !S) return;
     let h = '';
     const row = (a, b, me) => '<div class="g' + (me ? ' tot' : '') + '"><span>' + a + '</span><em>' + b + '</em></div>';
-    if (isDrift(g) && S.notes) {
+    if (isDrift(g) && S.notes && S.spec) {
+      h += '<h3>' + T('DUEL SPECTATEUR') + '</h3>' + row(escH(S.spec.nameA), (S.notes.get(g.player) || 0) + '/100') + row(escH(S.spec.nameB), (S.roles ? S.notes.get(S.roles.foe) || 0 : 0) + '/100')
+        + '<div class="note">' + T('Notes mesurées en piste, pas simulées.') + '</div>';
+    } else if (isDrift(g) && S.notes) {
       const me = S.notes.get(g.player) || 0, d = driftState(g.player);
       h += '<h3>' + T('NOTE DE DRIFT') + '</h3>' + row(T(S.roles && S.roles.lead === g.player ? 'Ta note de LEAD (ligne · angle · style)' : 'Ta note de CHASE (ligne · angle · style · proximité)'), me + '/100' + (d.zero ? ' · ' + T('annulée') : ''), true)
         + row(T('Ligne · angle · style'), Math.round(baseNote(d)) + '/100') + (d.chase ? row(T('Proximité (distance · angle relatif · ligne)'), Math.round(proxNote(d)) + '/100') : '');
@@ -510,7 +520,7 @@ const Fun2 = (() => {
   const sq = G.settleQuick; G.settleQuick = function () { if (S) monsterFinish(this); const had = !!this.report; sq.call(this); if (!had && S) settle(this); };
   const dr = G.drawResults; G.drawResults = function () { dr.call(this); results(this); };
   const oa = G.onAgain; G.onAgain = function () { if (S && again(this)) return; return oa.call(this); };
-  const bt = G.boost; G.boost = function () { if (isKart(this) && this.player && this.player.f2item && this.race.state === 'green') { useItem(this, this.player); return; } return bt.call(this); };
+  const bt = G.boost; G.boost = function () { if (S && S.spec && this.race.state === 'green' && !this.player.finished) { this.player.finished = true; this.player.finishPos = 2; this.player.finishTime = this.time - this.race.greenTime; this.toast(T('Run passé : les juges notent ce qui a été roulé'), 2600); this.onPlayerFinish(); return; } if (isKart(this) && this.player && this.player.f2item && this.race.state === 'green') { useItem(this, this.player); return; } return bt.call(this); };
   const gt = G.gapText; G.gapText = function (c) { if (this.derby && c.derbyWhy === 'passive') return T('PASSIF'); return gt.call(this, c); };
   const fg = G.funGo; G.funGo = function () {
     if (!cupNext || !cup) {          // nouveau départ depuis le menu : nouvelle coupe, 4 circuits à partir de celui choisi
@@ -524,7 +534,7 @@ const Fun2 = (() => {
     if (this.qTab === 'race' && k && DISC[k.disc] && DISC[k.disc].scoring === 'drift' && !seriesNext) series = { runs: [], foeId: null };
     seriesNext = false; return qg.call(this);
   };
-  return { get cup() { return cup; }, get series() { return series; }, noteOf, proxQ, freeNote, driftState: () => S && driftState(G.player), state: () => S, finish: (g) => { if (S) driftFinish(g); return g._driftRun; } };
+  return { get cup() { return cup; }, get series() { return series; }, noteOf, proxQ, freeNote, noteCar: (c) => (S && c ? noteOf(driftState(c)) : 0), driftState: () => S && driftState(G.player), state: () => S, finish: (g) => { if (S) driftFinish(g); return g._driftRun; }, spectate: (x) => { specNext = x; }, specFoe: () => (specNext ? specNext.z : null), get spec() { return S && S.spec; } };
 })();
 
 Object.assign(I18N.en, {
@@ -583,5 +593,34 @@ Object.assign(I18N.en, {
   'Freestyle terminé : les juges ont noté !': 'Freestyle over: the judges have scored!',
   '{n} rentre un backflip !': '{n} lands a backflip!',
   'BACKFLIP !': 'BACKFLIP!', 'Saut': 'Jump', 'DONUT !': 'DONUT!',
-  'Run terminé : les juges ont noté': 'Run over: the judges have scored'
+  'Run terminé : les juges ont noté': 'Run over: the judges have scored',
+  '{n} : note annulée, contact avec le lead': '{n}: score cancelled, contact with the lead',
+  '{n} : note annulée, il a dépassé le lead': '{n}: score cancelled, passed the lead',
+  'SPECTATEUR': 'SPECTATING', 'X : passer ce run': 'X: skip this run',
+  'Spectateur : {a} contre {b}, run {n} ({l} mène) — touche X pour passer': 'Spectating: {a} vs {b}, run {n} ({l} leads) — X to skip',
+  'DUEL SPECTATEUR': 'SPECTATED DUEL', 'Notes mesurées en piste, pas simulées.': 'Scores measured on track, not simulated.',
+  'Run passé : les juges notent ce qui a été roulé': 'Run skipped: judges score what was driven'
 });
+
+/* surprise v7-E : le klaxon (touche H, remappable). Deux notes, et l'IA juste devant
+   se décale un peu pour laisser passer — hors ligne seulement, aucun effet en ligne
+   (rien n'est synchronisé) ni sur les performances. */
+(() => {
+  let cool = 0;
+  if (typeof Input !== 'undefined') Input.on('horn', () => {
+    const g = Game, p = g.player, now = performance.now();
+    if (!p || g.race.state !== 'green' || g.paused || now < cool) return;
+    cool = now + 700;
+    if (typeof Sound !== 'undefined' && Sound.beep) { Sound.beep(392, 0.16, 0.16, 'square'); setTimeout(() => Sound.beep(494, 0.2, 0.16, 'square'), 130); }
+    if (g.netRun) return;
+    for (const c of g.cars) {
+      if (c === p || !c.ai || c.absent || c.gone || c.out || c.finished || c.pit) continue;
+      const gap = Track.wrapDelta(c.pj.s, p.pj.s);          /* wrapDelta(a,b)=a-b : positif si elle est devant */
+      if (gap > 2 && gap < 16 && Math.abs(c.pj.lat - p.pj.lat) < 3.2) {
+        c.ai.baseLat = clamp((c.ai.baseLat || 0) + (c.pj.lat >= p.pj.lat ? 2.4 : -2.4), -Track.HW + 1.5, Track.HW - 1.5);
+        c.ai.cool = Math.max(c.ai.cool || 0, 1.2);
+      }
+    }
+  });
+  Object.assign(I18N.en, { 'Klaxon': 'Horn' });
+})();
