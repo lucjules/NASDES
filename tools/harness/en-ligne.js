@@ -84,15 +84,15 @@ async function comptes(br, port) {
   /* mot de passe changé, nouveau code de secours */
   await A.page.click('[data-m="ask:pass"]'); await A.page.fill('#m2Old', 'motdepasse'); await A.page.fill('#m2New', 'nouveau123'); await A.page.click('[data-m="pset"]'); await sleep(600);
   ok(!(await A.page.evaluate(() => document.querySelector('#m2 .olmsg.bad'))), 'mot de passe changé');
-  /* déconnexion : le pseudo reste comme invité ; l'autre appareil reste connecté */
+  /* déconnexion : le pseudo reste comme invité ; les autres appareils ont été déconnectés par le nouveau mot de passe */
   await A.page.click('[data-m="logout"]'); await sleep(600);
   ok(await soon(A, () => !Online.me && Online.guest && Online.guest.name === 'Ana Pilote'), 'déconnecté : le pseudo reste en invité');
-  ok(await B.page.evaluate(async () => { try { await Online.rpc('ovalia_me', { p_secret: Online.me.s }); return true; } catch (e) { return false; } }), 'l\'autre appareil reste connecté');
+  ok(await B.page.evaluate(async () => { try { await Online.rpc('ovalia_me', { p_secret: Online.me.s }); return false; } catch (e) { return true; } }), 'mot de passe changé : les autres appareils sont déconnectés');
   /* mot de passe oublié : le code de secours (minuscules, sans tirets) */
   const C = await L.open(br, Q, OPTS);
   await C.page.evaluate(() => Game.showM2('login')); await C.page.click('[data-m="go:rescue"]'); await sleep(150);
-  await C.page.fill('#m2RName', 'Ana P'); await C.page.fill('#m2RCode', resc.toLowerCase().replace(/-/g, '')); await C.page.fill('#m2RPass', 'troisieme');
-  await C.page.click('[data-m="rgo"]'); await sleep(800);
+  await C.page.fill('#m2RName', 'Ana P'); await C.page.fill('#m2RCode', resc.toLowerCase().replace(/-/g, '')); await C.page.fill('#m2RPass', 'troisieme3');
+  await C.page.click('[data-m="rgo"]'); await soon(C, () => !!document.querySelector('#m2Resc'));
   const resc2 = await C.page.evaluate(() => { const e = document.querySelector('#m2Resc'); return e ? e.textContent : ''; });
   ok(resc2 && resc2 !== resc && await C.page.evaluate(() => Online.me && Online.me.acc === 1), 'compte rendu par le code de secours, nouveau code montré');
   await C.page.click('[data-m="noted"]'); await sleep(800);
@@ -106,17 +106,17 @@ async function comptes(br, port) {
   ok(await soon(E, () => Online.me && Online.me.name === 'Vieux Loup' && !Online.me.acc && Game.m2Scr === 'account'), 'ancien pilote retrouvé avec son code personnel');
   await E.page.click('[data-m="go:signup"]'); await sleep(150);
   ok(await soon(E, () => document.querySelector('#m2Name').value === 'Vieux Loup'), 'ajouter un mot de passe : pseudo déjà rempli');
-  await E.page.fill('#m2Pass', 'loupgarou'); await E.page.click('[data-m="create"]'); await sleep(800);
+  await E.page.fill('#m2Pass', 'loupgarou3'); await E.page.click('[data-m="create"]'); await sleep(800);
   { const d = await db(port); ok(d.players.length === 2 && await E.page.evaluate(() => Online.me.acc === 1), 'l\'ancien pilote est devenu un compte (pas de nouveau pilote)'); }
   /* supprimer le compte : mot de passe demandé */
   await E.page.click('[data-m="noted"]'); await sleep(200);
   await E.page.click('[data-m="ask:del"]'); await E.page.fill('#m2DP', 'pasleBon'); await E.page.click('[data-m="del"]'); await sleep(500);
   ok(await soon(E, () => !!Online.me) && (await m2Msg(E)).length > 3, 'suppression refusée sans le bon mot de passe');
-  await E.page.fill('#m2DP', 'loupgarou'); await E.page.click('[data-m="del"]'); await sleep(600);
+  await E.page.fill('#m2DP', 'loupgarou3'); await E.page.click('[data-m="del"]'); await sleep(600);
   ok(await soon(E, () => !Online.me) && (await db(port)).players.length === 1, 'compte supprimé');
   const all = [A, B, C, D, E];
   for (const X of all) await miss(X);
-  const errs = [].concat(...all.map((X) => X.errs));
+  const errs = [].concat(...all.map((X) => X.errs)).filter((e) => !/400 \(Bad Request\)/.test(e));          // refus voulu : session fermée par le nouveau mot de passe
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' / ') : ''));
   for (const X of all) await X.ctx.close();
 }
@@ -188,7 +188,7 @@ async function classements(br, port) {
   ok(board.includes('Alice'), 'Bob voit Alice au classement du monde');
   await B.page.click('.olgh'); await sleep(900);
   ok(await soon(B, () => GhostShare.list().some((g) => g.name === 'Alice') && Save.quick.last.ghost === 2), 'fantôme d\'Alice téléchargé et choisi');
-  await A.page.evaluate(() => { const W = Week.state(Game.root.meta); W.m = [2, 0, 1]; W.tt = 0; Game.olWeek(); });
+  await A.page.evaluate(() => { const W = Week.state(Game.root.meta); const c = Week.make(W.w).list[0]; let tt = 600; while (tt > 6 && ttMedal(tt, c.track, c.cat) < 2) tt -= 0.5; W.m = [2, 0, 0]; W.tt = tt; W.proof = [{ m: 2, kind: 'tt', tt, cat: c.cat, track: c.track }, null, null]; Game.olWeek(); });          // une médaille part avec sa preuve, sinon elle reste locale
   await sleep(700);
   await B.page.evaluate(() => Game.showQuick('week')); await sleep(900);
   const wk = await B.page.evaluate(() => [...document.querySelectorAll('[data-olb]')].map((e) => e.innerText.replace(/\s+/g, ' ')).join(' | '));

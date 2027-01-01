@@ -799,7 +799,7 @@ const NetRace = {
     if (!this.live) return;
     const R0 = NetRoom;
     clearTimeout(this.qTimer);
-    if (R0.on && R0.host && this.phase === 'qualy') for (const P of R0.peers.values()) if (P.g > 0 && P.p.open) P.p.send({ t: 'qabort' });          // séance annulée par l'hôte : retour au salon chez les invités
+    if (R0.on && R0.host && this.phase === 'qualy') { for (const P of R0.peers.values()) if (P.g > 0 && P.p.open) P.p.send({ t: 'qabort' }); }          // séance annulée par l'hôte : retour au salon chez les invités
     else if (R0.on && R0.host && !this.endSent && G.race.state !== 'menu') this.hostEnd(G);
     if (R0.on && !R0.host && R0.hostPeer && !this.ended) R0.hostPeer.send({ t: 'quit' });
     if (this.settleDue) { this.settleDue = false; this.ended = true; G.settle(); this.ended = false; }          // parti avant la fin : le bilan garde ta place à l'arrivée

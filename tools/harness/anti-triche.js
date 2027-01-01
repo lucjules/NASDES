@@ -203,7 +203,7 @@ async function enLigne(br) {
   a = await look(A); b = await look(B);
   ok(dsqOf(a, 2) === 'mod' && dsqOf(b, 2) === 'mod', 'Carl est DSQ chez l\'hôte et chez Bob (' + a.dsq + ' / ' + b.dsq + ')');
   ok(await waitF(C, () => !NetRoom.on && /triche|cheat/i.test(Online.msg ? Online.msg.t : ''), null, 8000), 'Carl est exclu du salon : « triche détectée »');
-  ok(b.chat.some((t) => /Carl/.test(t) && /disqualifié/.test(t)), 'la discussion du salon l\'annonce à tous');
+  ok(b.chat.some((t) => /Carl/.test(t) && /invalidée pour/.test(t)), 'la discussion du salon l\'annonce à tous');
   await C.page.evaluate((code) => NetRoom.join(code), S.code);
   ok(await waitF(C, () => !NetRoom.on && /exclu/i.test(Online.msg ? Online.msg.t : ''), null, 25000), 'Carl ne peut pas revenir dans le salon');
   /* Bob coupe la protection (plus d'empreinte) : silence */
@@ -254,7 +254,7 @@ async function enLigne(br) {
   for (let i = 0; i < 3; i++) { await leap(Gx); await sleep(1500); }
   ok(await waitF(H, () => !!Arbitre.hostBad, null, 10000), 'l\'hôte qui triche (protection coupée) est vu par l\'invitée');
   const h = await look(H);
-  ok(dsqOf(h, 0) !== '' && h.chat.some((t) => /Gus/.test(t) && /non valable/.test(t)), 'chez elle, l\'hôte est DSQ et la course est déclarée non valable');
+  ok(dsqOf(h, 0) !== '' && h.chat.some((t) => /Gus/.test(t) && /invalidée/.test(t)), 'chez elle, l\'hôte est DSQ et la course est déclarée invalidée');
   await H.page.evaluate(() => { Game.race.state = 'finished'; Game.drawResults(); });
   ok(await H.page.evaluate(() => /triché/.test((document.querySelector('#resGains .acx') || {}).textContent || '')), 'l\'écran des résultats le dit');
   const errs = [].concat(...S3.all.map((X) => X.errs));
