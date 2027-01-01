@@ -12,7 +12,7 @@
    Décors : 15zzzb-lieux.js. Temps de référence : tools/audit/tours-ref.js.
    ===================================================================== */
 Object.assign(TRACKS, {
-  moulins: { id: 'moulins', name: 'Triangle des Moulins', width: 24, bankDeg: 14, bankRamp: 150, apron: 4, apronOuter: 0, wallGap: 1, infield: 50, lapEst: 58, speedGoal: 78, theme: 'moulins', field: 28,
+  moulins: { id: 'moulins', name: 'Triangle des Moulins', width: 24, bankDeg: 14, bankRamp: 150, apron: 4, apronOuter: 0, wallGap: 1, infield: 50, lapEst: 58, speedGoal: 78, theme: 'moulins', field: 32,
     segs: [['S', 1072.159], ['A', 143.768, 200, 14], ['S', 865.974], ['A', 94.409, 230, 8], ['S', 610.511], ['A', 121.823, 190, 6]] },
   gare: { id: 'gare', name: 'Petit Ovale de la Gare', width: 20, bankDeg: 13, bankRamp: 45, apron: 3, apronOuter: 0, wallGap: 1, infield: 28, lapEst: 21, speedGoal: 52, theme: 'gare', noLake: true, field: 18,
     segs: [['S', 228.945], ['A', 190.978, 78, 9], ['S', 228.945], ['A', 169.022, 56, 13]] },

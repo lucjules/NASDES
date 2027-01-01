@@ -33,7 +33,9 @@ const TEAMS = [
 /* écuries invitées : seulement au-delà de 22 voitures (course rapide, super-ovale), hors championnat */
 const TEAMS_GUEST = [
   { name: 'Corvid Racing', col: '#3a404d', c2: '#ffcc00', base: 0.5 }, { name: 'Ibis Motorsport', col: '#a3e635', c2: '#1a1a1a', base: 0.5 },
-  { name: 'Fonderie Racing', col: '#c2763a', c2: '#f2e9dc', base: 0.5 }, { name: 'Grenat Racing', col: '#8b1e3f', c2: '#f5c542', base: 0.5 }
+  { name: 'Fonderie Racing', col: '#c2763a', c2: '#f2e9dc', base: 0.5 }, { name: 'Grenat Racing', col: '#8b1e3f', c2: '#f5c542', base: 0.5 },
+  { name: 'Sable Racing', col: '#d6c48a', c2: '#3f3005', base: 0.5 }, { name: 'Varech Motorsport', col: '#14532d', c2: '#bbf7d0', base: 0.5 },
+  { name: 'Ardoise Racing', col: '#475569', c2: '#e2e8f0', base: 0.5 }
 ];
 /* classes de voitures (multiplicateurs sur la voiture de base) et déblocage */
 const CAR_CLASSES = [

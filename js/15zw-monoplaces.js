@@ -12,7 +12,7 @@
    freinage et adhérence à 100 km/h sont des ordres de grandeur, entre le kart à boîte et la monoplace de Grand Prix */
 REAL.freg = { v: 255, acc: [100, 3.6], brk: [100, 30], g: 1.6, m: 690, ch: 270, L: 4.86, l: 1.85, surf: 'asphalt', ref: 'monoplace de formule régionale (moteur turbo de 1,8 L, châssis de 2018)' };
 
-DISCIPLINES.push({ id: 'freg', name: 'Formule régionale', desc: 'La petite sœur du Grand Prix : moins de puissance et d\'appui, pas d\'aileron mobile, une seule gomme.',
+DISCIPLINES.push({ id: 'freg', field: 30, fieldDef: 30, name: 'Formule régionale', desc: 'La petite sœur du Grand Prix : moins de puissance et d\'appui, pas d\'aileron mobile, une seule gomme.',
   tracks: ['vallon', 'roads', 'corniche', 'pont', 'urbain'], body: 'fr', start: 'standing',
   k: { vMax: 1.03, accel: 1.2, grip: 1.35, brake: 1.4, mass: -800, draft: 0.65, wear: 1 } });
 DISC.freg = DISCIPLINES[DISCIPLINES.length - 1];

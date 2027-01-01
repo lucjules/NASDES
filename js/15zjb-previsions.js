@@ -39,7 +39,7 @@ const Previ = {
     const N = o.n, bit = (k) => (!o.two ? 0 : Tyres.rain(k) ? 8 : 1 << k), many = (m) => !o.two || (m & 8) || m === 3 || m === 5 || m === 6 || m === 7, one = Sport.of(Game).tyres === 'one' && Game.curDisc.scoring !== 'drift' ? 0.5 : 1, seg = {}, memo = {};
     /* temps cumulés d'un relais commencé au tour s avec la gomme k : S[i] après i tours, W[i] l'usure */
     const run = (k, s) => {
-      const id = k * 1000 + s; if (seg[id]) return seg[id]; const S = [0], W = [0], C = COMP[k]; let w = 0, t = 0;
+      const id = k * 1000 + s; if (seg[id]) return seg[id]; const S = [0], W = [0], C = COMP[k]; let w = s === 0 && o.w0 ? o.w0[k] || 0 : 0, t = 0;          // usure réelle du train de départ, pas w=0
       for (let i = s; i < N; i++) {
         const lw = o.sky[i].lw, dw = o.wm * C.wear * fond(C, lw);
         t += o.T * Math.pow(1 / Math.max(0.2, Previ.grip(k, lw, w + dw / 2, one)), Previ.alpha); w += dw; S.push(t + (w > 1 ? (w - 1) * (o.lock ? 12 : 40) : 0));          // pneus à la corde : risque de crevaison
@@ -67,7 +67,7 @@ const Previ = {
     const wet = sky.some((x) => x.lw > 0.17), min = pits && RaceK.mstop && R.laps >= 4 ? 1 : 0, max = !pits ? 0 : Math.min(3, Math.max(plan ? RaceK.stints - 1 : 0, wet && Tyres.list().length > 1 ? 1 : 0, min, Tyres.twoDue(G, c) ? 1 : 0) + (plan && n >= 12 ? 1 : 0));          // N-A12 : relais − 1 arrêts suffisent ; N-A1 : min = arrêt obligatoire
     Previ.v = clamp(Track.total / T, 15, 75);
     const per = refuel ? Strat.lapFuel(G, c) : 0, K = Tyres.list(), o = { comps: dryOnly(D.id, Track.def.id) ? K.filter((k) => !Tyres.rain(k)) : K,          // sur un ovale, la course attend la fin de l'averse : pas de pneus pluie
-       n, T, sky, wm: RaceK.wear > 0 ? Strat.wmOf(G, c, 1) : 0, loss: pits ? MFD.exitEst(G, c).loss : 0, max: Math.max(max, min), min, two: Tyres.twoDue(G, c), fuel: per > 0 ? Math.floor(FUEL.tank * 0.98 / (per * 1.06)) : 99 };
+       n, T, sky, w0: Object.fromEntries(K.map((k) => [k, k === c.comp ? c.tire || 0 : G.tyreSets ? Math.min(...Trains.of(G, k).map((s) => s.w), 1) : 0])), wm: RaceK.wear > 0 ? Strat.wmOf(G, c, 1) : 0, loss: pits ? MFD.exitEst(G, c).loss : 0, max: Math.max(max, min), min, two: Tyres.twoDue(G, c), fuel: per > 0 ? Math.floor(FUEL.tank * 0.98 / (per * 1.06)) : 99 };
     if (o.fuel < 99) o.max = Math.max(o.max, Math.ceil(n / Math.max(1, o.fuel)) - 1);
     return Object.assign(o, { lock, pits, refuel, wet });
   },

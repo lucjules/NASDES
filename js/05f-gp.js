@@ -5,14 +5,14 @@
    multi : course multi-classes (une part du plateau court dans une autre discipline, plus lente).
    ===================================================================== */
 DISCIPLINES.push(
-  { id: 'gp', name: 'Grand Prix', desc: 'Monoplaces de Grand Prix : départ arrêté, aileron mobile, deux gommes obligatoires en course longue.', tracks: ['road', 'roads', 'roadl', 'vallon', 'city', 'corniche', 'rovalin'], body: 'f1', start: 'standing', drs: true, twoComp: true,
+  { id: 'gp', name: 'Grand Prix', desc: 'Monoplaces de Grand Prix : départ arrêté, aileron mobile, deux gommes obligatoires en course longue.', tracks: ['road', 'roads', 'roadl', 'vallon', 'city', 'corniche', 'rovalin'], body: 'f1', start: 'standing', drs: true, twoComp: true, field: 22,
     k: { vMax: 1.3, accel: 1.45, grip: 1.6, brake: 1.7, mass: -550, draft: 0.55, wear: 1.2 } },
-  { id: 'proto', name: 'Endurance', desc: 'Prototypes et GT sur la même piste : relais, nuit, trafic à gérer.', tracks: ['road', 'roadl', 'vallon', 'corniche', 'roval', 'rovalin', 'roads'], body: 'proto', start: 'rolling', relay: true, multi: { disc: 'gt', share: 0.45 },
+  { id: 'proto', field: 30, fieldDef: 30, name: 'Endurance', desc: 'Prototypes et GT sur la même piste : relais, nuit, trafic à gérer.', tracks: ['road', 'roadl', 'vallon', 'corniche', 'roval', 'rovalin', 'roads'], body: 'proto', start: 'rolling', relay: true, multi: { disc: 'gt', share: 0.45 },
     k: { vMax: 1.2, accel: 1.3, grip: 1.45, brake: 1.55, mass: -300, draft: 0.6, wear: 0.9 } }
 );
 for (const D of DISCIPLINES) DISC[D.id] = D;
 DISC.gt.start = 'standing';          // GT : départ arrêté des courses sprint (série européenne « Sprint », championnat allemand)
-DISC.hyper.start = 'rolling'; DISC.hyper.relay = true;          // refonte R14 : comme au championnat du monde d'endurance, départ lancé et relais de pilotes (avant : départ arrêté, sans relais)
+DISC.hyper.start = 'rolling'; DISC.hyper.relay = true; DISC.hyper.field = 30; DISC.hyper.fieldDef = 30; DISC.hyper.multi = { disc: 'gt', share: 0.4 }; DISC.gt.relay = true;          // volet E : plateau d'endurance de 30, hypercars et GT sur la même piste, relais aussi en GT          // refonte R14 : comme au championnat du monde d'endurance, départ lancé et relais de pilotes (avant : départ arrêté, sans relais)
 
 CFG.career.venues.push(
   { id: 'fgp', name: 'Grand Prix de la Ville Lumière', track: 'city', laps: 11, sky: 'night', weather: { rainP: 0.2, windMax: 3, temp: 22 }, grip: 1, wear: 1.1, mist: 1.05, pay: 1.4, pts: 1.5, note: 'Finale de nuit en ville · points ×1,5', tone: 'night' },

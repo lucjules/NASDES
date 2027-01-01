@@ -29,10 +29,11 @@ const REF = {
 };
 /* série → barème de course, barème du sprint, abandons classés, manches, programme attendu (manche normale) */
 const SPEC = {
-  gp: ['gp', 'sprint8', 0, 0, 'q:ko race'], freg: ['gp', 'freg', 0, 0, 'q:ko sprint race'], fesp: ['gp', 'freg', 0, 0, 'q:time sprint race'], fe: ['gp', null, 0, 0, 'q:ko race'], gt: ['gp', 'gp', 0, 0, 'q:hp race'],
+  gp: ['gp', 'sprint8', 0, 0, 'q:ko race'], freg: ['gp', 'freg', 0, 0, 'q:ko sprint race'], fesp: ['gp', 'freg', 0, 0, 'q:time sprint race'], fe: ['gp', null, 0, 0, 'q:grp race'],          // groupes puis duels (A8)
+  gt: ['gp', 'gp', 0, 0, 'q:hp race'],
   proto: ['gp', null, 0, 0, 'q:hp race'], hyper: ['gp', 'gp', 0, 0, 'q:hp race'], indy: ['indy', 'sprint8', 1, 0, 'q:fast race'],
   stock: ['cup', null, 1, 1, 'q:two race'], truck: ['cup', null, 1, 1, 'q:two race'], retro: ['cup', null, 1, 0, 'q:two race'] /* R14 : pas de manches pour les anciennes */, late: ['cup', null, 1, 0, 'q:two heats race'],
-  legends: ['cup', null, 1, 0, 'heats race'], kart: ['kart', null, 0, 0, 'q:ko heats prefinal race'], mower: ['kart', null, 0, 0, 'heats race'],
+  legends: ['cup', null, 1, 0, 'heats race'], kart: ['kart', null, 0, 0, 'q:time heats prefinal race'], mower: ['kart', null, 0, 0, 'heats race'],
   dirt: ['dirt', null, 1, 0, 'q:two heats lcq race'], sprint: ['dirt', null, 1, 0, 'q:two heats lcq race'], midget: ['dirt', null, 1, 0, 'q:two heats lcq race'], smod: ['dirt', null, 1, 0, 'heats lcq race'],
   rx: ['rx', null, 0, 0, 'heats prefinal race'], drift: ['drift', null, 0, 0, 'dq duels'], derby: ['derby', null, 1, 0, 'survival race'], monster: ['monster', null, 0, 0, 'heats race freestyle'],
   tour: ['kart', 'kart', 0, 0, 'q:ko sprint race'], heavy: ['heavy', 'stage', 0, 0, 'q:ko sprint race']
@@ -54,7 +55,7 @@ async function partA(br) {
         const w = Weekend.simulate(d, field(22, seed * 31), { seed, round, nRounds: 12, ref: 60, laps: 20 });
         runs.push({ round, prog: Weekend.program(d, round, 12).map((s) => s.k + (s.f ? ':' + s.f : '')).join(' '), pts: [...w.pts.entries()], stage: [...w.stagePts.entries()],
           race: w.race ? w.race.map((o) => [o.c.id, o.pos, !!o.out]) : [], sprint: w.sprint ? w.sprint.map((o) => [o.c.id, o.pos, !!o.out]) : [],
-          free: w.freestyle ? w.freestyle.map((c) => c.id) : [], q: (w.sessions.find((s) => s.k === 'q') || {}).order ? w.sessions.find((s) => s.k === 'q').order.length : 0 });
+          free: w.freestyle ? w.freestyle.map((c) => c.id) : [], fl: w.fl == null ? -1 : w.fl, q: (w.sessions.find((s) => s.k === 'q') || {}).order ? w.sessions.find((s) => s.k === 'q').order.length : 0 });
       }
       out[d] = runs;
     }
@@ -76,6 +77,7 @@ async function partA(br) {
       for (const [id, pos, out] of x.sprint) add(id, refPts(d, 'sprint', pos, out));
       for (const [id, p] of x.stage) add(id, p);
       x.free.slice(0, 10).forEach((id, i) => add(id, REF.monster[i] / 2));
+      if (x.fl >= 0) add(x.fl, 1);          // volet E : point du meilleur tour (monoplaces et endurance, dans les points)
       const got = new Map(x.pts); const ids = new Set([...exp.keys(), ...got.keys()]);
       for (const id of ids) { nCheck++; if ((got.get(id) || 0) !== (exp.get(id) || 0)) { fail(d + ' · manche ' + x.round + ' · voiture ' + id + ' : ' + (got.get(id) || 0) + ' pts (attendu ' + (exp.get(id) || 0) + ')'); break; } }
       if (SPEC[d][3] && x.stage.length && x.stage.reduce((a, b) => a + b[1], 0) !== 110) fail(d + ' : points de manches ' + x.stage.reduce((a, b) => a + b[1], 0) + ' (attendu 2 × 55)');
@@ -90,7 +92,8 @@ async function partA(br) {
   const WANT = { 16: [13, 10], 20: [15, 10], 22: [16, 10], 24: [17, 10], 26: [18, 10], 30: [20, 10] };          // règlement : 10 en Q3, éliminés à parts égales en Q1 et Q2
   for (const [n, c] of r._cut) if (c.q2 !== WANT[n][0] || c.q3 !== WANT[n][1]) fail('seuils de l\'élimination pour ' + n + ' : ' + c.q2 + '/' + c.q3);
   say('  manches sprint (saison de 12) : ' + r._sprintRounds.map(([c, a]) => c + ' ' + (a.length ? a.map((k) => k + 1).join(',') : '—')).join(' · '));
-  for (const [c, a] of r._sprintRounds) { const want = c === 'stock' ? [] : [2, 6, 10]; if (a.join() !== want.join()) fail('manches sprint ' + c + ' : ' + a.join()); }
+  for (const [c, a] of r._sprintRounds) { const want = c === 'gp' ? [2, 6, 10] : [];          // A12 : plus de sprint inventé en GT, hyper, Indy
+    if (a.join() !== want.join()) fail('manches sprint ' + c + ' : ' + a.join()); }
   if (r._two !== 22) fail('deux manches : grille de ' + r._two);
   if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
   await ctx.close();
@@ -140,7 +143,8 @@ const PAGE_FNS = () => {
       }
       core.forEach((c, i) => {
         const rank = c.out ? fin.length + core.slice(0, i).filter((o) => o.out).length + 1 : fin.indexOf(c) + 1;
-        const want = Math.round(Weekend.points(cr.cat, kind, rank, c.out) * mult) + (kind === 'race' ? stage[c.id] || 0 : 0), got = cr.table[c.id].p - before[c.id];
+        const flC = kind === 'race' && Weekend.flPoint(cr.cat) ? fin.filter((x) => isFinite(x.bestLap) && x.bestLap > 0).sort((a, b) => a.bestLap - b.bestLap)[0] : null;
+        const want = Math.round(Weekend.points(cr.cat, kind, rank, c.out) * mult) + (kind === 'race' ? stage[c.id] || 0 : 0) + (flC && c === flC && Weekend.points(cr.cat, 'race', rank, false) > 0 ? 1 : 0), got = cr.table[c.id].p - before[c.id];          // +1 : point du meilleur tour
         sum += got; if (got !== want) { if (got - want > 0 && Weekend.fmtOf(cr.cat).ses.some((s) => s.k === 'freestyle')) freeSum += got - want; else bad.push(c.id + ':' + got + '≠' + want); }
       });
       return { bad, freeSum, sum, n: core.length, me: G.report && G.report.career ? G.report.career.rank : -1, out: core.filter((c) => c.out).length };

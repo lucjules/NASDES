@@ -70,3 +70,31 @@ Bancs Playwright complets : CI.
 - Ambiance : réactions foule par discipline (gros angle drift, merge joker, saut monster).
 
 Le jeu n'est pas terminé : 88 partielles de l'inventaire v2 restent, plus ce plan.
+
+## Passe v5 (1er janvier 2027) — honnêteté puis fun
+
+Priorité 1 traitée : snapshot lancement/formation restauré au vert (carburant, usure,
+dégâts, batterie, ERS ; température pneus gardée), charge carburant qualifications
+calculée par circuit et panne sèche expliquée avec retour garage, stands qualifications
+(emplacement affiché, limiteur annoncé, vitesse sanctionnée même sans aide, gêne déjà
+jugée), Tab = classement de la séance et G = écart pole/intervalle/meilleur temps en
+qualifications, aucun écart avant le départ, références de secteurs par partie et
+commitées seulement sur tour valide, prévisions pneus depuis l'usure réelle du train
+de départ, temps accéléré garage en simulation complète, télémétrie écran partagé
+J1-J4 par quadrant.
+
+Priorité 2 traitée : drift noté /100 lead/chase 2 runs + One More Time, objets kart
+fun + coupe 4 courses, derby agressivité + Mad Dog + arène resserrée, monster
+freestyle conduit noté, manches qualificatives conduites en carrière, allocation de
+trains et pénalités US en positions en stock-car, plateaux 36, époques branchées,
+lest tourisme, CLM au choix et fantômes 40, championnat 24 manches doublons/stages,
+essais libres, plateaux par discipline, qualifs Indy par tracé, FE attaque obligatoire,
+gommes endurance resserrées, relais pilote, hyperpole par classe, point meilleur tour,
+en ligne grille au classement/départ lancé ovale/cautions salon privé/durée 25 %.
+
+Restant honnête : le jeu n'est pas terminé. 88 partielles de l'inventaire v2 subsistent
+en partie (croisées quand elles touchaient ces chantiers), plus : LCQ et freestyle
+carrière simulés, tandem drift de proximité, controlled caution sans gel d'ordre,
+allocation IA simplifiée, cushion dirt, vraies qualifications synchronisées en ligne
+(grille au classement à la place, blocage documenté docs/VOLET-E.md), perf 30-36
+voitures à valider sur téléphone réel, bancs Playwright complets en CI.

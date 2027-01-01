@@ -7,8 +7,8 @@
        · jouée : qualifications (Qualy, avec le format de la série), course sprint, préfinale, course ;
        · raccourcie : la même séance, plus courte (sprint et préfinale à moitié de distance) ;
        · simulée : résultat tiré du niveau de chaque pilote (même modèle de temps que les qualifications de 15c-rules.js).
-     Les manches qualificatives (karting, terre, rallycross, tondeuses), le repêchage, les duels de drift, la survie du derby et le
-     freestyle des monster trucks sont simulés : on joue la finale.
+     Ta manche qualificative (karting, terre, rallycross, tondeuses, monster) et ta manche de survie (derby) se conduisent à distance
+     réduite, comme la préfinale et les demi-finales ; le repêchage, les qualifications notées du drift et le freestyle restent simulés.
    - Points : Weekend.points(cat, kind, rang, abandon) ; la carrière (Career.record) et le banc lisent le même barème.
    Noms de séries, de pilotes et de circuits : inventés. On reprend les formats et les barèmes, pas les noms.
    ===================================================================== */
@@ -51,18 +51,18 @@ const Weekend = (() => {
     stock: { pts: 'cup', dnf: 'class', stages: true, playoffs: true, ses: [q('two'), RACE] },
     truck: { pts: 'cup', dnf: 'class', stages: true, playoffs: true, ses: [q('two'), RACE] },
     retro: { pts: 'cup', dnf: 'class', ses: [q('two'), RACE] },          // R14 : pas de manches à points (elles datent de 2017)
-    late: { pts: 'cup', dnf: 'class', ses: [q('two'), run('heats', { n: 2 }), RACE] },
-    legends: { pts: 'cup', dnf: 'class', ses: [run('heats', { n: 2 }), RACE] },
-    kart: { pts: 'kart', dnf: 0, ses: [q('time'), run('heats', { n: 3 }), run('prefinal', { dist: 0.5 }), RACE] },          // A8 : séance unique chronométrée, puis manches et préfinale
-    mower: { pts: 'kart', dnf: 0, ses: [run('heats', { n: 2 }), RACE] },
-    dirt: { pts: 'dirt', dnf: 'class', ses: [q('two'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
-    sprint: { pts: 'dirt', dnf: 'class', ses: [q('two'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
-    midget: { pts: 'dirt', dnf: 'class', ses: [q('two'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
-    smod: { pts: 'dirt', dnf: 'class', ses: [run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
-    rx: { pts: 'rx', dnf: 0, ses: [run('heats', { n: 4, tag: 'rxq' }), run('prefinal', { dist: 0.6, tag: 'semi' }), RACE] },
+    late: { pts: 'cup', dnf: 'class', ses: [q('two'), run('heats', { n: 2, dist: 0.45 }), RACE] },
+    legends: { pts: 'cup', dnf: 'class', ses: [run('heats', { n: 2, dist: 0.45 }), RACE] },
+    kart: { pts: 'kart', dnf: 0, ses: [q('time'), run('heats', { n: 3, dist: 0.4 }), run('prefinal', { dist: 0.5 }), RACE] },          // A8 : séance unique chronométrée, puis manches et préfinale
+    mower: { pts: 'kart', dnf: 0, ses: [run('heats', { n: 2, dist: 0.45 }), RACE] },
+    dirt: { pts: 'dirt', dnf: 'class', ses: [q('two'), run('heats', { n: 3, dist: 0.4 }), run('lcq', { keep: 4 }), RACE] },
+    sprint: { pts: 'dirt', dnf: 'class', ses: [q('two'), run('heats', { n: 3, dist: 0.4 }), run('lcq', { keep: 4 }), RACE] },
+    midget: { pts: 'dirt', dnf: 'class', ses: [q('two'), run('heats', { n: 3, dist: 0.4 }), run('lcq', { keep: 4 }), RACE] },
+    smod: { pts: 'dirt', dnf: 'class', ses: [run('heats', { n: 3, dist: 0.4 }), run('lcq', { keep: 4 }), RACE] },
+    rx: { pts: 'rx', dnf: 0, ses: [run('heats', { n: 4, tag: 'rxq', dist: 0.5 }), run('prefinal', { dist: 0.6, tag: 'semi' }), RACE] },
     drift: { pts: 'drift', dnf: 0, ses: [run('dq'), run('duels')] },
     derby: { pts: 'derby', dnf: 'class', ses: [run('survival', { n: 2 }), RACE] },
-    monster: { pts: 'monster', dnf: 0, ses: [run('heats', { n: 2, tag: 'mrace' }), RACE, run('freestyle')] }
+    monster: { pts: 'monster', dnf: 0, ses: [run('heats', { n: 2, tag: 'mrace', dist: 0.5 }), RACE, run('freestyle')] }
   };
   const CAT2DISC = { mod: 'dirt', endu: 'proto' };
   const discOf = (cat) => CAT2DISC[cat] || cat;
@@ -75,8 +75,8 @@ const Weekend = (() => {
   function program(cat, round, nRounds) { const f = fmtOf(cat), sp = isSprint(cat, round, nRounds); return (sp ? f.sprint.ses : f.ses).map((s, i) => Object.assign({ i, sprintWk: sp }, s, s.k === 'q' ? { f: eraQ(cat, s.f) } : {})); }
   /* format des qualifications (la séance en direct : js/15zzy-qualifs.js ; simulée : simQualy) : les parties, dans l'ordre ; QLAPS : tours
      chronométrés par partie (0 : autant que le chrono le permet ; ovales et terre : un seul, seul en piste) */
-  const QPLAN = { ko: ['Q1', 'Q2', 'Q3'], fast: ['Q1', 'FAST 12', 'FAST 6'], hp: ['Q1', 'HYPERPOLE'], two: ['MANCHE 1', 'MANCHE 2'], one: ['TOUR LANCÉ'], time: ['QUALIFICATIONS'], grp: ['GROUPES', 'DUELS', 'FINALE'] };          // grp : électrique, groupes puis duels (simplifié : les 8 meilleurs en duels, les 4 meilleurs en finale)
-  const QLAPS = { two: 1, one: 1 };
+  const QPLAN = { ko: ['Q1', 'Q2', 'Q3'], fast: ['Q1', 'FAST 12', 'FAST 6'], hp: ['Q1', 'HYPERPOLE'], two: ['MANCHE 1', 'MANCHE 2'], one: ['TOUR LANCÉ'], time: ['QUALIFICATIONS'], grp: ['GROUPES', 'DUELS', 'FINALE'], avg2: ['2 TOURS · MOYENNE'] };          // avg2 : Indy sur ovale, deux tours lancés, la moyenne compte          // grp : électrique, groupes puis duels (simplifié : les 8 meilleurs en duels, les 4 meilleurs en finale)
+  const QLAPS = { two: 1, one: 1, avg2: 2 };
   const qCode = (f) => (QPLAN[f] ? f : f === 'sess' ? 'ko' : 'one');
   function qualyCode(cat) { const s = fmtOf(cat).ses.find((x) => x.k === 'q'); return s ? eraQ(cat, s.f) : null; }
   /* points d'une place : kind = race · sprint · stage ; les abandons : 0, ou classés après les arrivants selon la série */
@@ -87,6 +87,10 @@ const Weekend = (() => {
     if (out && f.dnf === 0) return 0;
     return tab[rank - 1] || 0;
   }
+  /* volet E : point du meilleur tour, branché partout où des points existent (avant : annoncé au joueur, jamais ajouté).
+     Monoplaces et endurance seulement, course principale, et seulement si l'auteur finit dans les points. */
+  const FL_DISC = new Set(['gp', 'freg', 'fesp', 'fe', 'indy', 'gt', 'proto', 'hyper']);
+  const flPoint = (cat) => FL_DISC.has(discOf(cat));
   /* seuils de l'élimination en 3 parties (15o-rules2.js lit cette règle) : 10 voitures en Q3, les autres éliminées à parts égales en Q1 et Q2
      (20 → 15/10, 22 → 16/10) ; petit plateau : 27 % éliminés à chaque partie */
   const cutoffs = (n) => { if (n >= 14) { const o = Math.floor((n - 10) / 2); return { q2: n - o, q3: 10 }; } const o1 = Math.max(1, Math.floor(n * 0.27)); return { q2: n - o1, q3: n - 2 * o1 }; };
@@ -110,7 +114,7 @@ const Weekend = (() => {
   const lapOf = (c, ref, rng, spread) => baseOf(c, ref) * (1 + (rng() - 0.5) * (spread || 0.006));
   const byT = (a, b) => a.t - b.t;
   function simQualy(f, field, ref, rng) {          // toutes les parties : chacun garde son meilleur tour de la partie ; la grille : la dernière partie, puis les éliminés (les plus tardifs d'abord)
-    const c = qCode(f), runs = QLAPS[c] || 2, best = (x) => { let t = Infinity; for (let k = 0; k < runs; k++) t = Math.min(t, lapOf(x, ref, rng)); return { c: x, t }; };
+    const c = qCode(f), runs = QLAPS[c] || 2, best = (x) => { if (c === 'avg2') return { c: x, t: (lapOf(x, ref, rng) + lapOf(x, ref, rng)) / 2 }; let t = Infinity; for (let k = 0; k < runs; k++) t = Math.min(t, lapOf(x, ref, rng)); return { c: x, t }; };          // ovale Indy : moyenne des deux tours, pas le meilleur
     let pool = field.map(best).sort(byT); const out = [];
     for (const k of qKeeps(c, field.length)) { if (!(k >= 1 && k < pool.length)) break; out.unshift(pool.slice(k)); pool = pool.slice(0, k).map((o) => best(o.c)).sort(byT); }
     return pool.concat(...out);
@@ -121,7 +125,7 @@ const Weekend = (() => {
     const d = discOf(cat), pDnf = DNF[d] != null ? DNF[d] : 0.06, n = grid.length;
     return grid.map((c, i) => {
       const lap = lapOf(c, ref, rng, 0.004), out = rng() < pDnf * (0.6 + (c.aggr || 0.5) * 0.8) * Math.min(1, laps / 10 + 0.4);
-      return { c, t: lap * laps + i * 0.35 * (1 + rng()), out, lapsDone: out ? Math.floor(rng() * laps) : laps };
+      return { c, t: lap * laps + i * 0.35 * (1 + rng()), out, fl: lap * (0.995 + rng() * 0.01), lapsDone: out ? Math.floor(rng() * laps) : laps };
     }).sort((a, b) => (a.out - b.out) || (a.out ? b.lapsDone - a.lapsDone : a.t - b.t)).map((o, k) => Object.assign(o, { pos: k + 1, n }));
   }
   /* manches qualificatives : groupes de n, une course courte chacun ; grille de la suite = somme des places pondérée */
@@ -177,6 +181,7 @@ const Weekend = (() => {
         else if (s.k === 'prefinal') grid = r.map((o) => o.c);
         else {
           out.race = r; r.forEach((o) => add(o.c.id, points(cat, 'race', o.pos, o.out)));
+          if (flPoint(cat)) { const fl = r.filter((o) => !o.out).sort((a, b) => (a.fl || 1e9) - (b.fl || 1e9))[0]; if (fl && points(cat, 'race', fl.pos, false) > 0) { add(fl.c.id, 1); out.fl = fl.c.id; } }          // point du meilleur tour (simulé : meilleur tour tiré par simRace)
           if (f.stages && L >= 8) for (let st = 0; st < 2; st++) { const so = simRace(cat, g, ref, Math.max(2, Math.round(L * 0.25)), rng).filter((o) => !o.out); so.slice(0, 10).forEach((o, i) => { add(o.c.id, BAREMES.stage[i]); out.stagePts.set(o.c.id, (out.stagePts.get(o.c.id) || 0) + BAREMES.stage[i]); }); }
         }
       }
@@ -194,7 +199,7 @@ const Weekend = (() => {
   /* noms des séances (affichage) */
   const NAMES = { q: 'Qualifications', sq: 'Qualifications sprint', hp: 'Qualifications et hyperpole', sprint: 'Course sprint', prefinal: 'Préfinale', semi: 'Demi-finales', race: 'Course',
     heats: 'Manches qualificatives', rxq: 'Manches qualificatives (4)', mrace: 'Courses à élimination', lcq: 'Repêchage', dq: 'Qualifications notées', duels: 'Duels', survival: 'Manches de survie', freestyle: 'Freestyle noté' };
-  const QNAMES = { one: 'un tour lancé', time: 'une séance, le meilleur tour compte', two: 'deux manches d\'un tour (les 10 meilleurs en 2e manche)', hp: 'Q1 puis hyperpole (les 10 meilleurs)', fast: 'Q1, Fast 12 puis Fast 6', ko: 'élimination Q1, Q2, Q3', sess: 'élimination Q1, Q2, Q3', grp: 'groupes, puis duels entre les 8 meilleurs' };
+  const QNAMES = { one: 'un tour lancé', time: 'une séance, le meilleur tour compte', two: 'deux manches d\'un tour (les 10 meilleurs en 2e manche)', hp: 'Q1 puis hyperpole (les 10 meilleurs, 5 par classe en multi-classes)', avg2: 'deux tours lancés, la moyenne compte (ovale)', fast: 'Q1, Fast 12 puis Fast 6', ko: 'élimination Q1, Q2, Q3', sess: 'élimination Q1, Q2, Q3', grp: 'groupes, puis duels entre les 8 meilleurs' };
   const name = (s) => T(NAMES[s.tag] || NAMES[s.k] || s.k);
   /* jouables au volant : qualifications, course sprint, course (et les duels du drift, joués comme la course) ; le reste est simulé */
   const playable = (s) => s.k === 'q' || !!RUN[s.k];
@@ -206,7 +211,7 @@ const Weekend = (() => {
        nextPen : celles de la manche suivante ; parc : parc fermé (réglages bloqués jusqu'à la course) }
      Les carrières de l'Histoire gardent leurs propres soirées (15zq, 15zu, 15zx) : le moteur ne s'y applique pas.
      ===================================================================== */
-  const RUN = { sprint: 1, race: 1, duels: 1, prefinal: 1 };          // A44/A47 : la préfinale (kart) et les demi-finales (rallycross) se conduisent ; les manches restent simulées
+  const RUN = { sprint: 1, race: 1, duels: 1, prefinal: 1, heats: 1, survival: 1 };          // A44/A47 : préfinale et demi-finales conduites ; volet C : ta manche qualificative (kart, terre, rallycross, monster…) et ta manche de survie (derby) se conduisent aussi, à distance réduite (dist), leur classement fait la grille de la suite ; le repêchage, les qualifications notées du drift et le freestyle restent simulés
   const on = (cr) => !!cr && !cr.storyKey;
   const nR = (cr) => Career.races(cr);
   const prog = (cr) => program(cr.cat, cr.round, nR(cr));
@@ -377,7 +382,7 @@ const Weekend = (() => {
     }
   }
   /* texte du bouton DÉMARRER du QG : la prochaine séance au volant */
-  function goLabel(cr) { const s = runSes(cr); if (Save.ceff(cr, 'qualy') && qBefore(cr)) return 'QUALIFICATIONS'; return !s ? 'COURSE' : s.k === 'sprint' ? 'COURSE SPRINT' : s.k === 'prefinal' ? (s.tag === 'semi' ? 'DEMI-FINALES' : 'PRÉFINALE') : s.k === 'duels' ? ROUNDS[duel(cr).r].toUpperCase() : 'COURSE'; }
+  function goLabel(cr) { const s = runSes(cr); if (Save.ceff(cr, 'qualy') && qBefore(cr)) return 'QUALIFICATIONS'; return !s ? 'COURSE' : s.k === 'sprint' ? 'COURSE SPRINT' : s.k === 'prefinal' ? (s.tag === 'semi' ? 'DEMI-FINALES' : 'PRÉFINALE') : s.k === 'heats' ? 'MANCHE QUALIFICATIVE' : s.k === 'survival' ? 'MANCHE DE SURVIE' : s.k === 'duels' ? ROUNDS[duel(cr).r].toUpperCase() : 'COURSE'; }
   /* ce qui fera la grille de la prochaine course : la dernière séance d'avant, et les qualifications seulement si la carrière en a */
   function gridNote(cr) {
     if (cr.cat === 'drift') return T('Départ : côte à côte, un contre un');
@@ -393,7 +398,7 @@ const Weekend = (() => {
     const res = {}; if (w.res && typeof w.res === 'object') for (const k of Object.keys(w.res).slice(0, 12)) res[I(+k, 0, 11)] = I(w.res[k], 0, 99);
     return { v: w.v === 2 ? 2 : 1, s: I(w.s, 1, 999), r: I(w.r, 0, 39), done: (ids(w.done) || []).filter((x) => x < 12), res, grid: ids(w.grid), pen: pen(w.pen), nextPen: pen(w.nextPen), parc: w.parc ? 1 : 0, duel: sanDuel(w.duel) };
   }
-  return { FORMATS, BAREMES, QPLAN, QLAPS, qCode, qKeeps, discOf, fmtOf, isSprint, program, qualyCode, points, cutoffs, simulate, simQualy, simRace, simHeats, simDuels, applyGridPen, name, QNAMES, NAMES, playable,
+  return { FORMATS, BAREMES, QPLAN, QLAPS, qCode, qKeeps, discOf, fmtOf, isSprint, program, qualyCode, points, flPoint, cutoffs, simulate, simQualy, simRace, simHeats, simDuels, applyGridPen, name, QNAMES, NAMES, playable,
     on, prog, state, level, qualify, duel, foe, beats, duelStep, stageName, ROUNDS, refOf, rngOf, nextIdx, runIdx, runSes, mainIdx, isMain, isLast, qBefore, fieldOf, simSession, simUpTo, gridIds, applyGrid, go, afterQualy, beforeRecord, afterRecord, goLabel, gridNote, san };
 })();
 
@@ -455,13 +460,25 @@ Object.assign(Game, {
     this.report = { prefinal: { name: Weekend.name(s) }, rank: w.res[s.i], out: !!this.player.out, retired: !!this.player.out, payPos: 0, passes: this.passes || 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: this.profile.money };
     this.persist(); return true;
   },
+  /* volet C : fin de manche qualificative ou de survie conduite. Comme la préfinale : ni points, ni argent, ni manche
+     avancée ; le classement devient la grille de la séance suivante (demi-finales, repêchage simulé ou finale). */
+  heatEnd() {
+    const s = this.wkRun, cr = this.career; if (this.mode !== 'career' || this.special || !s || (s.k !== 'heats' && s.k !== 'survival') || !Weekend.on(cr)) return false;
+    if (this.report) return true;
+    this.updateRanking();
+    const w = Weekend.state(cr), order = this.order.filter((c) => !c.absent).map((c) => c.id);
+    if (!w.done.includes(s.i)) w.done.push(s.i);
+    w.grid = order; w.res[s.i] = order.indexOf(0) + 1; cr.inRace = null;
+    this.report = { heat: { name: Weekend.name(s), survival: s.k === 'survival' }, rank: w.res[s.i], out: !!this.player.out && !this.derby, retired: !!this.player.out && !this.derby, payPos: 0, passes: this.passes || 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: this.profile.money };
+    this.persist(); return true;
+  },
   resTour() {          // appelé par Game.drawResults
     const r = this.report;
-    if (r && r.prefinal) {          // A44/A47
-      $('resTitle').textContent = r.prefinal.name.toUpperCase();
-      $('resSub').textContent = T(r.out ? 'Abandon : tu partiras du fond de la grille de la finale' : '{r} : ta place de départ en finale', { r: ord(r.rank) });
+    if (r && (r.prefinal || r.heat)) {          // A44/A47 ; volet C : manche qualificative ou de survie
+      $('resTitle').textContent = (r.prefinal || r.heat).name.toUpperCase();
+      $('resSub').textContent = T(r.out ? 'Abandon : tu partiras du fond de la grille de la finale' : r.heat ? '{r} : ta place de départ pour la suite du week-end' : '{r} : ta place de départ en finale', { r: ord(r.rank) });
       $('againTxt').textContent = T('RETOUR AU QG'); $('btnGarage').textContent = T('RETOUR AU QG');
-      const h = '<div class="note">' + T('La préfinale ne rapporte ni points ni argent : elle fait la grille de la finale.') + '</div>', rg = $('resGains');
+      const h = '<div class="note">' + T(r.heat ? 'La manche ne rapporte ni points ni argent : elle fait la grille de la suite du week-end.' : 'La préfinale ne rapporte ni points ni argent : elle fait la grille de la finale.') + '</div>', rg = $('resGains');
       if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
       return;
     }
@@ -486,7 +503,7 @@ Object.assign(Game, {
     for (const s of P) {
       const done = w.done.includes(s.i), cur = s.i === nx, main = Weekend.isMain(cr, s.i);
       let sub = s.k === 'q' ? T(Weekend.QNAMES[s.f]) : s.k === 'sprint' ? T('{n} tours · points pour les {k} premiers', { n: Math.max(3, Math.round(this.venue.laps * (s.dist || 0.35))), k: (Weekend.BAREMES[s.pts] || []).length })
-        : s.k === 'prefinal' ? T('{n} tours · son résultat fait la grille de la finale', { n: Math.max(3, Math.round(this.venue.laps * (s.dist || 0.5))) }) : s.k === 'duels' ? Weekend.stageName(cr) + ' · ' + escH(this.cars[Weekend.foe(cr)].name) + ' · ' + CatCareer.dist(cr, this.venue) : main ? CatCareer.dist(this.career, this.venue) + (f.stages ? ' · ' + T('manches : points pour les 10 premiers') : '') : T('Simulée (niveau des pilotes)');
+        : s.k === 'prefinal' ? T('{n} tours · son résultat fait la grille de la finale', { n: Math.max(3, Math.round(this.venue.laps * (s.dist || 0.5))) }) : s.k === 'heats' ? T('Ta manche : {n} tours au volant, son résultat fait la grille de la suite', { n: Math.max(3, Math.round(this.venue.laps * (s.dist || 0.45))) }) : s.k === 'survival' ? T('Ta manche de survie au volant : les survivants partent devant en finale') : s.k === 'duels' ? Weekend.stageName(cr) + ' · ' + escH(this.cars[Weekend.foe(cr)].name) + ' · ' + CatCareer.dist(cr, this.venue) : main ? CatCareer.dist(this.career, this.venue) + (f.stages ? ' · ' + T('manches : points pour les 10 premiers') : '') : T('Simulée (niveau des pilotes)');
       if (main && f.gridPen && w.pen[0]) sub += ' · ' + T('pénalité : {n} places', { n: w.pen[0] });
       if (s.k === 'q' && f.parc) sub += ' · ' + T('parc fermé ensuite');
       let act = '';

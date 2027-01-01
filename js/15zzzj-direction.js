@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
    DIRECTION DE COURSE (docs/DIRECTION-DE-COURSE.md)
-   - Règles de l'époque (Rules.era) : en Grand Prix, pénalités, limites de piste, radio et voitures de sécurité suivent l'année choisie.
+   - Règles de l'époque (Rules.era) : en Grand Prix et en stock-car, pénalités, limites de piste, radio et voitures de sécurité suivent l'année choisie.
    - Messages (Rules.rc) : incident noté, enquête, décision, drapeau noir et blanc. Affichés par l'habillage télé (15zzh-tele.js), et
      seulement s'ils touchent le joueur, ses voisins ou les six premiers.
    - Voiture de sécurité virtuelle : en Réaliste, le joueur tient lui-même l'allure, avec un écart à garder positif. Ailleurs, ou en
@@ -11,14 +11,14 @@
    ===================================================================== */
 Object.assign(Rules, {
   /* règles de l'époque, en Grand Prix seulement ; null ailleurs */
-  era(G) { const D = G.curDisc; if (!D || D.id !== 'gp') return null; const e = Epoques.now('gp'); return e ? e.rules : null; },
+  era(G) { const D = G.curDisc; if (!D || (D.id !== 'gp' && D.id !== 'stock')) return null; const e = Epoques.now(D.id); return e ? e.rules : null; },          // volet D : les règles d'époque stock-car sont branchées (radio 1970, pénalités en positions)
   /* un message de la direction de course ; k : noted, inq, post, none, bw */
   rc(G, k, a, b) { (G.rcLog || (G.rcLog = [])).push({ k, a: a.id, b: b ? b.id : -1, t: G.time }); if (G.rcLog.length > 60) G.rcLog.shift(); },
   /* le message intéresse-t-il le joueur ? lui-même, ses voisins au classement, les six premiers */
   rcNear(G, ids) { const p = G.player; return ids.some((i) => { const c = G.cars[i]; return c && (c === p || c.rank <= 6 || Math.abs(c.rank - p.rank) <= 1); }); },
   RC: { noted: ['INCIDENT NOTÉ', ''], inq: ['ENQUÊTE EN COURS', 'inq'], post: ['ENQUÊTE APRÈS L\'ARRIVÉE', 'inq'], none: ['PAS DE SANCTION', 'ok'], bw: ['DRAPEAU NOIR ET BLANC', 'bw'] },
   /* délai avant la décision : en Grand Prix, une vraie enquête de 10 à 18 s ; ailleurs, tout de suite */
-  inqDelay(G, q) { const E = this.era(G); return E && E.pen && q.J.sev ? 10 + (Math.floor(q.vn * 10) % 9) : 0; },
+  inqDelay(G, q) { const E = this.era(G); return E && E.pen === 'sec' && q.J.sev ? 10 + (Math.floor(q.vn * 10) % 9) : 0; },          // direction US : décision immédiate, pas d'enquête
   /* une époque sans radio : le panneau des stands, montré à chaque passage sur la ligne */
   board(G) {
     const E = this.era(G), p = G.player, R = G.race, old = !!(G.qm && G.qm.old); if ((!old && (!E || E.radio)) || p.finished || R.state !== 'green') return;

@@ -146,6 +146,7 @@ Object.assign(Game, {
       const c = g.c; if (c.gone || c.out) continue;
       c.place(g.s, g.lat); c.dist = g.s; c.prevS = c.pj.s; c.lapIdx = -1; c.lapStart = 0; c.lastLap = c.bestLap = NaN; c.lapNo = 1; c.rank = g.k;
       c.capV = 0; c.restartLat = null; c.finished = false; c.finishPos = 0; c.pit = null; c.compsUsed = new Set([c.comp]); if (c.tt != null && COMP[c.comp]) c.tt = Math.max(c.tt, COMP[c.comp].topt - 14);          // pneus chauffés pendant la formation
+      const sn = R._formSnap && R._formSnap.get(c); if (sn) { c.fuel = sn.fuel; c.tire = sn.tire; if (sn.energy != null) c.energy = sn.energy; if (sn.ers != null) c.ers = sn.ers; c.dz = Object.assign({}, sn.dz); c.dmg = sn.dmg; c.pull = sn.pull; c.out = false; }          // snapshot de formation restauré
     }
     R.flag = 'green'; R.cphase = ''; R.formation = false; R.rolling = false; PaceCar.hide(); Caution.cap = 0; this.passes = 0; this.passCool = {};
     R.state = 'grid'; R.t = 1.2; R.goTime = Starts.lightsGo(this); R.finishCount = 0;
@@ -305,6 +306,9 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       R.startDone = true; R.state = 'green'; R.greenTime = this.time; R.wxT0 = this.time; R.rolling = true; R.goTime = Math.min(R.goTime, R.t);          // greenTime est remis au feu vert (Rules.greenFlag) ; les IA suivent tout de suite (avant : 3 à 6 s sur place pendant que le joueur roulait déjà)
       for (const c of this.cars) if (!c.absent) c.startLane = Starts.laneOf(this, c.pj.lat);          // chacun garde la file de sa place de grille
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
+      /* honnêteté : le tour de lancement/formation ne consomme rien pour la course — snapshot restauré au vert
+         (carburant, usure, dégâts, batterie, ERS) ; seule la température des pneus chauffés est gardée */
+      R._formSnap = new Map(this.cars.filter((c) => !c.absent).map((c) => [c, { fuel: c.fuel, tire: c.tire, energy: c.energy, ers: c.ers, dz: Object.assign({}, c.dz), dmg: c.dmg, pull: c.pull }]));
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
       const longRace = (R.laps || 0) >= 5;
       /* A15 : en formation, la voiture de sécurité s'écarte ~450 m avant la grille : le retour à la case se conduit (phase restart) */
@@ -350,6 +354,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (R.formation) { R.cphase = ''; G2.endFormation(); return; }
     const start = R.cwhy === 'start' || R.cwhy === 'formation'; gf.call(this, G2);
     if (start) {
+      if (R._formSnap) { for (const [c, sn] of R._formSnap) { if (c.absent) continue; c.fuel = sn.fuel; c.tire = sn.tire; if (sn.energy != null) c.energy = sn.energy; if (sn.ers != null) c.ers = sn.ers; c.dz = Object.assign({}, sn.dz); c.dmg = sn.dmg; c.pull = sn.pull; if (!c.finished) c.out = false; } R._formSnap = null; }          // lancement rendu : rien n'a été consommé avant le vert
       // le chrono, les tours et le temps de course partent maintenant : on retire le (ou les) tour(s) de lancement déjà bouclés
       const L = Track.total, ld = G2.order.find((c) => !c.gone && !c.out && !c.absent), k = ld ? Math.floor((ld.dist + 250) / L) : 0;
       for (const c of G2.cars) { if (c.absent) continue; if (k > 0) c.dist -= k * L; c.lapIdx = Math.floor(c.dist / L); c.lapStart = G2.time; c.lastLap = c.bestLap = NaN; c.lapNo = Math.max(1, c.lapIdx + 1); c.fuelAtLap = c.fuel;

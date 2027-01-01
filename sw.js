@@ -284,6 +284,7 @@ const FILES = [
   'js/15zzzr-ambiances.js',
   'js/15zzzn-vues.js',
   'js/15zzzo-replays.js',
+  'js/15zzzs-fun2.js',
   'js/16-main.js',
   'js/17-pwa.js',
   'fonts/barlow-condensed-latin-700-normal.woff2',

@@ -52,9 +52,9 @@ DISCIPLINES.push(
     k: { vMax: 0.88, accel: 0.98, grip: 1.02, brake: 1.02, mass: -250, draft: 0.8, wear: 0.95 } },
   { id: 'sprint', name: 'Sprint cars', desc: 'Très puissantes et légères, ailerons géants : on les jette en glisse sur la terre.', tracks: ['dirt', 'dirtlong', 'short', 'fnight'], body: 'sprint',
     k: { vMax: 0.96, accel: 1.35, grip: 1.15, brake: 1.0, mass: -600, draft: 0.4, wear: 1.15, dirt: 1.3 } },
-  { id: 'indy', name: 'Monoplaces ovales', desc: 'Roues découvertes, très rapides : aspiration en ovale, précision sur les routiers.', tracks: ['inter', 'super', 'tri', 'giant', 'interc', 'road', 'roads', 'corniche'], body: 'indy',
+  { id: 'indy', field: 27, fieldDef: 27, name: 'Monoplaces ovales', desc: 'Roues découvertes, très rapides : aspiration en ovale, précision sur les routiers.', tracks: ['inter', 'super', 'tri', 'giant', 'interc', 'road', 'roads', 'corniche'], body: 'indy',
     k: { vMax: 1.24, accel: 1.3, grip: 1.35, brake: 1.4, mass: -500, draft: 1.15, wear: 1.1 } },
-  { id: 'gt', name: 'GT', desc: 'Voitures de sport : freinages, relances et trajectoires sur les circuits routiers.', tracks: ['road', 'roads', 'roadl', 'roval', 'rovalin', 'vallon', 'city', 'corniche'], body: 'gt',
+  { id: 'gt', field: 30, fieldDef: 30, name: 'GT', desc: 'Voitures de sport : freinages, relances et trajectoires sur les circuits routiers.', tracks: ['road', 'roads', 'roadl', 'roval', 'rovalin', 'vallon', 'city', 'corniche'], body: 'gt',
     k: { vMax: 1.08, accel: 1.15, grip: 1.2, brake: 1.3, mass: -100, draft: 0.7, wear: 1.05 } }
 );
 for (const [d, ts] of [['stock', ['fnight', 'paper', 'oldcon', 'giant', 'interc', 'rovalin', 'roads', 'roadl', 'vallon']], ['truck', ['fnight', 'paper', 'interc', 'dirtlong']], ['dirt', ['dirtlong', 'fnight']], ['retro', ['oldcon', 'paper', 'giant']], ['hyper', ['roads', 'roadl', 'rovalin', 'vallon', 'city', 'corniche']]]) {

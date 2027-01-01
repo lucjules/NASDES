@@ -104,11 +104,14 @@ Object.assign(Game, {
            (10-ai.js, eCap). Avant : un bridage de la vitesse (capV) à 8 points de retard ; l'IA restait pied au plancher contre le
            bridage, consommait presque autant, plus longtemps, et ce calcul effaçait à chaque image les autres bridages (zones jaunes) */
         const d = 100 * clamp(1 - c.dist / Math.max(1, R.laps * Track.total), 0, 1) + FE_RES - c.energy, k = yellow ? 0 : clamp(d / 4, 0, 1); c.eCap = k > 0 ? vm * (1 - 0.15 * k - 0.1 * clamp((d - 4) / 4, 0, 1)) : 0;
-        if (R.state === 'green' && !yellow && c.attacks > 0 && c.lapNo >= c.attackLap && !(c.attackT > 0) && this.atkZone(c)) { c.attacks--; c.attackT = 45; c.attackLap = c.lapNo + 3; }          // A43 : les IA activent aussi dans la zone
+        if (R.state === 'green' && !yellow && c.attacks > 0 && (c.lapNo >= c.attackLap || R.laps - c.lapNo <= c.attacks * 2) && !(c.attackT > 0) && this.atkZone(c)) { c.attacks--; c.attackT = c.atkDur || 45; c.attackLap = c.lapNo + 2; }          // les IA utilisent toutes leurs activations avant l'arrivée          // A43 : les IA activent aussi dans la zone
       }
-      if (c.ai && c.attacks > 0 && c.lapNo >= c.attackLap && !(c.attackT > 0)) { const s = Track.wrap(c.pj.s); if (s > Track.total * 0.4 && s < Track.total * 0.68) c.restartLat = Track.HW * 0.62; else if (c.restartLat === Track.HW * 0.62) c.restartLat = null; }
+      if (c.ai && c.attacks > 0 && (c.lapNo >= c.attackLap || R.laps - c.lapNo <= c.attacks * 2) && !(c.attackT > 0)) { const s = Track.wrap(c.pj.s); if (s > Track.total * 0.4 && s < Track.total * 0.68) c.restartLat = Track.HW * 0.62; else if (c.restartLat === Track.HW * 0.62) c.restartLat = null; }
       if (c.energy <= 0 && !yellow) { c.capV = vm * FE_LOW; if (!c.eOut && c === this.player) this.toast(T('Batterie vide : elle se recharge au freinage'), 2600); c.eOut = true; } else if (c.eOut && c.energy > 1) { c.eOut = false; if (c.capV === vm * FE_LOW) c.capV = 0; }          // batterie vide : la voiture se traîne (la récupération peut la relancer)
     }
+    { const p = this.player; if (R.state === 'green' && p.atkNeed && p.attacks > 0 && !(p.attackT > 0)) {
+      if (R.laps - p.lapNo <= 1 && !p._atkSaid) { p._atkSaid = true; this.toast(T('Dernier tour : il te reste {a} mode(s) attaque obligatoire(s), sinon pénalité de temps !', { a: p.attacks }), 4200); }
+      else if (p.lapNo > 1 && this.atkZone(p) && (!this._atkZoneT || this.time - this._atkZoneT > 25)) { this._atkZoneT = this.time; this.toast(T('Zone d\'activation : touche le bouton MODE ATTAQUE ({a} restant(s), {s} s)', { a: p.attacks, s: p.atkDur || 45 }), 3200); } } }
     const el = $('feHud'), p = this.player; if (el && p.energy != null) {
       const m = this.feLeft(p), dv = m == null ? null : Math.round(m);          // ce qu'il restera (ou manquera) à l'arrivée à ce rythme
       const txt = ($('spdBox').classList.contains('mono') ? Math.round(p.energy) + ' %' : D.atk === false ? T('Batterie {e} %', { e: Math.round(p.energy) }) : T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks })) + (dv != null ? ' · ' + T('à la fin {d} %', { d: (dv < 0 ? '−' : '+') + Math.abs(dv) }) : '') + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; el.dataset.l = T('BATTERIE') + (D.atk === false ? '' : ' · ' + T('ATTAQUES {a}', { a: p.attacks })); } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
@@ -125,7 +128,7 @@ Object.assign(Game, {
   attack() {
     const p = this.player, D = this.curDisc; if (!D || !D.energy || this.race.state !== 'green' || !(p.attacks > 0) || p.attackT > 0) return;
     if (!this.atkZone(p)) { this.toast(T('Mode attaque : passe hors trajectoire dans la zone d\'activation, à mi-circuit'), 2800); return; }
-    p.attacks--; p.attackT = 45; this.flagBanner = { txt: T('MODE ATTAQUE'), cls: 'blue', until: this.time + 1.6 };
+    p.attacks--; p.attackT = p.atkDur || 45; this.flagBanner = { txt: T('MODE ATTAQUE'), cls: 'blue', until: this.time + 1.6 }; this.toast(p.attacks > 0 ? T('Mode attaque {s} s · encore {a} activation(s) obligatoire(s)', { s: p.atkDur || 45, a: p.attacks }) : T('Mode attaque {s} s · activations terminées', { s: p.atkDur || 45 }), 3000);
   },
   /* ---------- points de drift ---------- */
   driftStep(dt) {
@@ -156,7 +159,10 @@ Object.assign(Game, {
     const eRate = D.energy ? feRate(this, R.laps) : 0;          // R14 : budget d'énergie calculé sur le circuit (voir feRate)
     for (const c of this.cars) {
       c.jokerDone = false; c._jokerPen = false; c._jokerSaid = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3)); if (R.laps > 3) c.jokerLap = Math.min(c.jokerLap, R.laps - 1);
-      c.energy = D.energy ? 100 : null; c.ers = hasErs(D) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = D.energy && c === this.player ? feRate(this, R.laps, c) : eRate; c.feU = c.feD = 0; c.feLift = false; c.eCap = 0; c.eOut = false; c.attacks = D.energy && D.atk !== false ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
+      c.energy = D.energy ? 100 : null; c.ers = hasErs(D) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = D.energy && c === this.player ? feRate(this, R.laps, c) : eRate; c.feU = c.feD = 0; c.feLift = false; c.eCap = 0; c.eOut = false; c.attacks = 0; c.attackT = 0; c.atkDur = 45; c.atkNeed = false; c._atkPen = false; c._atkSaid = false;
+      if (D.energy && D.atk !== false) { const plan = [[2, 45], [1, 90], [3, 30], [2, 45]][this.netRun && this._feAtk != null ? this._feAtk : (Save.opt.feAtk | 0)] || [2, 45];
+        c.attacks = R.laps >= 4 ? plan[0] : 1; c.atkDur = R.laps >= 4 ? plan[1] : Math.min(plan[1], 30); c.atkNeed = (this.netRun && this._feAtk != null ? this._feAtk : (Save.opt.feAtk | 0)) !== 3; }          // volet E : durée au choix, obligatoire sauf réglage « Libre » ; course très courte : une activation courte
+      c.attackLap = Math.max(2, Math.round(R.laps * (0.25 + 0.35 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }
     Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0, tip: false });

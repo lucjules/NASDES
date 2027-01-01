@@ -40,7 +40,16 @@ const Endu = (() => {
     if ((typeof Tuto !== 'undefined' && Tuto.on) || (typeof Duo !== 'undefined' && Duo.on) || (Gm.mgrRace && Gm.mgrDrv && Gm.mgrDrv())) return null;
     if (Gm.qm && Gm.qm.id === 'inv') return Gm.qm.endu || null;          // épreuve sur invitation (13p-epreuves.js)
     const sp = Gm.special; if (sp && sp.id === 'hist') return (sp.cfg && sp.cfg.endu) || null;          // course finale de la voie (HIST_PRO[k].endu, 15zza)
-    return (Gm.mode === 'career' && !sp && Gm.venue && Gm.venue.endu) || null;
+    if (Gm.mode === 'career' && !sp && Gm.venue && Gm.venue.endu) return Gm.venue.endu;
+    /* volet E : relais de pilotes hors histoire — course rapide et carrière d'endurance (GT, proto, hyper), courses longues
+       seulement, réglage « Relais de pilotes », jamais en ligne (le coéquipier IA désynchroniserait le salon) ni en sprint */
+    const D = Gm.curDisc;
+    if (!sp && !Gm.netRun && D && D.relay && (Save.opt.relay | 0) && Gm.race && Gm.race.laps >= 8 && !(Gm.wkRun && (Gm.wkRun.k === 'sprint' || Gm.wkRun.k === 'prefinal'))) {
+      const mateCar = Gm.mode === 'career' && Gm.career && Gm.cars[Gm.career.mate];
+      return { st: ['me', 'mate', 'me'], mate: mateCar ? mateCar.name : T('Ton coéquipier'),
+        mk: mateCar && mateCar.ai ? clamp(0.72 + 0.28 * (mateCar.ai.skill || 0.6), 0.7, 0.98) : clamp(0.72 + 0.28 * ((Save.quick.last.skill | 0) / 100), 0.7, 0.98) };
+    }
+    return null;
   }
   /* plateau à plusieurs classes : les plus lentes en fond de grille (le joueur garde la sienne) */
   function classes(Gm, list) {

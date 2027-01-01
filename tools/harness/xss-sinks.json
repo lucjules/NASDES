@@ -815,12 +815,12 @@
  },
  {
   "f": "js/15zzy-qualifs.js",
-  "h": "7bdb27306023",
+  "h": "390588d879d6",
   "c": "statique"
  },
  {
   "f": "js/15zzy-qualifs.js",
-  "h": "7c1d9a96f987",
+  "h": "5cfdcc487698",
   "c": "relu",
   "r": "gommes : énumération interne (nom, lettre, couleur du jeu)"
  },
@@ -1087,5 +1087,10 @@
   "f": "js/15zzzo-replays.js",
   "h": "4d5685943fb8",
   "c": "interne"
+ },
+ {
+  "f": "js/15zzzs-fun2.js",
+  "h": "840e6ca20746",
+  "c": "statique"
  }
 ]

@@ -66,19 +66,19 @@ const EPOQUES = {
     { id: 'sk70', name: 'Vers 1970', tag: 'Aileron géant', desc: 'Lourde et brutale : le grand aileron la tient droite à fond, mais les virages et les freinages se préparent de loin.',
       sheet: { v: 315, acc: [100, 4.8], brk: [100, 47], g: 0.98, m: 1800, ch: 600, L: 5.45, l: 1.96, wb: 2.97 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 7000 },
       lapK: 1.17, drive: { aero: 0.08, dirty: 0.6, draft: 1.2, wear: 1.05, stab: [5, 11, 1], pwr: 0.2, loose: 2.2 },
-      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: false, limiter: false, sc: true, halo: false } },
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: false, limiter: false, sc: true, limits: true, pen: 'pos', halo: false } },
     { id: 'sk87', name: 'Fin des années 80', tag: 'Grandes vitesses', desc: 'Très rapide et carrée : elle flotte à fond et se rattrape au volant.',
       sheet: { v: 335, acc: [100, 3.9], brk: [100, 40], g: 1.12, m: 1680, ch: 650, L: 5.08, l: 1.9, wb: 2.79 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 7600 },
       lapK: 1.09, drive: { aero: 0.02, dirty: 0.4, draft: 1.25, wear: 1.1, stab: [4.5, 10, 1], pwr: 0.16, loose: 1.8 },
-      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: true, limiter: false, sc: true, halo: false } },
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: true, limiter: false, sc: true, limits: true, pen: 'pos', halo: false } },
     { id: 'sk03', name: 'Début des années 2000', tag: 'Plus de 800 chevaux', desc: 'Beaucoup de puissance pour peu d\'adhérence : il faut doser les gaz à chaque sortie de virage.',
       sheet: { v: 320, acc: [100, 3.3], brk: [100, 34], g: 1.32, m: 1630, ch: 850, L: 5.08, l: 1.9, wb: 2.79 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 9500 },
       lapK: 1.01, drive: { aero: 0.09, dirty: 1.4, draft: 1.05, wear: 1.15, stab: [3, 7, 0.98], pwr: 0.2, loose: 1.4 },
-      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: true, limiter: false, sc: true, halo: false } },
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: true, limiter: false, sc: true, limits: true, pen: 'pos', halo: false } },
     { id: 'sk22', name: 'Depuis 2022', tag: 'Génération actuelle', desc: 'Grandes roues, boîte à cinq rapports et suspension moderne : plus précise, plus facile à placer.',
       sheet: { v: 305, acc: [100, 3.4], brk: [100, 30], g: 1.45, m: 1590, ch: 670, L: 4.93, l: 1.97, wb: 2.79 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 9000 },
       drive: null,
-      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 5, shift: 'seq', tc: false, radio: true, limiter: false, sc: true, halo: false } }
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 5, shift: 'seq', tc: false, radio: true, limiter: false, sc: true, limits: true, pen: 'pos', halo: false } }
   ],
   hyper: [
     { id: 'en70', name: 'Vers 1970', tag: 'Douze cylindres', desc: 'Une longue ligne droite et presque pas d\'appui : très rapide, longue à arrêter.',

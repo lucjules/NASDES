@@ -124,9 +124,9 @@ const Week = (() => {
 
 /* ---------- championnat sur mesure ---------- */
 const CHAMP_PTS = [['car', 'Barème stock-car', '40, 35, 34, 33…'], ['f1', 'Top 10', '25, 18, 15, 12, 10, 8, 6, 4, 2, 1'], ['lin', 'Tout le monde marque', '30, 29, 28…']];
-const CHAMP_MAX = 12;
+const CHAMP_MAX = 24;          // volet D : jusqu'à 24 manches, doublons de circuits autorisés
 const champPts = (sys, k, out) => (sys === 'f1' ? (out ? 0 : [25, 18, 15, 12, 10, 8, 6, 4, 2, 1][k - 1] || 0) : sys === 'lin' ? (out ? 0 : Math.max(1, 31 - k)) : Career.racePoints(k, out, 1));
-const champState = (meta) => meta.champ || (meta.champ = { sel: [], pts: 'car', titles: 0, best: 0, run: null });
+const champState = (meta) => meta.champ || (meta.champ = { sel: [], pts: 'car', stage: 0, titles: 0, best: 0, run: null });
 const champTable = (run) => Object.keys(run.pts).map((id) => ({ id: +id, p: run.pts[id], w: run.wins[id] || 0, name: +id === 0 ? T('Toi') : run.names[id] || '#' + id })).sort((a, b) => b.p - a.p || b.w - a.w || a.id - b.id);
 
 /* ---------- mode histoire : huit chapitres, de la location de karting à la finale ---------- */
@@ -169,14 +169,15 @@ function modes3San(m, o) {
   const trk = (a, n) => (Array.isArray(a) ? a.filter((t) => typeof t === 'string' && TRACKS[t]).slice(0, n) : []);
   const C = m.champ;
   if (C && typeof C === 'object') {
-    const c = { sel: trk(C.sel, CHAMP_MAX), pts: CHAMP_PTS.some((p) => p[0] === C.pts) ? C.pts : 'car', titles: m3i(C.titles, 0, 9999, 0), best: m3i(C.best, 0, 99, 0), run: null };
+    const c = { sel: trk(C.sel, CHAMP_MAX), pts: CHAMP_PTS.some((p) => p[0] === C.pts) ? C.pts : 'car', stage: C.stage ? 1 : 0, titles: m3i(C.titles, 0, 9999, 0), best: m3i(C.best, 0, 99, 0), run: null };
     const R = C.run;
     if (R && typeof R === 'object') {
       const tracks = trk(R.tracks, CHAMP_MAX);
       if (tracks.length) {
         const map = (x, f) => { const out = {}; if (x && typeof x === 'object') for (const id of Object.keys(x).slice(0, 48)) { const n = +id; if (Number.isInteger(n) && n >= 0 && n < 64) out[n] = f(x[id]); } return out; };
         c.run = { cfg: Save.sanQCfg(R.cfg), tracks, r: m3i(R.r, 0, tracks.length, 0), pts: map(R.pts, (v) => m3i(v, 0, 99999, 0)), wins: map(R.wins, (v) => m3i(v, 0, 99, 0)), names: map(R.names, (v) => m3s(v, 32, '?')),
-          res: Array.isArray(R.res) ? R.res.slice(0, CHAMP_MAX).map((x) => ({ k: m3i(x && x.k, 0, 99, 0) })) : [], sys: CHAMP_PTS.some((p) => p[0] === R.sys) ? R.sys : 'car', done: R.done ? 1 : 0 };
+          res: Array.isArray(R.res) ? R.res.slice(0, CHAMP_MAX).map((x) => ({ k: m3i(x && x.k, 0, 99, 0) })) : [], sys: CHAMP_PTS.some((p) => p[0] === R.sys) ? R.sys : 'car', stage: R.stage ? 1 : 0,
+          ballast: map(R.ballast, (v) => m3i(v, 0, 60, 0)), done: R.done ? 1 : 0 };
       }
     }
     o.champ = c;
@@ -250,10 +251,13 @@ Object.assign(Game, {
     const D = DISC[CAT[q.cat].disc]; C.sel = C.sel.filter((t) => D.tracks.includes(t));
     let L = this.qSection(T('Catégorie'), '<div class="qcats">' + this.qCats(q) + '</div>');
     L += this.qSection(T('Circuits, dans l\'ordre des manches') + ' <b>' + C.sel.length + ' / ' + CHAMP_MAX + '</b>', '<div class="qchips"><div class="chip" data-q="chall" role="button">' + T('Tous') + '</div><div class="chip" data-q="chclr" role="button">' + T('Aucun') + '</div></div>' +
-      '<div class="qtracks">' + D.tracks.map((id) => { const k = C.sel.indexOf(id); return '<div class="qtrk' + (k >= 0 ? ' on' : '') + '" data-q="chtrk:' + id + '" role="button">' + (k >= 0 ? '<em class="chn">' + (k + 1) + '</em>' : '') + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>'; }).join('') + '</div>');
+      '<div class="qtracks">' + D.tracks.map((id) => { const n = C.sel.filter((t) => t === id).length; return '<div class="qtrk' + (n ? ' on' : '') + '" data-q="chtrk:' + id + '" role="button">' + (n ? '<em class="chn">×' + n + '</em>' : '') + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>'; }).join('') + '</div>' +
+      '<div class="qnote">' + T('Chaque touche ajoute une manche : le même circuit peut revenir plusieurs fois.') + '</div>' +
+      (C.sel.length ? '<div class="chrounds">' + C.sel.map((t, i) => '<div><em>' + (i + 1) + '</em><span>' + escH(T(TRACKS[t].name)) + '</span><b class="chip" data-q="chdel:' + i + '" role="button" aria-label="' + T('Retirer cette manche') + '">×</b></div>').join('') + '</div>' : ''));
     L += '<div class="qrow3">' + this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]), q.laps)) +
       this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') +
       this.qSection(T('Barème'), this.qChips('chpts', CHAMP_PTS.map(([v, n]) => [v, T(n)]), C.pts)) + '</div>';
+    L += this.qSection(T('Points de manche (stages)'), this.qChips('chstage', [[0, T('Non')], [1, T('Oui, ajoutés au championnat')]], C.stage ? 1 : 0));          // volet D
     L += this.qAdvanced(q);
     const t0 = C.sel[0] || q.track;
     const R = '<div class="qprev">' + trackSvg(t0, 'trk big') + '</div><div class="qpname">' + T('Championnat sur mesure') + '</div><div class="qpsub">' + escH(T('{k} · {n} manches', { k: T(CAT[q.cat].name), n: C.sel.length })) + '</div>' +
@@ -310,7 +314,7 @@ Object.assign(Game, {
     if (!C.run) {
       const q = quickCfg(); if (C.sel.length < 2) { this.toast(T('Choisis au moins deux circuits'), 1800); return; }
       if (!catFree(CAT[q.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
-      C.run = { cfg: Save.sanQCfg(JSON.parse(JSON.stringify(q))), tracks: C.sel.slice(), r: 0, pts: {}, wins: {}, names: {}, res: [], sys: C.pts, done: 0 };
+      C.run = { cfg: Save.sanQCfg(JSON.parse(JSON.stringify(q))), tracks: C.sel.slice(), r: 0, pts: {}, wins: {}, names: {}, res: [], sys: C.pts, stage: C.stage ? 1 : 0, ballast: {}, done: 0 };
     }
     this.persist(); this.hideQuick(); this.champRound();
   }
@@ -341,7 +345,9 @@ Object.assign(Game, {
     if (k === 'wksel') { this.wkSel = clamp(+v | 0, 0, 2); this.renderQuick(); return; }
     if (k === 'stch') { const S = storyState(meta); if (+v <= S.u) this.stSel = +v; this.renderQuick(); return; }
     if (k === 'chpts') { champState(meta).pts = v; return redraw(); }
-    if (k === 'chtrk') { const C = champState(meta), j = C.sel.indexOf(v); if (j >= 0) C.sel.splice(j, 1); else if (C.sel.length < CHAMP_MAX) C.sel.push(v); else this.toast(T('{n} circuits au maximum', { n: CHAMP_MAX }), 1400); return redraw(); }
+    if (k === 'chtrk') { const C = champState(meta); if (C.sel.length < CHAMP_MAX) C.sel.push(v); else this.toast(T('{n} manches au maximum', { n: CHAMP_MAX }), 1400); return redraw(); }          // volet D : doublons autorisés
+    if (k === 'chdel') { const C = champState(meta); C.sel.splice(clamp(+v | 0, 0, Math.max(0, C.sel.length - 1)), 1); return redraw(); }
+    if (k === 'chstage') { champState(meta).stage = +v ? 1 : 0; return redraw(); }
     if (k === 'chall') { const C = champState(meta); C.sel = DISC[CAT[q.cat].disc].tracks.slice(0, CHAMP_MAX); return redraw(); }
     if (k === 'chclr') { champState(meta).sel = []; return redraw(); }
     if (k === 'chquit') { if (!this._chAsk) { this._chAsk = 1; this.renderQuick(); return; } this._chAsk = 0; champState(meta).run = null; this.toast(T('Championnat abandonné'), 1400); return redraw(); }
@@ -441,7 +447,10 @@ Object.assign(Game, {
     sqk.call(this);
     const C = champState(this.root.meta), run = C.run; if (!this.champRun || !run || run.r >= run.tracks.length || !this.report) return;
     const fin = this.order.filter((c) => !c.out && !c.absent);
-    for (const c of this.order) { if (c.absent) continue; const k = fin.indexOf(c) + 1; run.pts[c.id] = (run.pts[c.id] || 0) + champPts(run.sys, k, !!c.out); if (k === 1) run.wins[c.id] = (run.wins[c.id] || 0) + 1; if (c.id > 0) run.names[c.id] = c.name; }
+    const flC = typeof Weekend !== 'undefined' && Weekend.flPoint(run.cfg && run.cfg.cat) ? fin.filter((c) => isFinite(c.bestLap) && c.bestLap > 0).sort((a, b) => a.bestLap - b.bestLap)[0] : null;
+    const flId = flC && champPts(run.sys, fin.indexOf(flC) + 1, false) > 0 ? flC.id : -1;          // point du meilleur tour
+    for (const c of this.order) { if (c.absent) continue; const k = fin.indexOf(c) + 1; run.pts[c.id] = (run.pts[c.id] || 0) + champPts(run.sys, k, !!c.out) + (c.id === flId ? 1 : 0) + (run.stage && this.race.stagePts ? this.race.stagePts[c.id] || 0 : 0); if (k === 1) run.wins[c.id] = (run.wins[c.id] || 0) + 1; if (c.id > 0) run.names[c.id] = c.name; }          // points de manche optionnels
+    if (this.curDisc && this.curDisc.id === 'tour') { run.ballast = {}; fin.slice(0, 3).forEach((c, i) => { run.ballast[c.id] = [30, 20, 10][i]; }); }          // lest de succès à la manche suivante (15o-rules2.js)
     run.res[run.r] = { k: this.player.out ? 0 : fin.indexOf(this.player) + 1 }; run.r++;
     const tab = champTable(run), me = tab.findIndex((x) => x.id === 0) + 1, done = run.r >= run.tracks.length;
     if (done) { run.done = 1; C.best = C.best ? Math.min(C.best, me) : me; if (me === 1) { C.titles = (C.titles || 0) + 1; if (run.tracks.length >= 4) this.m3Award('champ_win'); } }

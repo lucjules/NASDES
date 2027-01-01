@@ -39,7 +39,7 @@ function compWet(C, wet, v, wetK, aqua, one) {
 /* gommes selon la série : seules le Grand Prix, la Formule Espoirs, les Hypercars et les Monoplaces à l'américaine choisissent entre tendres, moyennes et dures.
    Les autres ont une gomme sèche unique (celle de référence, COMP[1]) et les pneus pluie. Avant : trois gommes partout, jusqu'aux tondeuses.
    D : la discipline (par défaut, celle de la course en cours). */
-const TYRE_CHOICE = new Set(['gp', 'hyper', 'indy', 'fesp', 'gt', 'proto']);          // A31 : GT et prototypes d'endurance choisissent aussi leurs gommes sèches (comme en vrai)
+const TYRE_CHOICE = new Set(['gp', 'indy', 'fesp']);          // volet E : GT et proto n'ont plus qu'une gomme sèche (la pluie reste), l'hyper en a deux
 const Tyres = {
   SLICK: Object.assign({}, COMP[1], { name: 'Slicks', letter: 'S', col: '#dfe4ea', single: true }), TAILLE: Object.assign({}, COMP[3], { name: 'Pneus taillés' }), _one: {},
   /* gomme unique : son nom suit le sport et le sol (05z-sports.js) ; « Slicks » s'affichait jusque sur les tondeuses et la terre battue */
@@ -54,7 +54,7 @@ const Tyres = {
   /* A23/N-A5 : une seule définition de l'obligation, lue par la règle (15n), le MFD et les prévisions : dès 5 tours, et seuls des pneus
      pluie vraiment montés dispensent (une averse brève, ou la pluie du dernier tour, ne dispense pas) */
   twoDue(G, c) { if (!Tyres.two(G) || (G.race && G.race.laps < 5)) return false; const u = c && c.compsUsed ? [...c.compsUsed] : []; return !u.some((k) => k >= 3); },
-  n(D) { D = D || Game.curDisc; return D ? Epoques.comps(D.id) || (TYRE_CHOICE.has(D.id) ? 3 : 1) : 1; },          // nombre de gommes sèches (époques : 05y-epoques.js)
+  n(D) { D = D || Game.curDisc; return D ? Epoques.comps(D.id) || (D.id === 'hyper' ? 2 : TYRE_CHOICE.has(D.id) ? 3 : 1) : 1; },          // nombre de gommes sèches (époques : 05y-epoques.js)
   DRY: new Set(['dirt', 'sprint', 'midget']), dry(D) { D = D || Game.curDisc; return !!D && (Tyres.DRY.has(D.id) || Sport.of(D.id).tyres === 'one'); },          // jamais de course sous la pluie, ou un seul pneu pour tous les temps : pas de pneus pluie à proposer
   rain: (k) => k >= 3,          // pluie ou intermédiaires
   /* intermédiaires : Grand Prix, depuis les années 2000 */
@@ -63,8 +63,9 @@ const Tyres = {
   best(lw, D) { return Tyres.dry(D) ? null : Tyres.inter(D) ? (lw > 0.45 ? 3 : lw > 0.17 ? 4 : null) : lw > 0.3 ? 3 : null; },
   /* choix fait sur la grille et gardé toute la course (kart, rallycross) : posé par l'écran d'avant-course (15zzzn-avant.js) */
   locked(G) { if (G.tyLock && G.curDisc && /^(kart|rx)$/.test(G.curDisc.id) && (Weather.lineWet() > 0.3 || Weather.rain > 0.2)) return false; return !!G.tyLock; },          // A31 : kart et rallycross déverrouillés si la météo bascule franchement
-  fold(k, D) { return k >= 3 ? (Tyres.dry(D) ? 1 : k === 4 && !Tyres.inter(D) ? 3 : k) : k == null || Tyres.n(D) > (k | 0) && Tyres.n(D) > 1 ? k : 1; },          // la gomme permise la plus proche
-  list(D) { const n = Tyres.n(D), L = n > 2 ? [0, 1, 2] : n > 1 ? [0, 1] : [1]; if (Tyres.inter(D)) L.push(4); if (!Tyres.dry(D)) L.push(3); return L; },                     // choix proposés dans les menus (index COMP)
+  fold(k, D) { if (k < 3 && D && D.id === 'hyper') return k <= 1 ? 1 : 2; return k >= 3 ? (Tyres.dry(D) ? 1 : k === 4 && !Tyres.inter(D) ? 3 : k) : k == null || Tyres.n(D) > (k | 0) && Tyres.n(D) > 1 ? k : 1; },          // la gomme permise la plus proche
+  list(D) { const n = Tyres.n(D), L = n > 2 ? [0, 1, 2] : n > 1 ? (D && D.id === 'hyper' ? [1, 2] : [0, 1]) : [1];          // hyper : moyennes et dures, pas de tendres
+    if (Tyres.inter(D)) L.push(4); if (!Tyres.dry(D)) L.push(3); return L; },                     // choix proposés dans les menus (index COMP)
   info(k, D) { D = D || Game.curDisc; return k === 3 && D && D.id === 'rx' ? Tyres.TAILLE : k >= 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.one(D); },          // nom, lettre et couleur à afficher
   menuDisc() { return Game.mode === 'career' && Game.career ? catDisc(Game.career) : DISC[(CAT[quickCfg().cat] || CAT.stock).disc]; },          // discipline préparée dans les menus (avant le départ)
   step(k, d, D) { const L = Tyres.list(D); return L[clamp(L.indexOf(Tyres.fold(k, D)) + d, 0, L.length - 1)]; }
