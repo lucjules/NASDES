@@ -22,7 +22,7 @@ const roomCodeIn = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''
 /* circuits possibles en ligne : ceux du jeu, plus ceux que l'hôte a créés (D51) : leur définition (code OVT2, ~2 000 car.)
    part dans la configuration du salon ; l'invité l'inscrit sous l'id temporaire « usrnet », jamais sauvegardé chez lui,
    et le retire en quittant le salon. Le nom est filtré comme le chat à l'arrivée. */
-const netTracks = (cat) => DISC[CAT[cat].disc].tracks.filter((t) => TRACKS[t] && !TRACKS[t].user && !TRACKS[t].salle);
+const netTracks = (cat) => DISC[CAT[cat].disc].tracks.filter((t) => TRACKS[t] && !TRACKS[t].user);
 const netOwnCirc = () => { try { return Game.root.meta.circ || []; } catch (e) { return []; } };
 const netUserTracks = (cat) => netOwnCirc().filter((c) => TRACKS[c.id] && DISC[CAT[cat].disc].tracks.includes(c.id)).map((c) => c.id);
 const netAllTracks = (cat) => netTracks(cat).concat(netUserTracks(cat));

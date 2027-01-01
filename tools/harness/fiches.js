@@ -58,7 +58,7 @@ const REF = {
     src: 'Endurance (prototypes LMP2) : départ lancé derrière le leader ; jaunes, neutralisation complète (FCY), voiture de sécurité ; passage par les stands ; ravitaillement ; relais de pilotes ; plateau multi-classes (drapeaux bleus).' }),
   hyper: Object.assign({}, FIA_ROAD, { start: 'rolling', pen: 'drive', refuel: 1, aids: ['hybrid', 'relay'], wk: 'q:hp race',
     src: 'Hypercars du championnat du monde d\'endurance : départ lancé (feux verts au bout du tour de formation) ; jaunes, FCY, voiture de sécurité ; passage par les stands ; ravitaillement ; relais de pilotes ; hybride.' }),
-  kart: { start: 'standing', ok: { start: { single: 'le jeu suit le départ lancé deux par deux des catégories à prise directe ; la catégorie à boîte de la fiche REAL part arrêtée' } }, neut: 'local', pen: 'sec', refuel: 0, aids: [], no: ['drs', 'stages'], cel: 'podium', radio: 'none', wk: 'q:sess heats prefinal race', okWk: { 'q:ko heats prefinal race': 'élimination Q1 · Q2 · Q3 télévisée au lieu d\'une séance chronométrée par groupes : l\'apprentissage du format commence au karting' },
+  kart: { start: 'standing', ok: { start: { single: 'le jeu suit le départ lancé deux par deux des catégories à prise directe ; la catégorie à boîte de la fiche REAL part arrêtée' } }, neut: 'local', pen: 'sec', refuel: 0, aids: [], no: ['drs', 'stages'], cel: 'podium', radio: 'none', wk: 'q:sess heats prefinal race', okWk: { 'q:time heats prefinal race': 'une séance unique chronométrée, comme la vraie', 'q:ko heats prefinal race': 'élimination Q1 · Q2 · Q3 télévisée au lieu d\'une séance chronométrée par groupes : l\'apprentissage du format commence au karting' },
     src: 'Karting (catégorie à boîte KZ) : départ arrêté aux feux ; drapeaux locaux, drapeau rouge ; pénalités en secondes (pas de voie des stands) ; pas d\'arrêt ; radio interdite ; manches, préfinale, finale ; podium.' },
   tour: Object.assign({}, FIA_ROAD, { refuel: 0, aids: [], no: ['drs', 'hybrid', 'stages'], wk: 'q:ko sprint race',
     src: 'Voitures de tourisme (2 litres turbo, règlement mondial) : départ arrêté aux feux ; deux courses par week-end, une grille sur les deux avec les dix premiers inversés ; qualifications à élimination ; pas d\'arrêt ni de ravitaillement ; barème 25-20-16-13-11-10… ; podium.' }),
@@ -113,7 +113,7 @@ const AID_TXT = { drs: 'aileron mobile', twoComp: 'deux gommes', hybrid: 'hybrid
           for (const e of document.querySelectorAll('#hud [id], body > [id]')) if (vis(e) && !e.closest('#title,#quick,#hub,#careers,#newc,#season,#setup,#touch,#toast,#help') && !['stage', 'hud', 'touch', 'toast', 'help', 'hudFree', 'banner', 'radio'].includes(e.id)) hud.push(e.id);
           /* maquette 3D : boîte englobante des pièces visibles, voiture remise droite le temps de la mesure */
           const p = G.player, rot = p.group.rotation.clone(), box = new THREE.Box3(), sz = new THREE.Vector3();
-          p.group.rotation.set(0, 0, 0); p.group.updateMatrixWorld(true);
+          p.group.rotation.set(0, 0, 0); p.pivot.rotation.set(0, 0, 0); p.pivot.position.set(0, 0, 0); p.group.updateMatrixWorld(true);          // caisse penchée en virage : 10 cm de trop
           const v3 = new THREE.Vector3();          // rétroviseurs (pièces 3 et 4 du découpage, 05c-bodies.js) exclus : la largeur des fiches est hors rétroviseurs
           p.group.traverse((o) => {
             if (!o.isMesh || !o.visible || !o.geometry) return; const pa = o.geometry.attributes.position, part = o.geometry.userData.part;

@@ -61,7 +61,7 @@ async function visit(br, name, vp, touch) {
   const want = [...new Set(ACHS.concat(Object.keys(base.meta.ach)))].sort(), gold = d.cups.filter((c) => /^3 Champion/.test(c)).length;
   ok(d.cups.length === 12 && gold === 4, t + 'douze coupes, dont quatre titres (un d\'une carrière effacée) : ' + d.cups.length + ', ' + gold);
   ok(d.all === d.ACH && JSON.stringify(d.got) === JSON.stringify(want), t + 'trophées : ' + d.got.length + ' gagnés sur ' + d.all + ', ceux de la sauvegarde');
-  ok(d.laps.join() === 'inter 0:31.2,kart1 0:41.8,road 1:24.3,short 0:22.1', t + 'records : ' + d.laps.join(', '));
+  ok(d.laps.join('|') === 'inter 0:31,2|kart1 0:41,8|road 1:24,3|short 0:22,1', t + 'records : ' + d.laps.join(', '));
   ok(d.stats.join() === '37,88,212,3 120,1 543,288 km/h', t + 'compteurs : ' + d.stats.join(' · '));
   ok(d.sub === '12 coupes · ' + want.length + ' trophées sur ' + d.ACH + ' · 4 records', t + 'en-tête : ' + d.sub);
   for (const id of ['cups', 'ach', 'rec']) {

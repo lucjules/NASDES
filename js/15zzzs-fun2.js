@@ -345,6 +345,7 @@ const Fun2 = (() => {
       if (c.absent || c.gone || c.finished) continue;
       c.f2score = c.f2score || 0; c.f2comboT = Math.max(0, (c.f2comboT || 0) - dt); if (!c.f2comboT) c.f2combo = 1;
       const v = Math.hypot(c.vx, c.vz), { deg } = slide(c);
+      if (c.f2prevS != null && Math.abs(Track.wrapDelta(c.pj.s, c.f2prevS)) > v * dt * 2 + 3) { c.f2air = null; c.f2prevS = null; }          // voiture reposée ailleurs : elle n'est plus en l'air
       if (!c.f2air && c.f2prevS != null && v > 11 && Math.abs(c.pj.lat) < Track.HW * 0.78) {
         for (const rs of S.ramps) {
           const a = Track.wrapDelta(c.f2prevS, rs), b = Track.wrapDelta(c.pj.s, rs);
@@ -422,8 +423,8 @@ const Fun2 = (() => {
         g.gridSlots = [{ c: S.roles.lead, s: s0, lat: lat0, k: 1 }, { c: S.roles.chase, s: s0 - 9, lat: lat0, k: 2 }]; g.startRank = g.player.rank;
         driftState(S.roles.chase).chase = true;
         if (S.spec) { const p = g.player; AI.make(p, g.rng, p.pj.lat, false); p.ai.skill = clamp(S.spec.skillA, 0.05, 0.98); p.ctrl = (c, dt) => AI.control(c, dt, g); if (S.roles.foe.ai) S.roles.foe.ai.skill = clamp(S.spec.skillB, 0.05, 0.98);
-          g.toast(T('Spectateur : {a} contre {b}, run {n} ({l} mène) — touche X pour passer', { a: S.spec.nameA, b: S.spec.nameB, n: S.spec.leg + 1, l: S.roles.lead === p ? S.spec.nameA : S.spec.nameB }), 4200); }
-        else g.toast(S.roles.leg >= 2 ? T('ONE MORE TIME : tu mènes, {n} te chasse au plus près', { n: S.roles.foe.name }) : S.roles.lead === g.player ? T('Run {n} : tu es le LEAD, ouvre la ligne, {f} te chasse', { n: S.roles.leg + 1, f: S.roles.foe.name }) : T('Run {n} : tu es le CHASE, colle au pare-chocs de {f} sans le toucher', { n: S.roles.leg + 1, f: S.roles.foe.name }), 4200);
+          g.toast('Spectateur : {a} contre {b}, run {n} ({l} mène) — touche X pour passer', 4200, { a: S.spec.nameA, b: S.spec.nameB, n: S.spec.leg + 1, l: S.roles.lead === p ? S.spec.nameA : S.spec.nameB }); }
+        else g.toast(S.roles.leg >= 2 ? 'ONE MORE TIME : tu mènes, {f} te chasse au plus près' : S.roles.lead === g.player ? 'Run {n} : tu es le LEAD, ouvre la ligne, {f} te chasse' : 'Run {n} : tu es le CHASE, colle au pare-chocs de {f} sans le toucher', 4200, { n: S.roles.leg + 1, f: S.roles.foe.name });          // traduit par toast()
       }
     }
     if (isDrift(g) && g.mode === 'quick' && !g.special && !S.roles) g.toast(T('Duel en 2 runs : note /100, zéro sur spin ou sortie'), 3600);
@@ -587,7 +588,7 @@ Object.assign(I18N.en, {
   '{n} te touche : sa note est annulée': '{n} touches you: their score is cancelled',
   '{n} te dépasse : sa note est annulée': '{n} passes you: their score is cancelled',
   'La foule se lève : quelle proximité !': 'The crowd is on its feet: what proximity!',
-  'ONE MORE TIME : tu mènes, {n} te chasse au plus près': 'ONE MORE TIME: you lead, {n} chases you close',
+  'ONE MORE TIME : tu mènes, {f} te chasse au plus près': 'ONE MORE TIME: you lead, {f} chases you close',
   'Run {n} : tu es le LEAD, ouvre la ligne, {f} te chasse': 'Run {n}: you are the LEAD, open the line, {f} chases you',
   'Run {n} : tu es le CHASE, colle au pare-chocs de {f} sans le toucher': 'Run {n}: you are the CHASE, stick to {f} bumper without touching',
   'Ta note de LEAD (ligne · angle · style)': 'Your LEAD score (line · angle · style)',

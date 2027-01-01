@@ -360,16 +360,16 @@ Object.assign(M2S, {
         (DISC[CAT[c.cat].disc].energy ? row(T('Mode attaque'), ch('featk', SETTINGS.find((s) => s.key === 'feAtk').opts.map((o, i) => [i, T(o)]), c.feAtk || 0)) : ''));
       const Rr = G.qSection(T('Mode'), G.qChips('fun', [[0, T('Course')], [1, T('Kart fun')]], c.fun ? 1 : 0).replace(/data-q="/g, 'data-m="e') + (c.fun ? '<div class="qnote">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '</div>' : '')) + (c.fun ? '' : G.qSection(T('Catégorie'), '<div class="qcats">' + G.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-m="ecat:') + '</div>')) +
         (c.fun || !Epoques.has(c.cat) ? '' : G.qSection(T(Epoques.kinds(c.cat) ? 'Kart' : 'Époque'), Epoques.cards(c.cat, c.era, 'eera').replace(/data-q="/g, 'data-m="') + Epoques.card(c.cat, c.era))) +
-        G.qSection(T('Circuit') + (c.rounds > 1 ? ' <small>' + T('puis les suivants') + '</small>' : ''), '<div class="qtracks">' + netTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-m="etrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join('') + '</div>');
+        G.qSection(T('Circuit') + (c.rounds > 1 ? ' <small>' + T('puis les suivants') + '</small>' : ''), '<div class="qtracks">' + netAllTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-m="etrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + (TRACKS[id].user ? ' (' + T('créé') + ')' : '') + '</span></div>').join('') + '</div>');
       return m2Head(T('MODIFIER LA COURSE'), '<div class="m2hr">' + m2Btn('back', T('Annuler')) + '<div class="btn m2ok2" data-m="eok" role="button">' + T('VALIDER') + '</div></div>') + '<div class="m2body m2two m2edit"><div class="m2col">' + Rr + '</div><div class="m2col">' + L +
         '<p class="m2small">' + T('Les pilotes du salon voient les changements en validant. Ceux qui étaient prêts devront confirmer à nouveau.') + '</p></div></div>';
     },
     act(G, k, v) {
       const R0 = NetRoom, c = M2.data.cfg; if (!R0.on || !R0.host || !c) return;
-      if (k === 'ecat') { if (!CAT[v] || !catFree(CAT[v])) return; if (catMaxField(v) < R0.humans()) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return; } c.cat = v; c.era = Epoques.has(v) ? Epoques.clean(v, c.era) : ''; if (!netTracks(v).includes(c.track)) c.track = netTracks(v)[0]; }
+      if (k === 'ecat') { if (!CAT[v] || !catFree(CAT[v])) return; if (catMaxField(v) < R0.humans()) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return; } c.cat = v; c.era = Epoques.has(v) ? Epoques.clean(v, c.era) : ''; if (!netAllTracks(v).includes(c.track)) c.track = netTracks(v)[0]; }
       else if (k === 'efun') { if (+v && catMaxField('kart') < R0.humans()) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return; } c.fun = +v ? 1 : 0; if (c.fun) { c.cat = 'kart'; if (!netTracks('kart').includes(c.track)) c.track = netTracks('kart')[0]; } }
       else if (k === 'eera') c.era = Epoques.clean(c.cat, v);
-      else if (k === 'etrk') { if (netTracks(c.cat).includes(v)) c.track = v; }
+      else if (k === 'etrk') { if (netAllTracks(c.cat).includes(v)) c.track = v; }
       else if (k === 'erounds') c.rounds = +v | 0;
       else if (k === 'elaps') c.laps = +v | 0;
       else if (k === 'eai') c.ai = +v | 0;

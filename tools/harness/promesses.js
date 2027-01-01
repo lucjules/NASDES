@@ -23,7 +23,7 @@ const HELP = () => {
 (async () => {
   const br = await L.browser(), { page: p, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: SAVE }); await p.evaluate(HELP);
   if (ONLY.includes('A')) {
-    const cats = (await p.evaluate(() => CATEGORIES.map((k) => k.id))).filter((c, i) => c !== 'derby' && mine(i));          // derby : pas de places au départ
+    const cats = (await p.evaluate(() => CATEGORIES.map((k) => k.id))).filter((c, i) => c !== 'derby' && c !== 'drift' && mine(i));          // derby : pas de places au départ ; drift : les rôles du tandem décident qui mène
     for (const cat of cats) {
       const r = await p.evaluate((cat) => [0, 2, 9].map((k) => {
         const mx = catMaxField(cat), pick = k === 9 ? Math.ceil(mx / 2) : k, G = __go({ cat, track: DISC[CAT[cat].disc].tracks[0], field: mx, start: pick }), n = G.cars.filter((c) => !c.absent).length, seen = new Set();
