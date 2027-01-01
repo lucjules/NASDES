@@ -1774,7 +1774,7 @@ Object.assign(I18N.en, {          /* volet E : monoplaces, endurance, en ligne *
   "Ton coéquipier": "Your teammate",
   "Grille de départ": "Starting grid", "Tirage": "Draw", "Classement du salon": "Room standings",
   "Grille au classement du salon": "Grid by room standings",
-  "Lancé sur ovale": "Rolling on ovals", "Départ lancé sur ovale": "Rolling start on ovals",
+  "Nuit, pluie": "Night, rain", "Lancé sur ovale": "Rolling on ovals", "Départ lancé sur ovale": "Rolling start on ovals",
   "Neutralisations et manches": "Cautions and stages",
   "Neutralisations et manches : salon privé seulement.": "Cautions and stages: private rooms only.",
   "Oui, arbitrées par l'hôte": "Yes, host-refereed"
