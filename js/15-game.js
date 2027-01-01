@@ -454,7 +454,7 @@ const Game = {
     Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); if (this.race.state === 'grid' || this.race.state === 'countdown') Input.recenterTilt(dt); Input.update(dt);
     if (this.calibOpen) this.updateCalib();
     this.updateDraft(dt);
-    if (R.state !== 'menu') { Weather.update(dt, R.redGrid ? R.wxT : R.state === 'green' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
+    if (R.state !== 'menu') { Weather.update(dt, R.redGrid ? R.wxT : R.state === 'green' || R.state === 'finished' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : R.state === 'qualy' ? R.t : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
     for (const c of this.cars) { c.scrapeSpd = 0; c.scrapeSoft = false; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
     if (KartFun.active()) KartFun.step(this, dt);
     Impacts.length = 0;
@@ -465,7 +465,7 @@ const Game = {
        (avant : fait dès son passage, il pouvait donner les points de la place gagnée à celui qui la perdait juste après) */
     if (this.race.finishCount > n0 + 1 && !this.cars.some((c) => c.penAdded)) this.cars.filter((c) => c.finished && c.finishPos > n0).sort((a, b) => a.finishTime - b.finishTime).forEach((c, i) => { c.finishPos = n0 + i + 1; });
     if (Duo.on) Duo.endCheck(this, dt); else if (this.player.finished && !was) this.onPlayerFinish();
-    { const racing = R.state === 'green' || R.state === 'finished'; for (const c of this.cars) { const wasOut = c.out; Mech.step(c, dt, racing); if (c.out && !wasOut && !c.gone && !c.hs) this.carOut(c); if (c.finished && c.out && !c.dsq) { c.out = false; c.hs = true; } } Parts.update(dt, this.cars, R.flag === 'yellow'); }
+    { const racing = R.state === 'green' || R.state === 'finished' || R.state === 'qualy'; for (const c of this.cars) { const wasOut = c.out; Mech.step(c, dt, racing); if (c.out && !wasOut && !c.gone && !c.hs) this.carOut(c); if (c.finished && c.out && !c.dsq) { c.out = false; c.hs = true; } } Parts.update(dt, this.cars, R.flag === 'yellow'); }
     this.updateRanking();
     this.detectPasses(); this.trackObjectives(dt);
     this.processImpacts(dt);
@@ -1572,10 +1572,10 @@ const Game = {
         set('gapA', ah ? '▲ ' + ah.tag + ' ' + dec(ga, 1) + ' s ' + T('devant') : ''); set('gapB', be ? '▼ ' + be.tag + ' ' + dec(gb, 1) + ' s ' + T('derrière') : ''); }          // N-B6 : des mots, pas un signe à deviner
       MiniMap.draw(this);
       set('dmgPct', Math.round(p.dmg) + ' %'); { const e = $('dmg'), d = p.dmg >= 1 ? '' : 'none'; if (e.style.display !== d) e.style.display = d; }          // une seule fois : le schéma de la voiture montre déjà les dégâts, pièce par pièce
-      set('tirePct', Math.round((R.state === 'green' || R.state === 'finished' ? p.tire : 0) * 100) + ' % · ' + T(Tyres.info(p.comp).name) + (p.gd > 0.25 ? ' · ' + T('SALES') : '') + (p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : '') + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));          // B47 : tout se cumule          // B52 : 0 % sur la grille (l'usure du tour de lancement ne s'affiche pas) ; B41 : nom de gomme en toutes lettres
-      { const tf = $('tireFill'); tf.style.width = Math.round((R.state === 'green' || R.state === 'finished' ? p.tire : 0) * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
+      set('tirePct', Math.round(p.tire * 100) + ' % · ' + T(Tyres.info(p.comp).name) + (p.gd > 0.25 ? ' · ' + T('SALES') : '') + (p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : '') + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));          // B47 : tout se cumule          // B52 : 0 % sur la grille (l'usure du tour de lancement ne s'affiche pas) ; B41 : nom de gomme en toutes lettres
+      { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
       /* essence : ce qu'elle permet de rouler si l'on peut en remettre, sinon la marge à l'arrivée, et seulement quand elle est juste */
-      { const fe = $('fuel'), ok = Phys.fuel && RaceK.fuel > 0 && !this.derby, per = ok ? Strat.lapFuel(this, p) : 0, laps = per > 0 ? p.fuel / per : 99, rf = !RaceK.noRefuel && Sport.of(this).stops === 'plan', m = laps - Strat.left(this, p), on = ok && R.state !== 'qualy' && (rf || m < 1.5), dsp = on ? 'block' : 'none';
+      { const fe = $('fuel'), ok = Phys.fuel && RaceK.fuel > 0 && !this.derby, per = ok ? Strat.lapFuel(this, p) : 0, laps = per > 0 ? p.fuel / per : 99, rf = R.state === 'qualy' || (!RaceK.noRefuel && Sport.of(this).stops === 'plan'), m = laps - Strat.left(this, p), on = ok && (rf || m < 1.5), dsp = on ? 'block' : 'none';
         if (fe.style.display !== dsp) fe.style.display = dsp;
         if (on) { const x = rf ? laps : m, low = rf ? laps < 1.5 : m < 0, mid = rf ? laps < 3 : m < 0.4; set('fuelTxt', T(rf ? 'reste {n} tours' : 'marge {s}{n} tours', { s: m < 0 ? '−' : '+', n: dec(Math.abs(x), 1) })); const ff = $('fuelFill'); ff.style.width = Math.round(clamp(rf ? p.fuel / FUEL.tank : 0.35 + m * 0.4, 0, 1) * 100) + '%'; ff.style.background = low ? UIC.bad() : mid ? '#ffb020' : UIC.good(); } }
       set('wx', this.wxLine());
@@ -1607,7 +1607,7 @@ const Game = {
   /* météo à l'écran : rien tant qu'il fait sec ; la pluie qui tombe, celle qui arrive et la piste mouillée (le reste est dans la page Météo du menu rapide) */
   wxLine() {
     const W = Weather, P = W.plan, R = this.race, p = this.player; if (Salles.on()) return '';
-    const t = R.state === 'green' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0, lap = p.lastLap > 0 && p.lastLap < 1e5 ? p.lastLap : lapRace(Track.def, this.curDisc), left = Strat.left(this, p), tr = (d) => Math.max(1, Math.round(d / lap));
+    const t = R.state === 'green' || R.state === 'finished' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : R.state === 'qualy' ? R.t : 0, lap = p.lastLap > 0 && p.lastLap < 1e5 ? p.lastLap : lapRace(Track.def, this.curDisc), left = Strat.left(this, p), tr = (d) => Math.max(1, Math.round(d / lap));
     const dans = (a, b, d) => (tr(d) < 2 ? T(a) : T(b, { n: tr(d) }));
     if (W.rain > 0.08) { const d = P.rainEnd - t; return T(Ambiances.neige ? 'NEIGE' : 'PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' + (d > 0 && d < 4 * lap && d < left * lap ? ' · ' + dans('fin dans 1 tour', 'fin dans {n} tours', d) : ''); }
     const at = RedFlag.at != null && !R.redDone ? RedFlag.at : P.rainAt >= t && P.rainEnd > P.rainAt ? P.rainAt : null, d = at == null ? 0 : at - t;

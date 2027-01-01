@@ -1600,7 +1600,7 @@ Object.assign(I18N.en, {
  "fans +{p} %": "fans +{p}%",
  "rivalité +{v}": "rivalry +{v}",
  "Carrière : déblocage {a}/{b} (podium dans la catégorie précédente)": "Career: unlock {a}/{b} (podium in the previous category)",
- "Tour joker hors fenêtre : ni au premier ni au dernier tour": "Joker lap outside the window: not on the first or last lap",
+ "Tour joker hors fenêtre : pas au dernier tour": "Joker lap outside the window: not on the last lap",
  "Mode attaque : passe hors trajectoire dans la zone d'activation, à mi-circuit": "Attack mode: drive off line through the activation zone at mid-track",
  "Trois épreuves imposées, les mêmes pour tout le monde cette semaine. Elles changent chaque lundi. L'or aux trois rapporte un trophée. Tes aides et flashbacks restent libres ; les médailles sont locales, non validées par un serveur.": "Three set events, the same for everyone this week. They change every Monday. Gold in all three earns a trophy. Your assists and flashbacks remain free; medals are local, not server-validated.",
  "Jaune local traversé trop vite : pénalité": "Local yellow crossed too fast: penalty",

@@ -15,7 +15,7 @@ const HudX = (() => {
   let tT = 0, sT = 0, own = null, lapCur = [], lastIdx = -1;
   /* delta : on mémorise la distance → temps du meilleur tour, on compare en direct */
   function trackDelta(G, dt) {
-    const p = G.player, R = G.race; if (R.state !== 'green' || p.pit) return null;
+    const p = G.player, R = G.race; if (R.state !== 'green' || R.rolling || R.formation || p.pit) return null;
     const lapD = p.dist - Math.max(0, p.lapIdx) * Track.total, t = G.time - p.lapStart;
     if (p.lapIdx !== lastIdx) { if (lastIdx >= 0 && lapCur.length > 20 && isFinite(p.lastLap) && (!own || p.lastLap <= p.bestLap + 1e-6)) own = lapCur; lapCur = []; lastIdx = p.lapIdx; }
     if (!lapCur.length || lapD - lapCur[lapCur.length - 1][0] > 10) lapCur.push([lapD, t]);
@@ -37,7 +37,7 @@ const HudX = (() => {
     const p = G.player, o = G.profile.opt, R = G.race;
     // flèches de l'observateur : une voiture à ta hauteur à gauche / à droite
     let L = 0, Rr = 0;
-    if (o.spot !== 0 && R.state === 'green' && !p.out) {
+    if (o.spot !== 0 && (R.state === 'green' || R.state === 'qualy') && !p.out) {
       const sn = Math.sin(p.th), cs = Math.cos(p.th);
       for (const c of G.cars) { if (c === p || c.gone) continue; const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs; if (Math.abs(fwd) > 6) continue; const lat = rx * cs - rz * sn; if (Math.abs(lat) < 1.1 || Math.abs(lat) > 6) continue; const k = 1 - Math.abs(fwd) / 6; if (lat > 0) L = Math.max(L, k); else Rr = Math.max(Rr, k); }
     }
@@ -52,7 +52,7 @@ const HudX = (() => {
     if (o.tyres) { ty.style.display = 'grid'; let h = ''; for (const [n, w, temp, zones, grain] of HudX.tyres(p)) h += '<div class="ty" style="border-color:' + UIC.lvl(w, 0.45, 0.75) + '"><b>' + T(n) + '</b><span>' + Math.round(w * 100) + '%</span>' + (Phys.temp ? '<em>' + Math.round(temp) + '°</em>' : '') + (zones ? '<i class="tz">' + zones.map((z) => '<u style="background:' + tzCol(z) + '"></u>').join('') + '</i>' + (grain > 0.15 ? '<small class="tg">' + T('grainage') + '</small>' : '') : '') + '</div>'; if (ty._h !== h) { ty._h = h; ty.innerHTML = h; } } else ty.style.display = 'none';
     // classement relatif : 3 devant, 3 derrière dans l'ordre de la piste (refonte R1, js/15zzb-classement.js)
     const re = $('relative');
-    if (o.relative && R.state !== 'menu' && R.state !== 'qualy') { re.style.display = 'block'; Classement.relative(G, re); }
+    if (o.relative && R.state !== 'menu') { re.style.display = 'block'; Classement.relative(G, re); }
     else re.style.display = 'none';
   }
   /* flashback (15zzl-flashback.js) : le tour en cours garde les points d'avant l'instant choisi */
