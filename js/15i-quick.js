@@ -144,7 +144,7 @@ Object.assign(Game, {
         P1 += this.qTeam(q) + this.qFavs();
         L += '<div class="qopts">' + this.qPager([['run', 'Course', P1]].concat(this.qAdvPages(q))) + '</div>';
         const lapS = (TRACKS[q.track] && TRACKS[q.track].lapEst) || 40, totMin = quickMinutes(q) + (withQ ? Math.max(1, Math.round(3 * lapS / 60)) : 0) + (this.profile.opt.formation && Sp.laps ? Math.max(1, Math.round(lapS / 60)) : 0);
-        R = this.qSide(q, Sp.laps ? (totMin > quickMinutes(q) ? T('{n} voitures · ≈ {m} min au total, qualifications et formation comprises', { n: N, m: totMin }) : T('{n} voitures · environ {m} min', { n: N, m: quickMinutes(q) })) : T('{n} voitures · 3 min au plus', { n: N }),
+        R = this.qSide(q, Sp.laps ? (totMin > quickMinutes(q) ? T('{n} voitures · ≈ {m} min en tout', { n: N, m: totMin }) : T('{n} voitures · environ {m} min', { n: N, m: quickMinutes(q) })) : T('{n} voitures · 3 min au plus', { n: N }),
           (Sp.laps ? this.qSection(T('Durée'), this.qLaps(q)) : this.qSection(T('But'), '<div class="qnote" style="display:block">' + T('Percute les autres : le dernier qui roule gagne.') + '</div>')) + this.qSection(T('Adversaires'), this.qChips('skill', QUICK_LEVELS.map(([v, n]) => [v, T(n)]), this.quickLv(q))) + (Sp.laps ? '<div class="qnote qsum">' + escH(this.qSummary(q, withQ)) + '</div>' : ''), T('DÉPART'), T('Plus d\'options'));          // B34/B35 : ce qui va vraiment se passer, sous DÉPART
       } else if (this.qmTab()) {          // Élimination, Duels (15zzzh-modes4.js)
         L += this.qmOptions(q); R = this.qmSide(q);
@@ -177,13 +177,10 @@ Object.assign(Game, {
   qSport(q) { return Sport.of((CAT[q.cat] || {}).disc); },          // fiche de règles du sport choisi (05z-sports.js)
   /* B34/B32 : résumé compact des paramètres effectifs (règles, météo, conduite, usure, gommes, aides) */
   qSummary(q, withQ) {
-    const W = SETTINGS.find((s) => s.key === 'weather'), FL = SETTINGS.find((s) => s.key === 'flash'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0];
-    const aidLab = (k) => { const S = SETTINGS.find((s) => s.key === k), v = q[k] >= 0 ? q[k] : Save.opt[k]; return T(S.opts[v] || S.opts[0]); };
-    const tyre = [T('Auto'), T('Tendres'), T('Moyennes'), T('Dures')][q.tyre | 0] || T('Auto');
-    return T('Règles {r}', { r: T(rules[1]).toLowerCase() }) + (withQ ? ' · ' + T('qualifications') : '') + ' · ' + T(W.opts[q.weather]) + ' · ' + T(PHYS_MODES[q.phys].name) +
-      ' · ' + T('usure {u}', { u: T(QUICK_WEAR[q.wear | 0][1]).toLowerCase() }) + ' · ' + T('gommes {g}', { g: tyre.toLowerCase() }) +
-      ' · ' + T('aides : direction {a}, freinage {b}', { a: aidLab('assist').toLowerCase(), b: aidLab('brakeA').toLowerCase() }) +
-      ' · ' + T('flashbacks {f}', { f: FL ? T(FL.opts[Save.opt.flash] || '').toLowerCase() : '—' }) + ' · ' + T(q.cu ? 'rattrapage oui' : 'rattrapage non');
+    /* court : ce qui change vraiment la course ; usure, gommes et rattrapage seulement s'ils ne sont pas ceux d'origine */
+    const W = SETTINGS.find((s) => s.key === 'weather');
+    return [T({ simple: 'Règles simples', full: 'Règles complètes' }[q.rules] || 'Règles personnalisées'), withQ && T('qualifications'), T(W.opts[q.weather]), T(PHYS_MODES[q.phys].name),
+      q.wear && T('usure {u}', { u: T(QUICK_WEAR[q.wear | 0][1]).toLowerCase() }), q.tyre && T('gommes {g}', { g: [T('Auto'), T('Tendres'), T('Moyennes'), T('Dures')][q.tyre | 0].toLowerCase() }), q.cu && T('rattrapage oui')].filter(Boolean).join(' · ');
   },
   /* « Simple » et « Complet » : seulement les règles qui existent dans ce sport */
   qRuleTxt(id, base) {
@@ -235,7 +232,7 @@ Object.assign(Game, {
             ids.map((i) => { const t = Meta.team(i); return '<div class="cptl"><span><i class="tsw" style="background:' + hex6(t.body) + ';border-color:' + t.c2 + '"></i>' + escH(T(t.name)) + '</span>' + (cpt ? Concept.chips(Concept.forTeam(i, 0), dId) : '') + '</div>'; }).join('') + '</div></div>';
         })();
     const rul = (!Sp.laps ? '' : '<div class="srow"><div class="sl"><b>' + T('Départ') + '</b><small>' + T(['Comme dans la vraie catégorie', 'Feux, voitures arrêtées sur la grille', 'Derrière la voiture de sécurité, en roulant'][q.stype | 0]) + '</small></div>' + this.qChips('stype', [[0, T('Selon la catégorie')], [1, T('Arrêté')], [2, T('Lancé')]], q.stype | 0) + '</div>') +
-      (Sp.stops === 'none' || Sp.energy || Sp.elec ? '' : '<div class="srow"><div class="sl"><b>' + T('Arrêt obligatoire') + '</b><small>' + T('Au moins un arrêt avec changement de pneus, sinon une pénalité : le temps d\'un arrêt, plus 10 s') + '</small></div>' + this.qChips('mstop', [[0, T('Non')], [1, T('Oui')]], q.mstop | 0) + '</div>') +
+      (Sp.stops === 'none' || Sp.energy || Sp.elec ? '' : '<div class="srow"><div class="sl"><b>' + T('Arrêt obligatoire') + '</b><small>' + T('Dès 10 min de course : au moins un arrêt avec changement de pneus, sinon une pénalité, le temps d\'un arrêt, plus 10 s') + '</small></div>' + this.qChips('mstop', [[0, T('Non')], [1, T('Oui')]], q.mstop | 0) + '</div>') +
       '<div class="srow"><div class="sl"><b>' + T('Règles') + '</b><small>' + this.qRuleTxt(dSp, rules[0]) + '</small></div>' + this.qChips('rules', QUICK_RULES.map(([v, n]) => [v, T(n)]), q.rules) + '</div>' +
       (q.rules === 'custom' ? QUICK_RULE_ROWS.filter(([k]) => Sport.rule(dSp, k)).map(([k, n]) => row(T(n), this.qChips('rule-' + k, [[0, T('Non')], [1, T('Oui')]], q[k]))).join('') : '');
     const aid = ['assist', 'brakeA', 'autogas', 'hint'].map((k) => { const S = SETTINGS.find((s) => s.key === k); return row(T(S.label), this.qChips('aid-' + k, [[-1, T('Comme dans Réglages')]].concat(S.opts.map((o, i) => [i, T(o)])), q[k])); }).join('') +
@@ -291,7 +288,7 @@ Object.assign(Game, {
       '<div class="btn qgo" data-q="go" role="button">' + goTxt + ' <small>(' + T('Entrée') + ')</small></div>';
   },
   /* toutes les durées de Réglages > Course, minutes et % (B25) */
-  qLaps(q) { const o = SETTINGS.find((s) => s.key === 'laps').opts; return this.qChips('laps', o.map((n, i) => [i, T(n)]), q.laps); },          // B25 : même liste de durées que Réglages > Course
+  qLaps(q) { const o = SETTINGS.find((s) => s.key === 'laps').opts; return this.qChips('laps', o.map((n, i) => [i, T(n)]).filter(([i]) => i < 3 || i === q.laps), q.laps); },          // panneau de droite : trois durées courtes et celle choisie ; la liste entière sortait de l'écran (elle est dans « Plus d'options »)
   quickLv: (q) => (q.skill < 40 ? 30 : q.skill <= 60 ? 50 : 70),
   /* le curseur de niveau a bougé : le choix à droite suit, sans redessiner (le curseur garderait mal la main) */
   quickLevel() { const v = 'skill:' + this.quickLv(quickCfg()); for (const e of document.querySelectorAll('#qkBody .qside [data-q^="skill:"]')) e.classList.toggle('on', e.dataset.q === v); },
@@ -450,9 +447,8 @@ Object.assign(I18N.en, {
 
 Object.assign(I18N.en, {
   'Loin derrière, ta voiture gagne jusqu\'à {n} % de vitesse ; le gain disparaît dans le top 5. Un voyant ⇡ s\'affiche quand il agit.': 'Far behind, your car gains up to {n}% speed; the boost fades in the top 5. A ⇡ light shows when it is active.',
-  '{n} voitures · ≈ {m} min au total, qualifications et formation comprises': '{n} cars · ≈ {m} min in total, qualifying and formation lap included',
-  'Règles {r}': '{r} rules', 'qualifications': 'qualifying', 'usure {u}': '{u} wear', 'gommes {g}': '{g} tyres',
-  'aides : direction {a}, freinage {b}': 'assists: steering {a}, braking {b}', 'flashbacks {f}': 'flashbacks {f}',
+  '{n} voitures · ≈ {m} min en tout': '{n} cars · ≈ {m} min in total, qualifying and formation lap included',
+  'Règles simples': 'Simple rules', 'Règles complètes': 'Full rules', 'Règles personnalisées': 'Custom rules', 'qualifications': 'qualifying', 'usure {u}': '{u} wear', 'gommes {g}': '{g} tyres',
   'rattrapage oui': 'catch-up on', 'rattrapage non': 'catch-up off',
   'Joueur 1 : {k} (tes touches) ou 1re manette. Joueur 2 : flèches ou 2e manette. Joueur 3 : {j} ou 3e manette.': 'Player 1: {k} (your keys) or pad 1. Player 2: arrows or pad 2. Player 3: {j} or pad 3.',
   'Joueur 1 : {k} (tes touches) ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.': 'Player 1: {k} (your keys) or pad 1, top. Player 2: arrows or pad 2, bottom.',

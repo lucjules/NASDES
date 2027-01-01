@@ -313,7 +313,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       const longRace = (R.laps || 0) >= 5;
       /* A15 : en formation, la voiture de sécurité s'écarte ~450 m avant la grille : le retour à la case se conduit (phase restart) */
       const paceT = this.startMode === 'formation' && longRace ? clamp((Track.total - 450) / CFG.race.paceSpeed, 20, 90)
-        : Math.min(this.startMode === 'rollform' || this.startMode === 'formation' ? (longRace ? 90 : 25) : (longRace ? 45 : 10), (this.startMode === 'rollform' || this.startMode === 'formation' || longRace ? 1.0 : 0.65) * Track.total / CFG.race.paceSpeed);          // A16 : tour de lancement/formation complet sur les courses de 5 tours et plus
+        : Math.min(longRace ? 90 : form ? 25 : 10, Math.max(6, (Track.total + Track.sSigned(Track.wrap(CFG.pit.entryS)) - 430) / CFG.race.paceSpeed));          // A16 : UN tour de lancement, puis le vert. La voiture de sécurité s'écarte juste avant l'entrée des stands de ce tour-là ; prévenue trop tard, elle la manquait et refaisait un ou deux tours (95 s de lancement sur un petit ovale pour 5 min de course)
       R.flagT = CFG.race.cautionMin - paceT; R.clearT = 8;          // (cette ligne était restée dans le commentaire : le lancement durait 35 s de plus)
       this.flagBanner = { txt: T(form ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), cls: 'yel', until: this.time + 3 };
       if (this.startMode === 'single') { PaceCar.hide(); R.cphase = 'restart'; R.restartT = 0; R.single = true; this.flagBanner = { txt: T('LANCEMENT : DEUX PAR DEUX'), cls: 'yel', until: this.time + 3 }; }          // karting : pas de voiture de sécurité
@@ -397,10 +397,6 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     });
   };
   const br = Rules.beginRestart; Rules.beginRestart = function (G2) { br.call(this, G2); const R = G2.race; if (R.cwhy === 'start' || R.cwhy === 'formation') { G2.flagBanner = { txt: T(R.formation ? 'RETOUR SUR LA GRILLE' : Starts.wide(G2) ? 'DÉPART LANCÉ : TROIS DE FRONT' : 'DÉPART LANCÉ : EN DOUBLE FILE'), cls: 'yel', until: G2.time + 2.4 }; if (R.formation) G2.toast(T('Reprends ta place sur la grille et arrête-toi dans ta case'), 3400); } };          // A15
-  const ca = Rules.caution; Rules.caution = function (G2, why) {
-    if (why === 'start' || why === 'formation') { const t = G2.toast; G2.toast = () => {}; try { return ca.call(this, G2, 'stage'); } finally { G2.toast = t; G2.race.cwhy = why; } }
-    return ca.call(this, G2, why);
-  };
   /* (tour de formation sans pénalité, dépassement avant la ligne au départ lancé : dans Rules.penalize, audit 8 lot E ; la surcouche est retirée) */
   Rules.WHY.start = 'dépassement avant le départ';
   /* pas de « tour » pendant le lancement : au début de Game.onPlayerLap (R8) */
@@ -417,7 +413,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   };
   const sv = G.serviceTime; G.serviceTime = function (c) {
     let t = sv.call(this, c); const D = this.curDisc;
-    if (D && D.relay && c.lapNo - c.lastPitLap >= 4) { t += 6; if (c === this.player) this.toast(T('Relais : changement de pilote (+6 s)'), 2200); }
+    if (D && D.relay && c.lapNo - c.lastPitLap >= 4) { t += 6; if (c === this.player && c.pit) this.toast(T('Relais : changement de pilote (+6 s)'), 2200); }
     return t;
   };
 }

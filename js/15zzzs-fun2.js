@@ -132,7 +132,7 @@ const Fun2 = (() => {
     const role = roles ? (roles.lead === p ? 'LEAD' : 'CHASE') : '';
     const proxTxt = roles && pq ? ' · ' + T('proximité {d} m ({q} %)', { d: Math.round(pq.dist), q: Math.round(pq.q * 100) }) : '';
     if (roles && roles.spec) { const dB = driftState(roles.foe); setHud(T('SPECTATEUR') + ' · ' + S.spec.nameA + ' ' + noteOf(d) + ' – ' + noteOf(dB) + ' ' + S.spec.nameB + ' · ' + (roles.lead === p ? S.spec.nameA : S.spec.nameB) + ' LEAD' + proxTxt + ' · ' + T('X : passer ce run'), pq && pq.q > 0.72); return; }
-    setHud((role ? role + ' · ' : '') + T('NOTE {n}/100', { n: noteOf(d) }) + ' · ' + Math.round(deg) + '°' + proxTxt + (d.zero ? ' · ' + T('annulée') : d.trans ? ' · ' + T('{n} transitions', { n: d.trans }) : ''), deg > 45 || (pq && pq.q > 0.72));
+    setHud((role ? role + ' · ' : '') + T('NOTE {n}/100', { n: noteOf(d) }) + ' · ' + Math.round(deg) + '°' + proxTxt + (d.zero ? ' · ' + T('annulée') : d.trans ? ' · ' + T(d.trans > 1 ? '{n} transitions' : '{n} transition', { n: d.trans }) : ''), deg > 45 || (pq && pq.q > 0.72));
   }
   /* IA tandem : le lead tient un rythme atteignable sur sa ligne ; le chase conduit avec la direction IA normale
      (braquer directement au cap le faisait partir en tête-à-queue), mais sur la ligne du lead, sans jamais le
@@ -286,7 +286,7 @@ const Fun2 = (() => {
       if (dead) { if (S.group) S.group.remove(b.mesh); S.bananas.splice(i, 1); }
     }
     const p = g.player;
-    if (green && !p.finished && !p.out) setHud(p.f2item ? T('OBJET : {n} (X)', { n: T(ITEMS[p.f2item]).toUpperCase() }) : p.f2shieldT > 0 ? T('BOUCLIER {n} s', { n: Math.ceil(p.f2shieldT) }) : cup ? T('COUPE · course {a}/4', { a: cup.round }) : '', !!p.f2item);
+    if (green && !p.finished && !p.out) setHud(p.f2item ? T('OBJET : {n} ({k})', { n: T(ITEMS[p.f2item]).toUpperCase(), k: Input.state.touch ? T('touche ici') : Input.state.pad ? 'X' : Input.keyLabel('boost') }) : p.f2shieldT > 0 ? T('BOUCLIER {n} s', { n: Math.ceil(p.f2shieldT) }) : '', !!p.f2item);          // la course de la coupe est écrite en haut à droite, sous « KART FUN » (15-game.js)
   }
 
   /* ================= DERBY : agressivité, Mad Dog, arène ================= */
@@ -459,6 +459,11 @@ const Fun2 = (() => {
   const cupRows = () => [...cup.pts.values()].sort((a, b) => b.p - a.p);
   const seriesTotals = () => series ? series.runs.reduce((o, r) => ({ me: o.me + r.me, foe: o.foe + r.foe }), { me: 0, foe: 0 }) : { me: 0, foe: 0 };
   const driftNext = (g) => isDrift(g) && g.mode === 'quick' && !g.special && series && (series.runs.length < 2 || (series.runs.length === 2 && Math.abs(seriesTotals().me - seriesTotals().foe) <= 2));
+  /* le duel n'est pas fini après ce run (le run en cours compte, même avant son règlement) */
+  function encore(g) {
+    if (!S || !S.notes || S.spec || !isDrift(g) || g.mode !== 'quick' || g.special || !series) return false; if (S.driftCounted) return !!driftNext(g);
+    const foe = g.cars.find((c) => c !== g.player && !c.absent && !c.gone), t = seriesTotals(), n = series.runs.length + 1; return n < 2 || (n === 2 && Math.abs(t.me + (S.notes.get(g.player) || 0) - t.foe - (foe ? S.notes.get(foe) || 0 : 0)) <= 2);
+  }
   const cupNextRace = (g) => isKart(g) && cup && g.mode === 'quick' && cup.round < 4;
 
   /* ================= résultats ================= */
@@ -474,7 +479,7 @@ const Fun2 = (() => {
       h += '<h3>' + T('NOTE DE DRIFT') + '</h3>' + row(T(S.roles && S.roles.lead === g.player ? 'Ta note de LEAD (ligne · angle · style)' : 'Ta note de CHASE (ligne · angle · style · proximité)'), me + '/100' + (d.zero ? ' · ' + T('annulée') : ''), true)
         + row(T('Ligne · angle · style'), Math.round(baseNote(d)) + '/100') + (d.chase ? row(T('Proximité (distance · angle relatif · ligne)'), Math.round(proxNote(d)) + '/100') : '');
       if (series && series.runs.length) {
-        const t = seriesTotals();
+        const t = seriesTotals(), n = series.runs.length; if (g.mode === 'quick' && !g.special) $('resTitle').textContent = driftNext(g) ? T('RUN {n} TERMINÉ', { n }) : T(t.me > t.foe ? 'DUEL GAGNÉ !' : 'DUEL PERDU');          // un run n'est pas une victoire
         series.runs.forEach((r, i) => { h += row(T('Run {n} contre {f}', { n: i + 1, f: escH(r.foeName) }), r.me + ' – ' + r.foe); });
         h += row(T('Total du duel'), t.me + ' – ' + t.foe, true);
         h += '<div class="note"><b>' + (series.runs.length < 2 ? T('Run 2 : rôles inversés, le duel se joue là.') : Math.abs(t.me - t.foe) <= 2 ? T('ONE MORE TIME : totaux à 2 points près, un run de plus !') : t.me > t.foe ? T('Tu gagnes le duel !') : T('Duel perdu : la revanche au prochain départ.')) + '</b></div>';
@@ -534,7 +539,7 @@ const Fun2 = (() => {
     if (this.qTab === 'race' && k && DISC[k.disc] && DISC[k.disc].scoring === 'drift' && !seriesNext) series = { runs: [], foeId: null };
     seriesNext = false; return qg.call(this);
   };
-  return { get cup() { return cup; }, get series() { return series; }, noteOf, proxQ, freeNote, noteCar: (c) => (S && c ? noteOf(driftState(c)) : 0), driftState: () => S && driftState(G.player), state: () => S, finish: (g) => { if (S) driftFinish(g); return g._driftRun; }, spectate: (x) => { specNext = x; }, specFoe: () => (specNext ? specNext.z : null), get spec() { return S && S.spec; } };
+  return { get cup() { return cup; }, get series() { return series; }, encore, noteOf, proxQ, freeNote, noteCar: (c) => (S && c ? noteOf(driftState(c)) : 0), driftState: () => S && driftState(G.player), state: () => S, finish: (g) => { if (S) driftFinish(g); return g._driftRun; }, spectate: (x) => { specNext = x; }, specFoe: () => (specNext ? specNext.z : null), get spec() { return S && S.spec; } };
 })();
 
 Object.assign(I18N.en, {
@@ -543,11 +548,11 @@ Object.assign(I18N.en, {
   'La manche ne rapporte ni points ni argent : elle fait la grille de la suite du week-end.': 'The heat pays no points and no money: it sets the grid for the rest of the weekend.',
   'Note annulée : {r}': 'Score cancelled: {r}', 'tête-à-queue': 'spin', 'sortie de piste': 'off track', 'gros choc': 'big hit', 'sur le toit': 'on the roof',
   'La foule se lève : quel angle !': 'The crowd is on its feet: what an angle!',
-  'NOTE {n}/100': 'SCORE {n}/100', 'annulée': 'cancelled', '{n} transitions': '{n} transitions',
+  'NOTE {n}/100': 'SCORE {n}/100', 'annulée': 'cancelled', '{n} transition': '{n} transition', 'RUN {n} TERMINÉ': 'RUN {n} DONE', 'DUEL GAGNÉ !': 'BATTLE WON!', '{n} transitions': '{n} transitions',
   'Turbo': 'Turbo', 'Bouclier': 'Shield', 'Projectile': 'Projectile', 'Banane': 'Banana',
   'Bouclier : objet bloqué !': 'Shield: item blocked!', 'Banane ! Tu pars en tête-à-queue': 'Banana! You spin out', 'Touché par un projectile !': 'Hit by a projectile!',
   'Bouclier actif': 'Shield up', 'Objet : {n} — touche X pour l\'utiliser': 'Item: {n} — press X to use it',
-  'OBJET : {n} (X)': 'ITEM: {n} (X)', 'BOUCLIER {n} s': 'SHIELD {n}s', 'COUPE · course {a}/4': 'CUP · race {a}/4',
+  'OBJET : {n} ({k})': 'ITEM: {n} ({k})', 'touche ici': 'tap here', 'BOUCLIER {n} s': 'SHIELD {n}s', 'KART FUN · COURSE {a}/4': 'KART FUN · RACE {a}/4', 'COUPE · course {a}/4': 'CUP · race {a}/4',
   'L\'arène se resserre : reste près de la piste !': 'The arena is shrinking: stay near the track!',
   'Éliminé : 30 s sans contact, les commissaires te sortent': 'Eliminated: 30s without contact, the officials pull you out',
   '{n} éliminé : trop passif': '{n} eliminated: too passive',
