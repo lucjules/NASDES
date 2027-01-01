@@ -35,7 +35,7 @@ Référence : F1 25 adaptée à chaque discipline, le fun d'abord quand la réal
   sèches (moyennes et dures) + pluie. Les anciens choix sont repliés vers la gomme permise.
 - Hypercars et GT sur la même piste (multi-classes, comme les prototypes).
 - Relais de pilotes hors histoire : course rapide et carrière GT/proto/hyper, courses de
-  8 tours et plus, réglage « Relais de pilotes » (oui par défaut), jamais en ligne ni en sprint.
+  8 tours et 15 min au moins, réglage « Relais de pilotes » (oui par défaut), jamais en ligne ni en sprint.
   Changement de pilote aux stands (+6 s), coéquipier IA, vitesses d'observation ×1/×2/×4.
 - Hyperpole par classe en multi-classes : les 5 meilleurs de chaque classe passent en hyperpole
   (proto et GT), classement par classe puis au temps. La séance simulée (sans joueur) garde

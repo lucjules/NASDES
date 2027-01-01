@@ -459,7 +459,7 @@
     if (Q.phase === 'break') { cont(G); return; }
     const p = G.player;
     if (Q.practice) { endSeg(G); return; }          // passer les essais libres : on enchaîne sur les qualifications, sans pénalité
-    if (Q.seg === 0 && !Q.best.has(p)) { if (G.tyreSets) for (const s of G.tyreSets) if (!Tyres.rain(s.k)) s.w = Math.max(s.w, 0.3); leaveGarage(G); Q.pool = Q.pool.filter((c) => c !== p); Q.skipped = true; closeSeg(G); simRest(G); closeAll(G, true); return; }          // A32 : qualifications sautées = stock entamé
+    if (Q.seg === 0 && !Q.best.has(p)) { leaveGarage(G); Q.pool = Q.pool.filter((c) => c !== p); Q.skipped = true; closeSeg(G); simRest(G); closeAll(G, true); return; }          // qualifications sautées : tu pars au fond de la grille, c'est assez ; les pneus restent neufs (partir avec 30 % d'usure contre des adversaires en gommes neuves gâchait la course)
     endSeg(G);
   }
 
@@ -561,7 +561,13 @@
       else { msg = T('P{n} · {t}', { n: pos, t: t3(b.t) }) + ' · ' + T('il te manque {d} s', { d: dec(b.t - cut, 3) }); cls = 'ko'; }
     } else { const pole = tOf(Q, ord[0]); msg = b ? T('P{n} · {t}', { n: pos, t: t3(b.t) }) + (pos > 1 ? ' · ' + T('{d} s de la pole', { d: dec(b.t - pole, 3) }) : '') : isFinite(pole) ? T('Pole provisoire : {t}', { t: t3(pole) }) : T('Personne n\'a encore de temps.'); cls = pos === 1 ? 'ok' : ''; }
     const pe = el.querySelector('.ps'); setT(pe, msg); setC(pe, 'ps ' + cls);
-    if (Q.att) { setT(el.querySelector('.tr'), Q.code === 'avg2' ? T('Deux tours lancés, la moyenne compte. Choisis tes pneus, la séance commence quand tu sors.') : Q.laps === 1 ? T('Un seul tour lancé. Choisis tes pneus, la séance commence quand tu sors.') : T('La séance commence quand tu sors.')); const wetA = Weather.lineWet() > 0.15 || Weather.rain > 0.05, kk = 'att' + Q.attComp + wetA; if (Q.gk !== kk) { Q.gk = kk; el.querySelector('.sets').innerHTML = Tyres.list().filter((k2) => !Tyres.rain(k2) || wetA).map((k2) => '<div class="ts' + (k2 === Q.attComp ? ' on' : '') + '" data-set="' + k2 + '" role="button" aria-label="' + T(Tyres.info(k2).name) + '" style="--c:' + Tyres.info(k2).col + '"><b>' + Tyres.info(k2).letter + '</b><small>' + T(Tyres.info(k2).name) + '</small></div>').join(''); } const go = el.querySelector('[data-g=out]'); setT(go, T('EN PISTE')); setC(go, 'btn'); return; }
+    if (Q.att) {
+      const wetA = Weather.lineWet() > 0.15 || Weather.rain > 0.05, L = Tyres.list().filter((k2) => !Tyres.rain(k2) || wetA), kk = 'att' + Q.attComp + wetA, box = el.querySelector('.sets'), choix = L.length > 1;
+      setT(el.querySelector('.tr'), (Q.code === 'avg2' ? T('Deux tours lancés, la moyenne compte.') + ' ' : Q.laps === 1 ? T('Un seul tour lancé.') + ' ' : '') + T(choix ? 'Choisis tes pneus : la séance commence quand tu sors.' : 'La séance commence quand tu sors.'));
+      box.classList.toggle('choix', choix);          // une seule gomme (stock-cars…) : rien à choisir, rien à montrer
+      if (Q.gk !== kk) { Q.gk = kk; box.innerHTML = L.map((k2) => '<div class="ts' + (k2 === Q.attComp ? ' on' : '') + '" data-set="' + k2 + '" role="button" aria-label="' + T(Tyres.info(k2).name) + '" style="--c:' + Tyres.info(k2).col + '"><b>' + Tyres.info(k2).letter + '</b><small>' + T(Tyres.info(k2).name) + '</small></div>').join(''); }
+      const go = el.querySelector('[data-g=out]'); setT(go, T('EN PISTE')); setC(go, 'btn'); return;
+    }
     const k = G.tyreSets.map((s) => s.k + ':' + Math.round(s.w * 100)).join() + '|' + G.tyreSets.indexOf(Q.pick) + '|' + (Weather.lineWet() > 0.15 || Weather.rain > 0.05 ? 'wet' : 'dry');          // N-A7 : la pluie qui arrive fait apparaître les tuiles pluie
     if (Q.gk !== k) {
       Q.gk = k; const wet = Weather.lineWet() > 0.15 || Weather.rain > 0.05;
