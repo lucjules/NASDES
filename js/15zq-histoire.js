@@ -363,6 +363,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     const me = SC, c = SC.cards[SC.i], box = $('hscene'); clearInterval(SC.ti); clearInterval(SC.tt);
     if (c.fx && !again) SC.fxs.push(c.fx);
     if (again) return write(c);
+    if (c.ask) c.avant = null; if (c.ask) for (let j = SC.i - 1; j >= 0; j--) { const q = SC.cards[j]; if (q.ask || q.bilan) break; if (q.w && q.w !== 'hero') { c.avant = q; break; } }          // à qui on répond, et ce qui vient d'être dit
     SC.wait = true; box.classList.toggle('attend', !Scene3D.on || Scene3D.lieu !== Scene3D.lieuDe(SC.s, c));
     const go = () => { if (SC !== me || me.cards[me.i] !== c) return; SC.wait = false; box.classList.remove('attend'); write(c); };
     if (SC.sans3d || !Scene3D.carte(SC, c, go)) go();
@@ -380,7 +381,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     const te = box.querySelector('.hstext'), ask = box.querySelector('.hsask');
     clearInterval(SC.ti); clearInterval(SC.tt); box.querySelector('.hstimer').style.display = 'none';
     if (c.bilan) { te.innerHTML = c.bilan; SC.full = true; }
-    else if (c.ask) te.textContent = '';
+    else if (c.ask) te.textContent = c.avant ? T(W(c.avant.w).n) + ' : « ' + T(c.avant.t, Object.assign(Hist.params(SC.st), c.avant.p)) + ' »' : '';          // la question reste à l'écran pendant qu'on choisit sa réponse
     else typeText(te, T(c.t, Object.assign(Hist.params(SC.st), c.p)));
     ask.innerHTML = c.ask ? c.ask.map((a, i) => '<div class="btn alt" data-hc="' + i + '" role="button"><kbd>' + (i + 1) + '</kbd>' + (a.ton ? '<small>' + escH(T(a.ton)) + ' · </small>' : '') + escH(T(a.t, c.p)) + '</div>').join('') : '';
     box.querySelector('.hsnext').textContent = c.ask ? '' : T('Toucher pour continuer ▸');

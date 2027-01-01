@@ -20,7 +20,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 
 | Fichier:ligne | Raison |
 |---|---|
-| `js/15-game.js:1287` | division interne (nom et couleur du jeu) |
+| `js/15-game.js:1289` | division interne (nom et couleur du jeu) |
 | `js/15b-meta-ui.js:61` | nom d'écurie : renommages nettoyés par Ecuries.clean (ni < > " ` { } & \) et filtrés comme le chat |
 | `js/15b-meta-ui.js:90` | énumération interne du jeu, aucune donnée externe |
 | `js/15b-meta-ui.js:92` | énumération interne du jeu, aucune donnée externe |
@@ -32,10 +32,10 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15h-menus.js:234` | énumération interne du jeu, aucune donnée externe |
 | `js/15u-ui3.js:418` | radio générée par le jeu (station et titre internes) |
 | `js/15v-career4.js:133` | énumération interne du jeu, aucune donnée externe |
-| `js/15zq-histoire.js:443` | portrait généré par le jeu (SVG/data-URL interne), nom en textContent à côté |
+| `js/15zq-histoire.js:444` | portrait généré par le jeu (SVG/data-URL interne), nom en textContent à côté |
 | `js/15zzo-zones.js:81` | zones tactiles : action interne énumérée, coordonnées numériques bornées |
-| `js/15zzy-qualifs.js:568` | gommes : énumération interne (nom, lettre, couleur du jeu) |
-| `js/15zzy-qualifs.js:574` | gommes : énumération interne (nom, lettre, couleur du jeu) |
+| `js/15zzy-qualifs.js:571` | gommes : énumération interne (nom, lettre, couleur du jeu) |
+| `js/15zzy-qualifs.js:577` | gommes : énumération interne (nom, lettre, couleur du jeu) |
 | `js/15zzzc-intersaison.js:53` | noms échappés dans le constructeur appelé (standRows : escH sur chaque nom) |
 | `js/15zzze-trophees.js:299` | pastille trophées : icône interne + compteur numérique |
 

@@ -325,7 +325,7 @@ const Chatter = (() => {
     if (R.rolling) S.flag = 'green';          // tour de lancement : ce n'est pas un drapeau jaune (ni la radio, ni le commentateur)
     else if (R.flag !== S.flag) { if (R.flag === 'yellow') { radio('yellow', null, 3, { still: () => G.race.flag === 'yellow' }); cast('yellow', null, 0, 3); } else if (S.flag === 'yellow') { radio('green', null, 3, { still: () => G.race.flag !== 'yellow' }); cast('green', null, 1, 3); } S.flag = R.flag; }
     // météo
-    if (Weather.rain > 0.12 && !S.rain && !Ambiances.neige) { if (radio('rain', null, 2)) { S.rain = true; S.dry = false; cast('rain', null, 0, 2); } }
+    if (Weather.rain > 0.12 && !S.rain && !Ambiances.neige) { if (Weather.wet > 0.65 && !S.rainHard) S.rain = true; else if (radio('rain', null, 2)) { S.rain = true; S.dry = false; cast('rain', null, 0, 2); } }
     if (Weather.wet > 0.65 && !S.rainHard) { if (radio('rainHard', null, 2)) { S.rainHard = true; cast('rainHard', null, 1, 2); } }
     if (S.rain && !S.dry && Weather.rain < 0.03 && Weather.lineWet() < 0.25) { if (radio('dry', null, 2)) { S.dry = true; S.rain = false; S.rainHard = false; cast('dry', null, 0, 2); } }
     // tour par tour, tête de course

@@ -101,7 +101,7 @@ const Scene3D = (() => {
 
   /* ---------- la caméra : elle reste du même côté (z > 0), pour que gauche et droite ne s'échangent jamais ---------- */
   function cadre(n, sp) {
-    const L = lieu(at), h = P.hero, a = tete(sp || h), o = sp === h || !sp ? P[Object.keys(P).find((k) => k !== 'hero')] : h, b = o && !o.cache ? tete(o) : a.clone().add(V(sp === h ? 1.2 : -1.2, 0, 0)), d = b.clone().sub(a).setY(0); const ec = d.length(); d.normalize(); const sd = V(0, 0, 1), c = S.cams[n];
+    const L = lieu(at), h = P.hero, a = tete(sp || h), o = sp === h || !sp ? P[S.face] || P[Object.keys(P).find((k) => k !== 'hero')] : h, b = o && !o.cache ? tete(o) : a.clone().add(V(sp === h ? 1.2 : -1.2, 0, 0)), d = b.clone().sub(a).setY(0); const ec = d.length(); d.normalize(); const sd = V(0, 0, 1), c = S.cams[n];
     if (c) return { p: V(...c.p), l: V(...c.l), f: c.f, k: 0.035 };
     if (n === 'large' || !/^(deux|epaule|gros|moyen)$/.test(n)) {          /* un plan que ce lieu n'a pas : le plan large */ const m = V((L.h[0] + L.a[0]) / 2, 0, (L.h[1] + L.a[1]) / 2); return { p: V(m.x + 0.9, 1.62, m.z + 4.5), l: V(m.x - 0.1, 1.12, m.z - 1.2), f: 40, k: 0.05 }; }
     if (n === 'deux') { const m = a.clone().add(b).multiplyScalar(0.5), t = Math.max(0.9, ec); return { p: V(m.x + 0.35, m.y + 0.05, Math.max(a.z, b.z) + 1.35 + t * 0.72), l: V(m.x, m.y - 0.13, m.z), f: 36, k: 0.04 }; }
@@ -117,11 +117,12 @@ const Scene3D = (() => {
   /* assis à table : les avant-bras posés, les mains qui accompagnent la phrase */
   function mainsTable(s, p, k) { const t = p.t, b = k * Math.max(0, Math.sin(t * 2.3)) * 0.12, y = 0.765, z = 0.44; for (const [a, sg] of [['aL', 0], ['aR', 1]]) s[a] = { r: 'r', k: 1, t: [0.13 + sg * 0.02, y + (sg ? b : b * 0.4), z + (sg ? 0.03 : 0)], f: [-0.45, 0.02 + b * 2, 0.9], n: [0, -1, 0], g: k ? 'large' : 'repos', p: [0.9, -0.5, -0.2] }; }
   function joue(st, s, c) {
-    const tel = auTel(s, c), d = tel ? Object.assign({ cam: 'pilote' }, c.d, { qui: Object.assign({ h: { g: 'telephone', v: humeur(c.t || '') } }, c.d && c.d.qui) }) : c.d || {}, sp = c.w && !tel ? P[c.w] : null, h = P.hero, t = c.t || ''; tour++; if (d.ev) for (const e of [].concat(d.ev)) S.joue(e);
+    const tel = auTel(s, c), d = tel ? Object.assign({ cam: 'pilote' }, c.d, { qui: Object.assign({ h: { g: 'telephone', v: humeur(c.t || '') } }, c.d && c.d.qui) }) : c.d || {}, sp = c.w && !tel ? P[c.w] : null, h = P.hero, t = c.t || ''; tour++; S.face = c.w && c.w !== 'hero' ? c.w : (c.avant && c.avant.w) || S.face;          // l'interlocuteur : la caméra filme ton visage tourné vers lui (avant : vers le premier personnage du lieu, d'où ta nuque en gros plan)
+    if (d.ev) for (const e of [].concat(d.ev)) S.joue(e);
     for (const k in P) { const p = P[k], w = (d.qui || {})[k === 'hero' ? 'h' : k] || {}; if (w.p) { p.root.position.set(w.p[0], 0, w.p[1]); if (w.p[2] != null) p.root.rotation.y = w.p[2]; p.assis = false; } if (w.cache != null) { p.cache = !!w.cache; p.root.visible = !p.cache; } p.parle(0);
       if (p === sp && !c.ask) { bouge(p, d.g || (lieu(at).assis ? 'parle' : TALK[(tour + p.id) % TALK.length]), d.o); p.visage(d.v || humeur(t)); donne(p, d.obj != null ? d.obj : w.obj != null ? w.obj : p.objK); p.dit = 1; }
       else { bouge(p, w.g || (p === h && c.ask ? 'ecoute' : p.objK === 'casque' ? 'casque_bras' : ['ecoute', 'repos', 'bras_croises', 'poches'][(p.id + (tour >> 2)) % 4]), w.o); p.visage(w.v || (p === h && c.ask ? { haut: 0.2, sourire: 0.15 } : { sourire: 0.16, haut: 0.1 })); if (w.obj != null) donne(p, w.obj); p.dit = 0; }
-      p.but = w.vers || (p === sp ? (d.vers || 'h') : sp ? c.w : p === h ? '' : 'h'); }
+      p.but = w.vers || (p === h && c.ask && P[S.face] ? S.face : p === sp ? (d.vers || 'h') : sp ? c.w : p === h ? '' : 'h'); }
     const n = d.cam || (c.bilan ? 'large' : c.ask ? 'pilote' : !sp ? (S.vu ? 'deux' : 'large') : S.dernier === c.w ? 'gros' : S.vu && tour % 3 === 0 ? 'deux' : tour % 2 ? 'epaule' : 'moyen'); S.vu = 1; S.dernier = c.w || '';
     const m = /^reac:(.+)$/.exec(n); filme(m ? 'gros' : n === 'pilote' ? 'moyen' : n, m ? P[m[1] === 'h' ? 'hero' : m[1]] : n === 'pilote' ? h : sp || h); if (!tel && !d.qui && h.auTel) bouge(h, 'repos'); h.auTel = tel; regards(); for (const k in P) if (!P[k].vuU) { P[k].vuU = 1; P[k].fade = 1; P[k].update(0.02); }
     if (!d.cam || /^(epaule|gros|moyen|pilote|deux|reac)/.test(n)) { h.root.updateMatrixWorld(true); filme(plan.n, m ? P[m[1] === 'h' ? 'hero' : m[1]] : n === 'pilote' ? h : sp || h); }

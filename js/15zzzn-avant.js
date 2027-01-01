@@ -26,7 +26,8 @@ const Avant = (() => {
     G.tyLock = false; O = Previ.race(G); O.all = Previ.solve(O); O.averse = RedFlag.at != null ? Math.min(O.n - 1, Math.floor(RedFlag.at / O.T) + 1) : 0;
     if (!O.all.length) { Tele.want(G); return; }
     if (O.lock) Previ.lockAi(G, O, O.all);
-    if (!O.wet && !O.averse && O.max === 0 && !Tyres.free() && !on()) { if (O.lock) mount(G, O.all.find((x) => !Tyres.rain(x.start)) || O.all[0]); Tele.want(G); return; }
+    if (!O.wet && !O.averse && O.max === 0 && !Tyres.free() && !(Weather.plan.forecast > 0.34)) {          // piste sèche, une seule gomme, pas d'arrêt, risque de pluie faible : rien à choisir, pas d'écran
+      if (O.lock) mount(G, O.all.find((x) => !Tyres.rain(x.start)) || O.all[0]); Tele.want(G); return; }
     L = deux(O.all); pick = 0;
     if (!on()) { if (O.lock) mount(G, L[0]); Tele.want(G); return; }
     dom(); G.avantOpen = true; document.body.classList.add('avant'); el.classList.add('on'); draw(G); poser(); el.scrollTop = 0;
