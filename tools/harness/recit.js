@@ -22,7 +22,7 @@ const ACT1 = ['pro_a', 'pro_b', 'pro_c', 's1_new', 's1_lic', 's1_dinner', 's1_fa
 /* une carrière simulée dans la page : saisons jouées par le jeu, réponses tirées au sort ; pick(cr) choisit une offre (index ou -1) */
 function simCareer(o) {
   const G = NASDES.Game, H = NASDES.Hist, out = { log: [], errs: [], qmax: 0 };
-  const c0 = Career.start(1, o.seed, { cat: o.cat, skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c0; G.linkCareer();
+  const c0 = Career.start(1, o.seed, { cat: o.cat, skill: o.skill || 50, seasonLen: 0, raceLen: 0 }); G.root.career = c0; G.linkCareer();
   const cr = G.career, rng = mulberry32(o.seed ^ 0x2f), seenGrid = {};
   H.auto = mulberry32(o.seed);
   if (o.thinkPact) { const ap = H.autoPlay; H.autoPlay = function (st, s, r) { return ap.call(this, st, s, s.id === 's2_pact' ? () => 0.99 : s.id === 's2_grid' ? () => 0 : r); }; }          // « Je réfléchis », puis « D'accord » sur la grille : le pacte tenu (s2_grid, s2_pact_ok, s3_help) ne dépend plus du tirage
@@ -128,9 +128,9 @@ async function partC(br) {
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 }); await L.estimeSolo(page);
     /* lot J : trois saisons pour le profil fort. En changeant d'écurie, la voiture (garage, R&D) reste à l'écurie qu'on quitte, et la
        hiérarchie suit les résultats : avec cette graine, le titre arrive à la 3e saison (P2, P4, P1). Lot 4 (argent) : graine 45 au lieu de 41, mesuré sur six graines avant et après : mêmes places partout, sauf la 41 qui finit 2e au lieu de 1re. PR 112 (vraies durées de course) : graine 48 au lieu de 45, mesuré sur six graines avant et après : écarts d'une ou deux places, titre gagné par la 48 dans les deux cas, plus par la 45. Graine changée avec le lot 1 des finitions : les
-       essais libres retirés décalent les tirages, et l'ancienne graine finissait P2, P3, P3 */
+       essais libres retirés décalent les tirages, et l'ancienne graine finissait P2, P3, P3. Janvier 2027 : adversaires à 20 au lieu de 50 pour ce profil, à 50 le titre ne dépendait que de la graine (six graines : P2 à P4) */
     const r = await page.evaluate(([fn, o]) => { const f = new Function('return ' + fn)(); o.pick = (cr) => { const d = Pilote.dcOf(cr); let i = cr.offers.findIndex((x) => !x.renew && (!x.cat || x.cat === cr.cat)); if (i < 0 && d.years <= 0) i = 0; return i; }; return f(o); },
-      [simCareer.toString(), { seed: 700 + seed, cat: 'gt', seasons: name === 'fort' ? 3 : 2, form }]);
+      [simCareer.toString(), { seed: 700 + seed, cat: 'gt', skill: name === 'fort' ? 20 : 50, seasons: name === 'fort' ? 3 : 2, form }]);
     const ms = r.seen.filter((x) => /^m_/.test(x)); for (const x of ms) all[x] = 1;
     say('  ' + name.padEnd(7) + r.log.join(' · ') + ' · jalons : ' + (ms.join(', ') || 'aucun'));
     if (r.errs.length) fail(name + ' : ' + r.errs[0]);

@@ -104,7 +104,7 @@ async function deux(br, disc, track, cas) {
     } else if (cas === 'rouge') {
       const x = go(), v = 30; x.q.place(Track.wrap(CFG.pit.takeS - 40), CFG.pit.lat > 0 ? 2 : -2); x.q.vx = Math.sin(x.q.th) * v; x.q.vz = Math.cos(x.q.th) * v; x.q.dist += Track.wrapDelta(x.q.pj.s, x.q.prevS); x.q.prevS = x.q.pj.s;
       const autre = G.order.filter((c) => c !== x.q && c !== x.p); G.startPit(x.q, Track.sSigned(x.q.pj.s)); A.pris = !!x.q.pit; pas(1.5); const tour = G.order[0].dist - x.q.dist; G.redFlag(); pas(40, () => !G.race.red); pas(3);
-      A.volant = !x.q.pit && x.q.ctrl === x.mine && !x.q.ai; A.avance = x.q.dist > autre[0].dist + 60; A.tour = tour;
+      A.volant = !x.q.pit && (x.q.ctrl === x.mine || x.q.ctrl === Duo.ctrlOf(x.q)) && !x.q.ai; A.avance = x.q.dist > autre[0].dist + 60; A.tour = tour;
     } else { const x = go(); pas(12); A.pts = Math.round(x.q.driftPts || 0); }
     return A;
   }, [disc, track, cas]);

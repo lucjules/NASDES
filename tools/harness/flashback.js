@@ -72,7 +72,7 @@ async function hauteur(br, name, disc, track, sec) {
   ok(!o.errs.length, t + 'aucune erreur de page' + (o.errs.length ? ' : ' + o.errs[0] : '')); await o.ctx.close();
 }
 async function image(br) {
-  const o = await course(br, 'gt', 'vallon', 6, 16), t = '[sortie de piste] ';
+  const o = await course(br, 'tour', 'vallon', 6, 16), t = '[sortie de piste] ';
   const r = await o.page.evaluate(() => {
     const G = NASDES.Game, P = G.player, V = new THREE.Vector3(), M = new THREE.Matrix4(), out = {};
     const sum = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * (1 + i % 7); return +s.toFixed(3); };

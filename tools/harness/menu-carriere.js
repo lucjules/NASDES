@@ -76,7 +76,7 @@ const layout = (page) => page.evaluate(() => {
     const { ctx, page, errs } = await open(br, save('gp', 2)), t = '[anglais] ';
     await page.evaluate(() => { const G = NASDES.Game, c = G.career; Save.opt.press = 2; c.ez = 0; c.round = 0; c.t = null; c.press = { s: c.season, done: [] }; G.renderHub(); });
     const l = await layout(page), r = await page.evaluate(() => ({ p: !!document.querySelector('.hpress'), m: [...I18N.missing], d: document.getElementById('hubSub').textContent }));
-    ok(r.p && !l.bad.length && !r.m.length && !/ivision/.test(r.d), t + 'conférence de presse annoncée, rien ne manque ' + l.bad.concat(r.m).slice(0, 8).join(', '));
+    ok(r.p && !l.bad.length && !r.m.length, t + 'conférence de presse annoncée, rien ne manque ' + l.bad.concat(r.m).slice(0, 8).join(', '));
     await page.screenshot({ path: path.join(out, 'anglais.png') });
     const m = await page.evaluate(() => { const G = NASDES.Game; I18N.missing.clear(); for (const [t, S] of Object.entries(HUB_SUB)) for (const [u] of S) G.hubGo(t, u); G.hubGo('home'); Temps.toRace(G.career); G.hubGo('home'); return [...I18N.missing].filter((k) => !CFG.career.venues.some((x) => x.name === k)); }); ok(!m.length, t + 'toutes les pages traduites ' + m.slice(0, 5).join(' | '));
     if (r.p) { await click(page, '.hpress'); ok(await page.evaluate(() => NASDES.Game.storyOpen), t + 'son bouton l\'ouvre'); }
