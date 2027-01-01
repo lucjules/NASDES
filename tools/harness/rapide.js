@@ -17,7 +17,7 @@ async function courses() {
   const res = await page.evaluate(([list, sec]) => list.map(([d, t]) => {
     const N = window.NASDES, G = N.Game; G.raceDiscId = d; G.trackOverride = t; G.startRace(3); let s = '', n = 0;
     N.AI.make(G.player, G.rng, 0, false); G.player.ctrl = (c, dt) => N.AI.control(c, dt, G);
-    for (let i = 0; i < sec * 60; i++) { G.update(1 / 60); if (i % 30 === 0) s += G.cars.map((c) => [c.x, c.z, c.vx, c.vz, c.dmg]).join() + '\n'; }
+    for (let i = 0; i < sec * 60; i++) { G.update(1 / 60); if (i % 30 === 0) s += G.cars.filter((c) => !c.absent).map((c) => [c.x, c.z, c.vx, c.vz, c.dmg]).join() + '\n'; }
     G.envGroup.traverse(() => n++); return { s, n, sans: !!window.__sansDecor };
   }), [list, sec]);
   const md5 = (x) => crypto.createHash('md5').update(x).digest('hex');

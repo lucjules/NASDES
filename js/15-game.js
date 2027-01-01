@@ -277,7 +277,8 @@ const Game = {
     for (let k = 0; k < gridCars.length; k++) {
       const car = gridCars[k];
       const q = Starts.slot(this, k), { s, lat } = q;
-      car.comp = Tyres.fold(car === this.player ? this.playerSetup().comp : this.aiComp()); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0;
+      car.comp = Tyres.fold(car === this.player ? this.playerSetup().comp : this.aiComp()); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0; car.tireF = car.tireR = car.ttF = car.ttR = null;          // par essieu aussi : sinon un reste de la course d'avant changeait la suivante
+     
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); if (this.curDisc && this.curDisc.energy) car.fuel = FUEL.tank / 2;          // électrique : poids constant, sans essence
       car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
       car.resetDamage(); car.pit = null; car.hold = false; car.lockT = 0; car.pitStops = 0; car.lastPitLap = -99; car.lastTyreLap = -99; car.retired = false; Starts.put(this, car, k);          // refonte R13 : frein de parking (hold) remis à zéro : une voiture encore arrêtée aux stands à la fin d'une course partait freinée à la suivante (même graine, course différente)
@@ -951,9 +952,8 @@ const Game = {
     else if (!cr && this.curDisc && this.cptSeed != null) Concept.apply(car, qt >= 0 ? Concept.forTeam(qt, 0) : -2, this.curDisc.id);          // lot G : la voiture de l'écurie choisie en course rapide
     if (typeof Inter !== 'undefined') Inter.apply(car, Inter.raceSpec(this));          // audit 8 (lot J) : génération de voitures (caractéristiques et silhouette)
     if (cr && car === this.player && Patron.on(cr)) this.bossCars();
-    if (cr) { const soft = (k, th) => { const base = B[k] * KL[k], f = car.P[k] / base - 1; if (f > th) car.P[k] = base * (1 + th + (f - th) * 0.4); };
-      soft('vMax', 0.06); soft('accel', 0.18); soft('grip', 0.06); soft('brake', 0.06);
-      car.P.wear = Math.max(0.45 * KL.wear, car.P.wear); car.P.armor = Math.max(0.45, car.P.armor); }          /* C39 v3 : plafond doux aussi après concept/génération/pièces patron */
+    /* pas de second plafond ici : P contient déjà les facteurs de la catégorie, le comparer à la voiture de base bridait toute
+       voiture rapide (Grand Prix en carrière : -11 % de vitesse de pointe, -21 % d'adhérence, et le coéquipier épargné) */
   },
   /* championnat, élimination, duels, en ligne : Save.quick.last est la course imposée ; on garde les réglages du joueur (_qBak) */
   persist() { const q = Save.quick.last; if (this._qBak) Save.quick.last = this._qBak; let ok; try { ok = Save.save(this.root); } finally { Save.quick.last = q; } if (!ok && Date.now() - (this._warnedAt || 0) > 300000) { this._warnedAt = Date.now(); this.toast(T('Sauvegarde indisponible : la progression ne sera pas conservée. Exporte ta partie depuis Réglages → Partie.'), 4200); } },
