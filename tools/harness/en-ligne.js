@@ -53,7 +53,7 @@ async function comptes(br, port) {
   await A.page.evaluate(() => Game.showM2('signup')); await sleep(150);
   await A.page.fill('#m2Name', 'Ana Pilote'); await A.page.fill('#m2Pass', 'abc'); await A.page.click('[data-m="create"]'); await sleep(200);
   ok(await soon(A, () => !Online.me) && /6/.test(await m2Msg(A)), 'mot de passe trop court refusé');
-  await A.page.click('[data-m="eye:m2Pass"]'); ok(await soon(A, () => document.getElementById('m2Pass').type === 'text'), 'œil : le mot de passe se montre (un seul champ, plus de confirmation)'); await A.page.fill('#m2Pass', 'motdepasse'); await A.page.press('#m2Pass', 'Enter'); await sleep(900);
+  await A.page.click('[data-m="eye:m2Pass"]'); ok(await soon(A, () => document.getElementById('m2Pass').type === 'text'), 'œil : le mot de passe se montre (un seul champ, plus de confirmation)'); await A.page.fill('#m2Pass', 'motdepasse'); ok(await A.page.evaluate(() => { const k = document.getElementById('m2Keep'), avant = k.checked; k.checked = true; return !avant; }), 'garder la partie en ligne : jamais coché d\'avance'); await A.page.press('#m2Pass', 'Enter'); await sleep(900);
   const resc = await A.page.evaluate(() => { const e = document.querySelector('#m2Resc'); return e ? e.textContent : ''; });
   ok(/^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){3}$/.test(resc), 'compte créé (touche Entrée), code de secours montré (' + resc.length + ' caractères)');
   ok(await soon(A, () => Online.me && Online.me.acc === 1 && Online.me.rev === 1 && Online.me.auto === 1), 'la partie de l\'appareil est dans le compte, envoi automatique');

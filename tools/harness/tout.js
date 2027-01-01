@@ -37,7 +37,7 @@ const G = {
     { n: 'races-3', c: H + 'races.js --max=40 --part=3/4', t: 600, d: 288, r: 2 },
     { n: 'races-4', c: H + 'races.js --max=40 --part=4/4', t: 600, d: 210, r: 2 },
     { n: 'secteurs-drs', c: H + 'secteurs-drs.js --out=%c', t: 500, d: 126, r: 2 },
-    { n: 'depart', c: A + 'depart.js --pairs=gp:road,gt:road', t: 300, d: 28, r: 2 },
+    { n: 'depart', c: A + 'depart.js --pairs=gp:road,tour:road', t: 300, d: 28, r: 2 },
     { n: 'penal-1', c: A + 'penal.js --skip=B,C --seeds=1', t: 900, d: 278, r: 2 },
     { n: 'penal-2', c: A + 'penal.js --skip=B,C --seeds=2', t: 900, d: 428, r: 2 },
     { n: 'penal-3', c: A + 'penal.js --skip=A', t: 900, d: 46, r: 2 },

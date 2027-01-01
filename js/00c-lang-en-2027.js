@@ -1885,5 +1885,6 @@ Object.assign(I18N.en, {          /* volet A v6 : écran partagé */
 "La partie gardée avant le dernier import ou remplacement. La restaurer échange les deux parties : rien n'est perdu.": "The save kept before the last import or replacement. Restoring it swaps the two saves: nothing is lost.",
 "Effacer les voix téléchargées": "Delete downloaded voices",
 "Efface sur cet appareil : carrières, trophées, livrée, réglages, replays, pseudo d'invité, session connectée, copie hors ligne et voix téléchargées. Ton compte et ta sauvegarde en ligne ne sont pas effacés (Mon compte → Supprimer mon compte).": "Deletes from this device: careers, trophies, livery, settings, replays, guest nickname, signed-in session, offline copy and downloaded voices. Your account and online save are not deleted (My account → Delete my account).",
-"{n} min": "{n} min"
+"{n} min": "{n} min",
+"Envoi automatique coupé sur cet appareil : Mon compte pour l'activer.": "Automatic upload is off on this device: turn it on in My account."
 });
