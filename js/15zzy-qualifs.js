@@ -121,8 +121,9 @@
     for (const c of Q.pool) {
       if (c === G.player || !c.ai) continue;
       const late = rng() < 0.15, ls = Q.D * (late ? 0.6 + 0.3 * rng() : (Q.gar ? 0.1 + 0.32 * rng() : 0.05 + 0.55 * rng()));
-      Q.runs.set(c, { ph: 'wait', at: Math.max(0.5, ls - 0.45 * Q.ref), laps: rng() < 0.7 ? 2 : 1, n: 0, base: 0, lap0: 0, sec: [], bad: false, offT: 0, stuck: 0, in0: 0, k: 0.996 + 0.006 * rng() });
-      if (Q.gar) { const r = Q.runs.get(c); r.laps = rng() < 0.3 ? 2 : 1; if (!late) r.next = Q.D * (0.66 + 0.26 * rng()) - 0.45 * Q.ref; }          // garage : une première sortie pour assurer, une seconde en fin de partie
+      Q.runs.set(c, { ph: 'wait', at: Math.max(0.5, ls - (pitLane(Q) ? 1.05 : 0.45) * Q.ref), laps:          // A5 : sortie des stands + tour de sortie complet
+         rng() < 0.7 ? 2 : 1, n: 0, base: 0, lap0: 0, sec: [], bad: false, offT: 0, stuck: 0, in0: 0, k: 0.996 + 0.006 * rng() });
+      if (Q.gar) { const r = Q.runs.get(c); r.laps = rng() < 0.3 ? 2 : 1; if (!late) r.next = Q.D * (0.66 + 0.26 * rng()) - (pitLane(Q) ? 1.05 : 0.45) * Q.ref; }          // garage : une première sortie pour assurer, une seconde en fin de partie
     }
   }
   /* place libre pour entrer : personne de 100 m derrière à 50 m devant (250 m derrière pour une voiture lancée ; moins sur un circuit
@@ -138,10 +139,24 @@
     }
     return true;
   }
+  /* A5 : la voie des stands se conduit en qualifications (formats à garage, stands existants).
+     Sortie de sa boîte au limiteur, tour de sortie complet, rentrée par la voie jusqu'à la boîte.
+     Repli téléporté seulement si les stands n'existent pas sur ce circuit. */
+  const pitLane = (Q) => !!(Q && Q.gar && CFG.pit && !CFG.pit.none && !Track.dirt);
+  const stallSOf = (c) => Pit.stallS(Pit.stallOf(c));
   function enter(G, Q, c, r, s) {
+    if (pitLane(Q)) {
+      c.resetDamage(); c.gone = false; c.group.visible = true; c.capV = 0; c.pit = null; c.hold = false; c.finished = false;
+      c.fuel = FUEL.tank * 0.18; const stk = Q.aiStock && Q.aiStock.get(c); c.tire = stk && stk.used >= 3 ? stk.wear : 0; if (stk && stk.used < 3) stk.used++; c.comp = Tyres.best(Weather.lineWet()) || Q.soft; c.tt = COMP[c.comp] ? COMP[c.comp].topt : c.tt;
+      const ss0 = stallSOf(c); c.place(ss0, CFG.pit.stallLat); c.dist = ss0; c.prevS = c.pj.s; c.lapIdx = -1; c.vx = c.vz = 0;
+      c.restartLat = CFG.pit.lat;
+      const a = c.ai; a.qRun = 'out'; a.lapK = 0.92; a.mode = 'follow'; a.passTarget = null; a.inc = false; a.rj = false; a.rec = false; a.lw = 0; a.lsS = null; a.lat = CFG.pit.stallLat;
+      r.ph = 'out'; r.stuck = 0; r.pitOut = true; r.pitIn = false;
+      return;
+    }
     const f = Track.frame(s, {}), fs = flyStart(G.player), Ls = Line.ready ? Line.latAt(s) : 0, lat = clamp(-Math.sign(Ls || 1) * (Track.HW - 3), -(Track.HW - 3), Track.HW - 3);
     c.resetDamage(); c.gone = false; c.group.visible = true; c.capV = 0; c.restartLat = null; c.pit = null; c.hold = false; c.finished = false;
-    c.fuel = FUEL.tank * 0.5; const stk = Q.aiStock && Q.aiStock.get(c); c.tire = stk && stk.used >= 3 ? stk.wear : 0; if (stk && stk.used < 3) stk.used++; if (Q.gar) c.comp = Tyres.best(Weather.lineWet()) || Q.soft; c.tt = COMP[c.comp] ? COMP[c.comp].topt : c.tt;          // A9/A32 : stock limité aussi pour les IA (3 trains frais par séance, ensuite le train usé)
+    c.fuel = FUEL.tank * 0.18; const stk = Q.aiStock && Q.aiStock.get(c); c.tire = stk && stk.used >= 3 ? stk.wear : 0; if (stk && stk.used < 3) stk.used++; if (Q.gar) c.comp = Tyres.best(Weather.lineWet()) || Q.soft; c.tt = COMP[c.comp] ? COMP[c.comp].topt : c.tt;          // A9 : charge légère (18 %) ; A9/A32 : stock limité aussi pour les IA (3 trains frais par séance, ensuite le train usé)
     c.place(s, lat); c.dist = s - Track.total; c.prevS = c.pj.s; c.lapIdx = -1;
     const v0 = 0.85 * fs.v; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
     const a = c.ai; a.qRun = 'out'; a.lapK = 0.92; a.mode = 'follow'; a.passTarget = null; a.inc = false; a.rj = false; a.rec = false; a.lw = 0; a.lsS = null; a.lat = lat;
@@ -153,7 +168,7 @@
     if (c.ai) { c.ai.qRun = null; c.ai.lapK = 1; }
     r.ph = 'done';
   }
-  function toIn(c, r) { r.ph = 'in'; r.in0 = c.dist; if (c.ai) { c.ai.qRun = 'in'; c.ai.lapK = 0.8; } }
+  function toIn(c, r) { r.ph = 'in'; r.in0 = c.dist; r.pitIn = pitLane(Game.qualy); if (c.ai) { c.ai.qRun = 'in'; c.ai.lapK = 0.8; } }          // A5 : rentrée conduite jusqu'à la boîte
   /* tour lent : une voiture lancée (ou toi, en tour chronométré) arrive dans les 160 m : on s'écarte, côté opposé à la trajectoire */
   function giveWay(G, Q, c, r) {
     let fl = false;
@@ -174,13 +189,23 @@
       if (r.ph === 'wait') {
         if (Q.clock < r.at) continue;
         if (Q.clock > Q.D - Math.max(0.25 * Q.ref, Track.wrap(-flyStart(G.player).s) / Math.max(12, flyStart(G.player).v * 1.15) + 2)) { r.ph = 'done'; r.miss = true; continue; }          // N-A8 : trop tard pour passer la ligne avant le drapeau
+        if (pitLane(Q)) {          // A5 : sortir de sa boîte si la voie est libre autour
+          const ss0 = stallSOf(c), busy = G.cars.some((o) => o !== c && !o.gone && Track.inPit(o.pj.s, o.pj.lat) && Math.abs(Track.wrapDelta(o.pj.s, ss0)) < 26);
+          if (!busy) enter(G, Q, c, r, ss0);
+          continue;
+        }
         const fs = flyStart(G.player);
         for (let back = 0; back <= Math.max(240, Math.min(400, 0.45 * L)); back += 40) { const s = Track.wrap(fs.s - back); if (freeAt(G, Q, c, s)) { enter(G, Q, c, r, s); break; } }
         continue;
       }
       const d = c.dist, v = Math.max(1, Math.hypot(c.vx, c.vz));
       r.stuck = v < 3 ? r.stuck + dt : 0;
-      if (c.out || r.stuck > 6) { if (r.ph === 'lap') r.cut = true; leave(c, r); continue; }          // voiture hors d'usage, ou arrêtée : fin de la sortie
+      if (c.out || r.stuck > 6) { if (r.ph === 'lap') r.cut = true; if (Q.clock < Q.D) Q.holdT = Math.max(Q.holdT || 0, 9); leave(c, r); continue; }          // A10 : gros crash, horloge arrêtée le temps de dégager          // voiture hors d'usage, ou arrêtée : fin de la sortie
+      if (r.pitOut) {          // A5 : dans la voie, puis tour de sortie complet (la ligne ne lance pas le chrono)
+        const ss = Track.sSigned(c.pj.s);
+        if (ss > CFG.pit.exitS || c.pj.lat < CFG.pit.laneIn) { r.pitOut = false; c.restartLat = null; if (c.dist >= 0) c.dist -= L; }
+        else { c.restartLat = CFG.pit.lat; continue; }
+      }
       if (r.ph === 'out' && d >= 0) {
         const tc = Q.clock - d / v;
         if (tc >= Q.D) toIn(c, r);
@@ -199,7 +224,17 @@
           if (r.offT > 0.3) r.bad = true;
         }
       }
-      if (r.ph === 'in' && d - r.in0 > 0.35 * L) {
+      if (r.ph === 'in' && r.pitIn) {          // A5 : viser l'entrée, suivre la voie, disparaître à sa boîte
+        const ss = Track.sSigned(c.pj.s), toEntry = Track.wrapDelta(CFG.pit.entryS, c.pj.s);
+        if (Track.inPit(c.pj.s, c.pj.lat) && ss > CFG.pit.laneStart) {
+          c.restartLat = CFG.pit.lat;
+          if (Math.abs(Track.wrapDelta(stallSOf(c), c.pj.s)) < 14 || ss > CFG.pit.laneEnd - 10) { r.pitIn = false; c.restartLat = null; }
+          else continue;
+        } else if (toEntry > -40 && toEntry < 320) { c.restartLat = CFG.pit.lat; continue; }
+        else if (d - r.in0 > 1.15 * L) r.pitIn = false;          // repli : rentrée manquée, fin de sortie comme avant
+        else continue;
+      }
+      if (r.ph === 'in' && (r.pitIn === false && d - r.in0 > 0.35 * L || d - r.in0 > 1.2 * L)) {
         leave(c, r);
         /* tour gâché (limites de piste, faute, trafic) : plus de 2,5 % du meilleur temps de la séance, ou aucun temps ; s'il reste de quoi
            faire un tour de sortie et un tour lancé avant le drapeau, elle ressort une fois, quelques secondes plus tard */
@@ -208,7 +243,7 @@
         else if (!r.again && (!b || b.t > 1.025 * Q.obLap) && Q.clock + 3 + 0.5 * Q.ref < Q.D) { r.again = 1; r.ph = 'wait'; r.at = Q.clock + 3; r.laps = r.n + 1; }
         continue;
       }
-      if (r.ph === 'out' || r.ph === 'in') giveWay(G, Q, c, r);
+      if ((r.ph === 'out' || r.ph === 'in') && !r.pitOut && (!r.pitIn || Track.wrapDelta(CFG.pit.entryS, c.pj.s) > 320)) giveWay(G, Q, c, r);          // A5 : dans la voie, on suit la voie
     }
   }
   /* fin de partie : les IA rentrent ; un tour lancé en cours ou pas encore fait (partie finie plus tôt, PASSER), une sortie manquée ou
@@ -227,7 +262,13 @@
   }
   /* une partie commence (sans le joueur s'il est éliminé : simulée) */
   function openSeg(G, k) {
-    const Q = G.qualy; Q.seg = k; Q.clock = 0; Q.D = Q.ref * (Q.laps === 1 ? 1.7 : Q.gar ? (Q.segs.length === 1 ? 6.5 : Q.segs.length === 2 ? [5.5, 4.5][k] : [6.5, 5.5, 5.0][k] || 5.0) * (Q.sq ? 0.75 : 1) : k === 0 ? 3.4 : 3.2);          // A7 : parties plus longues, proches des vraies durées (Q1 ≈ 6,5 tours de référence, accélération du temps au garage)
+    const Q = G.qualy; Q.seg = k; Q.clock = 0;
+    /* A7 : durées compressées par défaut ; « Durées réelles » (réglage) donne les vraies minutes de la série
+       (Q1 18, Q2 15, Q3 12 ; shootout 12/10/8 ; hyperpole 15/10 ; groupes FE 10, duels courts ; kart 8 min).
+       Au garage, le temps s'accélère : on n'attend pas 18 minutes les bras croisés. */
+    const REEL = { ko: Q.sq ? [720, 600, 480] : [1080, 900, 720], fast: [600, 600, 360], hp: [900, 600], grp: [600, 420, 300], time: [480] };
+    Q.D = G.profile && G.profile.opt.qdur && REEL[Q.code] && !Q.laps ? REEL[Q.code][k] || REEL[Q.code][REEL[Q.code].length - 1]
+      : Q.ref * (Q.laps === 1 ? 1.7 : Q.gar ? (Q.segs.length === 1 ? 6.5 : Q.segs.length === 2 ? [5.5, 4.5][k] : [6.5, 5.5, 5.0][k] || 5.0) * (Q.sq ? 0.75 : 1) : k === 0 ? 3.4 : 3.2);
     Q.best = new Map(); Q.evI = 0; Q.flash = new Map(); Q.runs = null; Q.fix = 0; Q.go = false;
     if (Q.phys && Q.pool.includes(G.player)) { Q.ev = []; planRuns(G, Q); } else Q.ev = genLaps(G, Q);          // lot A4 : en piste, ou simulée
   }
@@ -286,7 +327,7 @@
     const Q = G.qualy, p = G.player;
     openSeg(G, k); Q.phase = 'out';
     Q.me = { n: 0, base: 0, lap0: 0, cur: 0, sec: [], cls: [], bad: false, offT: 0, delta: null, info: '' };
-    Object.assign(p, Q.keep); p.resetDamage(); if (!Q.gar) p.fuel = FUEL.tank * 0.5;          // charge de qualifications, comme les adversaires (rendue à la fin de la séance)
+    Object.assign(p, Q.keep); p.resetDamage(); if (!Q.gar) p.fuel = FUEL.tank * 0.18;          // charge de qualifications, comme les adversaires (rendue à la fin de la séance)
     placeMe(G, !Q.gar); ChaseCam.snap();
     if (Q.gar) toGarage(G); else if (!auto(G) && (Q.laps === 1 || (k === 0 && BoxQ.peut(G)))) attend(G);          // A3 : choix de gomme avant le tour unique (ovales, terre, stock-car…)
     if (Q.phase !== 'garage') G.flagBanner = { txt: Q.segs.length > 1 ? Q.segs[k].name : nom(), cls: 'fin', until: G.time + 2 };
@@ -317,6 +358,11 @@
   function timing(G, dt) {
     const Q = G.qualy, me = Q.me, p = G.player, L = Track.total, d = p.dist, v = Math.max(1, Math.hypot(p.vx, p.vz));
     if (Q.phase === 'out') {
+      if (Q.pitOut) {          // A5 : sortie de la voie, puis tour de sortie complet
+        const ss = Track.sSigned(p.pj.s);
+        if (ss > CFG.pit.exitS || p.pj.lat < CFG.pit.laneIn) { Q.pitOut = false; p.restartLat = null; p.limiter = false; if (p.dist >= 0) p.dist -= L; G.toast(T('Tour de sortie : chauffe les pneus'), 2200); }
+        else { p.restartLat = CFG.pit.lat; return; }
+      }
       if (d >= 0) {
         const tc = Q.clock - d / v;
         if (tc >= Q.D || (Q.laps && me.n >= Q.laps)) { Q.phase = 'in'; return; }
@@ -329,7 +375,7 @@
     while (me.sec.length < k) { const j = me.sec.length, tc = Q.clock - (x - (j + 1) * L / 3) / v; onSector(G, j, tc - me.lap0 - sum(me.sec, j)); }
     if (x >= L) {
       const tEnd = me.lap0 + sum(me.sec, 3); onLap(G, sum(me.sec, 3));
-      if (tEnd >= Q.D || (Q.laps && me.n >= Q.laps)) { Q.phase = 'in'; return; }
+      if (tEnd >= Q.D || (Q.laps && me.n >= Q.laps)) { if (pitLane(Q) && !auto(G)) { Q.phase = 'inpit'; Q.inT = Q.clock; Q.afterFlag = true; G.toast(T('Drapeau : rentre aux stands par la voie'), 3000); } else Q.phase = 'in'; return; }          // A5
       me.base += L; me.lap0 = tEnd; me.sec = []; me.cls = []; me.bad = false; me.offT = 0; me.delta = null;
       return;
     }
@@ -346,12 +392,23 @@
     Q.t += dt;
     if (Q.phase === 'break') { placeMe(G, false); Q.brk -= dt; tickBreak(G); if (Q.brk <= 0) cont(G); render(G); return; }
     if (Q.phase === 'garage') { garageTick(G, dt); if (Q.phase === 'garage') render(G); return; }
-    Q.clock += dt;
+    if (Q.holdT > 0) {          // A10 : drapeau rouge de qualifications, le chrono de la partie est figé
+      Q.holdT -= dt;
+      if (!Q._holdSaid) { Q._holdSaid = true; G.flagBanner = { txt: T('DRAPEAU ROUGE : HORLOGE ARRÊTÉE'), cls: 'red', until: G.time + 2.6 }; G.toast(T('Accident : la séance est interrompue, le chrono est figé'), 3000); if (Q.phase === 'lap') Q.me.bad = true; }
+      if (Q.holdT <= 0) Q._holdSaid = false;
+    } else Q.clock += dt;
     { const p = G.player; if (Q.phase === 'lap' && Q.runs) for (const [c, r] of Q.runs) { if (c.gone || (r.ph !== 'out' && r.ph !== 'in')) continue; const d = Track.wrapDelta(c.pj.s, p.pj.s); if (d > 0 && d < 45 && Math.abs(c.pj.lat - p.pj.lat) < 3 && Math.hypot(c.vx, c.vz) < 0.75 * Math.hypot(p.vx, p.vz)) { if (!Q._geneT || Q.clock - Q._geneT > 8) { Q._geneT = Q.clock; G.toast(T('Jaune local : voiture lente devant, tour gêné noté par la direction'), 2400); } c.restartLat = clamp(c.pj.lat + (p.pj.lat >= c.pj.lat ? -3.4 : 3.4), -Track.HW + 1.5, Track.HW - 1.5); if (c.ai) c.ai.lapK = Math.min(c.ai.lapK || 0.85, 0.7); } } }          // A10 : jaune local et gêne en qualifications, la voiture lente s'écarte
     timing(G, dt);
+    if (Q.phase === 'inpit') {          // A5 : rentrée conduite jusqu'à ta boîte
+      const p = G.player, ss = Track.sSigned(p.pj.s), v = Math.hypot(p.vx, p.vz);
+      if (auto(G)) { const toEntry = Track.wrapDelta(CFG.pit.entryS, p.pj.s); if (Track.inPit(p.pj.s, p.pj.lat) || (toEntry > -40 && toEntry < 320)) p.restartLat = CFG.pit.lat; }
+      const arrived = Track.inPit(p.pj.s, p.pj.lat) && ss > CFG.pit.laneStart && (Math.abs(Track.wrapDelta(stallSOf(p), p.pj.s)) < 16 || ss > CFG.pit.laneEnd - 12);
+      if (arrived && v < CFG.pit.limit + 3) { p.restartLat = null; p.limiter = false; if (Q.afterFlag) { Q.afterFlag = false; Q.phase = 'in'; } else { toGarage(G); render(G); return; } }
+      else if (Q.clock - (Q.inT || 0) > Math.max(75, Q.ref * 1.6) || p.out) { p.restartLat = null; if (Q.afterFlag) { Q.afterFlag = false; Q.phase = 'in'; } else { toGarage(G); render(G); return; } }          // repli borné
+    }
     if (Q.runs) runs(G, Q, dt);
     reveal(Q, Q.clock, true);
-    if (Q.gar && G.player.out && Q.phase !== 'in') { Q.fix = Q.clock + 0.5 * Q.ref; toGarage(G); render(G); return; }          // accident : retour au garage, l'équipe répare
+    if (Q.gar && G.player.out && Q.phase !== 'in') { Q.fix = Q.clock + 0.5 * Q.ref; Q.holdT = Math.max(Q.holdT || 0, 12); toGarage(G); render(G); return; }          // A10          // accident : retour au garage, l'équipe répare
     if (G.player.out || (Q.phase === 'lap' && Q.clock > Q.D + Q.ref * 2.5)) Q.phase = 'in';          // voiture hors d'usage, ou tour qui n'en finit pas
     if (Q.phase === 'in') endSeg(G);
     render(G);
@@ -374,7 +431,11 @@
      sinon, la partie en cours se termine (tu gardes ton meilleur temps ; sans temps, tu pars dernier de la partie) */
   function skip(G) {
     const Q = G.qualy; if (!Q || Q.phase === 'over') return;
-    if (Q.gar && (Q.phase === 'out' || Q.phase === 'lap') && Q.clock < Q.D) { toGarage(G); render(G); return; }          // en piste, le bouton dit RENTRER
+    if (Q.phase === 'inpit') { if (Q.afterFlag) { Q.afterFlag = false; Q.phase = 'in'; endSeg(G); } else toGarage(G); render(G); return; }          // A5 : PASSER pendant la rentrée = repli immédiat
+    if (Q.gar && (Q.phase === 'out' || Q.phase === 'lap') && Q.clock < Q.D) {
+      if (pitLane(Q) && !Q.pitOut) { Q.phase = 'inpit'; Q.inT = Q.clock; Q.afterFlag = false; G.toast(T('Rentre aux stands : entrée de la voie à l\'intérieur, limiteur dans la voie'), 3200); render(G); return; }          // A5 : RENTRER se conduit
+      toGarage(G); render(G); return;
+    }
     if (Q.phase === 'break') { cont(G); return; }
     const p = G.player;
     if (Q.seg === 0 && !Q.best.has(p)) { if (G.tyreSets) for (const s of G.tyreSets) if (!Tyres.rain(s.k)) s.w = Math.max(s.w, 0.3); leaveGarage(G); Q.pool = Q.pool.filter((c) => c !== p); Q.skipped = true; closeSeg(G); simRest(G); closeAll(G, true); return; }          // A32 : qualifications sautées = stock entamé
@@ -392,20 +453,26 @@
   const auto = (G) => !!G.player.ai || (!!G.ctrlJoueur && G.player.ctrl !== G.ctrlJoueur);          // ta voiture est conduite par l'IA (ctrlJoueur : 16-main.js)
   function attend(G) { const Q = G.qualy, p = G.player; Q.phase = 'garage'; Q.att = true; Q.go = false; Q.ff = false; Q.attComp = Tyres.best(Weather.lineWet()) || Tyres.fold(p.comp); Q.gk = ''; placeMe(G, false); p.gone = true; p.group.visible = false; drawGarage(G); }
   function leaveGarage(G) { const p = G.player, el = document.getElementById('qGar'); p.gone = false; p.group.visible = true; if (el) el.classList.remove('on'); document.body.classList.remove('qgar'); }
-  const outTime = (Q) => { const fs = flyStart(Game.player); return Math.max(0.25 * Q.ref, Track.wrap(-fs.s) / Math.max(12, fs.v * 1.15) + 2); };          // N-A8 : distance réelle du spawn à la ligne, à l'allure de sortie, plus une marge
+  const outTime = (Q) => pitLane(Q) ? Q.ref * 1.12 + 8 : Math.max(0.25 * Q.ref, Track.wrap(-flyStart(Game.player).s) / Math.max(12, flyStart(Game.player).v * 1.15) + 2);          // A5 : voie + tour de sortie complet          // N-A8 : distance réelle du spawn à la ligne, à l'allure de sortie, plus une marge
   const lastGo = (Q) => Q.D - outTime(Q) - Q.clock;          // temps restant pour passer la ligne avant le drapeau en partant maintenant
   /* sortie dégagée : personne sur le point de passer (2,5 s) ni juste devant */
   function clearOut(G) {
+    if (pitLane(G.qualy)) { const ss0 = stallSOf(G.player); return !G.cars.some((o) => o !== G.player && !o.gone && Track.inPit(o.pj.s, o.pj.lat) && Math.abs(Track.wrapDelta(o.pj.s, ss0)) < 26); }          // A5 : voie libre autour de ta boîte
     const s = flyStart(G.player).s;
     for (const o of G.cars) { if (o === G.player || o.gone) continue; const d = Track.wrapDelta(o.pj.s, s); if (d > -Math.max(40, 2.5 * Math.hypot(o.vx, o.vz)) && d < 40) return false; }
     return true;
   }
   function out(G) {
-    const Q = G.qualy; if (Q && Q.att && Q.phase === 'garage') { Q.att = false; leaveGarage(G); Object.assign(G.player, Q.keep); if (Q.attComp != null) { G.player.comp = Q.attComp; G.player.tire = 0; G.player.tt = COMP[Q.attComp].topt - 8; } G.player.fuel = FUEL.tank * 0.5; placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; return; }
+    const Q = G.qualy; if (Q && Q.att && Q.phase === 'garage') { Q.att = false; leaveGarage(G); Object.assign(G.player, Q.keep); if (Q.attComp != null) { G.player.comp = Q.attComp; G.player.tire = 0; G.player.tt = COMP[Q.attComp].topt - 8; } G.player.fuel = FUEL.tank * 0.18; placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; return; }
     if (!Q || Q.phase !== 'garage' || !Q.pick || lastGo(Q) <= 0 || (Q.fix || 0) > Q.clock) return;
     if (!clearOut(G) && !(Q.go && Q.clock - Q.go > 10)) { if (!Q.go) Q.go = Q.clock || 0.01; Q.ff = false; drawGarage(G); return; }          // feu rouge en sortie des stands : on attend le trou
-    const p = G.player; leaveGarage(G); p.resetDamage(); p.comp = Q.pick.k; p.tire = Trains.mount(G, p, p.comp, Q.pick); p.tt = COMP[p.comp].topt - 8; p.fuel = FUEL.tank * 0.5;
-    placeMe(G, true); ChaseCam.snap(); Q.phase = 'out'; Q.go = false; Q.me.cls = []; Q.me.sec = [];
+    const p = G.player; leaveGarage(G); p.resetDamage(); p.comp = Q.pick.k; p.tire = Trains.mount(G, p, p.comp, Q.pick); p.tt = COMP[p.comp].topt - 8; p.fuel = FUEL.tank * 0.18;
+    if (pitLane(Q)) {          // A5 : départ de ta boîte, au limiteur dans la voie
+      const ss0 = stallSOf(p); p.place(ss0, CFG.pit.stallLat); p.dist = ss0; p.prevS = p.pj.s; p.lapIdx = -1; p.vx = p.vz = 0;
+      p.restartLat = CFG.pit.lat; p.limiter = true; Q.pitOut = true;
+      G.toast(T('Sors de ta boîte au limiteur ({n} km/h), puis tour de sortie', { n: Math.round(CFG.pit.limit * 3.6) }), 3200);
+    } else placeMe(G, true);
+    ChaseCam.snap(); Q.phase = 'out'; Q.go = false; Q.me.cls = []; Q.me.sec = [];
   }
   /* un pas de la piste sans le joueur (temps accéléré) : les IA, leurs tours, le chrono */
   function miniStep(G, dt) {
@@ -419,7 +486,8 @@
   }
   function garageTick(G, dt) {
     const Q = G.qualy; if (Q.att) { if (auto(G)) out(G); else drawGarage(G); return; }          // pilote automatique : personne n'appuiera sur le bouton
-    Q.clock += dt; if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
+    if (Q.holdT > 0) Q.holdT -= dt; else Q.clock += dt;          // A10 : horloge figée sous drapeau rouge
+    if (Q.runs) runs(G, Q, dt); reveal(Q, Q.clock, true);
     if (auto(G) && (Q.fix || 0) <= Q.clock) { out(G); if (Q.phase !== 'garage') return; }          // pilote automatique : personne n'appuiera sur EN PISTE
     if (Q.go) { out(G); if (Q.phase !== 'garage') return; }
     if (Q.ff || lastGo(Q) <= 0) {          // jusqu'à huit fois plus vite, sans dépasser 9 ms par image : un téléphone lent avance moins vite mais ne saccade pas
@@ -491,7 +559,7 @@
       const slot = qs > 0 ? qs - 1 : rows.length;          // sans temps : fond de grille (sauf place de départ choisie dans le menu de course rapide)
       rows.splice(Math.min(rows.length, Math.max(0, slot)), 0, { c: p, t: Infinity, seg: -1 });
     }
-    if (G.curDisc && G.curDisc.id === 'gp' && rows.length && isFinite(rows[0].t)) { const lim = rows[0].t * 1.07, dnq = rows.filter((o) => isFinite(o.t) && o.t > lim); if (dnq.length && dnq.length < rows.length) { rows.splice(0, rows.length, ...rows.filter((o) => !dnq.includes(o)), ...dnq); if (dnq.some((o) => o.c === p)) G.toast(T('Hors des 107 % : tu pars du fond de la grille'), 3200); } }          // A11 : règle des 107 % en Grand Prix
+    if (G.curDisc && G.curDisc.id === 'gp' && rows.length && isFinite(rows[0].t)) { const lim = rows[0].t * 1.07, dnq = rows.filter((o) => isFinite(o.t) && o.t > lim); if (dnq.length && dnq.length < rows.length) { rows.splice(0, rows.length, ...rows.filter((o) => isFinite(o.t) && !dnq.includes(o)), ...dnq, ...rows.filter((o) => !isFinite(o.t))); if (dnq.some((o) => o.c === p)) G.toast(T('Hors des 107 % : tu pars du fond de la grille'), 3200); } }          // A11 : règle des 107 % en Grand Prix ; sans temps derrière les hors-délai
     G.qualyRes = rows.map((o, i) => ({ id: o.c.id, name: o.c.name, num: o.c.num, t: o.t, pos: i + 1, seg: o.seg, segName: o.seg >= 0 && Q.segs.length > 1 ? Q.segs[o.seg].name : '' }));
     G.qualyInfo = { code: Q.code, segs: Q.segs.map((s) => s.name), last: Q.segs.length - 1 };
     Rules.regrid(G, rows.map((o) => o.c));
@@ -551,7 +619,7 @@
     setT($('qySeg'), Q.segs.length > 1 ? Q.segs[Q.seg].name : T(nom()));
     const left = Q.D - Q.clock, ck = $('qyClock');
     setT(ck, Q.phase === 'break' ? '' : left > 0 ? clk(left) : '🏁'); setC(ck, left > 0 ? '' : 'end');
-    setT($('qyTxt'), Q.phase === 'out' ? T('Tour de sortie') : Q.phase === 'lap' ? fmtTime(me.cur) + (left <= 0 ? ' · ' + T('dernier tour') : '') : Q.phase === 'break' || Q.phase === 'garage' ? T('Au stand') : '');
+    setT($('qyTxt'), Q.phase === 'inpit' ? T('Rentrée aux stands') : Q.phase === 'out' ? T(Q.pitOut ? 'Sortie des stands' : 'Tour de sortie') : Q.phase === 'lap' ? fmtTime(me.cur) + (left <= 0 ? ' · ' + T('dernier tour') : '') : Q.phase === 'break' || Q.phase === 'garage' ? T('Au stand') : '');
     const view = Q.phase === 'lap' && me.sec.length ? me : me.last || null;
     for (let k = 0; k < 3; k++) {
       const el = $('qyS' + (k + 1)), v = view && view.sec[k];
@@ -563,7 +631,7 @@
     else if (Q.phase === 'lap' && me.delta != null) { setT(de, 'Δ ' + sgn(me.delta)); setC(de, me.delta <= 0 ? 'g' : 'r'); }
     else { setT(de, ''); setC(de, ''); }
     setT($('qyPos'), pos ? 'P' + pos : ''); setT($('qyLast'), t3(me.last && !me.last.bad ? me.last.t : NaN)); setT($('qyBest'), t3(b ? b.t : NaN)); setC($('qyBest'), b && b.t <= Q.obLap ? 'ob' : '');
-    setT($('qySkip'), Q.phase === 'break' ? T('CONTINUER') : Q.gar && Q.phase !== 'garage' && left > 0 ? T('RENTRER') : T('PASSER'));
+    setT($('qySkip'), Q.phase === 'break' ? T('CONTINUER') : Q.phase === 'inpit' ? T('PASSER') : Q.gar && Q.phase !== 'garage' && left > 0 ? T('RENTRER') : T('PASSER'));
   }
   /* tour de classement télé (Classement.tower) : la partie en cours, puis les éliminés */
   function board(G) {

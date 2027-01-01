@@ -11,14 +11,14 @@ const Save = (() => {
      les carrières forment une liste (60 au plus, MAX_CAREERS) ; la course rapide garde sa propre mémoire.
      Nouvelle clé : les anciennes sauvegardes (profils v2) ne sont pas reprises. */
   const KEY = CFG.brand.key, MAX_CAREERS = 60;
-  const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 7, autoLv: 7, autoTop: 7, qv: 4, hudv: 2, ckhud: 1, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 100, vv: 1, vib: 1, map: 1, cam: 6, camv: 1, mirror: 2, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
+  const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 7, autoLv: 7, autoTop: 7, qv: 4, hudv: 2, ckhud: 1, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, qdur: 1, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 100, vv: 1, vib: 1, map: 1, cam: 6, camv: 1, mirror: 2, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
     assist: 2, brakeA: 2, abs: 1, tc: 2, rline: 2, esp: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 4, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
     lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 3, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 3, chrono: 1, drs: 2, p2p: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vvent: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1, msgs: 1, press: 2,
     ffb: 5, ffbv: 3, ffbi: 1, vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, startV: 1, formV: 1, scHold: 1, galaQ: 1, prep: 1, tvintro: 2, tvgfx: 1, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'look', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost', 'mUp', 'mDown', 'mLeft', 'mRight', 'mOk'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const sysMotion = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0; } catch (e) { return 0; } };          // B68
-  const optDefaults = () => ({ views: [], laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, hudv: 2, ckhud: 0, draw: 2, fpsCap: coarse() ? 1 : 2, formation: 1, formV: 1,          // tactile : 60 i/s par défaut (batterie) ; réglable dans Graphismes qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, camv: 1, mirror: 0, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
+  const optDefaults = () => ({ views: [], laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, hudv: 2, ckhud: 0, draw: 2, fpsCap: coarse() ? 1 : 2, formation: 1, formV: 1, qdur: 0,          // tactile : 60 i/s par défaut (batterie) ; réglable dans Graphismes qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, camv: 1, mirror: 0, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
     assist: 1, brakeA: 1, abs: 1, tc: 2, rline: 0, esp: 1, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
     lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 0, chrono: 0, drs: coarse() ? 1 : 2, p2p: 1, cb: 0, txt: 0, motion: sysMotion(), onehand: 0, veng: 100, vfx: 100, vvent: 100, vmus: 60, vvoice: 100, vrate: 1, racemusic: 0, msgs: 1, press: 1,          // B31 : « Complet » tient sa promesse (Messages : Tous)
     ffb: 3, ffbv: 2, ffbi: 0, vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 1, startV: 1, scHold: 1, galaQ: 0, prep: 1, tvintro: 2, tvgfx: 1, irep: 1, flash: 3, carmap: 1, mouse: 0, mousek: 2, mousebtn: 0 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
@@ -29,7 +29,7 @@ const Save = (() => {
     started: false, level: 1, phys: 0, seed: 1, ecoV: 4, prio: 0, boss: null, t: null, inv: null, perso: null, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', proj: [], fac: 0, reg: null }, staff: { eng: 0, tech: 0 } });
-  const metaDefaults = () => ({ mdl: {}, kit: {}, cs: {}, ach: {}, medals: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
+  const metaDefaults = () => ({ mdl: {}, kit: {}, cs: {}, ach: {}, medals: {}, medalCfg: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
     unlock: { cats: (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []).filter((k) => k.open).map((k) => k.id) } });
   /* course rapide : sa propre configuration (catégorie, circuit, durée, niveau des IA, règles, aides pour la course), ses favoris, ses records */
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
@@ -116,7 +116,7 @@ const Save = (() => {
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
     o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.ez = int(c.ez, 0, 1, 0); o.calC = c.calC ? int(c.calC, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calS = c.calS ? int(c.calS, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calG = c.calG ? int(c.calG, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calV = c.calV ? int(c.calV, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season;          // calendrier varié : dès la saison suivante si celle-ci est commencée
     if (typeof c.era === 'string' && Epoques.has(Epoques.catOf(c.era))) o.era = c.era;          // époque de départ ; absente : celle par défaut
-    o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0); o.crisis = c.crisis ? 1 : 0; o.ageCarry = num(c.ageCarry, 0, 2, 0);
+    o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0); o.crisis = int(c.crisis, 0, 2, 0); o.ageCarry = num(c.ageCarry, 0, 2, 0);
     if (c.aids && typeof c.aids === 'object') { for (const k of QA) o.aids[k] = int(c.aids[k], -1, OPT_MAX[k], -1); if (c.aids.brakeA == null && o.aids.assist >= 0) o.aids.brakeA = o.aids.assist; }          // B26 : ancienne ligne unique, le freinage garde la valeur qu'il avait
     o.aidsV = c.aidsV === 1 ? 1 : 0;          // 0 : carrière d'avant la correction des aides d'histoire (voir sanBox)
     const MODELS = typeof CAR_MODELS !== 'undefined' ? CAR_MODELS.map((m) => m.id) : ['std'];
@@ -131,6 +131,7 @@ const Save = (() => {
     o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
     o.boss = Patron.san(c.boss, c.rd, c.rep);                                          // audit 8 (lot G) : l'écurie du pilote-patron
     if (o.boss && (o.owner || o.storySlot)) o.boss = null; if (o.boss) { o.boss.t = o.team = o.dc.team; }          // jamais deux écuries à soi ; la place de l'écurie est celle du pilote
+    Career2.migrateFans(o, o.boss ? o.boss.fan : 0);          /* C10 v3 : fusion des deux compteurs fans, sans perte (voir 13c-career2.js) */
     if (o.boss && Passe.is(c.past)) o.past = c.past;          // le passé choisi à la création de l'écurie (15zzzo-creation.js)
     o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
     o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)
@@ -166,7 +167,8 @@ const Save = (() => {
   function sanMeta(m) {                // commun à tout le jeu : trophées, médailles, compteurs, livrée, catégories débloquées
     const o = metaDefaults(); if (!m || typeof m !== 'object') return o;
     if (m.ach && typeof m.ach === 'object') for (const a of ACH) if (m.ach[a.id]) o.ach[a.id] = 1;
-    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 1200)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,28}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
+    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 1200)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,28}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
+    if (m.medalCfg && typeof m.medalCfg === 'object') for (const k of Object.keys(m.medalCfg).slice(0, 1200)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,28}$/.test(k) && typeof m.medalCfg[k] === 'string' && /^[a-z0-9 ]{1,40}$/.test(m.medalCfg[k])) o.medalCfg[k] = m.medalCfg[k];          /* C26 v3 : réglages de la médaille gardée */          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24);
       o.paint.pat = int(m.paint.pat, 0, LIVERY.PATTERNS.length - 1, 1); o.paint.bc = int(m.paint.bc, -1, 0xffffff, -1); o.paint.ac = int(m.paint.ac, -1, 0xffffff, -1); o.paint.font = int(m.paint.font, 0, LIVERY.FONTS.length - 1, 0);
@@ -185,7 +187,8 @@ const Save = (() => {
     if (m.unlock && typeof m.unlock === 'object' && Array.isArray(m.unlock.cats)) for (const id of m.unlock.cats) if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === id) && !o.unlock.cats.includes(id)) o.unlock.cats.push(id);
     if (m.cups && typeof m.cups === 'object') { o.cups = {}; for (const d of DISCIPLINES) { const c = m.cups[d.id]; if (c && typeof c === 'object') { const pts = {}; if (c.pts && typeof c.pts === 'object') for (const id of Object.keys(c.pts).slice(0, 40)) pts[int(+id, 0, 99, 0)] = int(c.pts[id], 0, 99999, 0); o.cups[d.id] = { r: int(c.r, 0, 5, 0), pts, best: int(c.best, 0, 3, 0) }; } } }
     if (m.daily && typeof m.daily === 'object') o.daily = { d: int(m.daily.d, 0, 99999999, 0), best: int(m.daily.best, 0, 3, 0), n: int(m.daily.n, 0, 9999, 0) };
-    if (!Ach.paintOk(o, o.paint.c)) o.paint.c = 0; if (o.paint.bc >= 0 && !Ach.freeColOk(o, o.paint.bc)) o.paint.bc = -1; if (o.paint.ac >= 0 && !Ach.freeColOk(o, o.paint.ac)) o.paint.ac = -1;          // accent libre contrôlé comme la carrosserie (N-C22) if (!Ach.classOk(o, o.klass)) o.klass = 0;          // volet C : la couleur libre ne reproduit plus une peinture verrouillée      // jamais une peinture ou une classe non débloquée
+    if (!Ach.paintOk(o, o.paint.c)) o.paint.c = 0; if (o.paint.bc >= 0 && !Ach.freeColOk(o, o.paint.bc)) o.paint.bc = -1; if (o.paint.ac >= 0 && !Ach.freeColOk(o, o.paint.ac)) o.paint.ac = -1;          // accent libre contrôlé comme la carrosserie (N-C22)
+    if (!Ach.classOk(o, o.klass)) o.klass = 0;          // jamais une classe non débloquée (était avalé par le commentaire ci-dessus)          // volet C : la couleur libre ne reproduit plus une peinture verrouillée      // jamais une peinture ou une classe non débloquée
     return o;
   }
   const sanOpt = (d) => {
@@ -218,6 +221,7 @@ const Save = (() => {
     const o = {}; if (!d || typeof d !== 'object') return o;
     const ax = (m, pedal) => (m && typeof m === 'object' ? (pedal ? { i: int(m.i, 0, 31, 0), rest: num(m.rest, -1, 1, 0), full: num(m.full, -1, 1, 1) } : { i: int(m.i, 0, 31, 0), inv: m.inv === true }) : null);
     const st = ax(d.steer, false), g = ax(d.gas, true), b = ax(d.brake, true); if (st) o.steer = st; if (g) o.gas = g; if (b) o.brake = b;
+    if (d.btns && typeof d.btns === 'object') { const btns = {}; for (const k of ['padY', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost']) if (Number.isInteger(d.btns[k]) && d.btns[k] >= 0 && d.btns[k] <= 31) btns[k] = d.btns[k]; if (Object.keys(btns).length) o.btns = btns; }          // B69 : boutons manette remappés
     return o;
   }
   function sanQCfg(d) {
@@ -490,6 +494,23 @@ const Save = (() => {
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
   return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: (k) => { if (k) delete over[k]; else over = {}; }, setUser, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, restoreCareer, unlocked, unlockCat, exportText, importText, importInfo, peekImport, avantImportInfo, restoreAvantImport, get truncated() { return truncated; }, clearTruncated: () => { truncated = 0; }, checksum, sanitize, sanOpt, careerDefaults, raceOpt, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
     get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box && box.careers ? box.careers.length : 0; }, writeBox: write };
+})();
+
+/* C26 (v3) : les réglages avec lesquels une médaille a été gagnée, gardés à côté d'elle et affichés.
+   Code compact a/b/e/t/g/f/s/c = direction, freinage, ESP, antipatinage, gaz auto, flashbacks,
+   niveau des adversaires, rattrapage. Une médaille d'avant n'a pas de code : « réglages inconnus ». */
+const MedalCfg = (() => {
+  const snap = () => { const o = Save.opt || {}, q = (Save.quick && Save.quick.last) || {};
+    return ['a' + (o.assist | 0), 'b' + (o.brakeA | 0), 'e' + (o.esp | 0), 't' + (o.tc | 0), 'g' + (o.autogas | 0), 'f' + (o.flash | 0), 's' + clamp(q.skill == null ? (o.skill | 0) : q.skill | 0, 0, 100), 'c' + (q.cu ? 1 : 0)].join(' '); };
+  const note = (meta, key, medal) => { if (!meta || !key || !(medal > 0)) return; meta.medalCfg = meta.medalCfg || {}; meta.medalCfg[key] = snap(); };
+  function text(meta, key) {
+    const code = meta && meta.medalCfg && meta.medalCfg[key]; if (!code) return T('réglages inconnus (médaille d\'avant)');
+    const v = {}; for (const w of code.split(' ')) v[w[0]] = +w.slice(1);
+    const lvl = (n) => T(['sans', 'légère', 'forte'][clamp(n | 0, 0, 2)]);
+    return T('aides direction {a}, freinage {b}, ESP {e}, antipatinage {t} · gaz auto {g} · flashbacks {f} · adversaires {s} · rattrapage {c}',
+      { a: lvl(v.a), b: lvl(v.b), e: lvl(v.e), t: lvl(v.t), g: T(v.g ? 'oui' : 'non'), f: T(['aucun', '1', '3', '5', '10', 'illimités'][clamp(v.f | 0, 0, 5)]), s: v.s | 0, c: T(v.c ? 'oui' : 'non') });
+  }
+  return { snap, note, text };
 })();
 
 const BRANDS = Marques.names('oval');          // contrats de course : les marques du jeu (04a-marques.js)

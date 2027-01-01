@@ -33,6 +33,7 @@ const Ecuries = (() => {
   const hexN = (s) => parseInt(String(s).slice(1), 16) || 0;
   /* un nom affiché dans l'interface : ni balise, ni guillemet, ni accolade (paramètres des traductions), espaces simples */
   const clean = (s, n) => Array.from(String(s == null ? '' : s).replace(/[<>"`{}&\\\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim()).slice(0, n).join('').trim();
+  const cleanF = (s, n) => { const t = clean(s, n); return typeof netFilter === 'function' ? netFilter(t).trim() : t; };          // noms partagés par code OVE1 : filtrés comme le chat (D50)
   const lum = (h) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(h >> 16 & 255) + 0.7152 * f(h >> 8 & 255) + 0.0722 * f(h & 255); };
   /* couleur d'un texte sur l'interface sombre : la même teinte, éclaircie par pas jusqu'à rester lisible */
   function uiCol(h) {
@@ -47,9 +48,9 @@ const Ecuries = (() => {
   function san(x) {
     const o = {}; if (!x || typeof x !== 'object' || Array.isArray(x)) return o;
     for (let i = 0; i < NT; i++) {
-      const q = x[i]; if (!q || typeof q !== 'object') continue; const e = {}, n = clean(q.n, NAME), c = col(q.c), a = col(q.a);
+      const q = x[i]; if (!q || typeof q !== 'object') continue; const e = {}, n = cleanF(q.n, NAME), c = col(q.c), a = col(q.a);
       if (n && n !== DEF[i].name) e.n = n; if (c != null && c !== hexN(DEF[i].col)) e.c = c; if (a != null && a !== hexN(DEF[i].c2)) e.a = a;
-      if (Array.isArray(q.d)) { const d = [0, 1].map((k) => { const s = drvDef(i, k) ? clean(q.d[k], DRV) : ''; return s === drvDef(i, k) ? '' : s; }); if (d[0] || d[1]) e.d = d; }
+      if (Array.isArray(q.d)) { const d = [0, 1].map((k) => { const s = drvDef(i, k) ? cleanF(q.d[k], DRV) : ''; return s === drvDef(i, k) ? '' : s; }); if (d[0] || d[1]) e.d = d; }
       if (Object.keys(e).length) o[i] = e;
     }
     return o;

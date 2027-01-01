@@ -23,10 +23,23 @@ const Drs = {
   key: '', list: [],
   /* un seul réglage pour le joueur (Désactivé, Automatique, À la touche) ; le reste est la règle de la série : à moins d'une seconde à la détection,
      dès le 3e tour, sur les trois plus longues lignes droites, jamais sur piste mouillée. acc, cap : poussée (m/s²) et plafond (× vitesse de pointe) */
+  /* A49 : les zones sont des données du circuit, comme en vrai (2 zones en ville, 4 sur le grand tracé,
+     détection plus ou moins loin avant l'ouverture). Hors table : selon la longueur et le thème. */
+  CIRCUITS: {
+    city: { zones: 2, min: 150, det: 70 }, urban: { zones: 2, min: 150, det: 70 }, port: { zones: 2, min: 160, det: 80 },
+    corniche: { zones: 2, min: 190, det: 100 }, riviera: { zones: 2, min: 180, det: 90 },
+    road: { zones: 3, min: 220, det: 120 }, roads: { zones: 2, min: 200, det: 100 }, roadl: { zones: 4, min: 240, det: 150 },
+    vallon: { zones: 3, min: 200, det: 110 }, rovalin: { zones: 3, min: 260, det: 140 }, roval: { zones: 3, min: 260, det: 140 }
+  },
+  circuit() {
+    const d = Track.def || {}, c = Drs.CIRCUITS[d.id]; if (c) return c;
+    const street = /^(city|urban|port|riviera)$/.test(d.theme || ''), L = Track.total || 3000;
+    return street ? { zones: 2, min: 160, det: 80 } : L > 5500 ? { zones: 4, min: 240, det: 150 } : L > 3800 ? { zones: 3, min: 210, det: 120 } : { zones: 2, min: 190, det: 100 };
+  },
   cfg(G) {
-    const m = Save.raceOpt(G).drs, mode = m == null ? 2 : m;
-    if (G && G.curDisc && G.curDisc.active) return { mode: mode && 1, gap: Infinity, lap: 1, zones: 6, min: 200, acc: 1.5, cap: 1.06 };          // ailerons actifs (époque 2026) : tout le monde, à chaque ligne droite, sans rien toucher
-    return { mode, gap: 1, lap: 2, zones: 4, min: 180, acc: 1.5, cap: 1.06 };          // A49 : zones dès le 2e tour, choisies avant un freinage
+    const m = Save.raceOpt(G).drs, mode = m == null ? 2 : m, c = Drs.circuit();
+    if (G && G.curDisc && G.curDisc.active) return { mode: mode && 1, gap: Infinity, lap: 1, zones: 6, min: 200, det: 120, acc: 1.5, cap: 1.06 };          // ailerons actifs (époque 2026) : tout le monde, à chaque ligne droite, sans rien toucher
+    return { mode, gap: 1, lap: 2, zones: c.zones, min: c.min, det: c.det, acc: 1.5, cap: 1.06 };          // A49 : zones du circuit, dès le 2e tour, choisies avant un freinage
   },
   oval() { const d = Track.def; return !!d && d.bankDeg > 0 && !(d.segs || []).some((q) => q[0] === 'A' && q[1] < 0); },
   /* la course a-t-elle un aileron mobile ? Grand Prix (DISC.drs) ou ailerons actifs (DISC.active) ; jamais sur ovale, sur terre, en derby ou en drift */
@@ -35,7 +48,7 @@ const Drs = {
     return !!D.drs || !!D.active;          // l'époque décide : pas d'aileron mobile avant qu'il existe
   },
   zones() {
-    const G = typeof Game !== 'undefined' ? Game : null, C = (G && G._drsC) || Drs.cfg(G), k = Track.def.id + ':' + Math.round(Track.total) + ':' + C.zones + ':' + C.min; if (k === Drs.key) return Drs.list;
+    const G = typeof Game !== 'undefined' ? Game : null, C = (G && G._drsC) || Drs.cfg(G), k = Track.def.id + ':' + Math.round(Track.total) + ':' + C.zones + ':' + C.min + ':' + (C.det || 120); if (k === Drs.key) return Drs.list;
     const L = Track.total, ds = 10, n = Math.floor(L / ds), st = [];
     for (let i = 0; i < n; i++) st.push(Track.cornerRadius(i * ds, 0) > 450);
     const runs = []; let i0 = st.indexOf(false); if (i0 < 0) i0 = 0;
@@ -43,7 +56,7 @@ const Drs = {
       const i = (i0 + k2) % n;
       if (st[i] && a < 0) a = k2; else if (!st[i] && a >= 0) { runs.push([(i0 + a) * ds % L, (k2 - a) * ds]); a = -1; }
     }
-    Drs.list = runs.filter((r) => r[1] >= C.min).map((r) => { const after = Math.abs(Track.curvAt ? Track.curvAt(r[0] + r[1] + 60) : 0); return [r[0], r[1], r[1] * (after > 0.004 ? 1.25 : 0.8)]; }).sort((x, y) => y[2] - x[2]).slice(0, C.zones).map(([s0, len]) => ({ a: Track.wrap(s0 + 30), b: Track.wrap(s0 + len - 70), d: Track.wrap(s0 - 120), len: len - 100 }));          // A49 : une ligne droite qui finit sur un freinage vaut mieux qu'une ligne droite sans dépassement au bout
+    Drs.list = runs.filter((r) => r[1] >= C.min).map((r) => { const after = Math.abs(Track.curvAt ? Track.curvAt(r[0] + r[1] + 60) : 0); return [r[0], r[1], r[1] * (after > 0.004 ? 1.25 : 0.8)]; }).sort((x, y) => y[2] - x[2]).slice(0, C.zones).map(([s0, len]) => ({ a: Track.wrap(s0 + 30), b: Track.wrap(s0 + len - 70), d: Track.wrap(s0 - (C.det || 120)), len: len - 100 }));          // A49 : une ligne droite qui finit sur un freinage vaut mieux qu'une ligne droite sans dépassement au bout
     Drs.key = k; return Drs.list;
   },
   inside(s, a, b) { const Lz = Track.wrap(b - a); return Track.wrap(s - a) <= Lz; },
@@ -293,7 +306,10 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       for (const c of this.cars) if (!c.absent) c.startLane = Starts.laneOf(this, c.pj.lat);          // chacun garde la file de sa place de grille
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
-      const longRace = (R.laps || 0) >= 8, paceT = Math.min(this.startMode === 'rollform' || this.startMode === 'formation' ? (longRace ? 90 : 25) : (longRace ? 45 : 10), (this.startMode === 'rollform' || this.startMode === 'formation' || longRace ? 1.0 : 0.65) * Track.total / CFG.race.paceSpeed);          // A16 : tour de lancement/formation complet sur les courses de 8 tours et plus
+      const longRace = (R.laps || 0) >= 5;
+      /* A15 : en formation, la voiture de sécurité s'écarte ~450 m avant la grille : le retour à la case se conduit (phase restart) */
+      const paceT = this.startMode === 'formation' && longRace ? clamp((Track.total - 450) / CFG.race.paceSpeed, 20, 90)
+        : Math.min(this.startMode === 'rollform' || this.startMode === 'formation' ? (longRace ? 90 : 25) : (longRace ? 45 : 10), (this.startMode === 'rollform' || this.startMode === 'formation' || longRace ? 1.0 : 0.65) * Track.total / CFG.race.paceSpeed);          // A16 : tour de lancement/formation complet sur les courses de 5 tours et plus
       R.flagT = CFG.race.cautionMin - paceT; R.clearT = 8;          // (cette ligne était restée dans le commentaire : le lancement durait 35 s de plus)
       this.flagBanner = { txt: T(form ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), cls: 'yel', until: this.time + 3 };
       if (this.startMode === 'single') { PaceCar.hide(); R.cphase = 'restart'; R.restartT = 0; R.single = true; this.flagBanner = { txt: T('LANCEMENT : DEUX PAR DEUX'), cls: 'yel', until: this.time + 3 }; }          // karting : pas de voiture de sécurité
@@ -359,6 +375,14 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (!(R.rolling && R.flag === 'yellow' && R.cphase)) return;
     const kart = R.single, V = kart ? Starts.SINGLE_V : CFG.race.paceSpeed, wide = Starts.wide(G2), LAT = kart ? Starts.PAIR_LAT : wide ? Starts.WIDE_LAT : 3.3, GAP = kart ? 6 : 10;
     const run = G2.order.filter((c) => !c.gone && !c.out && !c.pit).sort((a, b) => b.dist - a.dist), last = {};          // par position réelle : le classement affiché, lui, reste celui de la grille
+    if (R.formation && R.cphase === 'restart') {          // A15 : chacun vise sa case et s'y arrête en douceur
+      for (const g of G2.gridSlots || []) { const c = g.c; if (c.gone || c.out || c.absent) continue;
+        const rem = g.s + Track.total - c.dist;
+        c.restartLat = g.lat;
+        if (rem < 140) c.capV = clamp(rem * 0.32, rem < 3 ? 0 : 1.6, V * 1.15);
+      }
+      return;
+    }
     run.forEach((c, i) => {          // chacun règle son allure sur la voiture de devant dans sa file : on ne double pas pendant le lancement
       const lane = c.startLane || (i % 2 === 0 ? 1 : -1), a = last[lane]; last[lane] = c; c.restartLat = lane === 2 ? 0 : lane * LAT;
       if (i === 0) { if (kart) c.capV = V; return; }
@@ -367,7 +391,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       c.capV = gap < GAP - 2 ? Math.max(1, va - 3) : clamp(va + (gap - GAP) * 0.5, 3, V * 1.35);
     });
   };
-  const br = Rules.beginRestart; Rules.beginRestart = function (G2) { br.call(this, G2); const R = G2.race; if (R.cwhy === 'start' || R.cwhy === 'formation') G2.flagBanner = { txt: T(R.formation ? 'RETOUR SUR LA GRILLE' : Starts.wide(G2) ? 'DÉPART LANCÉ : TROIS DE FRONT' : 'DÉPART LANCÉ : EN DOUBLE FILE'), cls: 'yel', until: G2.time + 2.4 }; };
+  const br = Rules.beginRestart; Rules.beginRestart = function (G2) { br.call(this, G2); const R = G2.race; if (R.cwhy === 'start' || R.cwhy === 'formation') { G2.flagBanner = { txt: T(R.formation ? 'RETOUR SUR LA GRILLE' : Starts.wide(G2) ? 'DÉPART LANCÉ : TROIS DE FRONT' : 'DÉPART LANCÉ : EN DOUBLE FILE'), cls: 'yel', until: G2.time + 2.4 }; if (R.formation) G2.toast(T('Reprends ta place sur la grille et arrête-toi dans ta case'), 3400); } };          // A15
   const ca = Rules.caution; Rules.caution = function (G2, why) {
     if (why === 'start' || why === 'formation') { const t = G2.toast; G2.toast = () => {}; try { return ca.call(this, G2, 'stage'); } finally { G2.toast = t; G2.race.cwhy = why; } }
     return ca.call(this, G2, why);

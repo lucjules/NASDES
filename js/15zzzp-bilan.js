@@ -21,6 +21,7 @@
       add(T('Rival ★ {n}', { n: escH(c.rival) }) + ' · ' + T('devancé'), r.rivalPay); add(T(b ? 'Sponsor principal' : 'Sponsor de saison'), c.spon); add(T('Produits dérivés'), c.merch);
       if (b) { add(T('Deuxième voiture') + ' · ' + (b.mate ? 'P' + b.mate : T('abandon')), b.car2); for (const p of b.part) add(escH(p.b) + (p.k === 'fix' ? '' : ' ' + (p.ok ? '✓' : '✗')), p.n); add(T('Primes de l\'équipe'), -b.prim); add(T('Salaires des pilotes'), -b.wage); }
       add(T('Salaire du coéquipier'), -(c.mate || 0)); add(T('Personnel'), -(q.wages || 0)); add(T('Inscription'), -(k.entry || 0)); add(T('Pneus et entretien'), -((k.tyres || 0) + (k.parts || 0))); add(T('Réparations'), -(k.repair || 0));
+      if (typeof Patron !== 'undefined' && Patron.ace(cr)) h += '<div class="coachnote">' + T('Tu conduisais {d}, ton pilote engagé : les points du championnat sont les siens, mais XP, fans et interviews restent tes compteurs personnels.', { d: escH(Patron.ace(cr)) }) + '</div>';          /* C34 v3 : explicite jusqu'au bilan */
       if (c.sold && c.sold.length) add(T('Améliorations revendues'), c.sold.reduce((a, x) => a + x.back, 0));
       const net = c.cnt.m1 - c.cnt.m0; add(T('Autres'), net - L.reduce((a, x) => a + x[1], 0)); return { L, net };
     },
@@ -54,6 +55,7 @@
         h += this.bilanRow(i++, 'argent', (M.net < 0 ? '−' : '+') + fmtMoney(Math.abs(M.net)), { n: M.net, f: 'eur', neg: M.net < 0, why: (() => { const L = M.L.filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]); return L.length ? T('Surtout : {t}', { t: L[0][0] }) : T('Rien gagné cette fois'); })(), tot: T('{m} en tout', { m: fmtMoney(X.m1) }), det: '<div class="rbm">' + M.L.map((x) => gm(x[0], x[1])).join('') + g(T('TOTAL'), (M.net < 0 ? '−' : '+') + fmtMoney(Math.abs(M.net)), 'tot') + '</div>' + (r.spent > 0 ? '<div class="note">' + T('Déjà payé aux stands') + ' : ' + fmtMoney(r.spent) + '</div>' : '') + miss.map((o) => '<div class="note">✗ ' + escH(o.brand) + ' · ' + escH(o.text) + '</div>').join('') }); }
       if (c.sold && c.sold.length) h += '<div class="coachnote">' + T('Pas assez d\'argent : {n} amélioration(s) revendue(s) à moitié prix.', { n: c.sold.length }) + '</div>';
       if (c.debt) h += '<div class="coachnote"><b>' + T('Dette : {m}. Si elle n\'est pas remboursée en fin de saison, pas de montée — ou une descente.', { m: fmtMoney(c.debt) }) + '</b></div>';
+      if (c.aiLog && (c.aiLog.out || Object.keys(c.aiLog.strat).length)) h += '<div class="coachnote">' + T('Journal des adversaires : {n} abandon(s) · stratégies d\'arrêt {s}.', { n: c.aiLog.out, s: Object.keys(c.aiLog.strat).map((k) => T({ early: 'tôt', late: 'tard', two: 'deux pneus', save: 'économie', std: 'standard' }[k] || k) + ' ×' + c.aiLog.strat[k]).join(', ') }) + '</div>';
       if (c.meta && c.meta.record) h += '<div class="rbn" style="--i:' + i + '">★ ' + T('Record du circuit !') + '</div>';
       /* et maintenant ? ce qu'on peut s'offrir avec */
       for (const a of c.auto || []) h += '<div class="rbn auto" style="--i:' + i + '">' + T('Ton équipe s\'en sert déjà : {p}, prête le {d}', { p: escH(a.n), d: a.d }) + '</div>';

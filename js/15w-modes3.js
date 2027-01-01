@@ -13,6 +13,8 @@ const m3n = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.r
 const m3s = (x, n, d) => (typeof x === 'string' ? x.replace(/[<>"&\u0000-\u001f]/g, '').slice(0, n) : d);
 
 /* ---------- fantômes partagés : un tour enregistré tient dans un code texte ---------- */
+/* nom de fantôme/défi reçu d'un autre joueur : même filtre que la discussion du salon (netFilter, 15zzx-menus.js, chargé après : contrôle à l'exécution) */
+const ghName = (n) => { const s = m3s(n, 24, '').trim(); return typeof netFilter === 'function' ? netFilter(s).trim() : s; };
 const GhostShare = (() => {
   const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', PRE = 'OVG1.', MAX = 6;
   const zz = (v) => (v < 0 ? -2 * v - 1 : 2 * v), unzz = (u) => (u % 2 ? -(u + 1) / 2 : u / 2);
@@ -52,11 +54,12 @@ const GhostShare = (() => {
       const g = [], prev = [0, 0, 0, 0, 0, 0];
       for (let j = 0; j < n; j++) for (let k = 0; k < 6; k++) { prev[k] += unzz(getV()); if (Math.abs(prev[k]) > 2e6) return null; g.push(prev[k]); }
       if (i !== end) return null;
-      return { cat, track, t, name: m3s(name, 24, ''), g };
+      return { cat, track, t, name: ghName(name), g };          // nom reçu d'ailleurs : filtré comme le chat (D50)
     } catch (e) { return null; }
   }
   const list = () => (Save.quick.gh || (Save.quick.gh = []));
   function add(r) {
+    r = Object.assign({}, r, { name: ghName(r.name) });          // toutes les entrées (code, lien, classement, défi) passent ici
     const L = list(), i = L.findIndex((x) => x.cat === r.cat && x.track === r.track && x.name === r.name); if (i >= 0) L.splice(i, 1);
     L.unshift({ cat: r.cat, track: r.track, t: r.t, name: r.name, g: r.g });
     const dropped = L.length > MAX ? L[MAX].name : ''; if (L.length > MAX) L.length = MAX;
@@ -70,7 +73,7 @@ const GhostShare = (() => {
 function ghSan(d) {
   if (!Array.isArray(d)) return [];
   return d.slice(0, GhostShare.MAX).filter((x) => x && typeof x === 'object' && CAT[x.cat] && TRACKS[x.track] && Array.isArray(x.g) && x.g.length >= 12 && x.g.length <= 6000)
-    .map((x) => ({ cat: x.cat, track: x.track, t: m3n(x.t, 5, 900, 900), name: m3s(x.name, 24, ''), g: x.g.map((v) => m3i(v, -2e6, 2e6, 0)) }));
+    .map((x) => ({ cat: x.cat, track: x.track, t: m3n(x.t, 5, 900, 900), name: ghName(x.name), g: x.g.map((v) => m3i(v, -2e6, 2e6, 0)) }));
 }
 
 /* ---------- objectifs et médailles communs (semaine, histoire) ---------- */
@@ -225,7 +228,7 @@ Object.assign(Game, {
     if (sel.type === 'tt') L += this.ghostBox(sel.cat, sel.track);
     const R = '<div class="qprev">' + trackSvg(sel.track, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[sel.track].name)) + '</div><div class="qpsub">' + escH(T(CAT[sel.cat].name)) + ' · ' + escH(T(sel.name)) + '</div>' +
       this.m3Medals(st.m[sel.i]) + (sel.type === 'tt' && st.tt ? '<div class="qnote">' + T('Ton meilleur tour cette semaine : {t}', { t: fmtTime(st.tt) }) + '</div>' : '') +
-      '<div class="qnote">' + T('Médailles d\'or au total : {n}', { n: st.g || 0 }) + '</div><div class="btn qgo" data-q="go" role="button">' + T('RELEVER LE DÉFI') + ' <small>(' + T('Entrée') + ')</small></div>';
+      '<div class="qnote">' + T('Médailles d\'or au total : {n}', { n: st.g || 0 }) + '</div>' + (st.m[sel.i] ? '<div class="qnote">' + T('Médaille gagnée avec : {c}', { c: MedalCfg.text(this.root.meta, 'week:' + sel.i) }) + '</div>' : '') + '<div class="btn qgo" data-q="go" role="button">' + T('RELEVER LE DÉFI') + ' <small>(' + T('Entrée') + ')</small></div>';
     return [L, R];
   },
   quickChamp() {
@@ -267,7 +270,7 @@ Object.assign(Game, {
     });
     L += '</div>';
     const R = '<div class="qprev">' + trackSvg(c.track, 'trk big') + '</div><div class="qpname">' + escH(T(c.t)) + '</div><div class="qpsub">' + escH(T('Chapitre {n}', { n: i + 1 }) + ' · ' + T(CAT[c.cat].name) + ' · ' + T(TRACKS[c.track].name)) + '</div>' +
-      '<div class="qnote stteaser">' + escH(T(c.intro[0])) + '</div><div class="qnote"><b>' + T('Objectif') + '</b> · ' + escH(m3Goal(c.kind, c.need, c.rival)) + '</div>' + this.m3Medals(S.m[i]) +
+      '<div class="qnote stteaser">' + escH(T(c.intro[0])) + '</div><div class="qnote"><b>' + T('Objectif') + '</b> · ' + escH(m3Goal(c.kind, c.need, c.rival)) + '</div>' + this.m3Medals(S.m[i]) + (S.m[i] ? '<div class="qnote">' + T('Médaille gagnée avec : {c}', { c: MedalCfg.text(this.root.meta, 'story:' + i) }) + '</div>' : '') +
       '<div class="btn qgo" data-q="go" role="button">' + T('JOUER LE CHAPITRE') + ' <small>(' + T('Entrée') + ')</small></div>';
     return [L, R];
   },
@@ -411,10 +414,10 @@ Object.assign(Game, {
       const m = m3Medal(d.kind, d.need, res); let first = false, extra = null;
       if (sp.id === 'week') {
         const W = Week.state(meta);
-        if (W.w === sp.w) { W.n++; if (m > W.m[d.i]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[d.i] = m; first = true; } }
+        if (W.w === sp.w) { W.n++; if (m > W.m[d.i]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[d.i] = m; first = true; } if (m >= W.m[d.i] && m > 0) MedalCfg.note(meta, 'week:' + d.i, m); }
         extra = { week: { i: d.i, name: d.name, m: W.m.slice() } };
       } else {
-        const S = storyState(meta), i = d.i; if (m > (S.m[i] || 0)) { S.m[i] = m; first = true; }
+        const S = storyState(meta), i = d.i; if (m > (S.m[i] || 0)) { S.m[i] = m; first = true; } if (m >= (S.m[i] || 0) && m > 0) MedalCfg.note(meta, 'story:' + i, m);
         const opened = m >= 1 && S.u <= i; if (opened) S.u = Math.min(CHAPTERS.length, i + 1);
         extra = { story: { i, pass: m >= 1, opened, last: i === CHAPTERS.length - 1 } };
       }

@@ -168,7 +168,10 @@ const Recit = (() => {
   function onMove(c, o, change) {
     if (!on(c)) return; const st = c.rc;
     if (change && !Patron.on(c) && !st.flags.m_move && !st.q.includes('m:m_move')) st.q.push('m:m_move');
-    if (!o.cat || !st.flags.d_s3) return;          // la voie suit la catégorie où l'on monte (même après le choix du gala)
+    if (!o.cat || !st.flags.d_s3) return;
+    /* C47 (v3) : la voie choisie au gala est verrouillée — signer une offre ne la réécrit plus.
+       Le réveil de Téo n'arrive qu'après la signature (avant : juste après la question, avant tout contrat). */
+    if (st.flags.fork_ok && st.path) { if (!st.seen.teo_wake && Hist.scene('teo_wake') && !st.q.includes('go:teo_wake')) st.q.unshift('go:teo_wake'); return; }
     const p = PATH_OF[Pilote.ladderOf(o.cat, c).id]; if (p) { st.path = p; if (typeof HIST_PATH_ACH !== 'undefined' && HIST_PATH_ACH && HIST_PATH_ACH[p]) Hist.award(HIST_PATH_ACH[p]); }
   }
   /* ---------- file des scènes à jouer au QG ----------
@@ -204,7 +207,9 @@ const Recit = (() => {
     if (x.ms) st.flags[x.s.id] = 1; if (x.sp) st.flags[x.sp] = 1;
     if (x.it.startsWith('post:')) { if (!Hist.due(Object.assign({}, st, { stage: x.stage }), 'post', +x.it.split(':')[2]).length) st.q.shift(); }
     else if (st.q[0] === x.it) st.q.shift();
-    if (x.s.id === 'fork' && st.path && Hist.scene('teo_wake') && !st.seen.teo_wake) st.q.unshift('go:teo_wake');          // la voie choisie : le réveil de Téo
+    if (x.s.id === 'fork' && st.path) {          /* C47 (v3) : le choix du gala retire l'offre de l'autre voie ; Téo attend la signature (onMove) */
+      const drop = st.path === 'O' ? 'recitV' : 'recitO'; c.offers = (c.offers || []).filter((o) => o.kind !== drop); st.flags.fork_locked = 1;
+    }
     sync(c);
   }
   /* scènes dues au QG avant/après la manche k de la carrière, et sur sa grille : toutes les manches de l'histoire qui

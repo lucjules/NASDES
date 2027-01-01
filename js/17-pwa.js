@@ -17,7 +17,11 @@ const PWA = (() => {
     try { navigator.serviceWorker.controller.postMessage('etat', [ch.port2]); } catch (e) { ok(null); }
     setTimeout(() => ok(etat.copie), 3000);
   });
-  return { etat, verifier, demanderEtat };
+  /* purge des voix téléchargées (extras hors précache) sans toucher au jeu hors ligne */
+  const purgerVoix = async () => { let n = 0; try { if (!window.caches) return 0;
+    for (const k of await caches.keys()) { const c = await caches.open(k);
+      for (const r of await c.keys()) if (/\/voix\//.test(r.url)) { await c.delete(r); n++; } } } catch (e) {} return n; };
+  return { etat, verifier, demanderEtat, purgerVoix };
 })();
 window.PWA = PWA;
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -45,6 +49,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     PWA.etat.echec = true;
     if (echecDit || shown) return; echecDit = true;
     const b = bandeau('updBar', T('Mise à jour impossible pour l\'instant (réseau ?) · toucher pour réessayer'), () => { echecDit = false; b.remove(); PWA.verifier(); });
+    if (!echec._retry) { echec._retry = true; setTimeout(() => { echec._retry = false; PWA.verifier(); }, 60000); }   // un réessai automatique, pas de boucle
     setTimeout(() => { if (b.isConnected && !shown) b.remove(); }, 20000);
   };
   navigator.serviceWorker.addEventListener('controllerchange', offer);

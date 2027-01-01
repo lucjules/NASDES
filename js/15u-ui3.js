@@ -343,7 +343,7 @@ const Telem = (() => {
     if (view.cur >= 0) { ci = Math.min(N - 1, (view.cur * N) | 0); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; g.beginPath(); g.moveTo(xs(ci), 0); g.lineTo(xs(ci), H); g.stroke(); }
     const at = ci >= 0 ? ci : N - 1, v = (tr) => Math.round(tr.spd[at] * ku);
     $('tmRead').innerHTML = ci >= 0 ? '<b>' + Math.round(ci / N * 100) + ' %</b> · <span class="a">' + v(A.tr) + '</span>' + (B ? ' / <span class="b">' + v(B.tr) + '</span>' : '') + ' ' + un + (tb ? ' · ' + T('écart') + ' ' + ((ta[ci] - tb[ci]) > 0 ? '+' : '−') + Math.abs(ta[ci] - tb[ci]).toFixed(2) + ' s' : '') + (A.tr.gear[ci] ? ' · ' + T('rapport {g}', { g: A.tr.gear[ci] }) : '')
-      : '<span class="a">■ ' + T('Tour {n}', { n: A.n }) + ' · ' + fmtTime(A.t) + '</span>' + (B ? '  <span class="b">■ ' + B.name + ' · ' + fmtTime(B.t) + '</span>' : '');
+      : '<span class="a">■ ' + T('Tour {n}', { n: A.n }) + ' · ' + fmtTime(A.t) + '</span>' + (B ? '  <span class="b">■ ' + escH(B.name) + ' · ' + fmtTime(B.t) + '</span>' : '');
     drawMap(A, B, ci);
     if (!cursorOnly) {
       let vx = 0, vn = 1e9, full = 0, brk = 0; for (let i = 0; i < N; i++) { vx = Math.max(vx, A.tr.spd[i]); vn = Math.min(vn, A.tr.spd[i]); if (A.tr.thr[i] > 0.95) full++; if (A.tr.brk[i] > 0.1) brk++; }

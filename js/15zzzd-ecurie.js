@@ -89,10 +89,10 @@
     study(cr) { return Dev.on(cr) ? [T('AMÉLIORATIONS'), row(T('En cours'), escH(this.hubStudy(cr))) + row(T('En préparation'), Dev.jobs(cr).length + ' / ' + Dev.slots(cr)) + chips([chip('go:car:car', T('Choisir les améliorations ▸'), true)])] : null; },
     /* cote auprès des fans : ce qu'elle ouvre, et les distinctions de la saison */
     fans(cr) {
-      const b = cr.boss, D = b.dis.s === cr.season ? b.dis : { n: {}, got: [] }, nx = PATRON_FAN.find((p) => b.fan < p.n);
-      return [T('COTE AUPRÈS DES FANS'), row('<b>' + Math.round(b.fan) + '</b> / 100', nx ? T('prochain palier : {n}', { n: nx.n }) : T('tout est ouvert'), 'ok') + bar(b.fan / 100, 0, 0) +
-        PATRON_FAN.map((p) => row((b.fan >= p.n ? '✓ ' : '') + T(p.t), String(p.n), b.fan >= p.n ? 'ok' : '')).join('') + '<div class="bsl">' + T('Distinctions de la saison') + '</div>' +
-        PATRON_DIS.map((q) => { const g = D.got.includes(q.id); return row((g ? '✓ ' : '') + T(q.t), g ? '+4' : Math.min(D.n[q.id] | 0, q.n) + ' / ' + q.n, g ? 'ok' : ''); }).join('') + note(T('Les résultats des deux voitures font bouger la cote à chaque course.'))];
+      const b = cr.boss, fan = Career2.syncFans(cr), D = b.dis.s === cr.season ? b.dis : { n: {}, got: [] }, nx = PATRON_FAN.find((p) => fan < p.n);
+      return [T('COTE AUPRÈS DES FANS'), row('<b>' + Math.round(fan) + '</b> / 100 · ' + fmtInt(cr.fans) + ' ' + T('fans'), nx ? T('prochain palier : {n}', { n: nx.n }) : T('tout est ouvert'), 'ok') + bar(fan / 100, 0, 0) +
+        PATRON_FAN.map((p) => row((fan >= p.n ? '✓ ' : '') + T(p.t), String(p.n), fan >= p.n ? 'ok' : '')).join('') + '<div class="bsl">' + T('Distinctions de la saison') + '</div>' +
+        PATRON_DIS.map((q) => { const g = D.got.includes(q.id); return row((g ? '✓ ' : '') + T(q.t), g ? '+4' : Math.min(D.n[q.id] | 0, q.n) + ' / ' + q.n, g ? 'ok' : ''); }).join('') + note(T('Un seul compteur de fans : la cote en est dérivée (racine de ta part du public de la catégorie). Les résultats des deux voitures le font bouger à chaque course ; il paie aussi les produits dérivés.'))];
     },
     spon(cr) {
       const k = cr.contract, n = cr.sponsorOffers.length, lv = cr.boss.com;
@@ -153,7 +153,7 @@
     engList(cat, slot, cur, o) {
       const L = Motoriste.setOf(cat)[slot].L, dId = CAT[cat].disc, G4 = [['v', 'Vitesse'], ['tr', 'Reprise'], ['sol', 'Solidité']], at = o.nc ? 'data-nc' : 'data-bs';
       return '<div class="englist">' + L.map((x) => {
-        const no = x.fan && (!o.cr || o.cr.boss.fan < x.fan), q = Motoriste.gauges(x), k = o.cr ? Patron.W(o.cr) : 0;
+        const no = x.fan && (!o.cr || Career2.fanRating(o.cr) < x.fan), q = Motoriste.gauges(x), k = o.cr ? Patron.W(o.cr) : 0;
         const price = slot === 'a' ? (k ? fmtMoney(Math.round(k * 2 * PATRON_K.parts * MOTEUR_K.part * x.p / 10) * 10) + ' ' + T('par course') : '') : x.p === 1 ? '' : T(x.p < 1 ? 'moins cher' : 'plus cher');
         return '<div class="engc' + (x.id === cur ? ' on' : '') + (no ? ' off' : '') + '" ' + (no ? 'aria-disabled="true"' : at + '="' + o.act + ':' + x.id + '" role="button" tabindex="0"') + '>' + (slot === 'a' ? this.engBadge(x, 40) : '') + '<div class="engt"><b>' + escH(T(x.n)) + '</b>' + (price ? '<em>' + price + '</em>' : '') + '<p>' + escH(T(x.d)) + '</p>' +
           (slot === 'a' ? '<div class="engg">' + G4.map(([g, t]) => '<span>' + T(t) + '<i><u style="width:' + Math.round(q[g] * 100) + '%"></u></i></span>').join('') + '</div>' : Motoriste.chipsOf(x.s, dId)) + (slot === 'a' ? '<small>' + T('Fragilité moteur ×{k} (plateau : ×1)', { k: String(Math.round(2.5 * x.k * 10) / 10).replace('.', ',') }) + '</small>' : '') + (no ? '<small>' + T('Cote auprès des fans demandée : {n}', { n: x.fan }) + '</small>' : '') + '</div></div>';

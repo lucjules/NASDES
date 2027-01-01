@@ -206,7 +206,7 @@ const Weekend = (() => {
        nextPen : celles de la manche suivante ; parc : parc fermé (réglages bloqués jusqu'à la course) }
      Les carrières de l'Histoire gardent leurs propres soirées (15zq, 15zu, 15zx) : le moteur ne s'y applique pas.
      ===================================================================== */
-  const RUN = { sprint: 1, race: 1, duels: 1 };
+  const RUN = { sprint: 1, race: 1, duels: 1, prefinal: 1 };          // A44/A47 : la préfinale (kart) et les demi-finales (rallycross) se conduisent ; les manches restent simulées
   const on = (cr) => !!cr && !cr.storyKey;
   const nR = (cr) => Career.races(cr);
   const prog = (cr) => program(cr.cat, cr.round, nR(cr));
@@ -377,13 +377,13 @@ const Weekend = (() => {
     }
   }
   /* texte du bouton DÉMARRER du QG : la prochaine séance au volant */
-  function goLabel(cr) { const s = runSes(cr); if (Save.ceff(cr, 'qualy') && qBefore(cr)) return 'QUALIFICATIONS'; return !s ? 'COURSE' : s.k === 'sprint' ? 'COURSE SPRINT' : s.k === 'duels' ? ROUNDS[duel(cr).r].toUpperCase() : 'COURSE'; }
+  function goLabel(cr) { const s = runSes(cr); if (Save.ceff(cr, 'qualy') && qBefore(cr)) return 'QUALIFICATIONS'; return !s ? 'COURSE' : s.k === 'sprint' ? 'COURSE SPRINT' : s.k === 'prefinal' ? (s.tag === 'semi' ? 'DEMI-FINALES' : 'PRÉFINALE') : s.k === 'duels' ? ROUNDS[duel(cr).r].toUpperCase() : 'COURSE'; }
   /* ce qui fera la grille de la prochaine course : la dernière séance d'avant, et les qualifications seulement si la carrière en a */
   function gridNote(cr) {
     if (cr.cat === 'drift') return T('Départ : côte à côte, un contre un');
     const P = prog(cr), r = runIdx(cr), L = P.slice(0, r < 0 ? P.length : r).filter((s) => ['heats', 'prefinal', 'lcq', 'survival'].includes(s.k) || (s.k === 'q' && Save.ceff(cr, 'qualy'))), s = L[L.length - 1];
     const inv = P[r] && P[r].k === 'race' && invOf(cr) ? ' · ' + T('{n} premiers inversés', { n: invOf(cr) }) : '';
-    return (s ? T(s.k === 'q' ? 'Départ : résultat des qualifications' : 'Départ : résultat des manches qualificatives') : cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(Career.rankOf(cr, 0)) })) + inv;
+    return (s ? T(s.k === 'q' ? 'Départ : résultat des qualifications' : s.k === 'prefinal' ? 'Départ : résultat de la préfinale' : 'Départ : résultat des manches qualificatives') : cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(Career.rankOf(cr, 0)) })) + inv;
   }
   /* sauvegarde : le week-end en cours, borné */
   function san(w) {
@@ -443,8 +443,29 @@ Object.assign(Game, {
     this.report = { tour: { r, foe: this.cars[foe].name, next: this.cars[Weekend.foe(cr)].name }, rank: 1, out: false, retired: false, payPos: 0, passes: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: this.profile.money };
     this.persist(); return true;
   },
+  /* A44/A47 : fin de préfinale conduite. Ni points, ni argent, ni manche avancée : son classement devient
+     la grille de la finale, et on retourne au QG pour la courir (ou la simuler). */
+  prefinalEnd() {
+    const s = this.wkRun, cr = this.career; if (this.mode !== 'career' || this.special || !s || s.k !== 'prefinal' || !Weekend.on(cr)) return false;
+    if (this.report) return true;
+    this.updateRanking();
+    const w = Weekend.state(cr), order = this.order.filter((c) => !c.absent).map((c) => c.id);
+    if (!w.done.includes(s.i)) w.done.push(s.i);
+    w.grid = order; w.res[s.i] = order.indexOf(0) + 1; cr.inRace = null;
+    this.report = { prefinal: { name: Weekend.name(s) }, rank: w.res[s.i], out: !!this.player.out, retired: !!this.player.out, payPos: 0, passes: this.passes || 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: this.profile.money };
+    this.persist(); return true;
+  },
   resTour() {          // appelé par Game.drawResults
-    const r = this.report, x = r && r.tour; if (!x) return; const nm = T(Weekend.ROUNDS[x.r]);
+    const r = this.report;
+    if (r && r.prefinal) {          // A44/A47
+      $('resTitle').textContent = r.prefinal.name.toUpperCase();
+      $('resSub').textContent = T(r.out ? 'Abandon : tu partiras du fond de la grille de la finale' : '{r} : ta place de départ en finale', { r: ord(r.rank) });
+      $('againTxt').textContent = T('RETOUR AU QG'); $('btnGarage').textContent = T('RETOUR AU QG');
+      const h = '<div class="note">' + T('La préfinale ne rapporte ni points ni argent : elle fait la grille de la finale.') + '</div>', rg = $('resGains');
+      if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
+      return;
+    }
+    const x = r && r.tour; if (!x) return; const nm = T(Weekend.ROUNDS[x.r]);
     if (x.next) {
       $('resTitle').textContent = T('DUEL GAGNÉ'); $('resSub').textContent = nm + ' · ' + T('{n} est éliminé', { n: x.foe });
       $('againTxt').textContent = T(Weekend.ROUNDS[x.r + 1]).toUpperCase(); $('btnGarage').textContent = T('RETOUR AU QG');
@@ -465,7 +486,7 @@ Object.assign(Game, {
     for (const s of P) {
       const done = w.done.includes(s.i), cur = s.i === nx, main = Weekend.isMain(cr, s.i);
       let sub = s.k === 'q' ? T(Weekend.QNAMES[s.f]) : s.k === 'sprint' ? T('{n} tours · points pour les {k} premiers', { n: Math.max(3, Math.round(this.venue.laps * (s.dist || 0.35))), k: (Weekend.BAREMES[s.pts] || []).length })
-        : s.k === 'duels' ? Weekend.stageName(cr) + ' · ' + escH(this.cars[Weekend.foe(cr)].name) + ' · ' + CatCareer.dist(cr, this.venue) : main ? CatCareer.dist(this.career, this.venue) + (f.stages ? ' · ' + T('manches : points pour les 10 premiers') : '') : T('Simulée (niveau des pilotes)');
+        : s.k === 'prefinal' ? T('{n} tours · son résultat fait la grille de la finale', { n: Math.max(3, Math.round(this.venue.laps * (s.dist || 0.5))) }) : s.k === 'duels' ? Weekend.stageName(cr) + ' · ' + escH(this.cars[Weekend.foe(cr)].name) + ' · ' + CatCareer.dist(cr, this.venue) : main ? CatCareer.dist(this.career, this.venue) + (f.stages ? ' · ' + T('manches : points pour les 10 premiers') : '') : T('Simulée (niveau des pilotes)');
       if (main && f.gridPen && w.pen[0]) sub += ' · ' + T('pénalité : {n} places', { n: w.pen[0] });
       if (s.k === 'q' && f.parc) sub += ' · ' + T('parc fermé ensuite');
       let act = '';

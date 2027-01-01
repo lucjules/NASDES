@@ -37,7 +37,7 @@ const Temps = (() => {
     else if (id === 'work') {
       if (Dev.jobs(c).length) for (const p of Dev.jobs(c)) p.l = Math.max(1, p.l - 2);
       else if (Dev.pts(c)) Pilote.dcOf(c).dev.pts += 3; else { const n = Argent.round(promo(c) / 2); c.money += n; Inter.book(c, 'spon', n); }
-    } else if (id === 'fans') { Career2.addFans(c, { pct: 0.02, add: 100 }); if (Patron.on(c)) Patron.fans(c, 2); }
+    } else if (id === 'fans') { Career2.addFans(c, { pct: 0.02, add: 100 });          /* compteur unique : pas de second ajout patron (C10 v3) */ }
     return true;
   }
 

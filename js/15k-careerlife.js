@@ -57,7 +57,7 @@ const CareerLife = (() => {
   }
   /* objectifs atteints (renvoie les nouveaux) */
   const goalFans = (c, g) => Math.round(g.fans * Math.max(0.15, Career2.fansCap(c) / 250000) / 10) * 10;          // à l'échelle du public de la catégorie, comme les autres gains de fans
-  function goals(c) { const nu = []; for (const g of CAREER_GOALS) { if (c.goals[g.id]) continue; const [a, b] = g.p(c); if (a >= b) { c.goals[g.id] = c.season; c.fans += goalFans(c, g); c.fansMax = Math.max(c.fansMax, c.fans); nu.push(g); } } return nu; }
+  function goals(c) { const nu = []; for (const g of CAREER_GOALS) { if (c.goals[g.id]) continue; const [a, b] = g.p(c); if (a >= b) { c.goals[g.id] = c.season; c.fans += goalFans(c, g); c.fansMax = Math.max(c.fansMax, c.fans); Career2.syncFans(c); nu.push(g); } } return nu; }
   return { defaults, sanitize, crossOffers, acceptCross, goals, goalFans };
 })();
 

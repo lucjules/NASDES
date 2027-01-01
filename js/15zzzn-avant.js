@@ -57,10 +57,12 @@ const Avant = (() => {
   /* la même chose en une phrase */
   function phrase() {
     if (O.averse) return T('Averse possible vers le tour {n} (à quelques tours près). La course attendra.', { n: O.averse }); const R = O.sky.map((x) => x.rain > 0.08), a = R.indexOf(true), b = R.lastIndexOf(true), n = O.n;
-    if (a < 0) return O.sky[0].lw > 0.17 ? T('La pluie a cessé. La piste sèche.') : T('Pas de pluie prévue.');
+    if (a < 0) return O.sky[0].lw > 0.17 ? T('La pluie a cessé. La piste sèche.') : Weather.plan.forecast > 0 && Weather.plan.forecast < 1 ? T('Pas de pluie prévue, mais risque {p} % : surveille le ciel.', { p: Math.round(Weather.plan.forecast * 100) }) : T('Pas de pluie prévue.');          // A34
+    const prob = Weather.plan.forecast;
     if (a === 0 && b === n - 1) return T('Il pleut du départ à l\'arrivée.');
-    if (a === 0) return T(b ? 'Il pleut au départ, jusqu\'au tour {b}. Puis la piste sèche.' : 'Il pleut au départ, puis la piste sèche.', { b: b + 1 });
-    return b === n - 1 ? T('Au sec au départ. Pluie à partir du tour {a}.', { a: a + 1 }) : T('Au sec au départ. Pluie du tour {a} au tour {b}.', { a: a + 1, b: b + 1 });
+    if (a === 0) return T(b ? 'Il pleut au départ, jusqu\'au tour {b} environ. Puis la piste sèche.' : 'Il pleut au départ, puis la piste sèche.', { b: b + 1 });
+    const core = b === n - 1 ? T('Au sec au départ. Pluie vers le tour {a}.', { a: a + 1 }) : T('Au sec au départ. Pluie vers le tour {a}, jusqu\'au tour {b} environ.', { a: a + 1, b: b + 1 });
+    return prob > 0 && prob < 1 ? T('Risque de pluie {p} %. ', { p: Math.round(prob * 100) }) + core + ' ' + T('(prévision : à quelques tours près)') : core;          // A34
   }
   /* ce que la pluie change dans ce sport */
   function note() {

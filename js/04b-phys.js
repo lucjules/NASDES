@@ -127,8 +127,11 @@ const setupDefaults = () => ({ df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bia
 
 /* température des pneus (simulation) : le grip est maximal dans la fenêtre optimale de la gomme (lot B : fenêtre propre à la gomme ; avant 28 °C des deux côtés pour toutes) */
 function tireTempGrip(car) {
-  const C = COMP[car.comp | 0] || COMP[1], d = car.tt - C.topt, x = d / (d < 0 ? C.cw : C.hw);
-  return 1 - 0.075 * Math.min(x * x, 2.2);
+  const C = COMP[car.comp | 0] || COMP[1], one = (t) => { const d = t - C.topt, x = d / (d < 0 ? C.cw : C.hw); return 1 - 0.075 * Math.min(x * x, 2.2); };
+  if (car.ttF == null || car.ttR == null) return one(car.tt);
+  /* A33 : température par essieu. L'avant porte la direction et le freinage, l'arrière la motricité :
+     un essieu froid ou brûlant déséquilibre la voiture au lieu d'être moyenné en silence. */
+  return (0.55 * one(car.ttF) + 0.45 * one(car.ttR)) * (1 - 0.0012 * Math.min(25, Math.abs(car.ttF - car.ttR)));
 }
 /* usure → adhérence (audit 8, lot B) : la gomme reste bonne longtemps (−4 % à 70 % d'usure), puis chute d'un coup, la falaise (−16 % de plus
    entre 70 et 100 % : à 100 %, la même adhérence qu'avant). Avant : 1 − 0,22 × usure^1,2, une pente régulière sans falaise (seul le mode Réaliste en ajoutait une, 15zr-physique2.js) */
@@ -160,8 +163,22 @@ const Weather = {
       else { const a = rng(), b = rng(); P.rainAt = a < 0.25 ? 0 : 40 + 140 * (a - 0.25) / 0.75; P.rainEnd = P.rainAt + (a < 0.25 ? 20 + 60 * b : 90 + 150 * b); }          // variable : une fois sur quatre, l'averse finit au départ et la piste sèche pendant la course
     }          // « Pluie » : il pleut dès le départ (avant : 4 à 29 s de sec)
     P.forecast = opt === 0 ? 0 : opt >= 2 ? 1 : pr.rainP;           // probabilité annoncée
+    /* A34 : la prévision n'est plus le plan exact. Elle est tirée à côté : averse décalée, plus ou moins forte,
+       parfois annoncée à tort ou pas annoncée du tout (météo variable). L'avant-course et la radio lisent P.fc,
+       la piste reçoit P. base : si un banc ou un mode réécrit le plan, la prévision redevient le plan. */
+    { const sh = () => (rng() + rng() - 1) * 75, pk = clamp(P.peak + (rng() - 0.5) * 0.3, 0.35, 1);
+      let fc = { rainAt: P.rainAt, rainEnd: P.rainEnd, peak: P.peak };
+      if (opt === 1) {
+        if (P.rainAt >= 0 && rng() < 0.18) fc = { rainAt: -1, rainEnd: -1, peak: 0 };          // averse surprise
+        else if (P.rainAt < 0 && rng() < 0.3) { const a = 40 + 140 * rng(); fc = { rainAt: a, rainEnd: a + 90 + 150 * rng(), peak: pk }; }          // fausse alerte
+        else if (P.rainAt >= 0) { const a = Math.max(0, P.rainAt + sh()); fc = { rainAt: a, rainEnd: Math.max(a + 30, P.rainEnd + sh()), peak: pk }; }
+      } else if (opt === 3) fc.rainEnd = Math.max(5, P.rainEnd * (0.6 + 0.9 * rng()));          // éclaircie : l'heure de fin est incertaine
+      P.fc = Object.assign(fc, { prob: P.forecast, base: [P.rainAt, P.rainEnd, P.peak] });
+    }
     this.reset(); return P;
   },
+  /* le plan annoncé (avant-course, radio, ingénieur) ; le plan réel si la prévision ne correspond plus */
+  fc() { const P = this.plan, f = P.fc; return f && f.base && f.base[0] === P.rainAt && f.base[1] === P.rainEnd && f.base[2] === P.peak ? f : P; },
   reset() { this.rain = 0; this.wet = 0; this.dry = Salles.part(); this.tAir = this.plan.tBase; if (this.plan.rainAt === 0) { this.rain = this.plan.peak; this.wet = Math.min(1, this.plan.peak * 1.15); } else if (this.plan.rainAt >= 0 && this.plan.rainAt < 8) { this.rain = 0.2; this.wet = 0.25; } this.tTrack = this.trackT(this.plan.tBase); },          // piste déjà mouillée sous la pluie
   update(dt, t) {                                                   // t : temps de course écoulé (s)
     const P = this.plan;

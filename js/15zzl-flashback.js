@@ -111,9 +111,9 @@ const Flashback = (() => {
     c.dirtAp = 0; c._bandComp = -1;          // salissures et bande de gomme refaites aux images suivantes
   }
   function restore(cp) {
-    const lapsBefore = new Map(G.cars.map((c) => [c, c.lapIdx])), at = G.cars.map((c) => shown.get(c) || bodyOf(c));          // at : tôle affichée, lue avant que les pièces perdues soient rendues
+    const lapsBefore = new Map(G.cars.map((c) => [c, c.lapIdx])), at = G.cars.map((c) => shown.get(c) || bodyOf(c)), peakBefore = typeof CatchUp !== 'undefined' ? CatchUp.peak : 0;          /* N-C15 : le pic de rattrapage ne redescend jamais */          // at : tôle affichée, lue avant que les pièces perdues soient rendues
     PitCrew.clear();
-    Snap.put(cp.rec, isStop, skipOf);
+    Snap.put(cp.rec, isStop, skipOf); if (typeof CatchUp !== 'undefined') CatchUp.peak = Math.max(CatchUp.peak, peakBefore);
     MODS().forEach((m, i) => { if (m && m.fbSet && cp.wrap[i]) m.fbSet(cp.wrap[i]); });
     FX.fbLoad(cp.fx); Skid.fbLoad(cp.skid); Replay.fbLoad(cp.rp); Telem.fbLoad(cp.tel, { lapsBefore }); HudX.fbLoad(cp.hud); Amb.heatLoad(cp.heat);
     G.cars.forEach((c, i) => { const k = cp.ctl[i]; if (k && k[0]) { c.ctrl = k[0]; if (k[1] || c._humanCtrl) c._humanCtrl = k[1]; } });

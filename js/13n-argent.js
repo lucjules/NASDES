@@ -56,6 +56,14 @@ const Argent = (() => {
   }
   const rivalPay = (c, v) => Math.round(CFG.career.rivalPay * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * diffFromSkill(c.skill).pay * (v ? v.pay : 1) * ecoOf(c) * durK(c) / 10) * 10;          // une seule source : hub, règlement, « Mon argent » (N-C1)
   const canSpend = (c) => !((c && c.debt) > 0);          // dette en cours : pas de dépense discrétionnaire (N-C21)
+  /* C1/C11 (v3) : crise financière à deux niveaux, chiffrée. Niveau 1 : dette > 0 en fin de saison.
+     Niveau 2 : dette > la moitié d'une victoire (patron : 0,5·W ; pilote : 0,5·prime de victoire).
+     Effets : sponsor principal ×0,7 / ×0,5, plafond de dépenses patron −15 % / −30 %, un partenaire
+     de moins au niveau 2, pas d'entrée dans une catégorie au-dessus au niveau 2. Sortie : dette à zéro
+     (remboursement volontaire ci-dessous, ou primes de fin de saison) ; intérêts de report 10 %. */
+  const crisisOf = (c) => { if (!c || !(c.debt > 0)) return 0; const unit = Patron.on(c) ? Patron.W(c) : win(c); return c.debt > 0.5 * unit ? 2 : 1; };
+  const crisisK = (c) => [1, 0.7, 0.5][clamp(c && c.crisis | 0, 0, 2)];
+  function repayDebt(c) { if (!c || !(c.debt > 0) || !(c.money > 0)) return 0; const paid = Math.min(c.money, c.debt); c.money -= paid; c.debt -= paid; if (typeof Inter !== 'undefined') Inter.book(c, 'costs', paid); if (!c.debt) c.crisis = 0; return paid; }
   const sprintLaps = (v, s) => Math.max(3, Math.round(v.laps * (s.dist || 0.35)));
   const goalPay = (c) => round(3 * (c.dc ? c.dc.salary : c.salary));          // objectif de l'écurie tenu : trois salaires, en fin de saison
   /* une saison ordinaire dans la catégorie : les prix de ce que le pilote s'offre en suivent l'échelle */
@@ -159,5 +167,5 @@ const Argent = (() => {
     if (pilot(o)) d.dev.pts += Math.round(n / 3);
     else if (Patron.on(o)) { o.money += round(Patron.W(o) * (n * 0.0075 + Math.min(400, d.dev.pts) * 0.008)); d.dev.pts = 0; }
   }
-  return { V, rivalPay, canSpend, REF_FLOOR, REF_CEIL, onePurse, SCALE, BOSS, BONUS, durK, refFloor, PRIO, KIT, UPS, upsOf, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, ref, upCost, staffCost, grant, PERSO, PERSO_MAX: PERSO_K.length, persoLv, persoPrice, buyPerso, hasMech, mechPrice, buyMech, testOk, testPrice, buyTest, TEST_PTS, speed, sanPerso, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
+  return { V, rivalPay, canSpend, crisisOf, crisisK, repayDebt, REF_FLOOR, REF_CEIL, onePurse, SCALE, BOSS, BONUS, durK, refFloor, PRIO, KIT, UPS, upsOf, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, ref, upCost, staffCost, grant, PERSO, PERSO_MAX: PERSO_K.length, persoLv, persoPrice, buyPerso, hasMech, mechPrice, buyMech, testOk, testPrice, buyTest, TEST_PTS, speed, sanPerso, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
 })();

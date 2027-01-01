@@ -123,7 +123,7 @@ const Modes = (() => {
       this.order.forEach((c) => { if (c.absent) return; const k = fin.indexOf(c) + 1; S.pts[c.id] = (S.pts[c.id] || 0) + Career.racePoints(k, c.out, 1); });
       S.r++; const table = Object.keys(S.pts).map((id) => ({ id: +id, p: S.pts[id] })).sort((a, b) => b.p - a.p), me = table.findIndex((r) => r.id === 0) + 1;
       let medal = 0; const done = S.r >= Modes.CUP_N;
-      if (done) { medal = me === 1 ? 3 : me <= 3 ? 2 : me <= 8 ? 1 : 0; S.best = Math.max(S.best || 0, medal); const key = 'cup:' + sp.disc; if (medal > (meta.medals[key] || 0)) meta.medals[key] = medal; meta.cups[sp.disc] = { r: 0, pts: {}, best: S.best }; }
+      if (done) { medal = me === 1 ? 3 : me <= 3 ? 2 : me <= 8 ? 1 : 0; S.best = Math.max(S.best || 0, medal); const key = 'cup:' + sp.disc; if (medal >= (meta.medals[key] || 0) && medal > 0) { meta.medals[key] = medal; MedalCfg.note(meta, key, medal); } meta.cups[sp.disc] = { r: 0, pts: {}, best: S.best }; }
       this.persist();
       this.report = { special: { id: 'cup', medal, rank, out, best: p.bestLap, cup: { round: Math.min(S.r, Modes.CUP_N), n: Modes.CUP_N, me, done, table: table.slice(0, 8).map((r) => ({ name: this.cars[r.id].name, p: r.p, me: r.id === 0 })) } }, rank, out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };
       return;
@@ -132,7 +132,7 @@ const Modes = (() => {
     if (m == null) return st.call(this);
     let first = false;          // médaille meilleure qu'avant (avant : « nouveau record ! » à chaque essai, même sans médaille)
     if (sp.id === 'daily') { const D = meta.daily && meta.daily.d === sp.daily.date ? meta.daily : { d: sp.daily.date, best: 0, n: 0 }; first = m > D.best; D.best = Math.max(D.best, m); D.n++; meta.daily = D; }
-    else { const key = sp.id + ':' + sp.track; first = m > (meta.medals[key] || 0); if (first) meta.medals[key] = m; }
+    else { const key = sp.id + ':' + sp.track; first = m > (meta.medals[key] || 0); if (m >= (meta.medals[key] || 0) && m > 0) { meta.medals[key] = m; MedalCfg.note(meta, key, m); } }
     const lic = Modes.licence(meta);
     for (const [lv, id] of [[1, 'lic_c'], [2, 'lic_b'], [3, 'lic_a']]) if (lic >= lv && !meta.ach[id] && ACH.some((a) => a.id === id)) { meta.ach[id] = 1; this.toast(T('Trophée : {n}', { n: T(ACH.find((a) => a.id === id).name) }), 3200); }
     this.persist();

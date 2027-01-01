@@ -31,7 +31,8 @@ Object.assign(Game, {
       if (c.gone || c.out || c.absent || c.pit || c.finished) { c._offT = 0; continue; }
       const off = Math.abs(c.pj.lat) > Track.HW + 1.1;
       if (off && (c._offT || 0) === 0 && (Math.hypot(c.vx, c.vz) <= 22 || !isFinite(Track.cornerRadius(c.pj.s, 0)))) continue;
-      if (off) c._offT = (c._offT || 0) + dt;
+      if (off) { c._offT = (c._offT || 0) + dt;
+        if (c._offT > 0.3 && !c._lapBad) { c._lapBad = true; c.secOk = false; if (c === this.player) this.toast(T('Limites de piste : ce tour ne comptera pas pour le meilleur tour'), 2200); } }          // A38 : annulation du tour en course, comme en qualifications
       else if (c._offT > 0.3) {
         c._offT = 0; c.limitsN = (c.limitsN || 0) + 1; const bk = Math.floor(Track.wrap(c.pj.s) / 250); c.limitsBk = c.limitsBk || {}; c.limitsBk[bk] = (c.limitsBk[bk] || 0) + 1;          // A38 : compteur par virage
         if (c.limitsN >= 4 || c.limitsBk[bk] >= 3) { c.limitsN = 0; c.limitsBk[bk] = 0; Rules.penalize(this, c, 'limits'); }

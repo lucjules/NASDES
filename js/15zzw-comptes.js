@@ -639,7 +639,7 @@ Object.assign(M2S, {
         G.m2Run(k, async () => {
           const r0 = await O.rpc('ovalia_ghost', { p_board: board, p_player: pid }), r = r0 && GhostShare.decode(r0.g);
           if (!r) return T('Fantôme indisponible');
-          r.name = String(r0.n || r.name || '').slice(0, 24); GhostShare.add(r);
+          r.name = ghName(r0.n || r.name || ''); GhostShare.add(r);
           const q = quickCfg(); q.ghost = 2; q.cat = r.cat; q.track = r.track; G.persist();
           G.toast(T('Fantôme de {n} prêt ({t}) : lance la course !', { n: r.name || T('Anonyme'), t: fmtTime(r.t) }), 2800);
           G.hideM2(); G.showQuick('tt'); return '';

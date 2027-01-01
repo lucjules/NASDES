@@ -29,7 +29,8 @@ const HudX = (() => {
   const tzCol = (t) => (t < 70 ? '#4da3ff' : t < 85 ? UIC.good() : t < 105 ? '#ffd23f' : UIC.bad());          // froid, bon, chaud, trop chaud
   function tyres(p) {
     const w = p.tire, tt = p.tt || 0, lat = clamp(p.aLat / 25, -1, 1), dir = Track.cornerRadius(p.pj.s, 0) === Infinity ? 0 : 1;
-    return [['AVG', w * 0.88, tt - 4 + 6 * lat], ['AVD', Math.min(1, w * 1.16), tt + 6 + 6 * lat * dir], ['ARG', w * 0.84, tt - 6], ['ARD', Math.min(1, w * 1.08), tt + 2]];
+    const wF = p.tireF != null ? p.tireF : w, wR = p.tireR != null ? p.tireR : w, tF = p.ttF != null ? p.ttF : tt, tR = p.ttR != null ? p.ttR : tt;          // A33 : usure et température par essieu, mesurées (gauche/droite : charge du virage)
+    return [['AVG', wF * 0.88, tF - 4 + 6 * lat], ['AVD', Math.min(1, wF * 1.16), tF + 6 + 6 * lat * dir], ['ARG', wR * 0.84, tR - 6], ['ARD', Math.min(1, wR * 1.08), tR + 2]];
   }
   function reset() { own = null; lapCur = []; lastIdx = -1; }
   function update(G, dt) {

@@ -1,8 +1,8 @@
 'use strict';
 /* =====================================================================
    PRÉVISIONS : la course calculée d'avance, tour par tour (docs/AVANT-COURSE.md)
-   - Previ.sky : la pluie et l'humidité de la trajectoire à chaque tour. Mêmes règles que Weather.update (04b-phys.js), donc ce qui est
-     annoncé est ce qui tombera.
+   - Previ.sky : la pluie et l'humidité de la trajectoire à chaque tour, d'après la PRÉVISION (Weather.fc, A34) :
+     mêmes règles que Weather.update (04b-phys.js), mais le ciel réel peut décaler l'averse.
    - Previ.solve : pour chaque pneu de départ et chaque nombre d'arrêts, les meilleurs tours d'arrêt et les meilleures gommes : adhérence
      (gomme, eau, usure) → temps au tour, plus le temps perdu aux stands. Sert à l'écran d'avant-course (15zzzn-avant.js) et au choix des
      adversaires dans les sports où les pneus sont gardés toute la course.
@@ -13,8 +13,8 @@ const Previ = {
   get alpha() { return clamp(0.35 - Previ.v * 0.0021, 0.18, 0.32); },
   SECHE: 5,          // la trajectoire sèche cinq fois plus vite que le reste, au passage des voitures (TrackState, 15zn-matieres.js)
   /* t0 : temps de course déjà passé ; n tours de T secondes. Rend [{ rain, lw }], moyennes de chaque tour */
-  sky(t0, n, T) {
-    const W = Weather, P = W.plan, dt = 1; let rain = W.rain, wet = W.wet, dry = W.dry, t = t0; const out = [];
+  sky(t0, n, T) {          // A34 : prévision, pas ciel réel
+    const W = Weather, P = W.fc(), dt = 1; let rain = W.rain, wet = W.wet, dry = W.dry, t = t0; const out = [];
     for (let k = 0; k < n; k++) {
       let r = 0, l = 0, m = 0;
       for (let u = 0; u < T; u += dt, t += dt) {

@@ -284,14 +284,17 @@ Object.assign(Game, {
       '<div class="qmore" data-q="view:opt" role="button">' + (full ? T('Moins d\'options') : more) + '</div>' +
       '<div class="btn qgo" data-q="go" role="button">' + goTxt + ' <small>(' + T('Entrée') + ')</small></div>';
   },
-  /* durées courantes (5, 7, 10 min) ; une durée en % choisie dans les options s'ajoute à la liste */
-  qLaps(q) { const o = SETTINGS.find((s) => s.key === 'laps').opts; return this.qChips('laps', o.map((n, i) => [i, T(n)]).filter(([i]) => i < 3 || i === q.laps), q.laps); },
+  /* toutes les durées de Réglages > Course, minutes et % (B25) */
+  qLaps(q) { const o = SETTINGS.find((s) => s.key === 'laps').opts; return this.qChips('laps', o.map((n, i) => [i, T(n)]), q.laps); },          // B25 : même liste de durées que Réglages > Course
   quickLv: (q) => (q.skill < 40 ? 30 : q.skill <= 60 ? 50 : 70),
   /* le curseur de niveau a bougé : le choix à droite suit, sans redessiner (le curseur garderait mal la main) */
   quickLevel() { const v = 'skill:' + this.quickLv(quickCfg()); for (const e of document.querySelectorAll('#qkBody .qside [data-q^="skill:"]')) e.classList.toggle('on', e.dataset.q === v); },
   qFavs() {
     const F = Save.quick.favs;
-    return '<div class="qfavs"><div class="chip" data-q="fav" role="button">' + T('Enregistrer en favori') + '</div>' + F.map((f, i) => { const c = f.cfg || {}; return '<div class="qfav"><span data-q="favload:' + i + '" role="button" title="' + escH(T(CAT[c.cat] ? CAT[c.cat].name : '') + ' · ' + T(TRACKS[c.track] ? TRACKS[c.track].name : '') + ' · ' + durLabel(c.laps) + ' · ' + T('niveau {n}', { n: c.skill })) + '">' + escH(f.name) + '</span><i data-q="favdel:' + i + '" role="button" aria-label="' + T('Retirer ce favori') + '">×</i></div>'; }).join('') + '</div>';          // B36 : résumé au survol
+    const ren = this._favRename;
+    return '<div class="qfavs"><div class="chip" data-q="fav" role="button">' + T('Enregistrer en favori') + '</div>' + F.map((f, i) => { const c = f.cfg || {};
+      if (ren === i) return '<div class="qfav qfavren"><input id="favNameIn" class="qinput" maxlength="48" value="' + escH(f.name) + '" aria-label="' + T('Nom du favori') + '"><span class="chip" data-q="favrensave:' + i + '" role="button">' + T('Valider') + '</span><span class="chip" data-q="favrencancel" role="button">' + T('Annuler') + '</span></div>';
+      return '<div class="qfav"><span data-q="favload:' + i + '" role="button" title="' + escH(T(CAT[c.cat] ? CAT[c.cat].name : '') + ' · ' + T(TRACKS[c.track] ? TRACKS[c.track].name : '') + ' · ' + durLabel(c.laps) + ' · ' + T('niveau {n}', { n: c.skill })) + '">' + escH(f.name) + '</span><i data-q="favren:' + i + '" role="button" aria-label="' + T('Renommer ce favori') + '" title="' + T('Renommer ce favori') + '">✎</i><i data-q="favdel:' + i + '" role="button" aria-label="' + T('Retirer ce favori') + '">×</i></div>'; }).join('') + '</div>';          // B36 : résumé au survol + nom renommable
   },
   /* Défis : aujourd'hui ou cette semaine */
   qDefis() { return this.qChips('tab', [['daily', T('Aujourd\'hui')], ['week', T('Cette semaine')]], this.qTab); },
@@ -351,6 +354,12 @@ Object.assign(Game, {
       const same = JSON.stringify(Save.sanQCfg(q)) === JSON.stringify(Save.sanQCfg(f.cfg));
       if (!same && this._favLoadAsk !== v) { this._favLoadAsk = v; this.toast(T('Charger « {n} » ? Ta configuration actuelle sera remplacée. Touche encore le favori pour confirmer.', { n: f.name }), 4200); return; }          // B36 : pas d'écrasement silencieux
       this._favLoadAsk = null; delete q.era; Object.assign(q, Save.sanQCfg(f.cfg)); if (!catFree(CAT[q.cat])) q.cat = 'stock'; this.toast(T('Favori chargé'), 1200); return redraw(); }
+    if (k === 'favren') { this._favRename = +v; this.renderQuick(); const inp = document.getElementById('favNameIn'); if (inp) { inp.focus(); inp.select(); } return; }
+    if (k === 'favrencancel') { this._favRename = null; this.renderQuick(); return; }
+    if (k === 'favrensave') { const f = Save.quick.favs[+v]; if (!f) return;
+      const inp = document.getElementById('favNameIn'), name = inp ? inp.value.trim().slice(0, 48) : '';
+      if (!name) { this.toast(T('Le nom du favori ne peut pas être vide.'), 2400); return; }
+      f.name = name; this._favRename = null; this.toast(T('Favori renommé'), 1400); return redraw(); }
     if (k === 'favdel') {
       const f = Save.quick.favs[+v]; if (!f) return;
       if (this._favAsk !== v || performance.now() - (this._favAskT || 0) > 5000) { this._favAsk = v; this._favAskT = performance.now(); this.toast(T('Retirer le favori « {n} » ? Touche encore × pour confirmer.', { n: f.name }), 3600); return; }
@@ -423,7 +432,9 @@ Object.assign(Game, {
 Object.assign(I18N.en, {
   'Favori enregistré. Le plus ancien ({n}) a été retiré : 8 favoris maximum.': 'Favourite saved. The oldest one ({n}) was removed: 8 favourites max.',
   'Retirer le favori « {n} » ? Touche encore × pour confirmer.': 'Remove the favourite “{n}”? Tap × again to confirm.',
-  'Favori retiré': 'Favourite removed'
+  'Favori retiré': 'Favourite removed',
+  'Renommer ce favori': 'Rename this favourite', 'Valider': 'Confirm', 'Nom du favori': 'Favourite name', 'Favori renommé': 'Favourite renamed',
+  'Le nom du favori ne peut pas être vide.': 'The favourite name cannot be empty.'
 });          // B19
 
 Object.assign(I18N.en, {

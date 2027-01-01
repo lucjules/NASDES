@@ -129,6 +129,8 @@ const Input = (() => {
   const padOut = { steer: 0, fin: 0, gas: 0, brake: 0, any: false };
   /* croix : menu rapide · LB / RB : rapports · Y : caméra (dans la voie des stands : limiteur, mécanos) */
   const BTN = { gas: [0, 7], brake: [1, 6], padY: 3, pause: 9, mirror: 8, gearUp: 5, gearDown: 4, boost: 2, mUp: 12, mDown: 13, mLeft: 14, mRight: 15 }, PAD_ONCE = Object.assign({ padY: 'padY' }, ONCE), MENU_BTN = ['mUp', 'mDown', 'mLeft', 'mRight'];
+  const btnOf = (k) => (padMap.btns && Number.isInteger(padMap.btns[k]) ? padMap.btns[k] : BTN[k]);          // B69 : bouton remappé ou défaut
+  let learnBtnCb = null;
   let menuRep = 0;          // audit 8 (lot D) : X = DRS / mode attaque / push-to-pass (avant : un 3e bouton de frein)
   const pressed = (g, i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
   const captures = [];          // refonte R2 : bouton pris par le menu rapide quand il est ouvert (Y) ; R7 : et par la navigation des menus. capture(i) → vrai
@@ -153,7 +155,8 @@ const Input = (() => {
     padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0;
     // boutons ponctuels (front montant)
     const swap = wheelDev && /g29|g920|g923|g27/i.test(g.id || '');          // volants Logitech : la palette de droite est le bouton 4
-    for (const k of ['padY', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost']) { const on = free(g, swap && k === 'gearUp' ? 4 : swap && k === 'gearDown' ? 5 : BTN[k]); if (on && !padPrev[k]) act(PAD_ONCE[k]); padPrev[k] = on; }
+    if (learnBtnCb) { for (let i = 0; i < g.buttons.length; i++) if (pressed(g, i)) { const cb = learnBtnCb; learnBtnCb = null; cb(i); break; } }
+    for (const k of ['padY', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost']) { const custom = padMap.btns && Number.isInteger(padMap.btns[k]); const on = free(g, custom ? btnOf(k) : swap && k === 'gearUp' ? 4 : swap && k === 'gearDown' ? 5 : BTN[k]); if (on && !padPrev[k] && !learnBtnCb) act(PAD_ONCE[k]); padPrev[k] = on; }
     for (const k of MENU_BTN) { const on = free(g, BTN[k]), t = performance.now(); if (on && (!padPrev[k] || t > menuRep)) { menuRep = t + (padPrev[k] ? 130 : 400); act(ONCE[k]); } padPrev[k] = on; }
     // apprentissage d'un axe (volant) : on mesure l'axe qui bouge le plus par rapport au repos
     if (learnPad) {
@@ -213,8 +216,9 @@ const Input = (() => {
   }
   /* ---- apprentissage : une touche ou un axe de volant ---- */
   const learnKey = (cb) => { learnCb = cb; };
-  const cancelLearn = () => { learnCb = null; learnPad = null; };
+  const cancelLearn = () => { learnCb = null; learnPad = null; learnBtnCb = null; };
   const learnAxis = (what, cb) => { learnPad = { what, cb, base: null }; };
+  const learnBtn = (cb) => { learnBtnCb = cb; };          // B69 : prochain bouton manette appuyé
   const setKeys = (custom) => buildMap(custom || null);
   const keyName = (a) => (CODES[a] || DEFAULT_KEYS[a])[0], keyLabel = (a) => label(keyName(a));          // la touche qui fait vraiment l'action, et son nom sur ce clavier
 
@@ -239,6 +243,6 @@ const Input = (() => {
     if (zone.on && zone.auto && !st.brake && !st.throttle) st.throttle = 1;
     if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
   }
-  return { state: st, cfg, init, camera: () => act('camera'), update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, get ctrl() { return ctrl; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, keyLabel, label, setTilt, recenterTilt, tiltOk, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
+  return { state: st, cfg, init, camera: () => act('camera'), update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, get ctrl() { return ctrl; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, learnBtn, btnOf, BTN, cancelLearn, keyName, keyLabel, label, setTilt, recenterTilt, tiltOk, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad || !!learnBtnCb; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
 })();
 
