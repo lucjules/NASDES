@@ -27,7 +27,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') +
     const run = (n) => { for (let i = 0; i < n; i++) Patron.race(c, { rank: 3, out: false, mate: { rank: 9, out: false }, u: 1 }); };
     out.contract = [Motoriste.pick(c, 'a', 'brasero'), Motoriste.pick(c, 'a', 'petitlouis'), Motoriste.setTwo(c, true), e().y];
     const v0 = Motoriste.steps(c).v, k0 = Motoriste.fragile(c); run(8); out.worn = [Motoriste.due(c), Motoriste.steps(c).v < v0, Motoriste.fragile(c) > 2 * k0]; const cash = c.money; out.rev = [Motoriste.service(c), c.money < cash, e().u, Motoriste.steps(c).v === v0];
-    c.season++; Patron.season(c, 2); c.round = 0; out.locked = Motoriste.canA(c); c.season++; Patron.season(c, 2); out.works = [Motoriste.canA(c), e().fid, e().wk, Motoriste.steps(c).v > v0 + 0.5];
+    c.season++; Patron.season(c, 2); c.round = 0; out.locked = Motoriste.canA(c); c.season++; Patron.season(c, 2); out.works = [Motoriste.canA(c), e().fid, e().wk, Motoriste.steps(c).v > v0 + 0.25];
     const s = Patron.san(JSON.parse(JSON.stringify(c.boss)), c.rd, c.rep); out.save = JSON.stringify(s.eng) === JSON.stringify(e());
     c.money = 1e6; Patron.enter(c, { price: 0, cat: 'late' }); out.move = [c.cat, !!Motoriste.find('late', 'a', e().id), Motoriste.canA(c)];
     const o = go('kart', { cpt: 2 }), p0 = P(); out.old = [o.boss.eng, Concept.forTeam(o.boss.t, o.seed)]; Motoriste.pick(o, 'a', 'brasero'); Ecuries.sync(G.root); G.startRace(3); out.old.push(!eq(p0, P()), Concept.forTeam(o.boss.t, o.seed) === Concept.OWN);

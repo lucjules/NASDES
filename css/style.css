@@ -80,7 +80,6 @@ body.touch #lapSec i{min-width:3.6em;font-size:10px;padding:1px 2px}
 #chrono .cr em{font-style:normal;flex:1;text-align:right}#chrono .cr em.ob{color:#c77dff}
 #chrono .cr span{min-width:2.6em;text-align:right;opacity:.9;letter-spacing:.04em}#chrono .cr span.me{color:#ffd23f}
 #chrono .cr.fl{border-top:1px solid rgba(255,255,255,.15);margin-top:2px;padding-top:2px}#chrono .cr.id{opacity:.8;font-size:10px}
-@media (max-height:520px){#chrono{display:none!important}}
 body.lay-hud #chrono{display:block!important;z-index:81}
 /* tour de classement : colonne du dernier tour et des secteurs */
 #tower .row em.ob{color:#c77dff;opacity:1}#tower .row em.pb{color:#57d68d;opacity:1}
@@ -2481,8 +2480,14 @@ body.dev-kb #hub.lieu .scr,body.dev-pad #hub.lieu .scr{padding-bottom:46px}
 body.cb1 #btnPit.ctx-game{background:rgba(47,127,214,.95);color:#fff}
 .qsum{white-space:normal;line-height:1.45}
 .chip,.btn{overflow-wrap:anywhere}
-@media (max-height:520px){#chrono{display:block!important;transform:scale(.82);transform-origin:top right}}
-@media (max-height:460px){#minimap{display:block;width:84px;height:84px;opacity:.9}}
+@media (max-height:520px){#chrono{transform:scale(.82);transform-origin:top right}}
+@media (max-height:460px){#minimap{display:block;width:84px;height:84px;opacity:.9}
+  /* au doigt : la carte à côté des pédales (elle passait sous GAZ et BOOST) ; signaler un bug reste dans le menu pause (le cinquième bouton chassait la barre) */
+  body.touch:not(.lay-hud) #minimap{position:fixed;right:max(190px,23vw);bottom:max(10px,env(safe-area-inset-bottom))}
+  body.touch.lefty:not(.lay-hud) #minimap{right:auto;left:max(190px,23vw)}
+  body.touch #tbReport{display:none}}
+@media (max-height:460px){body.touch #gaps{flex-direction:column;align-items:flex-end;gap:0}}          /* écarts l'un sous l'autre : sur une ligne, l'encart passait sous les boutons du haut */
+@media (max-height:379px){body.touch:not(.lay-hud) :is(#chrono,#minimap){display:none!important}}          /* les plus petits téléphones : ni carte ni chronos, il n'y a pas la place */
 @media (pointer:coarse){.qsb{min-width:44px;min-height:44px}#quick.stage .qpick .qsb,#quick.stage .qmdl .qsb{min-width:44px;min-height:44px}}
 @media (max-width:480px){.chip{max-width:100%}.srow{gap:6px}.sl{min-width:min(180px,55vw)}}
 

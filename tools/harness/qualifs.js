@@ -219,7 +219,7 @@ async function partF(br) {
       if (G.race.state !== 'qualy' || !G.qualy) continue;
       const p = G.player; p.ctrl = (c) => { c.thr = 0; c.brk = 0; c.steer = 0; }; G.playerCtrl = p.ctrl;
       const d0 = p.dmg || 0; let off = 0; n++;
-      for (let i = 0; i < 150; i++) { G.update(1 / 60); if (Math.abs(p.pj.lat || 0) > Track.HW + 0.5) off++; }
+      for (let i = 0; i < 150; i++) { G.update(1 / 60); if (Math.abs(p.pj.lat || 0) > Track.HW + 0.5 && !Track.inPit(p.pj.s, p.pj.lat) && !G.qualy.pitOut) off++; }          // au stand : sortie conduite (A5), pas un départ lancé
       if (off || (p.dmg || 0) > d0) out.push(id + ':' + Track.id + ' (' + Math.round(Math.hypot(p.vx, p.vz) * 3.6) + ' km/h, ' + (off ? 'hors piste' : 'touché') + ')');
     }
     return { n, out };
