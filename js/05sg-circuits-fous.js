@@ -23,6 +23,11 @@ Object.assign(CFG.career.skies, {
   fouSucre: { bg: 0xffd6ec, hemi: 1.05, sun: 0.6, sol: 0xffc4dd, sunCol: 0xfff3e0, tint: 0xffd6ec, el: 55, az: 40, nt: 0, cov: 0 },
   fouMinuit: { bg: 0x33244f, hemi: 0.95, sun: 0.5, sol: 0x6a5f90, sunCol: 0xcfd0ff, tint: 0x33244f, el: 45, az: 200, nt: 0, cov: 0 },
   fouLave: { bg: 0x8a3422, hemi: 0.9, sun: 0.5, sol: 0xff8a4a, sunCol: 0xffc9a0, tint: 0x8a3422, el: 40, az: 120, nt: 0, cov: 0 },
+  fouGlace: { bg: 0x8cc4dc, hemi: 0.95, sun: 0.6, sol: 0xbfe2f2, sunCol: 0xffe6d0, tint: 0x8cc4dc, el: 28, az: 30, nt: 0, cov: 0 },
+  fouVille: { bg: 0xffd9a8, hemi: 0.95, sun: 0.75, sol: 0xb09a8a, sunCol: 0xffdca8, tint: 0xffd9a8, el: 38, az: 140, nt: 0, cov: 0 },
+  fouVase: { bg: 0x0c120e, hemi: 1.0, sun: 0.35, sol: 0x6a9a50, sunCol: 0xe8ffd0, tint: 0x0c120e, el: 70, az: 20, nt: 0, cov: 0 },
+  fouJungle: { bg: 0xd8eec0, hemi: 0.95, sun: 0.75, sol: 0x6a9a50, sunCol: 0xfff0c0, tint: 0xd8eec0, el: 58, az: 60, nt: 0, cov: 0 },
+  fouCiel: { bg: 0xbfe0ff, hemi: 1.05, sun: 0.65, sol: 0xe0ecff, sunCol: 0xfff3d8, tint: 0xbfe0ff, el: 48, az: 30, nt: 0, cov: 0 },
   fouJour: { bg: 0xcfe3f2, hemi: 1.05, sun: 0.62, sol: 0xc9b79a, sunCol: 0xfff0d2, tint: 0xcfe3f2, el: 62, az: 35, nt: 0, cov: 1 }
 });
 const FOUS = [];
@@ -92,6 +97,46 @@ const FOUS = [];
       trous: [{ seg: 14, f: 0.5, l: 24 }, { seg: 12, f: 0.25, l: 36, cote: 1, tour: 2 }, { seg: 12, f: 0.62, l: 36, cote: -1, tour: 3 }, { seg: 0, f: 0.8, l: 34, cote: -1, tour: 3 }, { seg: 8, f: 0.55, l: 26, cote: 1, tour: 4 }], sauts: [{ seg: 14, f: 0.36, l: 34 }],
       pieges: [{ k: 'geyser', seg: 6, f: 0.45, lat: 3.4, per: 3.6 }, { k: 'geyser', seg: 6, f: 0.45, lat: -3.4, per: 3.6, ph: 0.5 }, { k: 'geyser', seg: 0, f: 0.68, lat: 0, per: 3.2 }],
       passages: [{ de: [4, 0.5, 1], a: [8, 0.22, 1], l: 10 }] } });
+  /* un toboggan de bobsleigh qui se balance d'un mur à l'autre, puis des plaques de glace qui se détachent */
+  fou('banquise', { name: 'La Banquise Folle', width: 14, lapEst: 34, speedGoal: 44, asph: [0xa9d4ea, 0x9dcbe4], salle: { ciel: 'fouGlace' },
+    plan: [[-220, -90, 28], [120, -90, 28], [200, -25, 26], [200, 50, 24], [130, 98, 26], [-150, 98, 26], [-220, 35, 26]],
+    fou: { dit: 'Un toboggan de glace qui te colle d\'un mur à l\'autre, puis la banquise qui se casse sous tes roues.',
+      plis: [{ seg: 8, t: 'rouli', H: 13, r: 22, tours: [[0.1, 0], [0.24, 62], [0.4, -62], [0.56, 62], [0.72, -62], [0.9, 0]], monts: [[0.02, 0], [0.13, 15], [0.9, 1], [0.97, 0]] }],
+      trous: [{ seg: 0, f: 0.76, l: 24 }, { seg: 12, f: 0.3, l: 26, cote: 1, tour: 2 }, { seg: 12, f: 0.64, l: 22, cote: -1, tour: 3 }, { seg: 4, f: 0.45, l: 20, cote: 1, tour: 3 }], sauts: [{ seg: 0, f: 0.71, l: 35 }],
+      pieges: [{ k: 'va', forme: 'manchot', how: 'manchot', r: [1.3, 1.1], seg: 2, f: 0.35, A: 11, per: 4.6 }, { k: 'va', forme: 'manchot', how: 'manchot', r: [1.3, 1.1], seg: 2, f: 0.6, A: 11, per: 5.4, ph: 0.4 }, { k: 'va', forme: 'manchot', how: 'manchot', r: [1.3, 1.1], seg: 10, f: 0.5, A: 11, per: 5, ph: 0.2 }],
+      passages: [{ de: [2, 0.8, 1], a: [6, 0.5, 1], l: 10 }] } });
+  /* de toit en toit : la rue est soixante-dix mètres plus bas */
+  fou('toits', { name: 'Les Toits de Hauteville', width: 14, lapEst: 37, speedGoal: 44, asph: [0x6a6f7c, 0x626774], salle: { ciel: 'fouVille' },
+    plan: [[-220, -90, 26], [200, -90, 26], [200, 80, 26], [60, 80, 22], [20, 20, 22], [-60, 20, 22], [-100, 80, 22], [-220, 80, 26]],
+    fou: { dit: 'On saute d\'immeuble en immeuble, avec la rue soixante-dix mètres plus bas. Prends de l\'élan.',
+      trous: [{ seg: 0, f: 0.72, l: 30 }, { seg: 0, f: 0.17, l: 24 }, { seg: 2, f: 0.5, l: 24 }, { seg: 14, f: 0.5, l: 26 }, { seg: 4, f: 0.3, l: 18, cote: 1 }],
+      sauts: [{ seg: 0, f: 0.68, l: 41 }, { seg: 0, f: 0.13, l: 35 }, { seg: 2, f: 0.375, l: 35 }, { seg: 14, f: 0.375, l: 37 }],
+      pieges: [{ k: 'pendule', seg: 12, f: 0.5, A: 7, per: 4, cg: 1 }],
+      passages: [{ de: [4, 0.72, -1], a: [12, 0.25, -1], l: 10 }] } });
+  /* un tuyau géant : on roule sur ses parois, et même à l'envers */
+  fou('egouts', { name: 'Les Égouts Radieux', width: 13, lapEst: 35, speedGoal: 44, asph: [0x5d665c, 0x555e55], salle: { ciel: 'fouVase' },
+    plan: [[-205, -95, 28], [200, -95, 28], [200, 5, 26], [40, 5, 24], [40, 95, 26], [-205, 95, 28]],
+    fou: { dit: 'Le grand tuyau se parcourt sur les parois : à gauche, à droite, et un tour complet.',
+      plis: [{ seg: 8, t: 'rouli', H: 11, r: 11, tours: [[0.06, 0], [0.22, 95], [0.42, -95], [0.58, 0], [0.9, 360]] }],
+      sauts: [{ seg: 0, f: 0.72, l: 26 }],
+      pieges: [{ k: 'va', forme: 'rat', how: 'rat', r: [1.5, 1], seg: 0, f: 0.9, A: 9, per: 4 }, { k: 'va', forme: 'rat', how: 'rat', r: [1.5, 1], seg: 4, f: 0.6, A: 9, per: 4.6, ph: 0.3 }, { k: 'va', forme: 'rat', how: 'rat', r: [1.5, 1], seg: 10, f: 0.5, A: 9, per: 3.8, ph: 0.6 }],
+      passages: [{ de: [2, 0.3, 1], a: [4, 0.45, 1], l: 10 }] } });
+  /* des boules de pierre remontent le couloir du temple, à la rencontre des voitures */
+  fou('jungle', { name: 'Le Temple de Zamoa', width: 14, lapEst: 36, speedGoal: 44, asph: [0x9a8458, 0x917b50], salle: { ciel: 'fouJungle' },
+    plan: [[-215, -95, 28], [90, -95, 26], [140, -35, 22], [215, -35, 22], [215, 60, 26], [150, 98, 26], [-150, 98, 26], [-215, 40, 26]],
+    fou: { dit: 'Dans le couloir du temple, de grosses boules de pierre roulent droit sur toi.',
+      plis: [{ seg: 14, t: 'rouli', monts: [[0.05, 0], [0.26, 10], [0.5, 4], [0.74, 10], [0.95, 0]] }],
+      trous: [{ seg: 0, f: 0.76, l: 24 }], sauts: [{ seg: 0, f: 0.705, l: 35 }],
+      pieges: [{ k: 'boule', seg: 10, f: 0.5, L: 130, A: 3.3, per: 7 }, { k: 'boule', seg: 10, f: 0.5, L: 130, A: -3.3, per: 7, ph: 0.5 }],
+      passages: [{ de: [2, 0.7, 1], a: [6, 0.5, 1], l: 10 }] } });
+  /* un arc-en-ciel dans le ciel, et un looping qui passe devant le soleil */
+  fou('nuages', { name: 'L\'Arc-en-Ciel', width: 15, lapEst: 37, speedGoal: 44, asph: [0xffffff, 0xf4f4ff], salle: { ciel: 'fouCiel' },
+    plan: [[-210, -95, 28], [130, -95, 28], [210, -40, 24], [210, 40, 24], [130, 95, 28], [-210, 95, 28]],
+    fou: { dit: 'Une route en arc-en-ciel, des sauts de nuage en nuage et un looping devant le soleil.',
+      plis: [{ seg: 8, t: 'loop', R: 20, W: 20 }],
+      trous: [{ seg: 0, f: 0.76, l: 26 }, { seg: 10, f: 0.5, l: 26 }], sauts: [{ seg: 0, f: 0.71, l: 37 }, { seg: 10, f: 0.385, l: 37 }],
+      pieges: [{ k: 'va', forme: 'orage', how: 'orage', r: [1.5, 1.5], seg: 2, f: 0.5, A: 6, per: 5 }, { k: 'va', forme: 'orage', how: 'orage', r: [1.5, 1.5], seg: 6, f: 0.5, A: 6, per: 4.4, ph: 0.4 }],
+      passages: [{ de: [2, 0.8, 1], a: [6, 0.2, 1], l: 10 }] } });
 }
 
 /* ce qui bouge sur la piste. où(q, t, o) : place au temps t, en mètres → o.lat, o.h (hauteur), o.s (décalage le long de la route), o.on (il touche) ;
@@ -112,7 +157,7 @@ const PIEGES = {
   geyser: { r: [2, 2], how: 'geyser', large: 1, ou: (q, t, o) => { const u = (t / q.per + (q.ph || 0)) % 1; o.lat = q.lat || 0; o.s = 0; o.h = 0; o.on = u < 0.42; o.tour = u; } }
 };
 /* ce que le jeu dit au joueur touché (Fun.hurt) */
-const FOU_DIT = { tasse: 'Une tasse t\'a fait tourner !', va: 'Percuté !', meteore: 'Une météorite !', meduse: 'Piqué par une méduse !', fantome: 'Un fantôme t\'a fait peur !', manchot: 'Un manchot en glissade !', rat: 'Un rat t\'a coupé la route !', boule: 'La boule t\'a renversé !', pendule: 'Le balancier t\'a renversé !', geyser: 'Un jet t\'a soulevé !', oeuf: 'Un œuf t\'a renversé !', pixel: 'Un monstre de pixels !', livre: 'Un livre t\'a renversé !' };
+const FOU_DIT = { ballon: 'Un ballon t\'a renversé !', tasse: 'Une tasse t\'a fait tourner !', va: 'Percuté !', meteore: 'Une météorite !', meduse: 'Piqué par une méduse !', fantome: 'Un fantôme t\'a fait peur !', manchot: 'Un manchot en glissade !', orage: 'Foudroyé par un nuage !', rat: 'Un rat t\'a coupé la route !', boule: 'La boule t\'a renversé !', pendule: 'Le balancier t\'a renversé !', geyser: 'Un jet t\'a soulevé !', oeuf: 'Un œuf t\'a renversé !', pixel: 'Un monstre de pixels !', livre: 'Un livre t\'a renversé !' };
 
 const Fou = (() => {
   let def = null, tot = 0, Z = [], H = [], S = [], OB = [], PA = [], TA = [], mene = 0;
@@ -256,6 +301,7 @@ const Fou = (() => {
 })();
 
 Object.assign(I18N.en, {
+  'Foudroyé par un nuage !': 'Zapped by a cloud!', 'La Banquise Folle': 'The Crazy Ice Floe', 'Un toboggan de glace qui te colle d\'un mur à l\'autre, puis la banquise qui se casse sous tes roues.': 'An ice chute that throws you from wall to wall, then the floe breaks up under your wheels.', 'Les Toits de Hauteville': 'The Hauteville Rooftops', 'On saute d\'immeuble en immeuble, avec la rue soixante-dix mètres plus bas. Prends de l\'élan.': 'Jump from building to building, with the street seventy metres below. Take a run-up.', 'Les Égouts Radieux': 'The Glowing Sewers', 'Le grand tuyau se parcourt sur les parois : à gauche, à droite, et un tour complet.': 'Drive the big pipe on its walls: left, right, and one full turn.', 'Le Temple de Zamoa': 'The Temple of Zamoa', 'Dans le couloir du temple, de grosses boules de pierre roulent droit sur toi.': 'In the temple corridor, huge stone balls roll straight at you.', 'L\'Arc-en-Ciel': 'The Rainbow', 'Une route en arc-en-ciel, des sauts de nuage en nuage et un looping devant le soleil.': 'A rainbow road, jumps from cloud to cloud and a loop in front of the sun.',
   'La Chambre Géante': 'The Giant Bedroom', 'Tombé ! On te remonte': 'You fell! Lifting you back', 'Passage secret !': 'Secret passage!', 'Un ballon t\'a renversé !': 'A ball knocked you over!',
   'Un looping en plastique, le dessous du lit, et un tube en carton qui ne mène pas n\'importe où.': 'A plastic loop, the underside of the bed, and a cardboard tube that leads somewhere useful.',
   'Un vrai grand huit, avec sa montée, sa chute et sa vrille. Des tasses tournent en pleine route.': 'A real roller coaster, with its climb, its drop and its corkscrew. Teacups spin in the middle of the road.',

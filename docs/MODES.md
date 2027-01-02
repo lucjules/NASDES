@@ -15,11 +15,12 @@ Toutes les voitures, des objets, des pouvoirs, des tremplins, trois vitesses, et
 Inspiré des jeux de kart de Roblox. Le karting de carrière n'en change pas.
 
 - **Course** : 12 karts, environ 3 minutes, départ 8e, sur les kartodromes. Ni dégâts, ni usure, ni arrêt.
-- **Dérapage** : freine en tournant (clavier, manette ou écran tactile : aucune touche en plus). La jauge passe au bleu, à l'orange puis au violet ; relâche le frein et le turbo part (0,7, 1,15 ou 1,7 s). Un mur ou l'herbe fait tout perdre.
+- **Dérapage** : freine en tournant (clavier, manette ou écran tactile : aucune touche en plus). La jauge passe au bleu, à l'orange puis au violet ; relâche le frein et le turbo part (0,7, 1,15 ou 1,7 s) ; relâché dans la zone dorée, juste après un palier, il est parfait et dure plus longtemps. Un mur ou l'herbe fait tout perdre.
 - **Tapis de turbo** : jusqu'à 5 par tour, plus un dans chaque raccourci.
 - **Raccourcis** : jusqu'à 3 par tour. La ligne de pneus s'écarte à l'intérieur du virage, le sol est en terre, un panneau jaune l'annonce. Gain mesuré : 0,1 à 0,35 s chacun.
 - **Adversaires** : ils dérapent aussi ; les plus forts ont plus souvent le turbo. Sans déraper, on perd environ 3 s par tour sur un joueur qui dérape bien.
-- **Étoiles** : 3 pour la victoire, 2 sur le podium, 1 sinon, 0 en cas d'abandon. Elles vont dans la bourse commune du jeu et achètent 5 karts et 5 tenues (prix dans `FUN`). Aucun kart ne va plus vite.
+- **Objets** : 21, et **atelier** : châssis, roues et moteur à assembler. Détail et mesures : `docs/MOTEUR-FUN.md`.
+- **Étoiles** : 3 pour la victoire, 2 sur le podium, 1 sinon, 0 en cas d'abandon. Elles vont dans la bourse commune du jeu et achètent 5 karts et 5 tenues (prix dans `FUN`). Aucun kart acheté ne va plus vite : seules les pièces de l'atelier, gratuites, changent la conduite.
 
 Pièges :
 

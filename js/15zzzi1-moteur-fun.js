@@ -5,25 +5,26 @@
    - Ce qu'il donne : trois vitesses, turbos de dérapage, tapis, boîtes et objets, pouvoirs, sauts et figures, tailles (géant, minuscule), gravité réduite.
    - Aucune ligne ne regarde le nom d'un véhicule : en Course fun, toutes les voitures reçoivent la même conduite (fit), à peine nuancée par
      leur poids. Un kart et un camion courent donc ensemble.
-   - Ajouter un objet : une ligne dans FUN_ITEMS. Un pouvoir : une ligne dans FUN_POWERS. Rien d'autre à toucher.
+   - Ajouter un objet : une ligne dans FUN_ITEMS (les sept premiers ici, les autres et les choses posées sur la piste : 15zzzi3-objets-fun.js). Un pouvoir : une ligne dans FUN_POWERS. Rien d'autre à toucher.
    - Tout dépend de l'état de la course (jamais de Math.random dans la conduite) : même graine, même course, flashback compris.
    - En ligne, chacun décide pour ses voitures : celui qui reçoit l'objet dit s'il est touché ; les autres rejouent les mêmes événements.
    Champs posés sur chaque voiture (tous des nombres, copiés par le flashback) :
      fun 1 dans le mode · fdir fch fvs fyw dérapage · fbT turbo (s) · fit fitT objet et attente de l'adversaire · fpw fpT pouvoir (0 à 1) ·
      fsh bouclier (s) · fgT géant (s) · fmT minuscule (s) · fgh fantôme (s) · fsT fsD toupie (s) · fqT aplati (s) · fim intouchable (s) ·
-     fh fhv hauteur et vitesse du saut · frp sur un tremplin · ftk ftu ftn figure en cours, avancement, figures réussies · fsz taille montrée
+     fh fhv hauteur et vitesse du saut · fic coups restants de l'objet · ftg cible · fpc dérapages parfaits de suite · fol huile · fmz aimanté · fmg aimant · frk fusée ·
+     fnk encre · fbz arrêté net · fsl ralenti · fsw échange en cours (s) · fkv fka fkg fkc pièces du kart (vitesse, reprise, tenue, dérapage) · frp sur un tremplin · ftk ftu ftn figure en cours, avancement, figures réussies · fsz taille montrée
    ===================================================================== */
 const FUN_SPEEDS = [{ n: 'Tranquille', k: 0.8, spin: 0.75 }, { n: 'Rapide', k: 1, spin: 1 }, { n: 'Folle', k: 1.3, spin: 1.2 }];          // k : vitesse du jeu ; spin : durée des toupies
 /* w : chances d'être tiré en tête, au milieu, au fond du peloton · def : gardé en réserve, il arrête un objet qui te vise · use(F, c, id) : effet ·
    ai(F, c) : l'adversaire l'utilise-t-il maintenant ? */
 const FUN_ITEMS = {
-  boost: { n: 'Turbo', w: [0.5, 3, 3], col: '#ffb040', use: (F, c) => F.boost(c, 1.3), ai: (F, c) => Math.abs(Track.curvAt(c.pj.s)) < 1 / 90 },
-  shield: { n: 'Bouclier', w: [4, 1.5, 0.5], col: '#38d6ff', def: 1, use: (F, c) => { c.fsh = 9; }, ai: (F, c) => F.aimed(c) || c.fitT < -12 },
-  banana: { n: 'Banane', w: [4, 2, 0.3], col: '#ffe135', def: 1, use: (F, c, id) => F.drop(c, id), ai: (F, c) => F.near(c, -26, -2) || c.fitT < -9 },
-  proj: { n: 'Fusée', w: [0.4, 3, 3], col: '#ff5040', use: (F, c, id) => F.shoot(c, id), ai: (F, c) => F.near(c, 4, 70) },
-  spring: { n: 'Ressort', w: [1.2, 1.5, 1.5], col: '#7cfc6a', use: (F, c) => F.hop(c, 6), ai: (F, c) => F.aimed(c) || F.near(c, 2, 9) || c.fitT < -8 },
-  bolt: { n: 'Éclair', w: [0, 0.15, 1], col: '#c9a2ff', use: (F, c) => F.all(c, (o) => F.ahead(o, c), 'bolt'), ai: (F, c) => c.fitT < -1 },
-  giant: { n: 'Potion géante', w: [0, 0.7, 2], col: '#ff7ad1', use: (F, c) => { c.fgT = 7; c.fmT = 0; }, ai: () => true }
+  boost: { n: 'Turbo', d: 'Un bon coup d\'accélérateur', w: [0.5, 3, 3], col: '#ffb040', use: (F, c) => F.boost(c, 1.3), ai: (F, c) => Math.abs(Track.curvAt(c.pj.s)) < 1 / 90 },
+  shield: { n: 'Bouclier', d: 'Il arrête le prochain objet qui te vise', w: [4, 1.5, 0.5], col: '#38d6ff', def: 1, use: (F, c) => { c.fsh = 9; }, ai: (F, c) => F.aimed(c) || c.fitT < -12 },
+  banana: { n: 'Banane', d: 'Pose-la derrière toi, ou garde-la pour te protéger', w: [4, 2, 0.3], col: '#ffe135', def: 1, use: (F, c, id) => F.drop(c, id), ai: (F, c) => F.near(c, -26, -2) || c.fitT < -9 },
+  proj: { n: 'Missile', d: 'Il suit la voiture devant toi', w: [0.4, 3, 3], col: '#ff5040', aim: (F, c) => F.target(c, 95), use: (F, c, id) => F.shoot(c, id), ai: (F, c) => F.near(c, 4, 70) },
+  spring: { n: 'Ressort', d: 'Un saut par-dessus tout', w: [1.2, 1.5, 1.5], col: '#7cfc6a', use: (F, c) => F.hop(c, 6), ai: (F, c) => F.aimed(c) || F.near(c, 2, 9) || c.fitT < -8 },
+  bolt: { n: 'Éclair', d: 'Tous ceux devant toi rapetissent', w: [0, 0.15, 1], col: '#c9a2ff', use: (F, c) => F.all(c, (o) => F.ahead(o, c), 'bolt'), ai: (F, c) => c.fitT < -1 },
+  giant: { n: 'Potion géante', d: 'Tu grandis et tu écrases les autres', w: [0, 0.7, 2], col: '#ff7ad1', use: (F, c) => { c.fgT = 7; c.fmT = 0; }, ai: () => true }
 };
 /* un pouvoir par voiture ; la jauge se remplit en dérapant, sur les tapis, avec les boîtes et les figures */
 const FUN_POWERS = {
@@ -85,30 +86,33 @@ const Fun = (() => {
   function size(c) {
     const B = c.fB; if (!B) return; const k = c.fsz || 1; c.hl = B[0] * k; c.hw = B[1] * k; const m = k > 1 ? 1 + (k - 1) * 5 : Math.max(0.3, 1 - (1 - k) * 1.5); c.mass = B[2] * m; c.inertia = B[3] * m * (k > 1 ? 1 : k);
   }
+  const TEMPS = ['fol', 'fmz', 'fmg', 'frk', 'fnk', 'fbz', 'fsl', 'fsw'];          // durées (s) posées par les objets de 15zzzi3
   function clear(c) {
     c.fun = 0; c.fdir = c.fch = c.fbT = c.fyw = c.fvs = 0; c.fit = ''; c.fitT = 0; c.fpw = c.fpT = 0; c.fsh = c.fgT = c.fmT = c.fgh = c.fsT = c.fqT = c.fim = 0; c.fsD = 1;
-    c.fpg = c.fpu = c.fxt = c.fxs = 0; c.fh = c.fhv = c.frp = c.ftk = c.ftu = c.ftn = c.ftb = 0; c.fsz = 1; c.fpk = 0; c.fvh = 0; c.fkind = ''; c.fB = null;
+    c.fpg = c.fpu = c.fxt = c.fxs = 0; c.fh = c.fhv = c.frp = c.ftk = c.ftu = c.ftn = c.ftb = 0; c.fsz = 1; for (const k of TEMPS) c[k] = 0; c.fic = c.fpc = 0; c.ftg = -1; c.fkv = c.fka = c.fkg = c.fkc = 1; c.fpk = 0; c.fvh = 0; c.fkind = ''; c.fB = null;
     if (c.group && c.fsc && c.fsc !== 1) c.group.scale.setScalar(1); c.fsc = 1;
   }
   /* départ (Game.qmStart, Game.startRace en ligne) */
-  const run = { drifts: 0, pads: 0, items: 0, hits: 0, hurt: 0, tricks: 0, powers: 0 };
+  const run = { drifts: 0, pads: 0, items: 0, hits: 0, hurt: 0, tricks: 0, powers: 0, perfect: 0, chain: 0 };
   function start(G) {
     for (const k in run) run[k] = 0; if (!active()) return; wipe(G);
     for (const c of G.cars) {
       if (c.absent) continue; c.fun = 1; c.fkind = (DISCIPLINES.find((d) => d.body === c.kind) || G.curDisc || DISCIPLINES[0]).id;
       if (party()) c.wb = ENV.wb;
-      const k = baseSize(c); c.fB = [c.hl * k, c.hw * k, c.mass, c.inertia, c.wb]; c.fbs = k; size(c);
+      const k = baseSize(c); const km = party() ? 1 : KartFun.build(c); c.fB = [c.hl * k, c.hw * k, c.mass * km, c.inertia * km, c.wb]; c.fbs = k; size(c);
     }
     build(G);
   }
 
   /* ---------- effets sur la conduite (carPerf) ---------- */
   function perf(c, o) {
-    const V = FUN_SPEEDS[C.spd].k; c.kBal = 0; c.kScrub = 0.8; o.grip *= (c.fdir ? 1.3 : 1.06) * V * V; o.vMax *= V; o.accel *= V; o.brake *= V;          // en dérapage, la voiture tourne plus court
+    const V = FUN_SPEEDS[C.spd].k; c.kBal = 0; c.kScrub = 0.8; o.grip *= (c.fdir ? 1.38 : 1.06) * V * V * c.fkg; o.vMax *= V * c.fkv; o.accel *= V * c.fka; o.brake *= V;          // en dérapage, la voiture tourne plus court
     if (c.fbT > 0) { o.vMax *= 1.24; o.accel *= 1.9; }
     if (c.fgT > 0) { o.vMax *= 1.06; o.accel *= 1.1; } else if (c.fmT > 0) { o.vMax *= 0.82; o.accel *= 0.9; }
     if (c.fsT > 0) { o.accel *= 0.12; o.vMax *= 0.6; } else if (c.fqT > 0) o.vMax *= 0.75;
-    if (c.fh > 0.35) { o.accel *= 0.35; o.brake *= 0.35; o.grip *= 0.75; }          // en l'air, on dirige encore un peu
+    if (c.frk > 0) { o.vMax *= 1.18; o.accel *= 1.5; o.grip *= 2.2; }
+    if (c.fmz > 0) o.vMax *= 0.8; if (c.fsl > 0) { o.vMax *= 0.62; o.accel *= 0.7; } if (c.fol > 0) { o.grip *= 0.42; o.accel *= 0.5; } if (c.fnk > 0 && c.ai) o.vMax *= 0.93; if (c.fbz > 0) { o.vMax *= 0.3; o.accel *= 0.1; }
+    if (c.fh > 0.35 && !(c.frk > 0)) { o.accel *= 0.35; o.brake *= 0.35; o.grip *= 0.75; }          // en l'air, on dirige encore un peu
   }
 
   /* ---------- le tracé : boîtes, tremplins (les tapis et les raccourcis : KartFun.layout) ---------- */
@@ -151,13 +155,13 @@ const Fun = (() => {
   let grp = null, boxM = [], mesh = new Map(), halo = new Map();
   const alive = (c) => !c.absent && !c.gone && !c.out && !c.derbyOut && c.fun;
   const mine = (c) => !c.net;          // celles dont cet appareil décide
-  function wipe(G) { S.W.length = 0; S.cd.length = 0; S.seq = 0; if (grp) { G.scene.remove(grp); grp.traverse((o) => { if (o.material && o.userData.own) o.material.dispose(); }); } grp = null; boxM = []; mesh.clear(); halo.clear(); }
+  function wipe(G) { api.swaps.length = 0; S.W.length = 0; S.cd.length = 0; S.seq = 0; if (grp) { G.scene.remove(grp); grp.traverse((o) => { if (o.material && o.userData.own) o.material.dispose(); }); } grp = null; boxM = []; mesh.clear(); halo.clear(); }
   let GEO = null;
   function geos() {
     if (GEO) return GEO; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(20,24,31,.9)'; x.font = '800 50px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 32, 36); x.lineWidth = 6; x.strokeStyle = 'rgba(20,24,31,.55)'; x.strokeRect(3, 3, 58, 58);
     const q = new THREE.CanvasTexture(cv), B = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, o));
-    return GEO = { box: new THREE.BoxGeometry(1, 1, 1), boxM: [0xffd23f, 0x38d6ff, 0xff5c8a, 0x7cfc00].map((c) => B(c, { map: q, transparent: true, opacity: 0.92 })),
+    return GEO = { q, box: new THREE.BoxGeometry(1, 1, 1), boxM: [0xffd23f, 0x38d6ff, 0xff5c8a, 0x7cfc00].map((c) => B(c, { map: q, transparent: true, opacity: 0.92 })),
       banana: new THREE.TorusGeometry(0.42, 0.15, 6, 12, Math.PI * 1.15), bananaM: new THREE.MeshLambertMaterial({ color: 0xffe135, emissive: 0x6a5a08 }), proj: new THREE.ConeGeometry(0.34, 1.15, 10).rotateX(Math.PI / 2), projM: new THREE.MeshLambertMaterial({ color: 0xff4040, emissive: 0x7a1010 }), ball: new THREE.SphereGeometry(1, 16, 12) };
   }
   const objets = () => (grp ? grp.children : []);
@@ -172,8 +176,13 @@ const Fun = (() => {
     for (let i = 0; i < boxM.length; i++) { const m = boxM[i]; m.visible = !(S.cd[i] > 0); if (m.visible) { m.rotation.y += dt * 2.4; m.position.y = m.userData.y + Math.sin(G.time * 3 + bs[i].s) * 0.16; } }
     const seen = new Set();
     for (const w of S.W) {
-      let m = mesh.get(w.id); if (!m) { m = new THREE.Mesh(E[w.k], E[w.k + 'M']); mesh.set(w.id, m); grp.add(m); } seen.add(w.id);
-      const y = up(w.s, w.lat, _f); m.position.set(_f.x + _f.lx * w.lat, y + (w.k === 'proj' ? 0.75 : 0.5), _f.z + _f.lz * w.lat); if (w.k === 'proj') { m.rotation.y = _f.th + (w.v < 0 ? Math.PI : 0); FX.smoke(m.position.x, m.position.y, m.position.z, 0, 0.3, 0, 0.3, 0.25, 1, 0.5, 0.2, 0.7, 1); } else m.rotation.y += dt * 3;
+      const H = FUN_THINGS[w.k]; let m = mesh.get(w.id); if (!m) { m = H.make ? H.make(api, w, E) : new THREE.Mesh(E[w.k], E[w.k + 'M']); mesh.set(w.id, m); grp.add(m); } seen.add(w.id);
+      const y = up(w.s, w.lat, _f); m.position.set(_f.x + _f.lx * w.lat, y + H.y, _f.z + _f.lz * w.lat); H.pose(m, w, _f, dt, y);
+    }
+    for (const c of G.cars) {          // objet tenu derrière soi : on voit qui est protégé
+      const I = !c.gone && c.fun && c.fsz < 1.4 && FUN_ITEMS[c.fit], k = I && I.def && FUN_THINGS[I.held || c.fit] ? I.held || c.fit : '', id = 'h' + c.idx; let m = mesh.get(id); if (m && m.userData.k !== k) { grp.remove(m); mesh.delete(id); m = null; } if (!k) continue;
+      if (!m) { const H = FUN_THINGS[k]; m = H.make ? H.make(api, { k, o: c.idx }, E) : new THREE.Mesh(E[k], E[k + 'M']); m.userData.k = k; m.scale.multiplyScalar(k === 'wall' ? 0.3 : 0.5); mesh.set(id, m); grp.add(m); }
+      const d = c.hl + 0.75; seen.add(id); m.position.set(c.x - Math.sin(c.th) * d, c.y + 0.45, c.z - Math.cos(c.th) * d); m.rotation.y = c.th;
     }
     for (const [id, m] of mesh) if (!seen.has(id)) { grp.remove(m); mesh.delete(id); }
     for (const c of G.cars) {          // bulle : bouclier bleu, fantôme blanc, intouchable après un choc
@@ -192,32 +201,34 @@ const Fun = (() => {
   const boost = (c, t) => { if (t > c.fbT) c.fbT = t; };
   const hop = (c, v) => { if (c.fh <= 0) { c.fh = 0.01; c.fhv = v * (C.grav ? 0.8 : 1); c.ftk = c.ftu = c.ftn = 0; c.ftb = 1; } };
   const fill = (c, x) => { c.fpw = Math.min(1, c.fpw + x * ((c.rank || 1) > 4 ? 1.35 : 1)); };
-  function drop(c, id) { const d = dirOf(c); S.W.push({ k: 'banana', id, s: Track.wrap(c.pj.s - d * (c.hl + 1.6)), lat: c.pj.lat, v: 0, o: c.idx, g: -1, t: 40, gr: 1.5 }); }
-  function shoot(c, id) {
-    const d = dirOf(c); let g = -1, bd = 95; for (const o of Game.cars) { if (o === c || !alive(o) || o.finished || o.fgh > 0) continue; const x = gap(o, c) * d; if (x > 2 && x < bd) { bd = x; g = o.idx; } }
-    S.W.push({ k: 'proj', id, s: Track.wrap(c.pj.s + d * (c.hl + 0.8)), lat: c.pj.lat, v: d * clamp(Math.abs(c.vf) + 16, 34, 92), o: c.idx, g, t: 6, gr: 0.4 });
-    if (g === Game.player.idx && c !== Game.player) Game.toast(T('Une fusée arrive derrière toi !'), 1500);
+  /* pose une chose sur la piste, à ds mètres devant (ou derrière) la voiture */
+  function put(c, k, id, ds, o) { const d = dirOf(c), w = Object.assign({ k, id, s: Track.wrap(c.pj.s + d * ds), lat: c.pj.lat, v: 0, o: c.idx, g: -1, t: 40, gr: 1.5 }, o); S.W.push(w); return w; }
+  const drop = (c, id, k, t) => put(c, k || 'banana', id, -(c.hl + 1.6), { t: t || 40 });
+  /* la voiture la plus proche devant, à moins de max mètres (rang dans Game.cars, ou -1) */
+  function target(c, max, ok) { const d = dirOf(c); let g = -1, bd = max; for (const o of Game.cars) { if (o === c || !alive(o) || o.finished || o.fgh > 0 || (ok && !ok(o))) continue; const x = gap(o, c) * d; if (x > 2 && x < bd) { bd = x; g = o.idx; } } return g; }
+  function shoot(c, id, tout) {          // tout : un tir droit devant, sans cible
+    const d = dirOf(c), g = tout ? -1 : c.ftg; put(c, 'proj', id, c.hl + 0.8, { v: d * clamp(Math.abs(c.vf) + 16, 34, 92), g, t: tout ? 3 : 6, gr: 0.4 });
+    if (g === Game.player.idx && c !== Game.player) Game.toast(T('Un missile arrive derrière toi !'), 1500);
   }
   /* un effet sur toutes les voitures qui remplissent la condition ; chacun ne touche que les siennes */
   function all(c, test, how) { for (const o of Game.cars) if (o !== c && mine(o) && alive(o) && !o.finished && test(o)) hurt(o, how, c); }
   /* une voiture est touchée : ce qui la protège, puis l'effet. Rend vrai si l'objet a fait son travail */
-  const WHY = { banana: 'Banane ! Tu pars en toupie', proj: 'Touché par une fusée !', wave: 'Onde de choc !', squash: 'Écrasé !', pop: 'Ballon crevé !', bolt: 'Éclair : te voilà minuscule !', ballon: 'Un ballon t\'a renversé !' };
   function hurt(c, how, by) {
-    const p = c === Game.player; if (!alive(c) || c.fim > 0 || c.fgh > 0 || c.fh > 1.3) return false;
-    if (c.fgT > 0 && how !== 'bolt') { if (p) Game.toast(T('Géant : même pas mal !'), 1200); return false; }
-    if (c.fsh > 0) { c.fsh = 0; c.fim = 0.8; if (p) { Game.toast(T('Bouclier : objet bloqué !'), 1600); Sound.beep(700, 0.12, 0.2); } tell({ k: 'h', c, how: 'block' }); return false; }
-    if (c.fit && FUN_ITEMS[c.fit].def && (how === 'proj' || how === 'banana')) { c.fit = ''; c.fim = 0.8; if (p) { Game.toast(T('Ton objet t\'a protégé !'), 1600); Sound.beep(700, 0.12, 0.2); } tell({ k: 'h', c, how: 'block' }); return false; }
-    wound(c, how); if (p) { run.hurt++; Game.toast(T(WHY[how] || FOU_DIT[how] || WHY.proj), 1600); if (Game.rumble) Game.rumble('hit', 0.7, 220); } else if (by === Game.player && p !== by) { run.hits++; if (Game.detail) Game.detail(T('Touché : {n} !', { n: c.tag || c.name }), 1400); }
-    tell({ k: 'h', c, how }); if (api.onHurt) api.onHurt(c, how, by); return true;
+    const p = c === Game.player, H = FUN_HURT[how]; if (!alive(c) || c.fim > 0 && !H.soft || c.fgh > 0 || c.frk > 0 || (c.fh > 1.3 && !H.soft)) return false;
+    const block = (txt) => { c.fim = Math.max(c.fim, 0.8); if (p) { Game.toast(T(txt), 1600); Sound.beep(700, 0.12, 0.2); } tell({ k: 'h', c, how: 'block' }); return false; };
+    if (c.fgT > 0 && !H.big) { if (p) Game.toast(T('Géant : même pas mal !'), 1200); return false; }
+    if (c.fsh > 0) { c.fsh = 0; return block('Bouclier : objet bloqué !'); }
+    const k = H.soft ? -1 : S.W.findIndex((w) => w.k === 'clone' && w.o === c.idx); if (k >= 0) { tell({ k: 'x', c, id: S.W[k].id }); S.W.splice(k, 1); return block('Ton clone a pris le coup !'); }
+    if (c.fit && FUN_ITEMS[c.fit].def && H.def) { c.fic--; if (!(c.fic > 0)) c.fit = ''; return block('Ton objet t\'a protégé !'); }
+    wound(c, how); if (p) { run.hurt++; Game.toast(T(H.why), 1600); if (Game.rumble) Game.rumble('hit', H.soft ? 0.3 : 0.7, 220); } else if (by === Game.player && p !== by) { run.hits++; if (Game.detail) Game.detail(T('Touché : {n} !', { n: c.tag || c.name }), 1400); }
+    tell({ k: 'h', c, how }); if (api.onHurt && !H.soft) api.onHurt(c, how, by); return true;
   }
   function wound(c, how) {
-    const V = FUN_SPEEDS[C.spd].spin; c.fdir = c.fvs = c.fch = 0; c.fbT = 0;
-    if (how === 'bolt') { c.fgT = 0; c.fmT = 4.5 * V; c.fim = 1; c.fit = ''; return; }
-    if (how === 'squash') { c.fqT = 2.2 * V; c.fsT = 0.5; c.fsD = 0.5; c.fim = c.fqT + 1; return; }
-    c.fsT = c.fsD = (how === 'banana' ? 0.95 : 1.2) * V; c.fim = c.fsT + 1.6;          // jamais deux objets de suite
+    const V = FUN_SPEEDS[C.spd].spin, H = FUN_HURT[how]; if (!H.soft) { c.fdir = c.fvs = c.fch = 0; c.fbT = 0; c.fpc = 0; } H.wound(c, V, api);
   }
   /* contact entre deux voitures (collideCars) : le géant écrase, et tout le monde écrase un minuscule */
   function touch(a, b) {
+    for (const [x, y] of [[a, b], [b, a]]) if (x.frk > 0 && mine(y)) hurt(y, 'wave', x);
     const k = (x, y) => { if (mine(y) && !(y.fgT > 0) && ((x.fgT > 0 && x.fsz > 1.3) || (y.fmT > 0 && !(x.fmT > 0) && y.fsz < 0.75)) && Math.abs(x.vf) > 5) hurt(y, 'squash', x); }; k(a, b); k(b, a);
     if (api.onTouch) api.onTouch(a, b);
   }
@@ -228,8 +239,8 @@ const Fun = (() => {
   const tell = (e) => { if (Game.netRun && typeof NetRace !== 'undefined' && NetRace.fx) NetRace.fx(e); };
   const newId = (c) => (Game.netRun && NetRace.glob ? NetRace.glob(c.idx) : c.idx) * 4096 + (S.seq = (S.seq + 1) % 4096);
   function useItem(c) {
-    const it = c.fit; if (!it || !alive(c) || c.finished || c.fsT > 0 || c.fqT > 0) return false; c.fit = ''; const id = newId(c);
-    FUN_ITEMS[it].use(api, c, id); tell({ k: 'u', c, it, id }); if (c === Game.player) { run.items++; Sound.beep(880, 0.1, 0.18); } return true;
+    const it = c.fit; if (!it || !alive(c) || c.finished || c.fsT > 0 || c.fqT > 0 || c.frk > 0) return false; const I = FUN_ITEMS[it], id = newId(c); if (--c.fic > 0) c.fitT = 0.5; else c.fit = ''; c.ftg = I.aim ? I.aim(api, c) : -1;
+    tell({ k: 'u', c, it, id, to: c.ftg < 0 ? -1 : Game.netRun && NetRace.glob ? NetRace.glob(c.ftg) : c.ftg }); I.use(api, c, id); if (c === Game.player) { run.items++; Sound.beep(880, 0.1, 0.18); } return true;
   }
   const powerOf = (c) => FUN_POWER_OF[c.fkind] || 'elan';
   function usePower(c) {
@@ -239,14 +250,16 @@ const Fun = (() => {
   /* reçu d'un autre joueur (déjà vérifié par NetRace) : on rejoue la même chose sur sa voiture */
   function hear(e) {
     const c = e.c; if (!c || !active()) return;
-    if (e.k === 'u' && FUN_ITEMS[e.it]) { FUN_ITEMS[e.it].use(api, c, e.id); } else if (e.k === 'p' && FUN_POWERS[e.it]) { FUN_POWERS[e.it].use(api, c, 0); burst(c, FUN_POWERS[e.it].col); }
+    if (e.k === 'u' && FUN_ITEMS[e.it]) { const t = e.to >= 0 ? NetRace.loc(e.to) : -1; c.ftg = Number.isInteger(t) && Game.cars[t] ? t : -1; FUN_ITEMS[e.it].use(api, c, e.id); } else if (e.k === 'p' && FUN_POWERS[e.it]) { FUN_POWERS[e.it].use(api, c, 0); burst(c, FUN_POWERS[e.it].col); }
     else if (e.k === 'b') { if (S.cd[e.i] != null) S.cd[e.i] = 7; fill(c, 0.08); } else if (e.k === 'x') { const i = S.W.findIndex((w) => w.id === e.id); if (i >= 0) S.W.splice(i, 1); }
-    else if (e.k === 'h') { if (e.how !== 'block') { wound(c, e.how); if (api.onHurt) api.onHurt(c, e.how, null); } }
+    else if (e.k === 'h') { if (e.how !== 'block') { wound(c, e.how); if (api.onHurt && !FUN_HURT[e.how].soft) api.onHurt(c, e.how, null); } }
   }
+  /* rayon de l'aimant (image seulement) */
+  function beam(a, b) { for (let i = 0; i < 2; i++) { const u = ((Game.time * 3 + i * 0.5) % 1); FX.smoke(b.x + (a.x - b.x) * u, b.y + 0.6, b.z + (a.z - b.z) * u, a.vx, 0, a.vz, 0.16, 0.25, i ? 1 : 0.3, 0.3, i ? 0.4 : 1, 0.9, 0); } }
   function burst(c, hex) { const q = rgb(parseInt(hex.slice(1), 16)); for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * Math.PI; FX.smoke(c.x, c.y + 0.5, c.z, c.vx * 0.5 + Math.cos(a) * 9, 1, c.vz * 0.5 + Math.sin(a) * 9, 0.4, 0.45, q[0], q[1], q[2], 0.8, 1.5); } }
 
   function roll(c) {
-    const n = Math.max(1, Game.fieldN || Game.cars.length), q = clamp(((c.rank || 1) - 1) / Math.max(1, n - 1), 0, 1), r = hash2(c.idx * 13 + c.fpk * 7, (c.lapNo || 1) * 31 + (Game.seed % 97)), ks = Object.keys(FUN_ITEMS);
+    const n = Math.max(1, Game.fieldN || Game.cars.length), q = clamp(((c.rank || 1) - 1) / Math.max(1, n - 1), 0, 1), r = hash2(c.idx * 13 + c.fpk * 7, (c.lapNo || 1) * 31 + (Game.seed % 97)), ks = Object.keys(FUN_ITEMS).filter((k) => !(C.jeu && FUN_ITEMS[k].road));
     const w = ks.map((k) => { const x = FUN_ITEMS[k].w; return q < 0.5 ? x[0] + (x[1] - x[0]) * q * 2 : x[1] + (x[2] - x[1]) * (q - 0.5) * 2; }); let t = r * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < ks.length; i++) { t -= w[i]; if (t < 0) return ks[i]; } return 'boost';
   }
@@ -258,24 +271,37 @@ const Fun = (() => {
     KartFun.pulse(G.time); for (let i = 0; i < S.cd.length; i++) if (S.cd[i] > 0) S.cd[i] -= dt;
     for (const c of G.cars) {
       if (c.gone || c.absent || !c.fun) continue;
-      for (const k of ['fbT', 'fsh', 'fgT', 'fmT', 'fgh', 'fsT', 'fqT', 'fim']) down(c, k, dt);
+      for (const k of ['fbT', 'fsh', 'fgT', 'fmT', 'fgh', 'fsT', 'fqT', 'fim', ...TEMPS]) down(c, k, dt);
       const free = go && !c.out && !c.finished;
       if (c.net) far(c, dt); else if (!free) { c.fdir = c.fvs = 0; c.fch = 0; } else {
         for (const q of F.pads) if (c.fbT < 0.4 && c.fh < 0.5 && Math.abs(c.pj.lat - q.lat) < 1.5 && Math.abs(Track.wrapDelta(c.pj.s, q.s)) < 2.2 && c.vf > 3) { boost(c, FUN.pad * (q.cut ? 1.4 : 1)); fill(c, 0.07); if (c === p) { run.pads++; Sound.beep(520, 0.08, 0.2); Sound.beep(780, 0.16, 0.16); } }
         if (!c.fit && !(c.fh > 1.6)) for (let i = 0; i < B.boxes.length; i++) { const b = B.boxes[i]; if (S.cd[i] > 0 || Math.abs(Track.wrapDelta(c.pj.s, b.s)) > 2.3 || Math.abs(c.pj.lat - b.lat) > 1.2 + c.hw) continue; take(G, c, i); break; }
         fill(c, dt / 75); const human = c === p && !c.ai; if (human) player(G, c, dt); else rival(c, dt);
         if (!human) brain(c, dt); if (c.fsT > 0) { c.thr = 0; c.steer *= 0.25; c.fdir = c.fvs = 0; const k = Math.exp(-1.5 * dt); c.vx *= k; c.vz *= k; c.w *= k; }
+        effects(c, dt); if (c.fmg > 0 && Game.cars[c.ftg]) beam(c, Game.cars[c.ftg]);
         ramps(c, B); tricks(c, dt, human); Fou.voiture(G, c, dt);
       }
       air(c, dt); { const k = sizeOf(c); if (k !== c.fsz) { c.fsz = k; size(c); } }
       const yw = c.fvs * 0.42; c.fyw += (yw - c.fyw) * (1 - Math.exp(-dt * (yw ? 9 : 7)));
       if (c.fbT > 0 || (c.fvs && KartFun.level(c.fch))) sparks(c, dt);
     }
-    world(G, dt); draw(G, dt); if (api.onStep) api.onStep(G, dt);
+    if (api.swaps.length) api.swapStep(); world(G, dt); draw(G, dt); if (api.onStep) api.onStep(G, dt);
+  }
+  /* ce que les objets font à la conduite, pas à pas */
+  function effects(c, dt) {
+    if (c.frk > 0) {          // fusée : elle se conduit toute seule, un mètre au-dessus de la route
+      const v = Math.max(8, c.vf), d = dirOf(c), f = Track.frame(Track.wrap(c.pj.s + d * (5 + 0.42 * v)), _f); let e = Math.atan2(f.x - c.x, f.z - c.z) - c.th; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
+      c.steer = clamp(e * 2.6, -1, 1); c.thr = 1; c.brk = 0; c.fdir = c.fvs = c.fch = 0; if (c.frk < 0.1) c.fim = Math.max(c.fim, 1);
+    }
+    if (c.fbz > 0) { const k = Math.exp(-3.2 * dt); c.vx *= k; c.vz *= k; c.thr = 0; c.fdir = c.fvs = 0; }
+    if (c.ai && S.W.length && c.fh <= 0) {          // un adversaire évite ce qui traîne devant lui, d'autant mieux qu'il est fort
+      const d = dirOf(c); for (const w of S.W) { if (w.v || w.o === c.idx || !FUN_THINGS[w.k].how) continue; const e = Track.wrapDelta(w.s, c.pj.s) * d, l = w.lat - c.pj.lat; if (e < 3 || e > 20 || Math.abs(l) > 2 || hash2(c.idx * 7 + Math.round(w.id), 5) > 0.25 + 0.6 * c.ai.skill) continue; c.steer = clamp(c.steer + (l > 0 || (l === 0 && c.pj.lat > 0) ? -0.3 : 0.3) * d, -1, 1); break; }
+    }
+    if (c.fnk > 0 && c.ai) c.steer = clamp(c.steer + 0.1 * Math.sin(Game.time * 3.1 + c.idx), -1, 1);
   }
   function take(G, c, i) {
-    S.cd[i] = 7; c.fpk++; c.fit = roll(c); c.fitT = 0.8 + hash2(c.idx, c.fpk * 17) * 2.4; fill(c, 0.08); tell({ k: 'b', c, i });
-    if (c === G.player) { Sound.beep(990, 0.1, 0.18); if (KartFun.meta().n < 3 && c.fpk < 3) G.toast(T('Objet : {n}. Touche {k} pour l\'utiliser', { n: T(FUN_ITEMS[c.fit].n), k: keyOf('boost') }), 2400); }
+    S.cd[i] = 7; c.fpk++; c.fit = roll(c); c.fic = FUN_ITEMS[c.fit].count || 1; c.fitT = 0.8 + hash2(c.idx, c.fpk * 17) * 2.4; fill(c, 0.08); tell({ k: 'b', c, i });
+    if (c === G.player) { Sound.beep(990, 0.1, 0.18); const I = FUN_ITEMS[c.fit], M = KartFun.meta(), b = 1 << Object.keys(FUN_ITEMS).indexOf(c.fit); if (!(M.vu & b)) { M.vu |= b; G.toast(T(I.n) + ' : ' + T(I.d) + (M.n < 3 && c.fpk < 3 ? ' (' + T('touche {k}', { k: keyOf('boost') }) + ')' : ''), 3000); } }          // un objet jamais vu s'explique une fois
   }
   const keyOf = (a) => (Input.state.touch ? T('le bouton rond') : Input.state.pad ? (a === 'boost' ? 'X' : T('le stick gauche')) : Input.keyLabel(a));
   function brain(c, dt) {          // un adversaire : quand utiliser son objet et son pouvoir
@@ -284,47 +310,45 @@ const Fun = (() => {
   }
   /* fusées et bananes : en mètres de piste, elles suivent la route toutes seules */
   function world(G, dt) {
-    for (let i = S.W.length - 1; i >= 0; i--) {
-      const w = S.W[i]; w.t -= dt; w.gr -= dt; let dead = w.t <= 0;
-      if (w.k === 'proj') {
-        const g = w.g >= 0 ? G.cars[w.g] : null; w.s = Track.wrap(w.s + w.v * dt); const cut = Track.HW + 1; if (g && alive(g) && Math.abs(Track.wrapDelta(g.pj.s, w.s)) < 60) w.lat += clamp(g.pj.lat - w.lat, -8 * dt, 8 * dt); w.lat = clamp(w.lat, -cut, cut);
-        if (g && g === G.player && !dead && Math.floor(w.t * 5) !== Math.floor((w.t + dt) * 5)) Sound.beep(1150, 0.05, 0.14);          // on l'entend venir
-        for (let j = S.W.length - 1; j >= 0; j--) { const b = S.W[j]; if (b.k === 'banana' && Math.abs(Track.wrapDelta(b.s, w.s)) < 1.5 && Math.abs(b.lat - w.lat) < 1.1) { b.t = 0; dead = true; } }          // une banane lâchée derrière soi arrête une fusée
+    for (const w of S.W.slice().reverse()) {          // une copie : un effet peut en retirer d'autres
+      const H = FUN_THINGS[w.k]; if (!H || !S.W.includes(w)) continue; w.t -= dt; w.gr -= dt; let dead = w.t <= 0; if (!dead && H.step && H.step(api, w, G, dt)) dead = true;
+      if (!dead && H.how && (!H.hot || H.hot(w))) for (const o of G.cars) {
+        if (!alive(o) || o.finished || !mine(o) || (o.idx === w.o && (H.safe || w.gr > 0)) || o.fgh > 0) continue;
+        if (Math.abs(Track.wrapDelta(o.pj.s, w.s)) > o.hl + H.rs || Math.abs(o.pj.lat - w.lat) > o.hw + H.rl || o.fh > (H.high || 0.9)) continue;
+        hurt(o, H.how, G.cars[w.o]); if (H.keep) continue; dead = true; tell({ k: 'x', c: o, id: w.id }); break;
       }
-      if (!dead) for (const o of G.cars) {
-        if (!alive(o) || o.finished || !mine(o) || (o.idx === w.o && (w.k === 'proj' || w.gr > 0)) || o.fgh > 0) continue;
-        if (Math.abs(Track.wrapDelta(o.pj.s, w.s)) > o.hl + 0.7 || Math.abs(o.pj.lat - w.lat) > o.hw + 0.55 || o.fh > 0.9) continue;
-        hurt(o, w.k, G.cars[w.o]); dead = true; tell({ k: 'x', c: o, id: w.id }); break;
-      }
-      if (dead) S.W.splice(i, 1);
+      if (dead) { const j = S.W.indexOf(w); if (j >= 0) S.W.splice(j, 1); }
     }
   }
 
   /* ---------- dérapage ---------- */
   function player(G, c, dt) {
     const b = Input.state.brake > 0.35, st = c.steer, hit = c.touchT > 0.3 && c.impact > 5;
-    if (!c.fdir) { if (b && c.fh < 0.35 && !(c.fsT > 0) && Math.abs(st) > 0.22 && c.vf > 8 && c.surface < 2) { c.fdir = Math.sign(st); c.fch = 0; if (c.fh <= 0) { c.fh = 0.01; c.fhv = 1.5; } } }          // le frein seul freine ; avec le volant, un petit saut et il fait déraper
+    if (!c.fdir) { if (b && c.fh < 0.35 && !(c.fsT > 0) && Math.abs(st) > 0.22 && c.vf > 8 && c.surface < 2) { c.fdir = Math.sign(st); c.fch = 0; if (c.fh <= 0) { c.fh = 0.01; c.fhv = 2.2; } } }          // le frein seul freine ; avec le volant, un petit saut et il fait déraper
     if (!c.fdir) { c.fvs = 0; return; }
-    if (hit || c.vf < 6 || c.surface >= 2) { c.fdir = c.fvs = 0; c.fch = 0; return; }
-    if (!b) {          // relâché : le turbo du palier atteint
-      const l = KartFun.level(c.fch); if (l) { boost(c, FUN.turbo[l - 1]); fill(c, 0.09 * l); run.drifts++; Sound.beep(440 + 160 * l, 0.1, 0.22); Sound.beep(660 + 240 * l, 0.2, 0.18); }
+    if (hit || c.vf < 6 || c.surface >= 2) { c.fdir = c.fvs = 0; c.fch = 0; c.fpc = 0; return; }
+    if (!b) {          // relâché : le turbo du palier atteint ; juste après un palier (zone dorée), il est parfait et la série monte
+      const l = KartFun.level(c.fch), pf = KartFun.perfect(c.fch); if (l) {
+        c.fpc = pf ? Math.min(3, c.fpc + 1) : 0; boost(c, FUN.turbo[l - 1] * (pf ? 1.35 + 0.15 * c.fpc : 1)); fill(c, 0.09 * l + (pf ? 0.05 : 0)); run.drifts++; Sound.beep(440 + 160 * l, 0.1, 0.22); Sound.beep(660 + 240 * l, 0.2, 0.18);
+        if (pf) { run.perfect++; run.chain = Math.max(run.chain, c.fpc); Sound.beep(1320 + 120 * c.fpc, 0.25, 0.2); }
+      } else c.fpc = 0;
       c.fdir = c.fvs = 0; c.fch = 0; return;
     }
-    const was = KartFun.level(c.fch), k = st * c.fdir; c.fch = Math.min(FUN.chg[2] + 0.2, c.fch + dt * clamp(0.7 + 0.5 * k, 0.45, 1.2)); const l = KartFun.level(c.fch);
+    const was = KartFun.level(c.fch), k = st * c.fdir; c.fch = Math.min(FUN.max, c.fch + dt * c.fkc * clamp(0.7 + 0.5 * k, 0.45, 1.2)); const l = KartFun.level(c.fch);
     if (l > was) Sound.beep(380 + 170 * l, 0.07, 0.14);
     c.fvs = c.fdir; c.brk = 0; c.steer = c.fdir * clamp(0.55 + 0.55 * k, 0.12, 1);          // volant avec le dérapage : plus serré ; contre : plus large
   }
   /* adversaires : ils dérapent dans les vrais virages, et les meilleurs ont plus souvent le turbo à la sortie */
   function rival(c, dt) {
     const turn = Math.abs(c.w * c.vf) > 13 && c.vf > 8 ? Math.sign(c.w) : 0;
-    if (turn && (!c.fvs || c.fvs === turn)) { c.fvs = turn; c.fch = Math.min(1.7, c.fch + dt); return; }
+    if (turn && (!c.fvs || c.fvs === turn) && !(c.frk > 0)) { c.fvs = turn; c.fch = Math.min(1.7, c.fch + dt * c.fkc); return; }
     if (c.fvs) { const l = KartFun.level(c.fch), sk = c.ai ? c.ai.skill : 0.5; if (l && hash2(c.idx + 1, Math.floor(c.pj.s / 7) + 31 * c.lapNo) < 0.25 + 0.6 * sk) { boost(c, FUN.turbo[l - 1] * 0.75); fill(c, 0.06 * l); } }
     c.fvs = 0; c.fch = 0;
   }
   /* voiture d'un autre joueur, en ligne : tout arrive avec sa position (NetCodec) */
   function far(c, dt) {
     const n = c._nsOk && c._ns ? c._ns : null, f = n ? n.f | 0 : 0, e = n ? n.fx | 0 : 0; c.fvs = f & NetCodec.F_LEFT ? 1 : f & NetCodec.F_RIGHT ? -1 : 0; if (f & NetCodec.F_TURBO) c.fbT = Math.max(c.fbT, 0.2);
-    c.fch = c.fvs ? Math.min(FUN.chg[2] + 0.2, c.fch + dt) : 0;
+    c.fch = c.fvs ? Math.min(FUN.max, c.fch + dt) : 0; c.fit = n && n.it ? Object.keys(FUN_ITEMS)[n.it - 1] || '' : '';
     c.fsh = e & 1 ? Math.max(c.fsh, 0.3) : 0; c.fgT = e & 2 ? Math.max(c.fgT, 0.5) : 0; c.fmT = e & 4 ? Math.max(c.fmT, 0.5) : 0; c.fgh = e & 16 ? Math.max(c.fgh, 0.3) : 0; if (e & 32) c.fqT = Math.max(c.fqT, 0.2);
     const h = n ? n.fh || 0 : 0; c.fh += (h - c.fh) * (1 - Math.exp(-dt * 18)); if (c.fh < 0.02) c.fh = 0; c.fhv = 0;
     if (e & 64) { c.ftk = 1; c.ftu = Math.min(1, c.ftu + dt / 0.62); } else c.ftk = c.ftu = 0;
@@ -344,6 +368,7 @@ const Fun = (() => {
     if (c.frp) c.frp = 0;          // sorti par le côté
   }
   function air(c, dt) {
+    if (!c.net && c.frk > 0) { c.fh += (0.95 - c.fh) * (1 - Math.exp(-dt * 6)); c.fhv = 0; return; }
     if (c.net || c.frp || (c.fh <= 0 && c.fhv <= 0)) return;
     c.fhv -= grav() * dt; c.fh += c.fhv * dt; if (c.fh > 0) return;
     c.fh = 0; c.fhv = 0; const bad = c.ftk && c.ftu < 0.86, n = c.ftn + (c.ftk && !bad ? 1 : 0), p = c === Game.player; c.ftk = c.ftu = c.ftn = 0;
@@ -353,7 +378,7 @@ const Fun = (() => {
   const TRICK = 0.58;          // secondes pour un tour
   function tricks(c, dt, human) {
     if (c.ftk) { c.ftu += dt / TRICK; if (c.ftu >= 1) { c.ftn++; c.ftk = c.ftu = 0; } }
-    if (c.fh < 0.5 || c.frp) { if (human && !(Input.state.brake > 0.35)) c.ftb = 0; return; }
+    if (c.fh < 0.5 || c.frp || c.frk > 0) { if (human && !(Input.state.brake > 0.35)) c.ftb = 0; return; }
     if (human) { const b = Input.state.brake > 0.35; if (b && !c.ftb && !c.ftk) { c.ftk = Math.abs(c.steer) > 0.3 ? 2 * Math.sign(c.steer) : 1; c.ftu = 0; if (c.ftn < 9) Sound.beep(520 + 90 * c.ftn, 0.07, 0.14); } c.ftb = b ? 1 : 0; c.brk = 0; return; }
     if (!c.ftk) { const left = (c.fhv + Math.sqrt(Math.max(0, c.fhv * c.fhv + 2 * grav() * c.fh))) / grav(), sk = c.ai ? c.ai.skill : 0.5, r = hash2(c.idx + 5, Math.floor(c.pj.s / 9) + 17 * c.lapNo); if (left > TRICK * (r < 0.12 * (1 - sk) ? 0.6 : 1.08) && r < 0.35 + 0.6 * sk) { c.ftk = r < 0.3 ? 1 : r < 0.6 ? 2 : -2; c.ftu = 0; } }
   }
@@ -392,9 +417,9 @@ const Fun = (() => {
 
   const tempo = (G) => [0.94, 1, 1.08][C.spd] * (G.race.state === 'green' && G.player.lapNo >= G.race.laps ? 1.12 : 1);          // musique : selon la vitesse choisie, et dernier tour
 
-  const api = { party, active, disc, tempo, conf, san, arm, get C() { return C; }, fit, mixDisc, size, clear, start, run, perf, layout, decor, S, objets, step, pose, boost, hop, fill, drop, shoot, all, hurt, touch, apart, near, aimed, ahead, useItem, usePower, powerOf, hear, bits, laps, lapTime, alive, keyOf, flipOf, fbState: () => ({ S }), fbSet() { draw(Game, 0); },          // flashback : les objets posés sont des données, rendues telles quelles
+  const api = { party, active, disc, tempo, conf, san, arm, get C() { return C; }, fit, mixDisc, size, clear, start, run, perf, layout, decor, S, objets, step, pose, boost, hop, fill, drop, put, target, shoot, gap, dirOf, up, tell, all, mine, hurt, touch, apart, near, aimed, ahead, useItem, usePower, powerOf, hear, bits, laps, lapTime, alive, keyOf, flipOf, fbState: () => ({ S, sw: api.swaps }), fbSet() { draw(Game, 0); },          // flashback : les objets posés sont des données, rendues telles quelles
    
-    onHurt: null, onTouch: null, onStep: null };          // crochets des jeux d'arène
+    swaps: [], onHurt: null, onTouch: null, onStep: null };          // crochets des jeux d'arène
   return api;
 })();
 
@@ -418,13 +443,19 @@ Object.assign(Game, {
     let el = $('fxSpd'); if (!el) { if (!k) return; el = document.createElement('div'); el.id = 'fxSpd'; document.body.appendChild(el); } if (el._k !== k) { el._k = k; el.style.opacity = k / 20; }
   },
 
+  /* taches d'encre sur l'écran : elles coulent et s'effacent ; la route reste lisible au milieu */
+  fxInk() {
+    const p = this.player, v = Fun.active() && p.fun && !p.out && !p.finished ? Math.min(1, p.fnk / 2) : 0, k = Math.round(v * 20); let el = $('fxInk');
+    if (!el) { if (!k) return; el = document.createElement('div'); el.id = 'fxInk'; el.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>'; document.body.appendChild(el); } if (el._k !== k) { el._k = k; el.style.opacity = k / 20 * (this.profile.opt.motion ? 0.55 : 0.92); el.className = k ? 'on' : ''; }
+  },
+
   /* ---------- à l'écran : l'objet et le pouvoir, deux boutons ronds ---------- */
   fxHud() {
-    this.fxLines(); let el = $('fxHud'); const p = this.player, on = Fun.active() && p.fun && (this.race.state === 'green' || this.race.state === 'countdown') && !p.finished && !p.out;
+    this.fxLines(); this.fxInk(); let el = $('fxHud'); const p = this.player, on = Fun.active() && p.fun && (this.race.state === 'green' || this.race.state === 'countdown') && !p.finished && !p.out;
     if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'fxHud'; el.innerHTML = '<div class="fxb" data-fx="it"><i></i><small></small></div><div class="fxb" data-fx="pw"><i></i><small></small></div>'; el.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('[data-fx]'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (b.dataset.fx === 'it') this.boost(); else Fun.usePower(this.player); }); document.body.appendChild(el); }
-    const pw = Fun.powerOf(p), g = Math.round(p.fpw * 24), k = on ? p.fit + '|' + g + '|' + pw + '|' + (p.fsh > 0 ? 1 : 0) : ''; if (el._k === k) return; const was = el._k; el._k = k; el.className = on ? 'on' : ''; if (!on) return;
+    const pw = Fun.powerOf(p), g = Math.round(p.fpw * 24), k = on ? p.fit + (p.fic > 1 ? '×' + p.fic : '') + '|' + g + '|' + pw + '|' + (p.fsh > 0 ? 1 : 0) : ''; if (el._k === k) return; const was = el._k; el._k = k; el.className = on ? 'on' : ''; if (!on) return;
     const [a, b] = el.children, I = FUN_ITEMS[p.fit], P = FUN_POWERS[pw], W = (was || '').split('|'), key = (x) => (Input.state.touch ? '' : Input.state.pad ? (x === 'boost' ? 'X' : 'L3') : Input.keyLabel(x));
-    if (!was || W[0] !== p.fit) { a.className = 'fxb' + (I ? ' full' : ''); a.style.setProperty('--fc', I ? I.col : '#8b94a3'); a.firstChild.innerHTML = I ? FUN_ART[p.fit] : FUN_ART.none; a.lastChild.textContent = I ? key('boost') : ''; }
+    if (!was || W[0] !== k.split('|')[0]) { a.className = 'fxb' + (I ? ' full' : ''); a.style.setProperty('--fc', I ? I.col : '#8b94a3'); a.firstChild.innerHTML = I ? FUN_ART[p.fit] : FUN_ART.none; a.dataset.n = I ? T(I.n) + (p.fic > 1 ? ' ×' + p.fic : '') : ''; a.lastChild.textContent = I ? key('boost') : ''; }
     if (!was || W[2] !== pw) { b.style.setProperty('--fc', P.col); b.firstChild.innerHTML = FUN_ART[pw]; }
     b.style.setProperty('--g', g / 24 * 100 + '%'); b.className = 'fxb pw' + (p.fpw >= 1 ? ' full' : ''); b.lastChild.textContent = p.fpw >= 1 ? key('horn') : '';
   }
@@ -454,12 +485,12 @@ Object.assign(I18N.en, {
   'Modes fun': 'Fun modes', 'Course fun': 'Fun race', 'COURSE FUN': 'FUN RACE', 'Toutes les voitures, des objets, des sauts': 'Every car, items and jumps',
   'N\'importe quelle voiture, des objets à lancer, des tremplins, un pouvoir pour chacune.': 'Any car, items to throw, ramps, and a power for each one.',
   '{n} voitures · environ 3 min': '{n} cars · about 3 min', 'Prends les boîtes, dérape, saute, et joue ton pouvoir quand il est prêt.': 'Grab the boxes, drift, jump, and use your power when it is ready.', 'Son pouvoir : {n}': 'Its power: {n}',
-  'Turbo': 'Turbo', 'Bouclier': 'Shield', 'Banane': 'Banana', 'Fusée': 'Rocket', 'Ressort': 'Spring', 'Éclair': 'Lightning', 'Potion géante': 'Giant potion',
+  'Turbo': 'Turbo', 'Bouclier': 'Shield', 'Banane': 'Banana', 'Missile': 'Missile', 'Ressort': 'Spring', 'Éclair': 'Lightning', 'Potion géante': 'Giant potion',
   'Élan': 'Surge', 'Onde de choc': 'Shockwave', 'Géant': 'Giant', 'Grand bond': 'Big leap', 'Blindage': 'Armour', 'Fantôme': 'Ghost',
   'Un turbo de trois secondes': 'A three-second turbo', 'Tout le monde autour de toi part en toupie': 'Everyone around you spins out', 'Tu doubles de taille et tu écrases les autres': 'You grow huge and squash the others',
   'Un saut immense, et le temps de faire des figures': 'A huge jump, with time for tricks', 'Dix secondes sans rien craindre': 'Ten seconds without fear', 'Tu passes à travers tout pendant six secondes': 'You pass through everything for six seconds',
-  'Une fusée arrive derrière toi !': 'A rocket is coming from behind!', 'Banane ! Tu pars en toupie': 'Banana! You spin out', 'Touché par une fusée !': 'Hit by a rocket!', 'Onde de choc !': 'Shockwave!', 'Écrasé !': 'Squashed!', 'Éclair : te voilà minuscule !': 'Lightning: you are tiny now!',
+  'Un missile arrive derrière toi !': 'A missile is coming from behind!', 'Banane ! Tu pars en toupie': 'Banana! You spin out', 'Touché par un missile !': 'Hit by a missile!', 'Onde de choc !': 'Shockwave!', 'Écrasé !': 'Squashed!', 'Éclair : te voilà minuscule !': 'Lightning: you are tiny now!',
   'Géant : même pas mal !': 'Giant: that did not hurt!', 'Bouclier : objet bloqué !': 'Shield: item blocked!', 'Ton objet t\'a protégé !': 'Your item protected you!', 'Touché : {n} !': 'Hit: {n}!',
-  'Objet : {n}. Touche {k} pour l\'utiliser': 'Item: {n}. Press {k} to use it', 'le bouton rond': 'the round button', 'le stick gauche': 'the left stick',
+  'touche {k}': 'press {k}', 'le bouton rond': 'the round button', 'le stick gauche': 'the left stick',
   'Réception ratée !': 'Bad landing!', '{n} figures : gros turbo !': '{n} tricks: big turbo!', 'Figure réussie : turbo !': 'Trick landed: turbo!'
 });

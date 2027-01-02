@@ -14,14 +14,15 @@
 const Kart = (() => {
   const BLACK = [0.03, 0.033, 0.04], CARB = [0.07, 0.08, 0.1], TIRE = [0.05, 0.05, 0.06], FLANK = [0.1, 0.1, 0.12], CHROME = [0.82, 0.84, 0.88], STEEL = [0.72, 0.74, 0.78], GUN = [0.34, 0.34, 0.36], VISOR = [0.06, 0.07, 0.09];
   const PLAS = [0.13, 0.135, 0.15], TANK = [0.86, 0.87, 0.84], BLUE = [0.1, 0.26, 0.62], RED = [0.72, 0.09, 0.12], BRASS = [0.8, 0.62, 0.22], SCREEN = [0.55, 0.78, 0.62], WHITE = [0.94, 0.95, 0.96], GOLD = [0.98, 0.78, 0.16];
-  const WF = { x: 0.52, z: 0.52, r: 0.14, w: 0.13 }, WB = { x: 0.6, z: -0.53, r: 0.145, w: 0.2 };          // roues avant et arrière
+  const WF0 = { x: 0.52, z: 0.52, r: 0.14, w: 0.13 }, WB0 = { x: 0.6, z: -0.53, r: 0.145, w: 0.2 };          // roues avant et arrière
   const HEAD = [0.07, 0.795, -0.385];
   const mixn = (a, b, t) => a + (b - a) * t, V3 = (p) => new THREE.Vector3(p[0], p[1], p[2]);
 
   function build(bodyHex, accentHex, lv) {
     lv = lv || {};
-    const L = Math.min(4, CarLOD.lv), B = new GeoBuilder(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex), cust = CUR_LV, [FK, FS] = String(lv.fk || '0,0').split(',').map(Number);          // mode Kart fun : le genre du kart et la tenue (15zzzi-kartfun.js)
-    const type = KARTS[(lv.mdl | 0) - 1] || null, el = !!type && !!type.el, eau = !type;          // el : kart de location électrique, ni moteur, ni pot, ni radiateur, ni réservoir ; eau : le 125, refroidi par eau
+    const L = Math.min(4, CarLOD.lv), B = new GeoBuilder(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex), cust = CUR_LV, [FK, FS, CH, RO, MO] = (String(lv.fk || '0,0') + ',0,0,0').split(',').map(Number);          // mode Kart fun : le genre du kart, la tenue, le châssis, les roues, le moteur (15zzzi-kartfun.js)
+    const WF = Object.assign({}, WF0), WB = Object.assign({}, WB0); { const [kr, kw] = [[1, 1], [1.02, 1.4], [1.14, 0.62], [1.12, 1.12], [1, 1.1]][RO] || [1, 1]; for (const w of [WF, WB]) { w.x += w.w * (kw - 1) / 2; w.r *= kr; w.w *= kw; } }
+    const type = KARTS[(lv.mdl | 0) - 1] || null, el = (!!type && !!type.el) || (!type && MO === 1), eau = !type && !el;          // el : kart de location électrique, ni moteur, ni pot, ni radiateur, ni réservoir ; eau : le 125, refroidi par eau
     const frame = lv.chassis != null ? rgb(lv.chassis) : STEEL, hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : STEEL;
     const paint0 = bodyColorFn(lv.pat || 'stripe', body, acc, CARB, -1, 0.155), paint = (x, y, z, nx, ny, nz) => paint0(x * 1.9, y, z * 2.2, nx, ny, nz);          // motifs pensés pour une voiture : ramenés à la taille du kart
     /* ---------- petites formes ---------- */
@@ -261,6 +262,19 @@ const Kart = (() => {
         for (let i = 0; i < 4; i++) cone(0.04, 0.12, 0, 0.29 + 0.01 * i, -0.8 - i * 0.055, i & 1 ? acc : GOLD, -0.35, 0);
       }
     }
+    /* pièces assemblées : on les reconnaît de loin, et de dos */
+    function parts() {
+      if (CH === 1) for (const s of [1, -1]) for (const [u, v] of [[0, 1], [0.1, 0.8], [0.2, 0.6]]) tri([s * 0.5, 0.2, -0.5 - u], [s * (0.56 + 0.16 * v), 0.3 + 0.36 * v, -0.86 - u], [s * 0.5, 0.2, -0.64 - u], u === 0.1 ? acc : WHITE, [s, 0.3, 0], 0), tri([s * 0.5, 0.2, -0.5 - u], [s * (0.56 + 0.16 * v), 0.3 + 0.36 * v, -0.86 - u], [s * 0.5, 0.2, -0.64 - u], u === 0.1 ? acc : WHITE, [-s, -0.3, 0], 0);          // plume : deux petites ailes
+      else if (CH === 2) { rb(1.34, 0.2, 0.06, 0.02, 0, 0.16, 1, GOLD); for (let i = -4; i <= 4; i++) if (i & 1) box(0.11, 0.2, 0.008, i * 0.148, 0.16, 1.034, BLACK, 0, 0, 0.5); for (const s of [1, -1]) { box(0.06, 0.06, 0.18, s * 0.34, 0.14, 0.9, GUN); rb(0.09, 0.16, 0.66, 0.03, s * 0.72, 0.16, 0, GOLD); } }          // bulldozer : la lame et les flancs
+      else if (CH === 3) { cone(0.13, 0.5, 0, 0.16, 1.1, acc, Math.PI / 2, 0); for (const s of [1, -1]) slab([[0.22, -0.62], [0.22, -0.98], [0.5, -1.1], [0.46, -0.98]], s * 0.56, 0.025, acc); }          // flèche : un nez pointu, deux dérives
+      else if (CH === 4) { rb(1.3, 0.03, 0.24, 0.012, 0, 0.78, -0.92, acc, -0.18); for (const s of [1, -1]) { slab([[0.66, -0.8], [0.66, -1.06], [0.86, -1.08], [0.84, -0.8]], s * 0.65, 0.02, body); pipe([[s * 0.3, 0.2, -0.8], [s * 0.32, 0.77, -0.92]], 0.014, GUN); } }          // glisseur : grand aileron
+      if (RO === 3 && L >= 1) for (const w of [WF, WB]) for (const s of [1, -1]) for (let k = 0; k < 10; k++) { const a = k * TAU / 10; geo(new THREE.BoxGeometry(w.w * 0.9, 0.022, 0.03), s * w.x, w.r + Math.cos(a) * w.r, w.z + Math.sin(a) * w.r, GUN, a); }          // crampons
+      if (RO === 4) for (const w of [WF, WB]) for (const s of [1, -1]) geo(new THREE.TorusGeometry(w.r * 0.76, w.r * 0.16, L >= 2 ? 5 : 3, L >= 2 ? 22 : 9).scale(1, 1, 0.3), s * (w.x + w.w / 2), w.r, w.z, [1, 0.45, 0.78], 0, Math.PI / 2);          // savonnettes : flancs roses
+      if (MO === 1) cylX(0.085, 0.03, -0.28, 0.2, -0.4, [0.3, 0.95, 0.6]);
+      else if (MO === 2) { rb(0.34, 0.2, 0.26, 0.03, 0, 0.5, -0.78, GUN); for (const s of [1, -1]) for (let i = 0; i < 3; i++) pipe([[s * 0.15, 0.53, -0.7 - i * 0.08], [s * 0.27, 0.56, -0.7 - i * 0.08], [s * 0.3, 0.76, -0.76 - i * 0.08]], 0.026, CHROME, 7); rb(0.16, 0.1, 0.2, 0.03, 0, 0.65, -0.78, acc); }          // gros bloc : six pots debout
+      else if (MO === 3) { geo(new THREE.TorusGeometry(0.13, 0.055, L >= 2 ? 8 : 5, L >= 2 ? 18 : 9), 0, 0.5, -0.84, CHROME); cylZ(0.1, 0.1, 0, 0.5, -0.84, BLACK); for (let k = 0; k < 6; k++) box(0.016, 0.17, 0.014, 0, 0.5, -0.9, GOLD, 0, 0, k * Math.PI / 6); pipe([[0, 0.38, -0.82], [0, 0.28, -0.76]], 0.03, GUN); }          // turbine
+      else if (MO === 4) { for (const s of [1, -1]) { cylZ(0.036, 0.3, s * 0.14, 0.42, -0.88, RED); cylZ(0.028, 0.304, s * 0.14, 0.42, -0.882, BLACK); } rb(0.2, 0.09, 0.14, 0.03, 0, 0.42, -0.76, RED); }          // nerveux : petit moteur rouge à deux sorties
+    }
     function hat(x, y, z) {
       if (FS === 1) for (let i = 0; i < 7; i++) { const a = -0.75 + i * 0.3, h = 0.07 + 0.03 * Math.sin(i / 6 * Math.PI); box(0.022, h + 0.03, 0.05, x, y + Math.cos(a) * (0.13 + h / 2), z - Math.sin(a) * (0.145 + h / 2), i & 1 ? GOLD : RED, -a); }          // crête
       else if (FS === 2) for (const s of [1, -1]) { cone(0.045, 0.11, x + s * 0.075, y + 0.155, z, [0.9, 0.42, 0.1], 0, -s * 0.3); cone(0.026, 0.07, x + s * 0.076, y + 0.15, z + 0.024, WHITE, 0, -s * 0.3); }          // oreilles de renard
@@ -270,7 +284,7 @@ const Kart = (() => {
     }
 
     /* ---------- pilote ---------- */
-    extras();
+    extras(); if (CH || RO || MO) parts();
     HEAD_LOG = HEAD.map((v) => v * (type && type.k || 1)); if (CarLOD.park) helm([0.07, 0.215, -0.2], 0); else pilot();
     function pilot() {
       const X = 0.07, suit = cust ? suitCol(body) : body, dark = suit.map((v) => v * 0.72), trim = Math.abs(lumOf(acc) - lumOf(suit)) > 0.12 ? acc : WHITE, boot = PLAS, gs = cust ? cust.gst | 0 : 0, glove = gs === 2 ? GOLD : gs === 3 ? [0.8, 0.84, 0.9] : gs === 4 ? [0.2, 1, 0.35] : cust && cust.glv >= 0 ? rgb(cust.glv) : BLACK, cuff = gs === 4 ? [1, 0.2, 0.7] : gs === 1 ? (cust.hc2 >= 0 ? rgb(cust.hc2) : WHITE) : trim;

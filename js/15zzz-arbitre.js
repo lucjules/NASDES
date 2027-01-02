@@ -136,7 +136,7 @@ const Arbitre = (() => {
   const S_V = Object.assign(setupDefaults(), { df: -5, press: 5 }), S_G = Object.assign(setupDefaults(), { df: 5, press: -5 }), S_0 = setupDefaults();
   function caps(w, c, th, vf, out) {
     const pr = w.pr || (w.pr = Object.create(c));
-    pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.tireF = pr.tireR = pr.ttF = pr.ttR = null; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.fbT = w.tb > 0 ? 1 : 0; pr.fdir = c.fun ? 1 : 0; pr.fgT = c.fun ? 1 : 0; pr.fmT = pr.fsT = pr.fqT = pr.fh = 0; pr.grain = 0; pr.gd = pr.sf = 0; pr.sideD = 0; pr.vl = 0;
+    pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.tireF = pr.tireR = pr.ttF = pr.ttR = null; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.fbT = w.tb > 0 ? 1 : 0; pr.fdir = c.fun ? 1 : 0; pr.fgT = c.fun ? 1 : 0; pr.fmT = pr.fsT = pr.fqT = pr.fh = 0; pr.fol = pr.fmz = pr.fsl = pr.fbz = pr.fnk = 0; pr.frk = w.rk > 0 ? 1 : 0; pr.grain = 0; pr.gd = pr.sf = 0; pr.sideD = 0; pr.vl = 0;
     pr.eng = 2; pr.mix = 2; if (c.ers != null) { pr.ers = 100; pr.ersMode = 2; } pr.attackT = c.energy != null ? 1 : 0; if (pr.P.pushV) pr.p2pT = 1;          // bouton de puissance de l'époque
     pr.push = w.pu > 0.01 ? 1 : 0; pr.tail = w.ta > 0.01 ? 1 : 0;
     pr.pj = w.pj; pr.wetRef = true; pr.vf = vf; pr.th = th; pr.surface = 0;
@@ -165,12 +165,14 @@ const Arbitre = (() => {
     const w = W.get(s.g); if (!w || w.dsq) return;
     if (!bench) { const n = clk(); if (n - (w.posT || 0) > 2) w.hbT = n; w.posT = n; }          // ses positions reviennent après un trou (l'un des deux était figé) : son empreinte arrive juste après
     const G = G0, c = G.cars[NetRace.loc(s.g)]; if (!c || (!c.net && !bench) || c.absent) return;
-    const B = w.buf, prev = B.length ? B[B.length - 1] : null;
+    const B = w.buf; let prev = B.length ? B[B.length - 1] : null;
+    if (prev && c.fun && (c.fsw > 0 || c.fsw < 0) && t > prev.t) { const d = Math.hypot(s.x - prev.x, s.z - prev.z); if (d > 12 && d < 150) { B.length = 0; prev = null; c.fsw = 0; } }          // « Échange » du mode fun : un seul saut, court et annoncé
     if (prev && !(t > prev.t)) return;
     Track.project(s.x, s.z, w.pj, prev ? prev.s : c.pj.s);
     const f = s.f | 0, idle = !!(f & (NetCodec.F_OUT | NetCodec.F_GONE)), dtp = prev ? t - prev.t : 0;
     if (f & NetCodec.F_PIT) w.pit = true;
     w.tb = c.fun && f & NetCodec.F_TURBO ? 2.5 : Math.max(0, (w.tb || 0) - dtp);          // Kart fun : la pointe du turbo est permise pendant le turbo annoncé, et le temps que la vitesse retombe
+    w.rk = c.fun && c.frk > 0 ? 2.5 : Math.max(0, (w.rk || 0) - dtp);          // fusée du mode fun
     const dec = Math.exp(-dtp / 3);
     w.dr = Math.max(c.draft || 0, w.dr * dec); w.pu = Math.max(c.push || 0, w.pu * dec); w.ta = Math.max(c.tail || 0, w.ta * dec);
     const v = Math.hypot(s.vx, s.vz), vf = s.vx * Math.sin(s.th) + s.vz * Math.cos(s.th), cp = {};

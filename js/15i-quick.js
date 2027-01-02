@@ -268,7 +268,7 @@ Object.assign(Game, {
     if (k === 'reset') { const c = q.cat, t = q.track; delete Save.quick.cars[c]; delete q.era; Object.assign(q, QMem.cfg(c, { track: t })); this.toast(T('Réglages d\'origine remis'), 1400); return redraw(); }
     if (k === 'mset') { Modeles.pick(this, DISC[CAT[q.cat].disc].body || 'stock', +v); return redraw(); }
     if (k === 'ver' || k === 'trace' || k === 'surf') { q[k] = v; this.qTrackFix(q); return redraw(); }
-    if (k === 'karts' || k === 'suits') { this.funPick(k, +v); return redraw(); }
+    if (k === 'karts' || k === 'suits' || KartFun.PARTS.includes(k)) { this.funPick(k, +v); return redraw(); }
     if (k === 'funbuy') { const [g, i] = v.split('='); this.funBuy(g, +i); return redraw(); }
     if (k === 'duquit') { this.duelQuit(); return; }
     if (k === 'view') { if (v === 'fun' || v === 'envie' || v === 'cats') this._qFiche = false; this.qView = this.qView === v || !v ? (this.qView === 'era' ? 'cat' : this.qView) : v; this.renderQuick(); return; }
