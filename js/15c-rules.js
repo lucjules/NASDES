@@ -10,6 +10,17 @@ for (const id in TRACKS) if (TRACKS[id].field && FIELD[id] == null) FIELD[id] = 
    médiane de 194 courses simulées.
    Avant, durées de course, minutes affichées et médailles du chrono prenaient le temps du stock-car pour toutes les catégories :
    une course « 5 min » durait 4 min en Formule GP, l'or était donné en monoplace et inaccessible en tondeuse */
+/* refonte 2027 (fil 1.2) : plateau « Auto » de la course rapide : le vrai nombre de voitures de chaque sport sur ordinateur, six sur dix sur téléphone ou tablette
+   (jamais moins de dix, sauf si le sport en a moins). Un ovale, une piste de terre ou de karting garde sa limite (FIELD). k : catégorie, ou objet DISC */
+const GRID_REAL = { stock: 36, truck: 36, retro: 36, late: 26, legends: 24, smod: 24, indy: 27, gt: 30, hyper: 30, proto: 30, gp: 22, fesp: 22, fe: 22, freg: 30, tour: 26, heavy: 16, kart: 24, midget: 24, sprint: 24, dirt: 24, rx: 6 };
+function gridAuto(k, tid) {
+  const len = (TRACKS[tid] || {}).len; tid = Versions.base(tid) || tid;          // variante de circuit : sa longueur à elle, le reste vient du circuit d'origine
+  const D = k && typeof k === 'object' ? k : DISC[(CAT[k] || {}).disc] || DISC[k] || {}, t = TRACKS[tid] || {}, lim = FIELD[tid] || 22,
+    route = !t.dirt && tid !== 'eight' && D.id !== 'kart' && D.id !== 'rx' && (t.segs || []).some((q) => q[0] !== 'S' && q[1] < 0);          // circuit routier : 60 m par voiture ; ovale, terre, karting : la limite du circuit
+  let n = Math.min(GRID_REAL[D.id] || D.fieldDef || lim, D.field || 36, route ? Math.max(8, Math.floor((len || t.len || 1300) / 60)) : lim, CFG.race.maxCars || 36);
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) n = Math.min(n, Math.max(10, Math.round(n * 0.6)));
+  return n;
+}
 const LAP_K = { stock: 1, gt: 0.96, gp: 0.85, fesp: 0.88, hyper: 0.86, proto: 0.94, fe: 0.91, indy: 0.89, truck: 1.08, retro: 1.14, late: 1.04, legends: 1.2, smod: 0.99, dirt: 0.98,
   midget: 1.04, sprint: 0.95, rx: 1.02, drift: 1.1, monster: 1.27, kart: 1.34, mower: 1.78, derby: 1.5, tour: 1.05, heavy: 1.38 };
 /* audit 6 : camion, rétro, Legends et monster recalés après leur rééquilibrage (camion +3 %, rétro +4 %, Legends +7 %, monster +22 % :
@@ -32,7 +43,7 @@ function lapReal(t, k, ph = Phys.mode | 0) {
     if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di, x) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
     v = lapRef(t, k) * _tourK[di];
   }
-  return v * (ph === 2 ? TOUR_REAL[di] || 1.2 : ph === 1 ? 1.01 : 1);
+  return v * (ph > 0 ? TOUR_REAL[di] || 1.1 : 1);
 }
 const lapRace = (t, k) => lapReal(t, k) * 1.04;          // au milieu du peloton : l'allure qui sert aux écarts, à l'essence et aux arrêts tant qu'aucun tour n'est mesuré
 /* un podium : dans les trois premiers, s'il y a plus de trois partants (en drift et en duel, perdre donnait « Podium ! » et comptait comme un podium) */
@@ -42,8 +53,8 @@ const raceSecs = (n, t, k, ph) => 5 + n * lapReal(t, k, ph) * 1.03;
 const lapsForMin = (min, t, k, ph) => Math.max(3, Math.round((min * 60 - 5) / (lapReal(t, k, ph) * 1.03)));
 /* contre-la-montre : l'or se gagne au rythme d'un bon pilote dans toutes les catégories (avant : donné en endurance, dur en kart) */
 const TT_K = [0, 1.09, 1.04, 1.01, 0.98], MEDAILLES = ['Aucune médaille', 'Bronze', 'Argent', 'Or', 'Platine'];          // platine : mieux que le bon pilote, un tour sans faute
-const ttGoal = (m, t, k, ph) => lapReal(t, k, ph) * TT_K[m];
-const ttMedal = (sec, t, k, ph) => (sec > 0 && isFinite(sec) ? [4, 3, 2, 1].find((m) => sec <= ttGoal(m, t, k, ph)) || 0 : 0);
+const ttGoal = (m, t, k) => lapReal(t, k, 0) * TT_K[m];          // le chrono se court toujours en conduite Facile, la même pour tous (15-game.js)
+const ttMedal = (sec, t, k) => (sec > 0 && isFinite(sec) ? [4, 3, 2, 1].find((m) => sec <= ttGoal(m, t, k)) || 0 : 0);
 /* au passage de la ligne : la médaille de ce tour, et ce qui manque pour la suivante */
 const ttSay = (sec, t, k) => { const m = ttMedal(sec, t, k), n = m < 4 ? sec - ttGoal(m + 1, t, k) : 0; return (m ? ' · ' + T(MEDAILLES[m]) : '') + (n > 0 ? ' · ' + T('{m} à {s} s', { m: T(MEDAILLES[m + 1]), s: dec(n, 2) }) : ''); };
 const ttKey = (gk) => 'ta:' + gk.replace(':', '_');          // médaille du chrono : par catégorie et par circuit (gk = « catégorie:circuit »)
@@ -144,7 +155,7 @@ const Rules = {
   /* même calcul que setupField (et la limite de la catégorie, 15p), mais avant de charger le circuit : sert à dessiner le bon nombre de boîtes */
   fieldSize(G, tid) {
     const sp = G.special, len = G.cars.length; if (sp && sp.id === 'rejeu') return clamp(sp.n | 0, 1, len);          // replay gardé : les stands de la course filmée
-    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && Save.quick.last.field) || (G.curDisc && G.curDisc.fieldDef) || FIELD[Versions.base(tid)] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
+    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && (Save.quick.last.field || gridAuto(G.curDisc || DISC.stock, tid))) || (G.curDisc && G.curDisc.fieldDef) || FIELD[Versions.base(tid)] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
     const D = G.curDisc; if (D && D.field && (!sp || sp.id !== 'duo')) n = Math.min(n, D.field);
     if (sp && sp.id === 'ta') n = 1;
     return Math.max(1, n);
@@ -219,7 +230,8 @@ const Rules = {
     const ld = G.order.find((x) => !x.gone && !x.out && !x.absent);          // phase « leader » : voitures dans le tour du leader
     return !ld || c.dist > ld.dist - Track.total * 0.9;
   },
-  /* phases des stands + dépassements IA sous neutralisation (le joueur est jugé par Incidents.passCheck) */
+  /* phases des stands + dépassements IA sous neutralisation (le joueur est jugé par Incidents.passCheck). Refonte 2027 : une voiture passée par les stands
+     ou déjà renvoyée en queue ne compte plus ; avant, toutes celles de derrière étaient « passées devant elle » et punies l'une après l'autre */
   cautionStep(G, dt) {
     const R = G.race; if (R.flag !== 'yellow' || !R._frozen) return;
     if (R._pitPhase === 'closed' && G.time >= R._pitLeadAt) { R._pitPhase = 'lead'; G.detail(T('Stands ouverts pour les voitures dans le tour du leader'), 3000); }
@@ -229,10 +241,10 @@ const Rules = {
     const byId = {}; for (const c of G.cars) byId[c.id] = c;
     for (let i = 1; i < R._frozen.length; i++) {
       const c = byId[R._frozen[i]]; if (!c || c === G.player || c.gone || c.out || c.pit || c._ypDone) continue;
-      let f = null; for (let k = i - 1; k >= 0; k--) { const o = byId[R._frozen[k]]; if (o && !o.gone && !o.out && !o.pit && Math.hypot(o.vx, o.vz) > 9 && o.dmg < 70) { f = o; break; } }
+      let f = null; for (let k = i - 1; k >= 0; k--) { const o = byId[R._frozen[k]]; if (o && !o.gone && !o.out && !o.pit && !o._ypDone && !(R._pitCaution && R._pitCaution.has(o.id)) && Math.hypot(o.vx, o.vz) > 9 && o.dmg < 70) { f = o; break; } }
       if (f && c.dist > f.dist + 7) {
         c._ypT = (c._ypT || 0) + dt;
-        const cap = CFG.race.paceSpeed * 0.78; if (!c.capV || cap < c.capV) c.capV = cap;          // elle lève le pied pour rendre la place
+        const cap = CFG.race.paceSpeed * 0.6; if (!c.capV || cap < c.capV) c.capV = cap;          // elle lève le pied pour rendre la place (à 0,78, elle roulait comme la file et ne la rendait jamais)
         if (c._ypT > 6) { c._ypDone = true; c._ypT = 0; this.penalize(G, c, 'yellow'); G.detail(T('Dépassement sous neutralisation : {n} relancera en queue de file', { n: c.name }), 3000); }
       } else c._ypT = Math.max(0, (c._ypT || 0) - dt);
     }
@@ -370,8 +382,8 @@ const Rules = {
         const o = c._gb.o;
         if (o.gone || o.out || o.pit || o.absent || c.rank > o.rank || R.flag === 'yellow') this.gbEnd(c);          // place rendue (ou l'autre n'est plus là)
         else if (now - c._gb.t > 6) { const why = c._gb.why; this.gbEnd(c); this.penalize(G, c, why); }
-        else if (c.ai && c !== p) {          // l'IA lève le pied (15 % sous ce que la piste permet ici) pour laisser repasser ; se caler sur la vitesse de l'autre ne marchait pas : il la suivait, et les deux ralentissaient ensemble
-          const cap = Math.max(12, 0.85 * this.vNeed(c)); if (!c.capV || c.capV === c._gb.cap || cap < c.capV) { c.capV = cap; c._gb.cap = cap; }
+        else if (c.ai && c !== p) {          // l'IA lève le pied (30 % sous ce que la piste permet ici ; à 15 %, elle ne rendait souvent la place qu'après les 6 s) pour laisser repasser ; se caler sur la vitesse de l'autre ne marchait pas : il la suivait, et les deux ralentissaient ensemble
+          const cap = Math.max(12, 0.7 * this.vNeed(c)); if (!c.capV || c.capV === c._gb.cap || cap < c.capV) { c.capV = cap; c._gb.cap = cap; }
           if (o.ai && o.ai.cool > 0) o.ai.cool = 0;          // et celle de derrière tente sa chance tout de suite
         }
       } else if (below && !c.pen && !R.formation && R.flag !== 'yellow' && c._rk != null && c.rank < c._rk) {
@@ -489,7 +501,7 @@ const Rules = {
   },
   /* au départ de chaque course (Game.startRace) ; avant : Game.penReset de 15zw-monoplaces.js */
   penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.penMin = 0; c.cpen = 0; c._stw = null; c.dsq = ''; c._tailEnd = false; c._demote = 0; } this.ww = null; this.wwSign(false); G.stewards = []; G.race.inq = []; G.qualyRes = null; },
-  WHY: { speed: 'vitesse dans les stands', pitline: 'ligne de sortie des stands franchie trop tôt', apron: 'dépassement sous la ligne jaune', yellow: 'dépassement sous drapeau jaune', contact: 'collision provoquée',
+  WHY: { speed: 'vitesse dans les stands', pitline: 'ligne de sortie des stands franchie trop tôt', apron: 'dépassement sous la ligne jaune', yellow: 'dépassement sous drapeau jaune', contact: 'collision provoquée', expres: 'contact volontaire',
     line: 'changement de ligne', squeeze: 'adversaire tassé', brake: 'freinage anormal', rejoin: 'retour en piste dangereux', loss: 'perte de contrôle', gain: 'dépassement hors de la piste', wrong: 'contresens', late: 'pénalité non effectuée',
     twoComp: 'règle des deux gommes', mstop: 'arrêt obligatoire non effectué', joker: 'tour joker oublié', relayMiss: 'relais non fait', feAtk: 'mode attaque non utilisé' },
 
@@ -504,7 +516,9 @@ const Rules = {
     const R = G.race;
     if (!ev.b || ev._ruled || R.state !== 'green' || R.formation || R.rolling || G.derby) return; ev._ruled = true;
     const K = Sport.of(G).contact; if (!K) return;          // sport sans commissaires
-    const a = ev.a, b = ev.b; if (ev.vn < 4 * K || a.pit || b.pit || a.gone || b.gone || a.absent || b.absent || a.finished || b.finished) { this.mark(G, a, b); return; }
+    const a = ev.a, b = ev.b, ex = [[a, b], [b, a]].find(([x, y]) => y === G.player && x.ai && x.ai.ramT > G.time);
+    if (ex) { ex[0].ai.ram = ex[0].ai.ramT = 0; Humeur.even(G, ex[0], true); this.mark(G, a, b); (R.inq || (R.inq = [])).push({ x: a, y: b, t: G.time, at: typeof Replay !== 'undefined' ? Replay.abs : 0, vn: ev.vn, off: ex[0], vic: ex[1], why: 'expres', d: 'coup volontaire sur {v}', soft: false, k0: ex[1].rank, dm0: ex[1].dmg, lap1: false, done: false }); return; }          // coup exprès (Humeur.expres) : toujours puni
+    if (ev.vn < 4 * K || a.pit || b.pit || a.gone || b.gone || a.absent || b.absent || a.finished || b.finished) { this.mark(G, a, b); return; }
     const L = R.inq || (R.inq = []), p = G.player;
     const same = L.find((q) => !q.done && ((q.x === a && q.y === b) || (q.x === b && q.y === a)) && G.time - q.t < 3);          // le même accrochage : jugé une fois, sur le choc le plus fort
     if (same) { if (ev.vn > same.vn) same.vn = ev.vn; this.mark(G, a, b); return; }
@@ -602,6 +616,7 @@ const Rules = {
     if (cons && !G.noPen) Humeur.cost(G, o, v, heavy || spun);
     if (q.lap1 && !heavy) sev = 0;
     if (q.soft) sev = heavy ? 5 : 0;          // perte de contrôle : seulement si la victime est hors d'usage ou le choc très fort, et jamais d'avertissement
+    if (q.why === 'expres') sev = 10;
     J.sev = sev; J.cons = heavy ? 'heavy' : spun ? 'spun' : lost ? 'lost' : pushed ? 'off' : dmg >= 8 ? 'dmg' : '';
   },
   /* la décision ; post : prise sur la ligne d'arrivée, en secondes ajoutées au temps */

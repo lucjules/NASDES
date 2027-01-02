@@ -34,13 +34,14 @@ const AI = (() => {
   const latV = (o) => o.vx * Math.cos(o.pj.th) - o.vz * Math.sin(o.pj.th);          // vitesse en travers de la piste (+ : vers les lat croissantes)
   const ONE_MOVE = new Set(['gp', 'fesp', 'fe']);          // refonte R13 : en Grand Prix, en Formule Espoirs et en Formule électrique, un seul changement de direction pour défendre
   let LANE_MIN = -T.HW + 2.6, LANE_MAX = T.HW - 2.6;
+  const NEARK = 0.3;
   let LINE_TW = 1;                                                            // poids de la ligne de course sur ce circuit (lot 7) : 1 en circuit, moins sur ovale (les couloirs restent)
   const smart = () => LINE_TW > 0.5;                                          // attaque « au bon moment » (voir control) partout, sauf sur les superspeedways, où tout le peloton roule à fond dans l'aspiration
   const sync = () => { LANE_MIN = -T.HW + 2.6; LANE_MAX = T.HW - 2.6; Line.ensure(); LINE_TW = !Line.ovalish() ? 1 : T.lieuId === 'super' || T.R1 >= 300 ? 0.15 : 0.75; };          // ovale : on court en couloirs, la ligne ne fait que tirer un peu vers le bas du virage      // à rappeler quand la largeur de piste change (Game.setTrack)
   const _aiPerf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
   /* R13 : relevé des comportements de la course (banc ai-bench.js) : plongeons, croisements, défenses, lever de pied (s), arrêts qui tentent l'undercut et arrêts pour le couvrir */
-  const aiSt = (G) => G.stats.ai || (G.stats.ai = { dive: 0, xo: 0, block: 0, blockIn: 0, coast: 0, uc: 0, cover: 0 });
-  const gripOf = (car) => carPerf(car, _aiPerf).grip * (car.surface === 0 ? 1 : car.surface === 1 ? PH.gripApron : PH.gripGrass);
+  const aiSt = (G) => G.stats.ai || (G.stats.ai = { dive: 0, xo: 0, block: 0, blockIn: 0, coast: 0, uc: 0, cover: 0, feint: 0 });
+  const gripOf = (car) => carPerf(car, _aiPerf).grip * (car.sol ? car.sol.grip : car.surface === 0 ? 1 : car.surface === 1 ? PH.gripApron : PH.gripGrass);
 
   /* personnalité + (optionnel) caractéristiques mécaniques ; le joueur en pilotage auto garde sa voiture */
   function make(car, rng, gridLat, perf) {
@@ -74,7 +75,7 @@ const AI = (() => {
        retirés au sort à chaque départ : le même nom était prudent un jour et agressif le lendemain. Le nombre d'or répartit l'agressivité
        également, quel que soit le plateau (tirée par hash2, la moyenne montait de 0,1) */
     if (!A.trait && perf && car !== Game.player) { A.trait = TRAIT_IDS[(car.id * 7 + 3) % TRAIT_IDS.length]; A.aggr = clamp((AIProg.seed ? A.aggr : 0.2 + 0.75 * ((car.id * 0.618034) % 1)) + TRAITS[A.trait].aggr, 0.05, 1); }
-    A.foe = -1; A.revenge = 0; A.mem = 0; A.memOn = false; A.hitT = -99;          // rancune (Humeur, en bas de ce fichier)
+    A.foe = -1; A.revenge = 0; A.mem = 0; A.memOn = false; A.hitT = -99; A.ram = A.ramT = 0;          // rancune (Humeur, en bas de ce fichier)
     A.lapK = 1; A.lapSeen = null; A.press = 0; A.dive = false; A.xoT = 0; A.xoBy = null; A.mvFol = null; A.mvT = -99; A.blockD = 0; A.lockT = 0; A.nbD = null;
     if (A.trait === 'start') A.react = Math.max(0.13, A.react * 0.75);          // « Bon départ » : réagit vite aux feux (audit 8 : 0,13 s au mieux, un très bon réflexe humain ; avant ×0,4, jusqu'à 0,06 s)
     tune(A); A.lw = 0; A.lsS = null; A.lsL = 0;
@@ -83,6 +84,12 @@ const AI = (() => {
      la création de l'IA (grille de la course rapide triée par talent, pilotes des modes histoire, consignes de course, pilotage auto…).
      Avant, la voiture gardait la trajectoire de son talent de départ : en course rapide, le talent affiché ne disait presque plus rien
      de son rythme (corrélation entre le talent et le tour seul en piste : 0,23) */
+  /* refonte 2027 (QCM ia-9 : « qu'on ne les distance pas hyper facilement même avec une meilleure voiture ») : dans chaque grille, un pilote sur cinq (trois au
+     moins) est vraiment rapide, au lieu d'un ou deux au hasard. Les meilleurs le restent, seul leur écart se resserre ; les autres ne changent pas */
+  function front(cars) {
+    const L = cars.filter((c) => c.ai && c !== Game.player).sort((a, b) => b.ai.skill - a.ai.skill), n = Math.min(L.length, Math.max(3, Math.round(L.length / 5)));
+    for (let i = 0; i < n; i++) { const A = L[i].ai, s = 0.98 - 0.07 * i / Math.max(1, n - 1); if (A.skill < s) { A.skill = s; tune(A); } }
+  }
   function tune(A) { const skE = paceSk(A); A.lineK = clamp(0.72 + 0.28 * skE, 0, 1); A.lOff = (((A.ph * 7.31) % 1) - 0.5) * 1.4 * (1 - skE); A.skT = A.skill; }
 
   /* lot 7 : fidélité à la ligne = talent du pilote × niveau des adversaires (Diff.line) ; le mode Réaliste ajoute un cran */
@@ -108,7 +115,7 @@ const AI = (() => {
   const _slL = new Float64Array(32), _slQ = new Float64Array(32);
   /* vitesse max tenable d'ici ~260 m : limite d'adhérence dans chaque virage à venir, avec anticipation du freinage */
   function speedLimit(car, latT) {
-    const ai = car.ai, g = gripOf(car), s = car.pj.s, lo = lineOf(ai), ab = Math.max(4, (0.64 + 0.29 * lo) * _aiPerf.brake) * (T.dirt ? 0.88 : 1) * (ai.dive ? 1.06 + 0.06 * ai.aggr : 1) * (ai.trait === 'agg' ? 1.03 : ai.trait === 'cal' ? 0.97 : 1);
+    const ai = car.ai, g = gripOf(car), s = car.pj.s, lo = lineOf(ai), ab = Math.max(4, Math.min(0.95, (0.64 + 0.29 * lo) * (ai.dive ? 1.02 + 0.05 * ai.aggr : 1)) * _aiPerf.brake) * (T.dirt ? 0.88 : 1) * (ai.trait === 'agg' ? 1.03 : ai.trait === 'cal' ? 0.97 : 1);
     /* audit 8 (lot A) : freinage prévu de 73 % (débutant, niveau facile) à 93 % (meilleur pilote, niveau 100) du freinage de la voiture.
        Avant : 53 à 83 %, et un plafond en lo² qui le ramenait à 61 % au niveau Normal (l'IA commençait à freiner 20 à 30 m trop tôt) */
     /* freinage anticipé selon SA voiture et la piste (avant : 12 m/s² pour toutes) ; lot 7 : un bon pilote, à haut niveau, freine plus fort et plus tard ;
@@ -120,7 +127,7 @@ const AI = (() => {
        lieu de 4,2 et 4,0 (sur ovale, des dépassements par l'extérieur finissaient dans le mur) */
     const kB = CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game) * (T.dirt ? 0.93 : 1) * (ai.lapK || 1), k = (0.932 + 0.068 * paceSk(ai) + 0.01 * ai.aggr) * kB, kOff = (0.932 + 0.068 * (ai.skill == null ? 0.5 : ai.skill) + 0.01 * ai.aggr) * kB;          // terre battue : marge, la voiture glisse ; écart de rythme selon le talent élargi (audit 6 : 5 % -> 6,8 %) ; R13 : lapK, rythme du tour
     let best = 1e9; const rMin = (T.def && T.def.aiR) || 40;          // épingles et angles de rue (circuits OVALIA 3) : le vrai rayon compte
-    const a = car.P.aero || 0, gf = g / (_aiPerf.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.real;          // appui : l'adhérence du virage dépend de la vitesse à laquelle on le prendra ; dévers (Réaliste) : celui du virage visé, pas celui d'ici
+    const a = car.P.aero || 0, gf = g / (_aiPerf.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.bank && !car.fun;          // appui : l'adhérence du virage dépend de la vitesse à laquelle on le prendra ; dévers (Réaliste) : celui du virage visé, pas celui d'ici
     /* lot 7 : le chemin suivi mélange la ligne de course (poids lw, avec mon petit écart personnel) et mon couloir ;
        sa courbure est le même mélange. Puis mon écart actuel à ce chemin (trafic) décale le tout, comme un couloir */
     /* lot 7 : sur la ligne, la voiture frôle le bord : la marge de virage ne dépasse jamais ce que les pneus donnent (au niveau 100, k valait 1,055,
@@ -135,27 +142,28 @@ const AI = (() => {
     /* écart mesuré depuis la position RÉELLE de la voiture : élargie en sortie, elle doit lever le pied, pas accélérer ; un chemin qui sortirait
        de la piste est ramené au bord, dont le rayon (couloir) est plus serré que celui de la ligne */
     const lw = Line.ready ? ai.lw : 0, lane = ai.lane != null ? ai.lane : latT, off = ai.lOff || 0, WL = Math.max(Line.W, LANE_MAX), WE = Math.max(WL, T.HW - 0.9);
-    const tgt0 = lane + lw * (Line.latAt(s) + off - lane), dX = lw > 0.02 ? car.pj.lat - tgt0 : 0, DS = lw > 0.02 ? 10 : 20;          // R13 : pas de 10 m sur la ligne (avec 20 m, la consigne tombait par marches au freinage fort, l'IA freinait en braquant)
+    const tgt0 = lane + lw * (Line.latAt(s) + off - lane), bLo = ai.bLo == null ? -99 : ai.bLo, bHi = ai.bHi == null ? 99 : ai.bHi, bD = ai.bD || 0, dX = lw > 0.02 ? car.pj.lat - clamp(tgt0, bLo, Math.max(bLo, bHi)) : 0, DS = lw > 0.02 ? 10 : 20;          // R13 : pas de 10 m sur la ligne (avec 20 m, la consigne tombait par marches au freinage fort, l'IA freinait en braquant)
     const NS = Math.floor(260 / DS) + 1, LM = _slL, QG = _slQ, pl = car.pull || 0;
     for (let i = 0; i < NS; i++) {
       const d = i * DS; let r, qN = 0, latE = latT; LM[i] = 1e9; QG[i] = 0;
       if (lw > 0.02) {
-        const kl = Line.kapAt(s + d, true), kc = T.curvAt(s + d), latF = lane + lw * (Line.latAt(s + d) + off - lane) + dX; latE = latF;
+        const kl = Line.kapAt(s + d, true), kc = T.curvAt(s + d), raw = lane + lw * (Line.latAt(s + d) + off - lane), held = d <= bD && (raw < bLo || raw > bHi), latF = (held ? clamp(raw, bLo, Math.max(bLo, bHi)) : raw) + (Math.abs(dX) > 1.5 ? dX * Math.max(0, 1 - d / (1.5 * car.vf + 10)) : dX); latE = latF;          /* held : la voisine me tient hors de la ligne, je roule à côté d'elle, en couloir */
         let q;
-        if (Math.abs(latF) > WE && latF * kc < 0) q = kc / Math.max(0.2, 1 - kc * clamp(latF, -WE, WE));          // R13 : seulement au bord extérieur de la piste (le chemin en sortirait) ; avant : dès la largeur de la ligne et des deux côtés, d'où des chutes de 6 m/s de la consigne en 5 m à l'entrée des épingles
+        if (held) q = kc / Math.max(0.2, 1 - kc * clamp(latF, -WE, WE));
+        else if (Math.abs(latF) > WE && latF * kc < 0) q = kc / Math.max(0.2, 1 - kc * clamp(latF, -WE, WE));          // R13 : seulement au bord extérieur de la piste (le chemin en sortirait) ; avant : dès la largeur de la ligne et des deux côtés, d'où des chutes de 6 m/s de la consigne en 5 m à l'entrée des épingles
         else { const kL = kl / Math.max(0.2, 1 - kl * off), kC = kc / Math.max(0.2, 1 - kc * lane); q = lw * kL + (1 - lw) * kC; q = q / Math.max(0.2, 1 - q * clamp(dX, -1.5, 1.5)); const kn = Line.kapAt(s + d); qN = lw * kn / Math.max(0.2, 1 - kn * off) + (1 - lw) * kC; }          // avant : à 1,4 m à l'intérieur de la ligne, l'IA comptait sur le rayon du bord intérieur (25 m au lieu de 43 m à Riviera) et freinait de 40 à 26 m/s
         if (Math.abs(q) < 1 / 3000) continue; r = 1 / Math.abs(q);
         if (!qN) qN = q;
       } else { r = T.cornerRadius(s + d, latT); if (r === Infinity) continue; qN = 1 / r; }       // rayon réel du couloir : virage à gauche ou à droite
       /* audit 8 (lot A4) : à moins de 3 m du bord extérieur d'un virage, jusqu'à 3 % de vitesse de virage en moins : plus de place pour
          s'arrondir (en dépassement par l'extérieur d'un ovale, braquage à fond contre le mur à 60 m/s) */
-      /* roue contre roue (closeP) : 2,5 % de marge, pour garder son couloir au lieu de glisser dans celui de la voisine */
+      /* roue contre roue (closeP) : 2,5 % de marge, pour garder son couloir au lieu de glisser dans celui de la voisine ; 5 % à l'intérieur avec une voisine à l'extérieur (outP), c'est elle qui paierait */
       const gb = rb ? g0 * Real.bankAt(g0, s + d) : g0, rr = Math.max(rMin, r), eO = latE * T.curvAt(s + d) < 0 ? clamp((Math.abs(latE) - (T.HW - 3)) / 2.5, 0, 1) : 0;
       /* audit 8 (lot E) : direction faussée par un choc (car.pull, 05-car.js : jusqu'à 22 % du volant) : dans les virages pris contre
          elle, même volant compensé (plus bas), la voiture ne tourne qu'à (1 − |pull|)^1,25 de sa rotation maximale ; on y prévoit moins
          d'adhérence (5 % de marge sur ce que les pneus laissent). Avant : prévue comme une voiture saine, elle partait large */
       const pK = pl && T.curvAt(s + d) * pl < 0 ? Math.min(1, 1.05 * Math.pow(1 - Math.min(0.5, Math.abs(pl)), 1.25)) : 1;
-      LM[i] = cornerSpeed(kLine * (ai.closeP ? 0.975 : 1) * (1 - 0.03 * eO), gb * pK, a, rr); QG[i] = Math.abs(qN) / (gb * pK);          // QG · v² / aeroF : part de l'adhérence latérale prise par le virage à cette vitesse (courbure à ce point, sans la fenêtre de 20 m de la vitesse limite)
+      LM[i] = cornerSpeed(Math.min(kLine, bD > 0 && d <= bD ? 0.99 : 9) * (ai.outP && !finesse(car) ? 0.965 : ai.closeP ? 0.975 : 1) * (LINE_TW < 1 ? 0.975 : 1) * (1 - 0.03 * eO), gb * pK, a, rr); QG[i] = Math.abs(qN) / (gb * pK);          // QG · v² / aeroF : part de l'adhérence latérale prise par le virage à cette vitesse (courbure à ce point, sans la fenêtre de 20 m de la vitesse limite); LINE_TW < 1 : 2,5 % de marge en ovale, le mur est au bord (stock-cars de 1970 : 38 touchettes en huit courses, 11 avec)
     }
     /* audit 8 (lot A) : passe arrière, du plus loin au plus près. Freiner en tournant prend de l'adhérence latérale (ellipse, 05-car.js :
        sqrt(1 − 0,45·frein²)) : là où le virage a déjà commencé, le freinage possible baisse. Avant : freinage plein jusqu'au sommet, prévu
@@ -179,13 +187,26 @@ const AI = (() => {
     return Math.min(best, vn);
   }
 
+  /* refonte 2027 (fil 1.2) : ce que coûte, en mètres, de quitter la ligne pour rouler entre lo et hi jusqu'au bout du prochain virage. Une attaque lancée
+     avant un enchaînement rapide, du mauvais côté, coûtait 30 m à elle seule */
+  const _keep = { vp: new Float32Array(32) };
+  function pathLoss(car, lo, hi, D) {
+    const ai = car.ai; if (!ai.vp || !Line.ready) return 0;
+    const N = ai.vpN, DS = ai.vpD, k = _keep, v = Math.max(8, car.vf); k.vp.set(ai.vp); k.vcD = ai.vcD; k.vcL = ai.vcL; k.ab = ai.abUsed; k.abK = ai.abK; k.lo = ai.bLo; k.hi = ai.bHi; k.bD = ai.bD; k.u0 = ai.u0;
+    ai.bLo = lo; ai.bHi = hi; ai.bD = D; speedLimit(car, ai.lat);
+    let t = 0; if (ai.vpD === DS) for (let i = 0; i < N && i * DS <= D; i++) t += DS / Math.min(1.1 * v, Math.max(5, ai.vp[i])) - DS / Math.min(1.1 * v, Math.max(5, k.vp[i]));
+    ai.vp.set(k.vp); ai.vpN = N; ai.vpD = DS; ai.vcD = k.vcD; ai.vcL = k.vcL; ai.abUsed = k.ab; ai.abK = k.abK; ai.bLo = k.lo; ai.bHi = k.hi; ai.bD = k.bD; ai.u0 = k.u0;
+    return t * v;
+  }
+
   /* la voiture o, à ds mètres devant, roule-t-elle à une allure normale pour cet endroit ? (au moins 70 % de celle que je prévois d'y avoir) */
   const normalPace = (ai, ds, vs) => { if (!ai.vp || vs < 12) return false; const i = Math.round(ds / ai.vpD); return i < ai.vpN && vs > 0.7 * ai.vp[i]; };
 
   /* marges qui se resserrent quand on roule au pas (sinon un peloton à l'arrêt ne pourrait jamais contourner un obstacle) */
+  const finesse = (car) => Math.max(0, 1.9 - 2 * car.hw);          // voiture étroite (kart : 0,5 m de moins qu'une berline) : couloirs et écarts plus serrés ; avec ceux d'une berline, deux karts ne tenaient pas de front et personne ne doublait
   const laneWidth = (v) => clamp(2.5 + (v - 10) * 0.04, 2.5, LANE_W);
   function sideFree(G, car, lat, v, path) {
-    const lw = laneWidth(v) + 0.3, ahead = 12 + 0.4 * v, behind = 8 + 0.12 * v;
+    const lw = laneWidth(v) + 0.3 - finesse(car), ahead = 12 + 0.4 * v, behind = 8 + 0.12 * v;
     for (const o of G.cars) {
       if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, car.pj.s);
@@ -199,12 +220,13 @@ const AI = (() => {
   function roomBy(tg, sd, poff, v) {
     const lw = tg.ai ? tg.ai.lw || 0 : 0.8; if (!Line.ready || lw < 0.3) return true;
     if (v != null && Math.abs(tg.vf || 0) < Math.min(12, 0.4 * v)) return true;          // audit 8 (lot E) : une voiture au ralenti ou arrêtée (moins de 40 % de ma vitesse) ne rejoindra pas sa ligne d'ici 60 m (avant : une épave au bord, « qui allait repartir vers l'intérieur », interdisait de l'éviter par là)
-    for (let d = 20; d <= 60; d += 20) { const fut = tg.pj.lat + lw * (Line.latAt(tg.pj.s + d) - Line.latAt(tg.pj.s)); if (sd * (fut + sd * poff) > LANE_MAX + 0.6) return false; }
+    for (let d = 20; d <= 60; d += 20) { const fut = tg.pj.lat + lw * (Line.latAt(tg.pj.s + d) - Line.latAt(tg.pj.s)); if (sd * (fut + sd * poff) > LANE_MAX + 0.6 + finesse(tg)) return false; }
     return true;
   }
   /* un freinage arrive : c'est là qu'une porte se ferme (un pilote fâché attend ce moment ; avant, il se décalait trop tôt en ligne droite, pour rien,
      perdait sa ligne et se faisait passer plus vite qu'un pilote calme) */
   const doorNear = (s, v) => Line.ready && Math.abs(Line.kapAt(s + clamp(1.2 * v, 30, 120), true)) > 1 / 150;
+  const human = (G, o) => o === G.player || !o.ai;          // toi, l'ami en écran partagé ou un joueur en ligne
   const VB = { lo: 0, hi: 0 };          // place laissée par une barrière du circuit vivant
   function control(car, dt, G) {
     const ai = car.ai, pj = car.pj, R = G.race;
@@ -235,17 +257,17 @@ const AI = (() => {
     const st0 = (ai.trait === 'start' ? 0.5 : 1) * (R.state === 'green' && !R.formation && !yellow && !car.finished ? Math.max(clamp(1 - (G.time - (R.greenTime || 0)) / 18, 0, 1), R.rsT ? 0.7 * clamp(1 - (G.time - R.rsT) / 20, 0, 1) : 0) : 0);   // « Bon départ » (lot 7) : moitié moins de retenue ; départ : 18 s de prudence, le peloton s'étire avant de se battre (audit 6 : carnage au 1er tour) ; relance : 20 s, un peu moins (en super-ovale, la moitié des gros accidents suivaient une relance)
     const pitIn = pit && pit.stage === 'in' && ss < pit.sStall - 30; if (pitIn) gapDes = Math.max(gapDes, 2 + 0.25 * v);          // vers les stands, en file : l'écart fond avec la vitesse, on en garde assez (deux voitures qui entraient ensemble se touchaient et restaient coincées 12 s à l'entrée de la voie)
     if (st0) gapDes += st0 * (2 + 3 * (1 - ai.aggr));
-    const LW = laneWidth(v), POFF = clamp(3.4 + (v - 10) * 0.05, 3.4, 4.4);      // largeur de couloir et décalage de dépassement
+    const fin = finesse(car), LW = laneWidth(v) - fin, POFF = clamp(3.4 + (v - 10) * 0.05, 3.4, 4.4) - 1.5 * fin;      // largeur de couloir et décalage de dépassement
     for (let i = 0; i < G.cars.length; i++) {
       const o = G.cars[i]; if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, pj.s), dl = o.pj.lat - pj.lat, adl = Math.abs(dl);
       /* audit 8 : une voiture bien plus lente qui traverse (plus de 1 m/s en travers : épave qui revient, tête-à-queue) compte dès maintenant :
          sa place en travers quand je l'atteindrai (au plus 1,2 s : au-delà, une épave qui attend au bord faisait freiner pour rien), ou si elle
          coupe mon couloir d'ici là. Avant : vue seulement une fois dedans */
-      let inL = adl < LW;
+      let inL = adl < (ai.mode === 'pass' && o === ai.passTarget ? car.hw + o.hw + 0.35 : LW);          // celle que je double : je ne freine pour elle que si nos flancs se recouvrent
       if (!inL && ds > 0 && ds < 200 && !o.pit && Math.abs(latV(o)) > 1) { const clo = vsOwn - o.vs; if (clo > 8) { const tta = Math.min(1.2, Math.max(0, ds - car.hl - o.hl) / clo), dlP = dl + latV(o) * tta; inL = Math.abs(dlP) < LW || dlP * dl < 0; } }          // son mouvement à elle seulement : le mien suit ma cible, bornée plus bas
       if (inL && Math.abs(o.pj.lat) > T.HW + 0.3 && latV(o) * Math.sign(o.pj.lat) > -1) inL = false;          // hors de la piste et pas en train d'y revenir : évitée par les bornes en travers (plus bas), pas de freinage
-      if (ds > -10 && ds < (LINE_TW < 0.5 ? 22 : LINE_TW < 1 ? 10 : 14) && adl < 5.5 && !o.pit && (LINE_TW < 1 || ds > -7)) near += LINE_TW < 1 || Phys.real || ds < 7 ? 1 : 0.5;          // lot 7 : trafic tout proche ; en circuit, une voiture à moins de 7 m, ou deux à moins de 14 m devant (avant : une seule à 22 m ; seul derrière une voiture, on garde la ligne et on prépare l'attaque ; en groupe, on garde son couloir)
+      if (ds > -10 && ds < (LINE_TW < 0.5 ? 22 : LINE_TW < 1 ? 6 : 14) && adl < 5.5 && !o.pit && (LINE_TW < 1 || ds > -7)) near += LINE_TW < 1 || Phys.real || ds < 7 ? 1 : 0.5;          // lot 7 : trafic tout proche ; en circuit, une voiture à moins de 7 m, ou deux à moins de 14 m devant (avant : une seule à 22 m ; seul derrière une voiture, on garde la ligne et on prépare l'attaque ; en groupe, on garde son couloir)
       if (ds < 0 && ds > -Math.max(10, v) && !o.pit && !o.finished) prC = true;          // R13 : une voiture dans la seconde derrière moi
       { const p = nbD[i], sg = ds < -1 ? -1 : ds > 1 ? 1 : p; if (p === -1 && sg === 1 && ds < 15 && !o.pit) passedBy = o; if (o === foe && p === 1 && sg === -1 && !o.pit && !yellow) Humeur.even(G, car); nbD[i] = Math.abs(ds) < 25 ? sg : NaN; }          // derrière (−1) puis devant (+1), avec 2 m d'hystérésis
       if (ds > 0 && ds < 320 && inL) {
@@ -256,6 +278,10 @@ const AI = (() => {
         const clear = clo > 8 && Math.abs(latV(o)) < 1 && adl > car.hw + o.hw + 0.6;
         if (ds < leadDs && !clear) { leadDs = ds; lead = o; }
         if (!clear) vLim = Math.min(vLim, o.vs + Math.sqrt(2 * aF * Math.max(0, gap - (o === calm ? 1.5 * gapDes + 2 : gapDes))) - (pitIn ? 0.3 * Math.max(0, gapDes - gap) : 0));        // je dois pouvoir m'arrêter derrière elle
+        /* refonte 2027 (fil 1.2) : derrière un humain, la vitesse qui laisse s'arrêter même s'il freine à fond tout de suite. Un pilote de l'ordinateur freine
+           au même endroit que moi ; toi, tu peux freiner trop tôt, lever le pied ou te rater, et je te rentrais dedans */
+        if (!clear && (human(G, o) || o.brk > 0.25 || (ai.vcD > 0 && ai.vcL < 0.92 * v)) && !pit && !yellow && adl < car.hw + o.hw + 0.6 && !(ai.mode === 'pass' && o === ai.passTarget && Math.abs(ai.lat - o.pj.lat) > car.hw + o.hw + 0.5 && (ai.lat - o.pj.lat) * (pj.lat - o.pj.lat) > -0.3 && (car.hw + o.hw + 0.6 - adl) / 3.5 + (clo > 6 ? 0.4 : 0.1) < gap / Math.max(0.5, clo))) {          // je le double et je serai à côté avant de le toucher : je ne freine pas
+          const hu = human(G, o), aB = car.P.aero || 0, b = 0.95 * pf.brake * (aB ? 0.5 * (1 + aeroF(aB, o.vf) / aeroF(aB, v)) : 1), bt = b * 0.05; vLim = Math.min(vLim, Math.max(Math.min(o.vs, 6), -bt + Math.sqrt(bt * bt + 2 * b * Math.max(0, gap - (hu ? 1.2 : 0.7)) + o.vs * o.vs))); }          // et derrière n'importe qui, dès que ça freine : avec les freinages longs de la nouvelle conduite, chaque virage lent faisait un accordéon
         if (!clear && clo > (packK ? 0.8 : 0) && gap < clo * clo / (2 * (Phys.real ? 6 : 9)) + (packK ? 1.4 : 2.5) + 2 * st0) emergency = true;    // la distance de freinage fort dépasse l'écart
         if (clo > 8 && !normalPace(ai, ds, o.vs)) {          // avant : toute voiture qui freinait pour un virage 50 m devant passait pour un danger ; on quittait la ligne pour « l'éviter », et on ratait le virage
           const ttc = gap / clo; if (ttc < threatTtc) { threatTtc = ttc; threat = o; } }
@@ -296,8 +322,8 @@ const AI = (() => {
     let latT = ai.baseLat + ai.wob * Math.sin((G.time - (G.time0 || 0)) * 0.35 + ai.ph);
     // lot 7 : ligne de course. Poids qui monte et descend en douceur : nul aux stands, en dépassement, en défense, à la relance, au départ (le peloton s'étire en couloirs)
     if (Line.ready) {
-      let wWant = !pit && car.restartLat == null && ai.mode === 'follow' && (ai.block <= 0 || ai.blockLat == null) && !ai.noLine ? lineOf(ai) * LINE_TW * (1 - st0) : 0;
-      if (near >= 1) wWant *= LINE_TW < 1 ? 0.15 : 0.3;          // R13 : en ovale, presque rien dans le peloton (la ligne balaie 10 m de largeur : elle serrait les voisines contre le mur)                                                                  // lot 7 : la ligne idéale en air libre ; dans le trafic, on garde plutôt son couloir (moins de voitures qui convergent au même point)
+      let wWant = !pit && car.restartLat == null && (ai.mode === 'follow' || smart()) && (ai.block <= 0 || ai.blockLat == null) && !ai.noLine ? lineOf(ai) * LINE_TW * (1 - st0) : 0;
+      if (near >= 1) wWant *= LINE_TW < 1 ? 0.15 : NEARK;          // R13 : en ovale, presque rien dans le peloton (la ligne balaie 10 m de largeur : elle serrait les voisines contre le mur)                                                                  // lot 7 : la ligne idéale en air libre ; dans le trafic, on garde plutôt son couloir (moins de voitures qui convergent au même point)
       if (ai.closeP && wWant > ai.lw) wWant = ai.lw;                                          // une voiture à côté : on garde son couloir, on ne rejoint pas la ligne à travers elle
       const Ls = Line.latAt(pj.s), gap0 = Math.abs(Ls + (ai.lOff || 0) - latT);
       if (wreck || ai.viv) wWant = 0;          // audit 8 (lot E) : une épave devant : on quitte la ligne tout de suite (0,15 s) ; avant, en 0,7 s, la ligne qui longeait le bord avant le virage suivant tirait vers l'épave
@@ -312,32 +338,59 @@ const AI = (() => {
        compris quand le joueur ne partait pas). Pas au retour sur la grille : là, chacun s'arrête sur sa case */
     const plante = !!lead && (yellow || zy) && !pit && !lead.pit && R.state === 'green' && !R.formation && R.cwhy !== 'formation' && Math.abs(lead.vs) < 3 && leadDs < 45;
     const vTop = yellow ? Math.min(pf.vMax + 2, car.capV || CFG.race.paceSpeed) : (zy || car._gb) && car.capV ? Math.min(pf.vMax + 2, car.capV) : pf.vMax + 2;      // une voiture abîmée ne peut plus aller aussi vite ; sous neutralisation, vitesse imposée ; place à rendre (Rules, audit 8 lot E) : on lève le pied
+    let bLo = -99, bHi = 99, bD = 0;          // places prises à côté de moi : le chemin prévu (speedLimit) et la cible en travers y restent
     if (pit) latT = Pit.targetLat(pit, ss);                                   // aux stands : on suit la trajectoire de la voie
     else if (car.restartLat != null && !plante && !(ai.mode === 'pass' && ai.passTarget && Math.abs(ai.passTarget.vs) < 3)) latT = car.restartLat;                    // relance : file intérieure ou extérieure
     else if (ai.mode === 'pass') {
       ai.passT += dt;
-      const tg = ai.passTarget, dsT = tg ? T.wrapDelta(tg.pj.s, pj.s) : -99;
-      if (!tg || tg.gone || dsT < -10 || (dsT > 50 && !(wreck && tg === threat)) || ai.passT > 12 || (zy && !hazard) || (dsT > (ai.passIn ? car.hl + tg.hl + 2 : -4) && !roomBy(tg, ai.passSide, POFF, v) && !(ai.passIn && ai.passT < 1.6)) || (smart() && !hazard && ((ai.passT > 1.5 && dsT > 12 && vsOwn < tg.vs - 1) || (ai.passT > 2 && !ai.dive && dsT > car.hl + tg.hl + 1.5 && vsOwn < tg.vs + 0.4)))) { ai.mode = 'follow'; ai.passTarget = null; ai.cool = smart() ? 0.7 + 1.6 * (1.1 - ai.aggr) * G.rand() : 1.5 + 2 * G.rand(); }          // lot 7 : sa ligne va me fermer la route de ce côté : j'abandonne ; audit 8 (lot A4) : aussi quand elle s'est échappée (plus de 50 m, hors de portée d'attaque : avant, on restait hors trajectoire jusqu'à 12 s derrière une voiture déjà loin) ou qu'elle a quitté la piste          // audit 8 (lot E) : sauf pour éviter un danger (épave vue à 110 m : le dépassement était choisi puis abandonné à chaque image, et l'IA freinait sans s'écarter)
-      else latT = clamp(tg.pj.lat + ai.passSide * POFF, LANE_MIN, LANE_MAX);    // on reste à côté jusqu'à être passé
+      const tg = ai.passTarget, dsT = tg ? T.wrapDelta(tg.pj.s, pj.s) : -99, LL = tg ? car.hl + tg.hl : 5, road = smart() && !hazard;
+      let stop = !tg || tg.gone || dsT < -(road ? LL + 2 : 10) || (dsT > 50 && !(wreck && tg === threat)) || ai.passT > 12 || ((zy || yellow) && !hazard && !plante);          // doublée, échappée, trop long ; audit 8 (lot E) : sauf pour éviter un danger (épave vue à 110 m) ; refonte 2027 : neutralisation : une attaque lancée s'arrête là
+      if (!stop && road) {
+        /* refonte 2027 (fil 1.2) : renoncer tôt et à peu de frais. Au point de braquage, il faut être assez à sa hauteur (la moitié de la voiture,
+           les deux tiers contre le joueur) ; sinon la corde est à elle et je me range derrière. En ligne droite, je renonce si je ne gagne plus rien */
+        { const kN = ai.vcD > 0 && ai.vcL < 0.9 * v && Line.ready ? Line.kapAt(pj.s + ai.vcD, true) : 0; if (Math.abs(kN) > 1 / 400) ai.passIn = ai.passSide * kN > 0; }          // de quel côté est le virage qui arrive (sorti de l'aspiration en ligne droite, il n'était pas encore connu)
+        const turnIn = ai.vcD > 0 && ai.vcL < 0.9 * v && ai.vcD < 0.35 * v, need = (tg === G.player ? 0.45 : 0.6) * LL;
+        stop = (turnIn && dsT > (ai.passIn ? need : 0.1 * LL)) || (ai.passT > 1.5 && dsT > LL + 1 && vsOwn < tg.vs - 0.5) || (!ai.passIn && dsT > -0.5 * LL && !roomBy(tg, ai.passSide, POFF, v));
+      } else if (!stop && !hazard) stop = dsT > -4 && !roomBy(tg, ai.passSide, POFF, v);          // sa ligne va me fermer la route de ce côté
+      if (stop) { ai.mode = 'follow'; ai.passTarget = null; ai.feint = 0; ai.cool = smart() ? (dsT < 0 ? 0.3 : 0.5 + 0.9 * (1.1 - ai.aggr) * G.rand()) : 1.5 + 2 * G.rand(); }
+      else if (ai.feint > 0) { ai.feint -= dt; latT = clamp(pj.lat - ai.passSide * 2.2, LANE_MIN, LANE_MAX); }          // feinte : un écart du mauvais côté, puis je plonge de l'autre
+      else {
+        const edge = clamp(tg.pj.lat + clamp(latV(tg) * 0.3, -1, 1) + ai.passSide * (POFF + (human(G, tg) ? 0.4 : 0)), LANE_MIN - 0.8 - fin, LANE_MAX + 0.8 + fin);
+        if (road) { if (ai.passSide > 0) { bLo = edge; latT = Math.max(latT, edge); } else { bHi = edge; latT = Math.min(latT, edge); } bD = v * clamp((dsT + LL) / Math.max(1, vsOwn - tg.vs), 0.5, 1.8); }          // je garde la ligne de course, mais à côté d'elle : je retrouve toute la largeur dès que je suis passé
+        else latT = clamp(edge, LANE_MIN, LANE_MAX);
+      }
     } else if ((lead && ai.cool <= 0 && ((!yellow && !zy) || plante)) || hazard) {                 // pas de dépassement sous drapeau jaune (sauf pour éviter un danger)
       const tg = hazard ? threat : lead, tgDs = hazard ? 1e9 : leadDs;
       const xo = ai.xoT > 0 && tg === ai.xoBy, kIn = xo && Line.ready ? Line.kapAt(pj.s, true) : 0;          // R13 : il vient de me passer : je repars à l'attaque, par l'intérieur de la sortie
-      /* en circuit, on attaque quand ça peut réussir : nettement plus rapide (aspiration, sortie de virage), ou collé à l'approche d'un freinage, par
-         l'intérieur. Sinon on reste dans l'aspiration, sur la ligne. Avant : on déboîtait à 25 m, on abordait le virage hors trajectoire, on
-         renonçait, et on repartait 60 m derrière (banc attaque.js : une voiture 1,5 % plus rapide ne doublait jamais) */
-      const aT = clamp(ai.aggr + (tg === hot ? 0.25 : tg === calm ? -0.4 : 0), 0, 1), road = smart(), gapT = leadDs - car.hl - tg.hl, cloT = vsOwn - tg.vs, vcB = ai.vcD > 0 && ai.vcL < v ? ai.vcD : 1e9, dBr = vcB < 1e9 ? (v * v - ai.vcL * ai.vcL) / (2 * Math.max(4, ai.abUsed || 8)) : 0;
-      const kB = road && Line.ready && vcB < dBr + 1.3 * v ? Line.kapAt(pj.s + vcB, true) : 0, inS = !hazard && !st0 && ai.vcL < 0.88 * v && Math.abs(kB) > 1 / 260 && gapT < 2 + 4 * aT && aT > 0.15 ? Math.sign(kB) : 0;          // inS : côté intérieur du freinage qui arrive, si je suis assez près pour plonger
-      const want = hazard || plante || (xo && tgDs < 30) || (road ? !!inS || (cloT > 0.8 + 2.5 * st0 && tg.brk < 0.1 && car.brk < 0.1 && gapT < 3 + (1.6 + 1.4 * aT) * cloT && vcB > dBr + 0.5 * v && !(LINE_TW === 1 && ai.vcL < 1.15 * v && ai.vcD > 0 && ai.vcD < 1.8 * v)) : tgDs < 28 + 16 * aT && (vTop > tg.vs + 0.7 + 2.5 * st0 || (car.draft > 0.25 && ai.aggr + ai.skill > 0.95 && !st0)));          // R13 : dans l'aspiration, il faut du culot ET du talent pour choisir son moment (avant : le culot seul ; sur ovale, le classement suivait l'agressivité plus que le talent)
+      const aT = clamp(ai.aggr + (tg === hot ? 0.25 : tg === calm ? -0.4 : 0), 0, 1), road = smart(), gapT = leadDs - car.hl - tg.hl, cloT = vsOwn - tg.vs, LL = car.hl + tg.hl;
+      /* refonte 2027 (fil 1.2) : avant de sortir de l'aspiration, l'IA calcule où elle en sera au prochain freinage.
+         dZ : mètres avant ce freinage ; gZ : écart (pare-chocs à pare-chocs) à ce moment-là, au rythme où je me rapproche ; late : ce qu'un freinage
+         plus tardif, à l'intérieur, peut reprendre. Trois attaques : doubler avant le virage, arriver à sa hauteur à l'intérieur, plonger au freinage.
+         Sinon elle reste dans l'aspiration et prépare la suivante. Avant : elle déboîtait au jugé et perdait 30 m à chaque tentative ratée */
+      const zone = ai.vcD > 0 && ai.vcL < 0.88 * v, dBr = zone ? (v * v - ai.vcL * ai.vcL) / (2 * Math.max(4, ai.abUsed || 8)) : 0, dZ = zone ? Math.max(0, ai.vcD - dBr) : 1e9, tZ = dZ / Math.max(5, v);
+      const kZ = zone && Line.ready ? Line.kapAt(pj.s + ai.vcD, true) : 0, late = zone ? (0.04 + 0.09 * aT) * dBr : 0, gain = Math.max(0, cloT) * 4 * (1 - Math.exp(-Math.min(tZ, 30) / 4)), gZ = gapT - gain, inS = !hazard && !st0 && Math.abs(kZ) > 1 / 400 ? Math.sign(kZ) : 0;
+      const oval = LINE_TW < 1, bend = !oval && Math.abs(T.curvAt(pj.s)) > 1 / 400 && v * v * Math.abs(T.curvAt(pj.s)) > 0.5 * pf.grip, near2 = gapT < 1.5 + 1.1 * Math.max(0, cloT) + 1.5 * aT;
+      /* il freine plus tôt que moi : tant que nous freinons tous les deux, l'écart de vitesse reste, et je me rapproche encore */
+      const gB = zone && tZ < 0.9 ? gZ - 0.7 * Math.max(0, cloT) * (v - ai.vcL) / Math.max(4, ai.abUsed || 8) : gZ;
+      const clean = cloT > 0.6 + 2.5 * st0 && near2 && !bend && ((gapT + 2 * LL + 1) < gain || (oval && !(tZ < 3))), dive = inS && aT > 0.12 && tZ < 1.6 && gapT < 4 + 9 * aT && gB < late - 0.45 * LL, beside = inS && near2 && cloT > 0.6 && !bend && gZ < 0.3 * late - 0.8;
+      /* en ligne droite, plus rapide qu'elle et assez près pour devoir lever le pied : je sors de l'aspiration avec mon élan au lieu de le perdre. Au pire, je me range derrière au freinage */
+      const elan = road && !hazard && !bend && !st0 && cloT * Math.min(tZ, 7) > gapT - 0.6 * LL && tZ > 1.2 && aT > 0.15 && vLim < v + 0.7;
+      const want = hazard || plante || (xo && tgDs < 30 && (!road || (cloT > -1 && !bend))) || (road ? clean || dive || beside || elan : tgDs < 28 + 16 * aT && (vTop > tg.vs + 0.7 + 2.5 * st0 || (car.draft > 0.25 && ai.aggr + ai.skill > 0.95 && !st0)));
       if (want) {
         let bestSide = 0, bestScore = -1;
-        for (const sd of [1, -1]) {                                                // gauche (intérieur) ou droite (extérieur)
-          const c = clamp(tg.pj.lat + sd * POFF, LANE_MIN, LANE_MAX);
+        for (const sd of [1, -1]) {                                                // gauche ou droite
+          const c = clamp(tg.pj.lat + sd * POFF, LANE_MIN - (road ? 0.8 + fin : 0), LANE_MAX + (road ? 0.8 + fin : 0)), out = inS && sd !== inS;
+          if (road && !hazard && !xo && !plante && out && !clean && !(gZ < -1.2 * LL)) continue;          // par l'extérieur : seulement si je serai presque devant au freinage
           if (Math.abs(c - tg.pj.lat) < POFF - 0.9 || !sideFree(G, car, c, v, !hazard) || (sd !== inS && !roomBy(tg, sd, POFF, v))) continue;
-          const sc = 1 - Math.abs(c - ai.baseLat) / 24 + (sd === inS ? 0.8 : 0) + (sd > 0 ? 0.05 * ai.aggr : 0) + (Math.abs(kIn) > 1 / 200 && sd * kIn > 0 ? 0.6 : 0);
+          const lossM = road && !hazard ? pathLoss(car, sd > 0 ? c : -99, sd > 0 ? 99 : c, Math.min(250, (zone ? ai.vcD : 0) + 2 * v)) : 0;
+          if (lossM > 5 + 5 * aT) continue;          // de ce côté, je perdrais plus que je ne gagne
+          const sc = 1 - Math.abs(c - (road ? pj.lat : ai.baseLat)) / 24 + (sd === inS ? 0.8 : 0) + (sd > 0 ? 0.05 * ai.aggr : 0) + (Math.abs(kIn) > 1 / 200 && sd * kIn > 0 ? 0.6 : 0);
           if (sc > bestScore) { bestScore = sc; bestSide = sd; }
         }
-        if (bestSide) { ai.mode = 'pass'; ai.passTarget = tg; ai.passSide = bestSide; ai.passT = 0; ai.dived = false; ai.passIn = bestSide === inS; if (xo) aiSt(G).xo++; }
-        else if (!hazard) ai.cool = 0.4;                                           // coincé : on réessaiera
+        if (bestSide) { ai.mode = 'pass'; ai.passTarget = tg; ai.passSide = bestSide; ai.passT = 0; ai.dived = false; ai.passIn = bestSide === inS; if (xo) aiSt(G).xo++;
+          /* feinte, de temps en temps : loin du freinage, un petit écart de l'autre côté avant de partir pour de bon */
+          if (elan && tZ > 2.5 && gapT > 4 && G.rand() < 0.5 * aT && sideFree(G, car, clamp(pj.lat - bestSide * 2.2, LANE_MIN, LANE_MAX), v, true)) { ai.feint = 0.35; aiSt(G).feint++; } }
+        else if (!hazard) ai.cool = road ? 0.15 : 0.4;                                           // coincé : on réessaiera
       }
     }
     const defT = ai.trait === 'def', oneMove = !!G.curDisc && ONE_MOVE.has(G.curDisc.id), blkK = defT ? 2.5 : ai.trait === 'agg' ? 1.5 : ai.trait === 'cal' ? 0.4 : 1;
@@ -375,7 +428,7 @@ const AI = (() => {
     // (une voiture qui suit à vitesse égale n'est pas retenue : elle doit pouvoir changer de côté pour dépasser)
     /* circuit vivant : une barrière avance sur la route ; on se range d'avance du côté libre */
     VB.lo = lmin; VB.hi = lmax; const viv = !pit && Vif.bornes(pj.s, v, VB);
-    let lo = lmin, hi = lmax, close = false, side = false;
+    const kOut = T.curvAt(pj.s + 0.5 * v); let lo = lmin, hi = lmax, close = false, side = false, outP = false, aheadV = 1e9;          // aheadV : vitesse de la plus lente des voisines un peu devant moi
     for (let i = 0; i < G.cars.length; i++) {
       const o = G.cars[i]; if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, pj.s);
@@ -383,19 +436,27 @@ const AI = (() => {
          (0,5 m de plus que le couloir) ; avant, la marge en travers (couloir − 0,2 m) laissait l'IA dans le couloir de l'épave, qui freinait pour elle */
       const slowO = vsOwn > 10 && o.vs < 0.4 * vsOwn;
       if (ds < -5.5 || ds > 5.5 + (slowO ? 2.5 : 1.6) * Math.max(0, vsOwn - o.vs - 1)) continue;
-      const dl = o.pj.lat - pj.lat; let mg = LW - 0.2;
+      const hu = human(G, o), dl = o.pj.lat - pj.lat + (hu ? clamp(latV(o) * 0.25, -0.8, 0.8) : 0); let mg = LW - 0.2 + (hu ? Math.min(0.5, T.HW * 0.06) : 0);          // un humain : un peu plus de place, et là où il va plutôt que là où il est
       if (slowO) { const want = LW + 0.5, room = dl >= 0 ? o.pj.lat - want - lmin : lmax - o.pj.lat - want; mg = room >= 0 ? want : Math.max(LW - 0.2, want + room); }          // piste étroite (karting) : la marge de plus seulement si elle laisse un passage
-      if (ds > 5.5 && Math.abs(dl) < 1.2) continue;                                // pile dans l'axe : c'est au dépassement de choisir un côté
+      if (Math.abs(ds) > Math.min(5.5, car.hl + o.hl) && Math.abs(dl) < 1.2) continue;                                // pile dans l'axe : c'est au dépassement de choisir un côté
       if (dl >= 0) hi = Math.min(hi, o.pj.lat - mg); else lo = Math.max(lo, o.pj.lat + mg);
-      if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 0.3) close = true;
-      if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 2.5) side = true;          // à sa hauteur, à moins d'un couloir et demi
+      if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 0.3) { close = true; if (ds > 0.5) aheadV = Math.min(aheadV, o.vs); }
+      if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 2.5) { side = true; if (dl * kOut < -1 / 400) outP = true; }          // à sa hauteur, à moins d'un couloir et demi
     }
-    ai.closeP = close; ai.sideP = side;
+    if (ai.ram > 0) { ai.ram -= dt; const p = G.player, d = T.wrapDelta(p.pj.s, pj.s); if (Math.abs(d) > 4 || p.pit || yellow) ai.ram = ai.ramT = 0; else { lo = lmin; hi = lmax; latT = p.pj.lat; close = side = false; bLo = -99; bHi = 99; } }          // voir Humeur.expres
+    ai.closeP = close; ai.sideP = side; ai.outP = outP;
+    /* plus assez de place pour deux largeurs (trois de front, ou serré contre le bord) : je tiens ma place, sans sortir de la piste, et la moins avancée lève le
+       pied pour se ranger. Avant : chacune tenait tout droit, et la moins bien placée finissait dans le mur */
+    if (lo > hi && !pit) { lo = hi = clamp(clamp(pj.lat, hi, lo), LANE_MIN - 0.8, LANE_MAX + 0.8); if (close && aheadV < 1e9 && v > 8) vLim = Math.min(vLim, aheadV - 1.5); }
     latT = lo > hi ? pj.lat : clamp(latT, lo, hi); if (viv) latT = clamp(latT, VB.lo, VB.hi);
-    let lr = (pit ? 7 : (hazard ? 2.2 : close ? 2 : 1) * CFG.ai.laneRate) * dt;
+    if (close || side) { bLo = Math.max(bLo, lo); bHi = Math.min(bHi, hi); bD = Math.max(bD, v * 1.2); }
+    if (pit || bLo > bHi) { bLo = -99; bHi = 99; bD = 0; } ai.bLo = bLo; ai.bHi = bHi; ai.bD = bD;
+    if (!ai.ram && close && foe === G.player && hot && !pit && !st0) Humeur.expres(G, car);
+    let lr = (pit ? 7 : ai.ram > 0 ? 5 : (hazard ? 2.2 : close ? 2 : ai.mode === 'pass' ? 1.5 : 1) * CFG.ai.laneRate) * dt;
     if (ai.mode === 'pass' && ai.passTarget) { const o = ai.passTarget; lr += Math.abs(o.vx * Math.cos(o.pj.th) - o.vz * Math.sin(o.pj.th)) * dt; }          // lot 7 : celle qu'on double suit sa ligne et se déplace en travers ; on la suit à côté
     ai.lat += clamp(latT - ai.lat, -lr, lr);
     if (lo <= hi) ai.lat = clamp(ai.lat, lo, hi);
+    if (!pit && !inLaneQ) ai.lat = clamp(ai.lat, lmin, lmax);
     ai.viv = viv;
     /* audit 8 : reprise de piste prudente. Après un incident (sortie dans l'herbe ou le gravier, remise en piste, voiture presque arrêtée
        hors de sa trajectoire), tant qu'elle roule sous la moitié de sa vitesse maximale (ai.inc), l'IA longe le bord de la piste
@@ -411,7 +472,7 @@ const AI = (() => {
     ai.rj = false;
     if (!pit && !inLaneQ && (R.state === 'green' || R.state === 'qualy') && v < 0.5 * pf.vMax) {          // A5 : dans la voie, pas une sortie de piste
       const alat = Math.abs(pj.lat), sg = Math.sign(pj.lat) || 1, inw = -latV(car) * sg / Math.max(v, 1), eL = T.HW - 1;          // inw : part de la vitesse qui va vers le milieu de la piste
-      if (car.surface >= 2 || alat > T.HW + 1.5 || ai.rec || (alat > LANE_MAX && (v < 4 || (inw > 0.5 && v < 0.25 * pf.vMax)))) ai.inc = true;          // pas une roue sur le vibreur : l'herbe, le gravier, nettement dehors, ou en remise en piste
+      if (car.surface >= 2 || alat > T.HW + 1.5 || ai.rec || (alat > LANE_MAX && ((v < 4 && !(R.state === 'green' && G.time - (R.greenTime || 0) < 15)) || (inw > 0.5 && v < 0.25 * pf.vMax)))) ai.inc = true;          // pas une roue sur le vibreur : l'herbe, le gravier, nettement dehors, ou en remise en piste ; pas une case de grille près du bord (refonte 2027 : au départ arrêté d'un Grand Prix, la moitié du plateau se croyait accidentée et pilait au premier virage)
       if (ai.inc) {
         let edgeBusy = false;
         if ((ai.rjW || 0) < 10) for (const o of G.cars) {
@@ -473,14 +534,22 @@ const AI = (() => {
       if (sv > 0 && ai.vcD > 0 && ai.vcL > 0) { const aC = (ai.abUsed || 8) * (1 - 0.75 * sv); if (v > Math.sqrt(ai.vcL * ai.vcL + 2 * aC * ai.vcD)) { car.thr = 0; aiSt(G).coast += dt; } }
       if (car.eCap > 0 && v > car.eCap - 3) car.thr = Math.min(car.thr, clamp((car.eCap - v) / 3, 0, 1));          // R14 : vitesse de pointe visée pour tenir la batterie (15p-cats2.js) : on dose l'accélérateur
     }
-    { const slip = Math.abs(car.vl || 0) / (v + 3); if (slip > 0.05 && v > 12 && !pit) car.thr = Math.min(car.thr, clamp(1 - (slip - 0.05) * 14, 0, 1)); }          // lot 7 : la voiture glisse, on lève le pied (rattraper la glissade plutôt que l'aggraver)
+    { const slip = Math.abs(car.vl || 0) / (v + 3), s0 = Math.max(0.05, (car.P.apT || 0) * 1.15); if (slip > s0 && v > 12 && !pit) car.thr = Math.min(car.thr, clamp(1 - (slip - s0) * 14, 0, 1)); }          // lot 7 : la voiture glisse, on lève le pied (rattraper la glissade plutôt que l'aggraver)
 
     // ---- 4. direction : poursuite d'un point de la ligne, ~0,5 s devant
     const Ld = ai.inc ? Math.max(7, 0.55 * v + 4) : Math.max(16, 0.55 * v + 6);          // audit 8 : après un incident, lente, on vise plus près (à 15 km/h, un point à 16 m faisait tourner trop large pour longer le bord)
     T.frame(pj.s + Ld, tmp);
     let aimLat = pit ? ai.lat + (Pit.targetLat(pit, ss + Ld) - Pit.targetLat(pit, ss)) : ai.lat + (ai.lw > 0 ? ai.lw * (Line.latAt(pj.s + Ld) - ai.lsL) : 0);   // aux stands on vise l'écart latéral À VENIR de la trajectoire ; sur la ligne aussi
-    if (!pit && (close || side) && lo <= hi) aimLat = clamp(aimLat, lo, hi); if (viv) aimLat = clamp(aimLat, VB.lo, VB.hi);          // lot 7 : une voiture à côté, on ne plonge pas vers la corde (ou l'extérieur) à travers elle
-    const ax = tmp.x + tmp.lx * aimLat - car.x, az = tmp.z + tmp.lz * aimLat - car.z, err = normAngle(Math.atan2(ax, az) - car.th + (car.sb || 0));
+    if (!pit && (close || side) && lo <= hi) aimLat = clamp(aimLat, lo, hi);
+    if (!pit && ai.mode === 'pass' && bD > 0) { const a2 = clamp(aimLat, bLo, bHi); aimLat = ai.lat + clamp(a2 - ai.lat, -3, 3); } if (viv) aimLat = clamp(aimLat, VB.lo, VB.hi);          // lot 7 : une voiture à côté, on ne plonge pas vers la corde (ou l'extérieur) à travers elle
+    const ax = tmp.x + tmp.lx * aimLat - car.x, az = tmp.z + tmp.lz * aimLat - car.z;
+    /* cap suivi : la caisse a toujours un petit angle en virage (05-car.js), et la trajectoire suit sa rotation avec un temps de retard. On vise donc avec
+       le cap de la caisse moins l'angle qu'elle doit avoir dans ce virage-là (drf) : la direction n'attend pas que le pneu ait pris son angle, et ne laisse
+       pas la voiture rentrer dans l'intérieur en sortie. Partie en glissade, c'est la direction suivie qui compte */
+    const gT = gripOf(car), angK = (k) => { const u = Math.min(0.94, Math.abs(k) * v * v / gT); return Math.sign(k) * car.P.ap / 57.3 * (1 - Math.cbrt(1 - u)); };
+    const kPath = !pit && ai.lw > 0.02 && Line.ready ? (x) => ai.lw * Line.kapAt(x) + (1 - ai.lw) * T.curvAt(x) : (x) => T.curvAt(x);
+    const cap = pit || v < 12 || car.fun || Math.abs(car.tx || 0) > 1.4 ? capRoute(car) : car.th - (car.sb || 0) - angK(kPath(pj.s)), dAng = pit || v < 12 || car.fun ? 0 : (angK(kPath(pj.s + 0.16 * v)) - angK(kPath(pj.s))) / 0.16;          // dAng : rotation de plus, le temps que l'angle change
+    const err = normAngle(Math.atan2(ax, az) - cap);
     let wDes = v * 2 * Math.sin(err) / Math.max(4, Math.hypot(ax, az));          // R13 : courbure de poursuite sur la vraie distance au point visé (avant : la distance le long de l'axe, plus longue en virage)
     /* audit 8 (lot A) : sur la ligne, en air libre, direction par la courbure de la ligne (anticipée de 0,15 s, le temps que la voiture pivote)
        corrigée par l'écart de cap et l'écart latéral (pulsation 2 rad/s, amortissement 0,75). La poursuite d'un point à 30-50 m tournait
@@ -492,15 +561,23 @@ const AI = (() => {
        respecte la place laissée à la voisine (aimLat borné) */
     if (!pit && car.kind !== 'kart' && Line.ready && ai.lw > 0.6 && !close && !side && ai.mode === 'follow' && !ai.rec && v > 15) {
       const lwq = ai.lw, sl = lwq * (Line.latAt(pj.s + 3) - Line.latAt(pj.s - 3)) / 6, ka = T.curvAt(pj.s), thP = pj.th + Math.atan(sl / Math.max(0.3, 1 - ka * pj.lat));
-      const eP = normAngle(Math.atan2(car.vx, car.vz) - thP), eY = pj.lat - ai.lat, kff = lwq * Line.kapAt(pj.s + v * 0.15) + (1 - lwq) * ka;
-      const wn = 2, wFB = v * kff - 2 * 0.75 * wn * eP - clamp(wn * wn / v * eY, -0.25, 0.25);
+      const eP = normAngle(cap - thP), eY = pj.lat - ai.lat, kff = lwq * Line.kapAt(pj.s + v * (0.03 + car.P.tau)) + (1 - lwq) * ka;
+      const wn = 2, wFB = v * kff + dAng - 2 * 0.75 * wn * eP - clamp(wn * wn / v * eY, -0.25, 0.25);
       const bl = clamp((ai.lw - 0.6) / 0.3, 0, 1); wDes = lerp(wDes, wFB, bl);
     }
-    const wCap = 1.1 * gripOf(car) / Math.max(v, 4);
-    const wSus = pit ? wCap : wCap / (1 + 0.1 * clamp((v - 20) / 20, 0, 1));          // R13 : rotation que les pneus TIENNENT (la physique en permet 10 % de plus, le temps de pivoter, mais l'excès devient une glissade)
+    /* une voiture à côté : on tient son couloir au plus près (courbure du couloir, cap et écart en travers, rotation déjà lancée comprise). La poursuite d'un
+       point à 30 m coupait le virage et revenait trop tard */
+    else if (!pit && (close || side) && !car.fun && !ai.rec && v > 15) {
+      const kl = T.curvAt(pj.s + v * (0.03 + car.P.tau)), kL = kl / Math.max(0.3, 1 - kl * pj.lat), eP = normAngle(cap - pj.th), eY = pj.lat - ai.lat, wn = 2.2;
+      wDes = v * kL + dAng - 2 * wn * eP - clamp(wn * wn / v * eY, -0.3, 0.3);
+    }
+    const wCap = 1.1 * gripOf(car) * (1 - (car.P.lt || 0) * (car.lt || 0)) / Math.max(v, 4);          // comme dans stepCar : le poids qui bascule ouvre ou ferme le virage
+    const wSus = pit || car.fun ? wCap : gripOf(car) * lerp(1.1, 0.97, smooth01(((car.tx || 0) - 0.45) / 0.5)) / Math.max(v, 4);          // pneu encore peu chargé : on peut pivoter plus vite, le temps qu'il prenne son angle          // R13 : rotation que les pneus TIENNENT (la physique en permet 10 % de plus, le temps de pivoter, mais l'excès devient une glissade)
     let wD = wDes; if (Math.abs(wD) > wSus) { wD = Math.sign(wD) * wSus; if (!pit) {          // trop vite pour la courbe : on lève le pied (resserrer) au lieu de braquer jusqu'à la glissade
-        const room = T.HW - 1 + Math.sign(wDes) * (pj.lat + 0.8 * (car.vx * pj.lx + car.vz * pj.lz)), ex = vC > v + 1.5, gain = ex && room > 1.5 ? clamp((3.5 - room) * 2, 0, 4) : 4, thr0 = car.thr;
+        const latP = pj.lat + 0.8 * (car.vx * pj.lx + car.vz * pj.lz), room = wDes > 0 ? latP - Math.max(1 - T.HW, bLo) : Math.min(T.HW - 1, bHi) - latP,          // refonte 2027 : la place s'arrête à la voisine, pas seulement au bord (en sortie d'épingle à deux de front, celle de l'intérieur poussait l'autre dans le mur)
+           ex = vC > v + 1.5, gain = ex && room > 1.5 ? clamp((3.5 - room) * 2, 0, 4) : 4, thr0 = car.thr;
         car.thr = Math.min(car.thr, clamp(1 - (Math.abs(wDes) / wSus - 1) * gain, 0, 1));
+        { const s0 = outP ? 1.03 : 1.12; if ((side || close) && Math.abs(wDes) > s0 * wSus && (car.tx || 0) > 0.45 && v > 12) car.brk = Math.max(car.brk, clamp((Math.abs(wDes) / wSus - s0) * (outP ? 3 : 2), 0, 0.5)); }          // une voiture à côté et le virage trop serré pour la vitesse : on freine un peu au lieu d'élargir sur elle
         if (ex && room > 0.5) {          // audit 8 (lot A) : plutôt que la roue libre, juste assez de gaz pour garder la vitesse (traînée et frottement du virage compensés)
           const A = pf.accel * Math.max(0.05, 1 - Math.pow(clamp(v / pf.vMax, 0, 1.3), PH.accelExp)), C = PH.coastA + PH.coastB * v * v, S = PH.scrub * gripOf(car); car.thr = Math.max(car.thr, Math.min(thr0, clamp((C + S) / (A + C), 0, 1))); }
       } }
@@ -514,7 +591,7 @@ const AI = (() => {
     const wGeo = Math.max(0.3, v) * Math.tan(PH.maxSteer) / (car.wb || CFG.car.wheelbase);
     const x = clamp(wD / Math.min(wCap, wGeo), -1, 1);
     car.steer = clamp(Math.sign(x) * Math.pow(Math.abs(x), 1 / 1.25) * (ai.lockT > 0 ? 0.35 : 1) - (car.pull || 0), -1, 1);          // R13 : roues bloquées, la voiture tire tout droit ; audit 8 (lot E) : direction faussée par un choc, on tient le volant contre (avant : la voiture tournait à 65-75 % de ce que l'IA croyait, d'un côté)
-    if (ai.rj && latV(car) * Math.sign(pj.lat) < -0.15 && Math.abs(pj.lat) < Math.abs(ai.rjL) + 0.4) { car.thr = 0; car.brk = 1; }          // audit 8 : reprise prudente, arrivée au bord et encore tournée vers le milieu : elle s'arrête le temps qu'on passe
+    if (ai.rj && v < 10 && latV(car) * Math.sign(pj.lat) < -0.15 && Math.abs(pj.lat) < Math.abs(ai.rjL) + 0.4) { car.thr = 0; car.brk = 1; }          // audit 8 : reprise prudente, arrivée au bord et encore tournée vers le milieu : elle s'arrête le temps qu'on passe (au pas seulement : lancée, elle longe le bord sans piler ; refonte 2027, tout un peloton s'arrêtait derrière elle)
 
     // ---- 5. remise en piste (voiture en travers / à l'envers) : demi-tour en trois temps, marche arrière puis avant,
     //         avec un sens de rotation choisi UNE fois à l'entrée (face à la mauvaise direction, le signe de l'erreur oscille autour de ±π)
@@ -536,7 +613,8 @@ const AI = (() => {
       if (ai.stuckT > 2.5) { ai.backT = 1.2 + 1.2 * G.rand(); ai.stuckT = 0; ai.cool = 0; }
     } else ai.stuckT = Math.max(0, ai.stuckT - dt);
 
-    // ---- 7. erreurs de pilotage : rares, plus fréquentes dans un peloton serré.
+    // ---- 7. erreurs de pilotage : plus fréquentes dans un peloton serré et sous la pluie. Refonte 2027 (QCM : « souvent, ça fait vivre la course ») : trois fois
+    //      plus qu'avant, surtout des blocages de roues et des sorties larges, mais jamais quand ça t'enverrait la voiture dedans.
     //      Refonte R13 : à l'approche d'un virage, blocage de roue (fumée, la voiture tire tout droit), freinage trop tardif ou sortie large ;
     //      tête-à-queue plus rare. Plus fréquentes sous la pression d'un poursuivant (« Fragile » encore plus, et la sortie large domine),
     //      en fin de relais sur des pneus usés, chez les moins doués. Seuil de vitesse relatif à la voiture (un kart se trompe aussi)
@@ -545,12 +623,14 @@ const AI = (() => {
       if (corner) {
         const traffic = close || car.draft > 0.35 || leadDs < 14, pr = ai.press > 0.6 ? (ai.trait === 'fra' ? 2.6 : 1.7) : 1, worn = 1 + 2.5 * smooth01(((car.tire || 0) - 0.45) / 0.4);
         const tm = (foeD < 25 ? (mood > 0 ? 1.3 : ai.trait === 'fra' ? 1.6 : 1) : 1) * (TRAITS[ai.trait] ? TRAITS[ai.trait].mist * (ai.trait === 'rain' && Weather.wet > 0.2 ? 0.6 : 1) : 1);
-        if (G.rand() < 0.0011 * (0.5 + ai.aggr) * (1.3 - 0.6 * ai.skill) * (traffic ? 2.5 : 1) * pr * worn * CFG.ai.mistakes * Diff.mist * tm * dt) {
+        const sage = close && side && Math.abs(T.wrapDelta(G.player.pj.s, pj.s)) < 9 || (lead && leadDs < 16 && human(G, lead));
+        if (G.rand() < 0.0034 * (1 + 1.3 * clamp(Weather.wet || 0, 0, 1)) * (0.5 + ai.aggr) * (1.3 - 0.6 * ai.skill) * (traffic ? 2.5 : 1) * pr * worn * CFG.ai.mistakes * Diff.mist * tm * dt) {
           const u = G.rand(), K = G.stats.mk || (G.stats.mk = { lock: 0, late: 0, wide: 0, spin: 0 }), sd = -Math.sign(kc || kc2) || 1;
           /* ovale, dans le peloton : pas de tête-à-queue spontané (à 70 m/s, il fauchait la moitié du peloton : 8 voitures sur 20 dans une course de 150 s),
              et la voiture qui élargit ne monte que d'une demi-voie (elle « décroche ») */
-          const ovP = traffic && LINE_TW < 1, pSpin = ovP ? 0 : 0.1 * (ai.trait === 'reg' ? 0.5 : 1) * (worn > 1.5 ? 2 : 1), pWide = pr > 1 ? 0.45 : 0.3;
-          if (u < pSpin) { car.w += (G.rand() < 0.5 ? -1 : 1) * (1.8 + 1.2 * G.rand()) * (ai.trait === 'reg' ? 0.75 : 1); K.spin++; }          // l'arrière décroche
+          const ovP = traffic && LINE_TW < 1, pSpin = ovP || sage ? 0 : (0.05 + 0.06 * clamp(Weather.wet || 0, 0, 1)) * (ai.trait === 'reg' ? 0.5 : 1) * (worn > 1.5 ? 2 : 1), pWide = pr > 1 ? 0.45 : 0.3;
+          if (sage) { ai.wideT = 1; ai.wideD = sd * 0.4; K.wide++; }          // un humain tout près : il s'élargit à peine
+          else if (u < pSpin) { car.w += (G.rand() < 0.5 ? -1 : 1) * (1.8 + 1.2 * G.rand()) * (ai.trait === 'reg' ? 0.75 : 1); K.spin++; }          // l'arrière décroche
           else if (u < pSpin + pWide) { ai.wideT = 1.3; ai.wideD = sd * (ovP ? 0.5 : 1); K.wide++; }          // trajectoire élargie (sous pression surtout)
           else if (u < pSpin + pWide + 0.3) { ai.errT = 1.6; ai.errK = 1.07; K.late++; }          // freinage trop tardif : on arrive 7 % trop vite
           else { ai.lockT = 0.45 + 0.3 * G.rand(); ai.errT = 1.2; ai.errK = 1.03; K.lock++; }          // blocage de roue
@@ -559,7 +639,7 @@ const AI = (() => {
       }
     }
   }
-  return { make, tune, control, gripOf, speedLimit, sync, aiSt };
+  return { make, front, tune, control, gripOf, speedLimit, sync, aiSt };
 })();
 
 /* ---------- lot 4 de la refonte : l'humeur des pilotes ----------
@@ -578,7 +658,7 @@ const Humeur = (() => {
   const store = (G) => (G.special || G.netRun ? null : G.mode === 'career' ? G.career && G.career.drivers : G.mode === 'quick' ? G.profile.mem || {} : null);
   const memOf = (G, S, id) => (G.mode === 'career' ? (S[id] ? S[id].grudge : 0) : S[id]) || 0;
   function start(G) {
-    G._humSaid = false; const S = store(G); if (!S) return;
+    G._humSaid = false; G._ramT = 0; G._ramN = 0; const S = store(G); if (!S) return;
     for (const c of G.cars) if (c.ai && !c.absent && c !== G.player) { const a = c.ai; a.memOn = true; a.mem = memOf(G, S, c.id); if (a.mem >= SEUIL) { a.foe = G.player.id; a.revenge = 40 + 10 * a.mem; } }
   }
   function blame(G, c, by, vn, k) {
@@ -592,9 +672,17 @@ const Humeur = (() => {
   /* ce que le choc lui a coûté, jugé 2,5 s plus tard (Rules.judge) */
   function cost(G, off, vic, big) { if (off === G.player && vic.ai) vic.ai.mem = Math.min(10, vic.ai.mem + (big ? 1.2 : 0.4)); }
   /* il est repassé devant : quitte (sauf juste après le choc, ou rivalité de carrière) */
-  function even(G, c) {
-    const a = c.ai; if (a.hotRv || G.time - a.hitT < 4) return; const me = a.foe === G.player.id, was = mood(a) >= 0;
+  function even(G, c, now) {
+    const a = c.ai; if (!now && (a.hotRv || G.time - a.hitT < 4)) return; const me = a.foe === G.player.id, was = mood(a) >= 0;
     a.revenge = 0; a.foe = -1; if (me) { a.mem *= 0.4; if (was) G.detail(T('{n} a pris sa revanche : c\'est oublié', { n: c.name }), 2200); }
+  }
+  /* refonte 2027 (QCM : « rare, et puni ») : le coup exprès. Un pilote sanguin à qui tu as fait au moins deux mauvais coups te serre quand vous êtes côte à
+     côte, hors virage. Une fois par course au plus, une fois sur trois, jamais en ligne, ni dans un défi, ni quand il n'y a pas de commissaires pour
+     le punir : 10 secondes, toujours (Rules.contact). Ensuite vous êtes quittes */
+  function expres(G, c) {
+    const a = c.ai, p = G.player, R = G.race; if (G._ramT > G.time || G._ramN || a.mem < 4 || mood(a) < 1 || !store(G) || G.noPen || !Sport.of(G).contact || R.state !== 'green' || G.time - (R.greenTime || 0) < 30) return;
+    if (Math.abs(Track.wrapDelta(p.pj.s, c.pj.s)) > 2.5 || Math.abs(Track.curvAt(c.pj.s)) > 1 / 500 || c.vf < 12) return;
+    G._ramT = G.time + 25; if (G.rand() < 0.34) { a.ram = 1.4; a.ramT = G.time + 3; G._ramN = 1; }
   }
   /* un seul message par course, quand le premier fâché est tout près */
   function warn(G, c) {
@@ -608,5 +696,5 @@ const Humeur = (() => {
   }
   /* pour l'écran : 1 il t'en veut, -1 il se méfie de toi, 0 rien */
   const toYou = (G, c) => (c.ai && c.ai.revenge > 0 && c.ai.foe === G.player.id && c !== G.player ? (mood(c.ai) < 0 ? -1 : 1) : 0);
-  return { SEUIL, mood, car, start, hit, cost, even, warn, save, toYou };
+  return { expres, SEUIL, mood, car, start, hit, cost, even, warn, save, toYou };
 })();

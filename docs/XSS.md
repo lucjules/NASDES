@@ -11,16 +11,16 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | Classe | Puits |
 |---|---:|
 | echappe | 20 |
-| interne | 57 |
+| interne | 58 |
 | relu | 18 |
-| statique | 118 |
+| statique | 117 |
 | **total** | **213** |
 
 ## Puits « relu » (à relire à chaque changement)
 
 | Fichier:ligne | Raison |
 |---|---|
-| `js/15-game.js:1291` | division interne (nom et couleur du jeu) |
+| `js/15-game.js:1292` | division interne (nom et couleur du jeu) |
 | `js/15b-meta-ui.js:61` | nom d'écurie : renommages nettoyés par Ecuries.clean (ni < > " ` { } & \) et filtrés comme le chat |
 | `js/15b-meta-ui.js:90` | énumération interne du jeu, aucune donnée externe |
 | `js/15b-meta-ui.js:92` | énumération interne du jeu, aucune donnée externe |
@@ -36,8 +36,8 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzo-zones.js:81` | zones tactiles : action interne énumérée, coordonnées numériques bornées |
 | `js/15zzy-qualifs.js:571` | gommes : énumération interne (nom, lettre, couleur du jeu) |
 | `js/15zzy-qualifs.js:577` | gommes : énumération interne (nom, lettre, couleur du jeu) |
-| `js/15zzzc-intersaison.js:53` | noms échappés dans le constructeur appelé (standRows : escH sur chaque nom) |
-| `js/15zzze-trophees.js:327` | relu à la main |
+| `js/15zzzc-intersaison.js:54` | noms échappés dans le constructeur appelé (standRows : escH sur chaque nom) |
+| `js/15zzze-trophees.js:329` | relu à la main |
 
 ## Par fichier
 
@@ -59,7 +59,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15q-custom.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15u-ui3.js` | 0 | 5 | 0 | 6 | 1 |
 | `js/15v-career4.js` | 0 | 3 | 0 | 0 | 1 |
-| `js/15w-modes3.js` | 0 | 2 | 1 | 0 | 0 |
+| `js/15w-modes3.js` | 0 | 1 | 1 | 1 | 0 |
 | `js/15ze-editor2.js` | 0 | 2 | 0 | 0 | 0 |
 | `js/15zfa-podium.js` | 0 | 0 | 1 | 1 | 0 |
 | `js/15zg-phone.js` | 0 | 4 | 0 | 0 | 0 |

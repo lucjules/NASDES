@@ -2,6 +2,14 @@
 /* Traductions anglaises des textes ajoutés par le plan 2027 (lots 1 et suivants). Même principe que 00b-lang-en.js :
    la clé est le texte français du code. Gardé à part pour ne pas mélanger les deux époques. */
 Object.assign(I18N.en, {
+/* grande refonte 2027 · adversaires */
+"contact volontaire": "deliberate contact",
+"MONTER": "MOVE UP",
+"Trois victoires de suite !": "Three wins in a row!",
+"Passer les adversaires au niveau {n} ?": "Raise opponents to {n}?",
+"Adversaires au niveau {n} dès la prochaine course.": "Opponents at {n} from the next race.",
+"À la fin de chaque saison, ton classement rend les adversaires un peu plus rapides ou plus lents (2 % au plus)": "At the end of each season, your standing makes opponents slightly faster or slower (2% at most)",
+"coup volontaire sur {v}": "deliberate hit on {v}",
 /* lot 1 · navigation */
 "HISTOIRE": "STORY",
 "Histoire": "Story",
@@ -24,9 +32,12 @@ Object.assign(I18N.en, {
 "{n} / {t} chapitres débloqués": "{n} / {t} chapters unlocked",
 /* lot 2 · réalisme */
 "Réaliste": "Realistic",
-"Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie": "Arcade: gentle setups, no fuel or tyre temperature · Simulation: everything is modelled · Realistic: simulation with the real category's performance",
-"La simulation, avec la vitesse, les freins et l'adhérence de la vraie catégorie. Le dévers des ovales porte la voiture.": "Simulation with the speed, brakes and grip of the real category. Oval banking holds the car.",
-"Mode réaliste : les réglages ont leur plein effet.": "Realistic mode: setups have their full effect.",
+"Facile : la voiture accroche plus et pardonne, sans essence ni chaleur des pneus à surveiller · Réaliste : les performances de la vraie catégorie, tout compte": "Easy: more grip and forgiving, no fuel or tyre heat to watch · Realistic: the performance of the real category, everything counts",
+"De vraies voitures, mais qui pardonnent : elles accrochent plus et préviennent longtemps avant de glisser.": "Real cars that forgive: more grip, and plenty of warning before they slide.",
+"Les performances de la vraie catégorie, avec la chaleur des pneus et le poids de l'essence. Une erreur se paie.": "The performance of the real category, with tyre heat and fuel weight. Mistakes cost you.",
+"avec l'ancienne conduite": "with the previous driving model",
+"Conduite réaliste : les réglages ont leur plein effet.": "Realistic driving: setups have their full effect.",
+"Conduite facile : les réglages ont la moitié de leur effet.": "Easy driving: setups have half their effect.",
 "rattrapage actif": "catch-up on",
 /* lot 3 · rendu 2027 */
 "Rendu 2027": "2027 rendering",
@@ -1789,7 +1800,7 @@ Object.assign(I18N.en, {          /* volet A v5 : honnêteté qualifications */
   "Classement : écart avec la pole": "Standings: gap to pole",
   "Classement : meilleur temps": "Standings: best lap",
   "Tab ou L3 maintenu · G ou R3 : écart, intervalle, meilleur temps": "Hold Tab or L3 · G or R3: gap, interval, best lap",
-  "Niveau des adversaires : division {d} (allure {p} %), expérience +{a}, adaptation {c} % selon tes résultats récents.": "Opponent level: division {d} (pace {p}%), experience +{a}, adaptation {c}% from your recent results.",
+  "Niveau des adversaires : division {d} (allure {p} %), expérience +{a}, adaptation {c} %, revue à la fin de la saison.": "Opponent level: division {d} (pace {p}%), experience +{a}, adaptation {c}%, reviewed at season end.",
   "Progression : {a} / {b}": "Progress: {a} / {b}",
   "Trois victoires comptées : essaie de baisser une aide dans Réglages, tu es prêt.": "Three counted wins: try lowering one assist in Settings, you are ready.",
   "RETOUR AU MENU": "BACK TO MENU",

@@ -47,11 +47,11 @@ const JOBS = [
 ];
 
 async function run(br, J) {
-  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, phys: 2, lang: J.lang, msgs: 1, radio: 2, cast: 2, chat: J.chat, weather: J.rain ? 1 : 0, vvoice: 3 }, meta: { tuto: 1 } }) };
+  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, phys: 1, lang: J.lang, msgs: 1, radio: 2, cast: 2, chat: J.chat, weather: J.rain ? 1 : 0, vvoice: 3 }, meta: { tuto: 1 } }) };
   const o = await L.open(br, 'menu=0&fixedres=1&seed=' + (10 + J.n), { storage, init: FAKE, viewport: { width: 1280, height: 720 } });
   const r = await o.page.evaluate((J) => {
     const G = NASDES.Game, AI = NASDES.AI || window.AI; Voix.on = false;          // les enregistrements parlent en temps réel (banc voix.js) ; ici, la voix simulée suit la simulation
-    G.setMode('quick'); Save.quick.last.field = 20; Save.quick.last.phys = 2; G.raceDiscId = J.disc; G.trackOverride = J.tid; G.startRace(J.n); G.race.laps = J.laps;
+    G.setMode('quick'); Save.quick.last.field = 20; Save.quick.last.phys = 1; G.raceDiscId = J.disc; G.trackOverride = J.tid; G.startRace(J.n); G.race.laps = J.laps;
     const p = G.player; AI.make(p, G.rng, 0, false);
     p.ctrl = (c, d) => { AI.control(c, d, G); if (J.slow && Math.hypot(c.vx, c.vz) > 30) c.thr = 0; /* joueur bridé à 30 m/s : il se fait prendre un tour */ };
     if (J.rain) { const P = Weather.plan; P.rainAt = 70; P.rainEnd = 170; P.peak = 0.8; }
@@ -90,7 +90,8 @@ async function run(br, J) {
     function gapTruth(it) {
       const o = G.order, a = p.rank > 1 ? o[p.rank - 2] : null, b = o[p.rank] || null;
       if ((a ? a.idx : -1) !== it.fact.a) return false;
-      const chk = (car, said, front) => { if (!car) return true; const g0 = front ? realGap(p, car) : realGap(car, p); if (g0 == null) return true; const g = Math.max(0, g0); rep.gapErr.push(+(said - g).toFixed(2)); return Math.abs(said - g) <= Math.max(0.8, 0.3 * g); };
+      const chk = (car, said, front) => { if (!car || car.pit) return true;          // arrêtée aux stands : son temps de passage ne dit plus l'écart
+        const g0 = front ? realGap(p, car) : realGap(car, p); if (g0 == null) return true; const g = Math.max(0, g0); rep.gapErr.push(+(said - g).toFixed(2)); return Math.abs(said - g) <= Math.max(0.8, 0.3 * g); };
       return chk(a, it.fact.ga, true) && (!b || b.gone || chk(b, it.fact.gb, false));
     }
     Chatter.audit = (it) => {

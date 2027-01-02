@@ -1,5 +1,7 @@
 # IA plus rapide et plus offensive (décembre 2026)
 
+> Daté : décembre 2026. L'état actuel est dans [ADVERSAIRES.md](../ADVERSAIRES.md).
+
 Retour du joueur : « adversaires trop sages, trop lents ». Banc : `node tools/audit/attaque.js`.
 
 ## La cause

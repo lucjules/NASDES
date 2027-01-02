@@ -1,17 +1,23 @@
 'use strict';
 /* =====================================================================
-   PHYSIQUE : modes Arcade / Simulation, gommes, réglages de la voiture, carburant, météo (pluie, vent, température de piste)
+   PHYSIQUE : les deux conduites (Facile, Réaliste), gommes, réglages de la voiture, carburant, météo (pluie, vent, température de piste)
    ===================================================================== */
-/* Deux modes de conduite. setupK : poids des réglages de la voiture · temp : température des pneus · fuel : consommation de carburant (et masse)
-   wetK : effet de la piste mouillée · aqua : aquaplaning · windK : effet du vent. L'arcade garde tout, en plus doux, sans température ni carburant. */
+/* Deux conduites (grande refonte 1.1, docs/CONDUITE.md). Avant : Arcade, Simulation, Réaliste. L'Arcade tenait 2,4 g en stock-car comme en derby
+   et s'arrêtait deux fois trop court : toutes les catégories se ressemblaient. Les deux conduites partent maintenant de la fiche de la vraie catégorie.
+   fiche : part de la fiche de réalité appliquée à l'adhérence, au freinage et aux reprises (05m-reel.js ; la pointe et le poids sont toujours vrais)
+   marge : angle que le pneu accepte avant de lâcher (× celui de la catégorie) · casse : ce qu'il perd une fois lâché · sale : effet de l'herbe sur les pneus
+   setupK : poids des réglages de la voiture · temp : température des pneus · fuel : consommation de carburant (et masse)
+   wetK : effet de la piste mouillée · aqua : aquaplaning · windK : effet du vent · bank : le dévers porte la voiture */
 const PHYS_MODES = [
-  { name: 'Arcade', setupK: 0.5, temp: false, fuel: false, wetK: 0.7, aqua: 0.5, windK: 0.5, wearK: 1, sim: false, real: false },
-  { name: 'Simulation', setupK: 1, temp: true, fuel: true, wetK: 1, aqua: 1, windK: 1, wearK: 1.12, sim: true, real: false },
-  /* plan 2027, lot 2 : Simulation + performances de la vraie catégorie (fiches de réalité, 05m-reel.js) et dévers qui porte la voiture */
-  { name: 'Réaliste', setupK: 1, temp: true, fuel: true, wetK: 1, aqua: 1, windK: 1, wearK: 1.12, sim: true, real: true }
+  { name: 'Facile', desc: 'De vraies voitures, mais qui pardonnent : elles accrochent plus et préviennent longtemps avant de glisser.',
+    setupK: 0.5, temp: false, fuel: false, wetK: 0.8, aqua: 0.7, windK: 0.5, wearK: 1, sim: false, real: false, bank: true, fiche: 0.65, marge: 1.2, casse: 0.5, sale: 0.45 },
+  { name: 'Réaliste', desc: 'Les performances de la vraie catégorie, avec la chaleur des pneus et le poids de l\'essence. Une erreur se paie.',
+    setupK: 1, temp: true, fuel: true, wetK: 1, aqua: 1, windK: 1, wearK: 1.12, sim: true, real: true, bank: true, fiche: 1, marge: 1, casse: 1, sale: 1 }
 ];
 const Phys = Object.assign({ mode: 0 }, PHYS_MODES[0]);           // paramètres actifs (fixés par Game.applyOptions)
-function setPhysMode(m) { m = m === 1 || m === 2 ? m : 0; Object.assign(Phys, PHYS_MODES[m], { mode: m }); }
+/* numéro d'une conduite enregistrée : 0 Facile, 1 Réaliste. Les anciens 1 (Simulation) et 2 (Réaliste) donnent Réaliste */
+const physNo = (m) => (m > 0 ? 1 : 0);
+function setPhysMode(m) { m = physNo(m); Object.assign(Phys, PHYS_MODES[m], { mode: m }); }
 
 /* gommes : adhérence, usure, perte d'adhérence sur piste mouillée (wet), facteur sur piste sèche (dry), température optimale (°C), prix du train
    audit 8 (lot B) : écart d'adhérence plus net (tendres +6 %, dures −4 % ; avant +4 % et −3 %), durées de vie 1 : 1,6 : 2,3 (avant 1 : 1,4 : 1,9) ;

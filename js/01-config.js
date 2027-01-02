@@ -60,12 +60,12 @@ const CFG = {
   ai: { pace: 1.0, laneRate: 3.2, mistakes: 1.0 },   // mistakes : multiplicateur de la fréquence des erreurs de pilotage (multiplié par le réglage de difficulté)
   /* réglages du joueur (menu RÉGLAGES) : se MULTIPLIENT aux valeurs de base ci-dessus */
   diff: [   // pace : allure des adversaires en virage · mist : fréquence de leurs erreurs (un débutant se trompe plus qu'une légende ; avant, c'était l'inverse) · prog : progression d'une course à l'autre · pay : gains de position et dépassements
-    { name: 'Facile', pace: 0.975, mist: 1.4, prog: 0.7, pay: 0.8, line: 0.64 },
-    { name: 'Normal', pace: 1.0, mist: 1.0, prog: 1.0, pay: 1.0, line: 0.91 },
-    { name: 'Difficile', pace: 1.03, mist: 0.65, prog: 1.25, pay: 1.25, line: 0.97 }          // line (lot 7) : un débutant n'utilise pas toute la largeur de la piste ni tout le freinage ; audit 8 (lot A) : 0,6 · 0,85 · 0,95 (avant 0,45 · 0,7 · 0,9 ; puis 0,64 · 0,91 · 0,97 en décembre 2026, adversaires jugés trop lents : au niveau Normal, l'IA ne suivait la ligne qu'à 70 % et finissait 6 % derrière le tour optimal)
+    { name: 'Facile', pace: 0.965, mist: 1.3, prog: 0.7, pay: 0.8, line: 0.64 },
+    { name: 'Normal', pace: 1.005, mist: 1.0, prog: 1.0, pay: 1.0, line: 0.93 },
+    { name: 'Difficile', pace: 1.035, mist: 0.75, prog: 1.25, pay: 1.25, line: 0.99 }          // line (lot 7) : un débutant n'utilise pas toute la largeur de la piste ni tout le freinage ; audit 8 (lot A) : 0,6 · 0,85 · 0,95 (avant 0,45 · 0,7 · 0,9 ; puis 0,64 · 0,91 · 0,97 en décembre 2026, adversaires jugés trop lents : au niveau Normal, l'IA ne suivait la ligne qu'à 70 % et finissait 6 % derrière le tour optimal)
   ],
   lapOptions: [8, 10, 15],            // ≈ 5 min, 7 min, 10 min
-  dmgLevels: [0.6, 1, 1.4],           // Arcade, Réalistes, Extrêmes : multiplicateur des dégâts
+  dmgLevels: [0.6, 1, 1.4],           // Légers, Réalistes, Extrêmes : multiplicateur des dégâts
   damage: { free: 3, coef: 0.52, exp: 1.4, scrape: 0.02, wall: 0.85, chain: 0.55 },   // wall : les murs absorbent ; chain : chocs en rafale (< 0,35 s) comptés à ce taux   // dégâts (%) = coef·(vitesse d'impact − free)^exp ; frottement : %/s par m/s
   carBase: { vMax: 74.5, accel: 10.6, grip: 23.4, brake: 22.5, wear: 1, armor: 1 },   // voiture du joueur au niveau 0 (wear : vitesse d'usure des pneus, armor : multiplicateur de dégâts)
   eco: {
@@ -91,6 +91,8 @@ const CFG = {
       { name: 'J\'ai déjà joué', hint: 'Un petit coup de main, la bonne ligne dans les virages, et des adversaires de bon niveau.', skill: 45, opt: { assist: 1, brakeA: 1, rline: 1, esp: 1, abs: 1, tc: 2, hint: 1, autogas: 0, gearbox: 0 } },
       { name: 'Je gère tout', hint: 'Aucune aide : ni direction, ni freinage, ni ligne au sol, ni stabilité, ni ABS, ni antipatinage, ni gaz automatique, boîte manuelle. C\'est toi qui conduis, contre des adversaires rapides.', skill: 65, opt: { assist: 0, brakeA: 0, rline: 0, esp: 0, abs: 0, tc: 0, hint: 0, autogas: 0, gearbox: 1 } }
     ],
+    /* niveau ajouté selon la catégorie (refonte 2027, QCM ia-11) : facile en karting, dur en Grand Prix. Il s'ajoute au niveau choisi (Career.level) */
+    catLv: { kart: -15, late: -10, midget: -10, legends: -10, mower: -10, freg: -5, truck: -5, mod: -5, tour: -5, fesp: 5, endu: 5, fe: 5, indy: 5, stock: 5, sprint: 5, hyper: 10, gp: 15 },
     divs: [     // 3 divisions par catégorie · pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
       { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.96, mist: 1.3, prog: 0, pay: 0.58, promote: 5, relegate: 0, col: '#38e07b' },
       { name: 'Division Nationale', short: 'NATIONALE', pace: 0.98, mist: 1.15, prog: 10, pay: 0.8, promote: 4, relegate: 4, col: '#4db5ff' },
@@ -126,7 +128,7 @@ const CFG = {
       { id: 'clean', make: () => ({ target: 0, reward: 3000, text: 'Aucun abandon de toute la saison' }) },
       { id: 'rival', make: () => ({ target: 1, reward: 4000, text: 'Finir devant ton rival au championnat' }) }
     ],
-    coach: { step: 0.003, cap: 0.015 }   // adaptation automatique : ± 0,3 % d'allure adverse par manche, plafonnée à ± 1,5 %
+    coach: { step: 0.006, cap: 0.015 }   // adaptation automatique : ± 0,6 % d'allure adverse à la fin de chaque saison, plafonnée à ± 1,5 %
   },
   car: { length: 4.8, width: 1.96, wheelbase: 2.9, mass: 1500 },
   phys: {
@@ -135,10 +137,10 @@ const CFG = {
     coastA: 0.6, coastB: 0.00042,   // décélération lâcher de gaz : A + B·v²
     gripApron: 0.9, gripGrass: 0.5,   // adhérence relative (le grip de base est dans carBase)
     grassDrag: 0.55,    // ralentissement herbe (1/s)
-    scrub: 0.05,        // perte de vitesse en virage (proportionnelle au dérapage corrigé)
+    scrub: 0.03,        // perte de vitesse en virage (en plus de celle que l'angle du pneu donne déjà, 05-car.js)
     maxSteer: 0.6,      // braquage max géométrique (rad)
     revMax: 12, revAccel: 7,
-    yawTau: 0.11,       // inertie de rotation (s) : la voiture tourne progressivement
+    yawTau: 0.11,       // inertie de rotation (s) de référence ; chaque catégorie a la sienne (05ca-conduite.js)
     counterLoss: 0.5,   // perte d'autorité du volant en glissade quand on contre-braque (0.92 sinon)
     steerTau: 0.06, steerTauV: 0.11,   // inertie de la direction du joueur : 0,06 s à l'arrêt, 0,17 s à pleine vitesse
     yawAcc: 4, yawAccLow: 12,   // accélération angulaire max que les pneus peuvent imposer (rad/s²), plus grande à basse vitesse

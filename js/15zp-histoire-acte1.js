@@ -56,8 +56,8 @@ const HIST_SEASONS = {
 };
 const HIST_DIFF = [
   { n: HT('Découverte', 'Discovery'), d: HT('Adversaires plus lents, objectifs assouplis, gains +20 %.', 'Slower rivals, gentler targets, +20% earnings.'), skill: -15, pay: 1.2, phys: 0 },
-  { n: HT('Normal', 'Normal'), d: HT('L\'histoire comme elle est écrite. Conduite simulation.', 'The story as written. Simulation driving.'), skill: 0, pay: 1, phys: 1 },
-  { n: HT('Exigeant', 'Demanding'), d: HT('Adversaires plus forts, objectifs stricts, gains −10 %. Conduite réaliste.', 'Stronger rivals, strict targets, −10% earnings. Realistic driving.'), skill: 10, pay: 0.9, phys: 2 }
+  { n: HT('Normal', 'Normal'), d: HT('L\'histoire comme elle est écrite. Conduite facile.', 'The story as written. Easy driving.'), skill: 0, pay: 1, phys: 0 },
+  { n: HT('Exigeant', 'Demanding'), d: HT('Adversaires plus forts, objectifs stricts, gains −10 %. Conduite réaliste.', 'Stronger rivals, strict targets, −10% earnings. Realistic driving.'), skill: 10, pay: 0.9, phys: 1 }
 ];
 const HIST_STAGES = { pro: HT('Prologue', 'Prologue'), s1: HIST_SEASONS.s1.t, s2: HIST_SEASONS.s2.t, ice: HIST_SEASONS.ice.t, s3: HIST_SEASONS.s3.t, gala: HT('Le gala', 'The gala'), wait: HT('Acte 1 terminé', 'Act 1 complete') };
 /* phrases des objectifs (le moteur les assemble) */

@@ -1,5 +1,7 @@
 # Chaque réglage fait-il ce que dit sa phrase ?
 
+> Mesuré en décembre 2026, avec les anciennes conduites. Depuis janvier 2027 il n'y en a que deux, Facile et Réaliste : [CONDUITE.md](CONDUITE.md).
+
 Recherche du 26 décembre 2026. Méthode : prendre chaque choix, chaque chiffre et chaque phrase affichés, puis mesurer ce qui se passe vraiment
 (tours en solo dans chaque catégorie, en Arcade, Simulation et Réaliste ; courses entières pour les règles).
 Banc : `node tools/harness/effets-reglages.js`.

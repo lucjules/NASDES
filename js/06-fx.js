@@ -301,7 +301,7 @@ const CarFx = (() => {
   /* une voiture, une image */
   function step(G, c, dt, dc, wet) {
     if (dc > 130 || !Track.def) return;
-    const spd = Math.hypot(c.vx, c.vz), slip = Math.abs(sideSpeed(c));
+    const spd = Math.hypot(c.vx, c.vz), slip = glisse(c);
     if (c.flip) { tumble(c, dt, spd); return; }
     if (c.air || spd < 2) return;
     const S = soil(c);

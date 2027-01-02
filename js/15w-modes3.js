@@ -179,7 +179,7 @@ function modes3San(m, o) {
   const trk = (a, n) => (Array.isArray(a) ? a.filter((t) => typeof t === 'string' && TRACKS[t]).slice(0, n) : []);
   const C = m.champ;
   if (C && typeof C === 'object') {
-    const c = { sel: trk(C.sel, CHAMP_MAX), pts: CHAMP_PTS.some((p) => p[0] === C.pts) ? C.pts : 'car', stage: C.stage ? 1 : 0, titles: m3i(C.titles, 0, 9999, 0), best: m3i(C.best, 0, 99, 0), run: null };
+    const c = { sel: trk(C.sel, CHAMP_MAX), pts: CHAMP_PTS.some((p) => p[0] === C.pts) ? C.pts : 'car', stage: C.stage ? 1 : 0, titles: m3i(C.titles, 0, 9999, 0), best: m3i(C.best, 0, 99, 0), row: m3i(C.row, 0, 9, 0), run: null };
     const R = C.run;
     if (R && typeof R === 'object') {
       const tracks = trk(R.tracks, CHAMP_MAX);
@@ -448,7 +448,10 @@ Object.assign(Game, {
     run.res[run.r] = { k: this.player.out ? 0 : fin.indexOf(this.player) + 1 }; run.r++;
     const tab = champTable(run), me = tab.findIndex((x) => x.id === 0) + 1, done = run.r >= run.tracks.length;
     if (done) { run.done = 1; C.best = C.best ? Math.min(C.best, me) : me; if (me === 1) { C.titles = (C.titles || 0) + 1; if (run.tracks.length >= 4) this.m3Award('champ_win'); } }
-    this.report.champ = { round: run.r, n: run.tracks.length, me, done, table: tab.slice(0, 8).map((x) => ({ name: x.name, p: x.p, me: x.id === 0 })) };
+    /* refonte 2027 (QCM ia-4) : trois victoires de suite, le jeu propose de monter d'un niveau ; refusé, il attend trois autres victoires */
+    C.row = run.res[run.r - 1].k === 1 ? (C.row || 0) + 1 : 0;
+    const up = C.row >= 3 ? SKILL_PRESETS.find((p) => p[0] > run.cfg.skill + 5) : null; if (up) C.row = 0;
+    this.report.champ = { up: up ? up[0] : 0, round: run.r, n: run.tracks.length, me, done, table: tab.slice(0, 8).map((x) => ({ name: x.name, p: x.p, me: x.id === 0 })) };
     this.persist();
   };
   /* fantôme reçu battu : dans Game.onPlayerLap (R7) */
@@ -459,7 +462,8 @@ Object.assign(Game, {
     if (r.champ) {
       const c = r.champ; $('againTxt').textContent = c.done ? T('CLASSEMENT FINAL') : T('MANCHE SUIVANTE'); $('btnGarage').textContent = T('CHAMPIONNAT');
       h = '<h3>' + T('CHAMPIONNAT · MANCHE {a}/{b}', { a: c.round, b: c.n }) + '</h3>' + c.table.map((x, i) => '<div class="g' + (x.me ? ' me' : '') + '"><span>' + (i + 1) + '. ' + escH(x.name) + '</span><em>' + x.p + '</em></div>').join('') +
-        (c.me > 8 ? '<div class="g me"><span>' + c.me + '. ' + T('Toi') + '</span><em></em></div>' : '') + (c.done ? '<div class="note"><b>' + (c.me === 1 ? T('Champion !') : T('Championnat terminé : tu finis {r}', { r: ord(c.me) })) + '</b></div>' : '');
+        (c.me > 8 ? '<div class="g me"><span>' + c.me + '. ' + T('Toi') + '</span><em></em></div>' : '') + (c.done ? '<div class="note"><b>' + (c.me === 1 ? T('Champion !') : T('Championnat terminé : tu finis {r}', { r: ord(c.me) })) + '</b></div>' : '') +
+        (c.up ? '<div class="note"><b>' + T('Trois victoires de suite !') + '</b> ' + T('Passer les adversaires au niveau {n} ?', { n: skillName(c.up) }) + '</div><div class="btn" role="button" data-champup="' + c.up + '">' + T('MONTER') + '</div>' : c.upOk ? '<div class="note">' + T('Adversaires au niveau {n} dès la prochaine course.', { n: skillName(c.upOk) }) + '</div>' : '');
     } else if (r.special && r.special.week) {
       const w = r.special.week; $('btnGarage').textContent = T('DÉFIS');
       h = '<div class="g"><span>' + T('Défi {i}/3 · {n}', { i: w.i + 1, n: T(w.name || '') }) + '</span><em>' + this.m3Dots(w.m[w.i]) + '</em></div>' + (r.special.first && r.special.medal ? '<div class="note">' + T('Nouvelle médaille cette semaine !') + '</div>' : '');
@@ -470,8 +474,9 @@ Object.assign(Game, {
     }
     let box = rg.querySelector('.m3x');
     if (!h) { if (box) box.remove(); return; }
-    if (!box || box._h !== h) { if (box) box.remove(); rg.insertAdjacentHTML('beforeend', '<div class="m3x"></div>'); box = rg.querySelector('.m3x'); box.innerHTML = h; box._h = h; }
+    if (!box || box._h !== h) { if (box) box.remove(); rg.insertAdjacentHTML('beforeend', '<div class="m3x"></div>'); box = rg.querySelector('.m3x'); box.innerHTML = h; box._h = h; const b = box.querySelector('[data-champup]'); if (b) b.addEventListener('click', () => this.champUp(+b.dataset.champup)); }
   };
+  G.champUp = function (v) { const C = champState(this.root.meta), c = this.report && this.report.champ; if (!c || !c.up) return; c.up = 0; c.upOk = v; if (C.run) C.run.cfg.skill = v; if (this._qBak) this._qBak.skill = v; this.persist(); this.resModes(); };
   /* boutons des résultats : rejouer / retour au bon onglet */
   G.againModes = function () {          // R9 : appelé par Game.onAgain
     const s = this.special; if (!s && this.qmAgain()) return true;

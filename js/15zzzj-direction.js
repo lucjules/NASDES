@@ -33,7 +33,7 @@ Object.assign(Rules, {
 /* ---------- voiture de sécurité virtuelle : l'écart du joueur ---------- */
 const VscDelta = {
   on: false, d: 0, t: 0, bad: 0, pen: false,
-  free(G) { const p = G.player; return Phys.mode === 1 && !G.noPen && !p.ai && !p._autoOn && !p.pit && !p.out && !p.finished; },
+  free(G) { const p = G.player; return Phys.sim && !G.noPen && !p.ai && !p._autoOn && !p.pit && !p.out && !p.finished; },
   start(G) { this.on = true; this.d = 0; this.t = 0; this.bad = 0; this.pen = false; if (this.free(G)) G.toast(T('Voiture virtuelle : ralentis et garde l\'écart au-dessus de zéro'), 3000); },
   /* d : retard sur l'allure imposée (négatif : trop vite) ; les virages lents en redonnent. Quatre secondes pour ralentir, puis on compte. */
   tick(G, dt, v) {

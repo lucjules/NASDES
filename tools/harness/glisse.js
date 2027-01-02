@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Problèmes de conception, lot 1 (docs/CONCEPTION.md) : on peut vraiment glisser, et chaque catégorie a son réservoir.
-   A. Drift, commandes du joueur (Arcade et Réaliste) : volant + frein met la voiture en travers, elle y reste gaz ouverts, un contre-braquage
+   A. Drift, commandes du joueur (Facile et Réaliste) : volant + frein met la voiture en travers, elle y reste gaz ouverts, un contre-braquage
       la fait passer de l'autre côté, volant droit et gaz coupés la remettent en ligne.
    B. Terre et rallycross : en virage, la caisse prend un angle visible ; en ligne droite, aucun.
    C. Drift en course : l'adversaire marque ses points avec un vrai angle de caisse.
@@ -9,13 +9,13 @@
    Usage : node tools/harness/glisse.js   Code de sortie 1 s'il y a un échec. */
 const L = require('./lib.js');
 (async () => {
-  const br = await L.browser(), storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, phys: 2 }, meta: { tuto: 1 } }) };
+  const br = await L.browser(), storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, phys: 1 }, meta: { tuto: 1 } }) };
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage });
   await page.waitForFunction(() => !Game._loadHold, null, { timeout: 60000 });
   let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'OK     ' : 'ÉCHEC  ') + t); };
   const angles = await page.evaluate(() => {
     const G = Game, DT = 1 / 60, out = [];
-    for (const phys of [0, 2]) for (const [id, t] of [['drift', 'drift'], ['sprint', 'dirt'], ['midget', 'dirt'], ['dirt', 'dirt'], ['rx', 'rx1'], ['mower', 'lawn']]) {
+    for (const phys of [0, 1]) for (const [id, t] of [['drift', 'drift'], ['sprint', 'dirt'], ['midget', 'dirt'], ['dirt', 'dirt'], ['rx', 'rx1'], ['mower', 'lawn']]) {
       G.profile.opt.phys = phys; G.raceDiscId = id; G.trackOverride = t; G.startRace(3); setPhysMode(phys);
       const p = G.player, walls = collideWalls, surf = Track.surfaceAt, terre = Track.dirtAt; if (id === 'rx') Track.dirtAt = () => true;          // rallycross : la partie en terre du circuit
       collideWalls = () => {}; Track.surfaceAt = () => 0;          // grand terrain plat : seule la conduite est jugée
@@ -32,7 +32,7 @@ const L = require('./lib.js');
     return out;
   });
   for (const o of angles) {
-    const m = o.phys ? 'Réaliste' : 'Arcade';
+    const m = o.phys ? 'Réaliste' : 'Facile';
     if (o.id === 'drift') ok(o.tenu >= 25 && o.autre <= -25 && Math.abs(o.fin) <= 5, 'A. drift · ' + m + ' : tenu ' + o.tenu + '°, de l\'autre côté ' + o.autre + '°, remis en ligne ' + o.fin + '°');
     else ok(o.virage >= 12 && o.virage <= 45 && Math.abs(o.droit) <= 1, 'B. ' + o.id + ' · ' + m + ' : ' + o.virage + '° en virage, ' + o.droit + '° en ligne droite');
   }

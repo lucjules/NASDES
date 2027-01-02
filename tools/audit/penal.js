@@ -234,7 +234,7 @@ const fails = [], ok = (name, cond, info) => { console.log((cond ? '  OK    ' : 
           const g = seg.get(c), ss = Track.sSigned(c.pj.s);
           if (!g.on && g.prev < SA && ss >= SA && ss - g.prev < 50) { g.on = true; g.t0 = G.time; g.pit = false; g.lane = false; }
           if (g.on && c.pit) { g.pit = true; if (c.pj.lat > Track.apronLat + 2) g.lane = true; }          // entrée manquée (voiture à côté) : ni tour propre, ni arrêt
-          if (g.on && g.prev < SB && ss >= SB && ss - g.prev < 50) { g.on = false; g.L.push({ t: G.time - g.t0, pit: g.pit, lane: g.lane }); }
+          if (g.on && g.prev < SB && ss >= SB && ss - g.prev < 50) { g.on = false; g.L.push({ t: G.time - g.t0, pit: g.pit, lane: g.lane }); if (g.pit && !g.lane) forced.delete(c); }          // entrée manquée : elle retentera au tour suivant, comme en course
           g.prev = ss;
           if (c.lapNo !== lap0.get(c)) { laps.get(c).push({ t: c.lastLap, pit: !!tag.get(c) }); lap0.set(c, c.lapNo); tag.set(c, false); }
           if (c.pit) tag.set(c, true);

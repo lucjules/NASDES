@@ -74,11 +74,26 @@ function ram([mode]) {
   ok(Math.max(a1.tail, c1.tail) < 7, 'C. pas de choc fort par l\'arrière contre toi (' + Math.max(a1.tail, c1.tail).toFixed(1) + ' m/s)');
   const ev = await page.evaluate(() => { const { G, p, b, at } = __c.pair([2]), T = NASDES.Track; b.ai.trait = 'agg'; b.ai.foe = p.id; b.ai.revenge = 90; b.ai.mem = 3; at(p, 300, 0.2); at(b, 285, 0.5); b.pj.lat = 0; p.ctrl = (c) => { c.thr = 0.1; c.brk = 0; c.steer = 0; }; for (let i = 0; i < 600 && b.ai.revenge > 0; i++) G.update(1 / 60); return { rev: b.ai.revenge, mem: b.ai.mem, d: T.wrapDelta(b.pj.s, p.pj.s) }; });
   ok(ev.rev === 0 && ev.mem < 1.5 && ev.d > 0, 'C. repassé devant, il est quitte (reproche ' + ev.mem.toFixed(1) + ')');
+  /* coup exprès (refonte 2027) : rare, léger, et toujours puni */
+  const X = await page.evaluate(() => {
+    const r = []; for (const mem of [2, 9]) for (let k = 0; k < 6; k++) {
+      const { G, p, b, at } = __c.pair([k + 1]), T = NASDES.Track, m = []; G.noPen = false; let s = 300; while (Math.abs(T.curvAt(s)) + Math.abs(T.curvAt(s + 120)) > 1e-3) s += 20;
+      const t0 = G.toast, pi = G.processImpacts; let vn = 0, n = 0, ram = 0; G.toast = function (t) { m.push(t); return t0.apply(this, arguments); };
+      G.processImpacts = function (d) { for (const e of Impacts) if (e.b && e.vn > 2) { n++; vn = Math.max(vn, e.vn); } return pi.call(this, d); };
+      b.ai.trait = 'agg'; b.ai.foe = p.id; b.ai.revenge = 90; b.ai.mem = mem; at(p, s, 0.5); at(b, s, 0.5); for (const [c, l] of [[p, -1.6], [b, 1.6]]) { const f = T.frame(s, {}); c.x += f.lx * l; c.z += f.lz * l; c.pj.lat = l; }
+      p.ctrl = (c, d) => { NASDES.AI.control(c, d, G); c.steer = 0; }; const sd = G.rand; G.rand = () => 0.3;
+      for (let i = 0; i < 60 * 5; i++) { G.update(1 / 60); if (b.ai.ram > 0) ram = 1; } G.rand = sd; G.toast = t0; G.processImpacts = pi;
+      r.push({ mem, ram, n, vn, pen: (G.stewards || []).filter((e) => e.why === 'expres' && e.res === 'pen').length, s: b.penTot, said: m.filter((x) => /contact volontaire/.test(x)).length, left: b.ai.mem });
+    } return r;
+  });
+  const X0 = X.filter((x) => x.mem < 4), X1 = X.filter((x) => x.mem > 4 && x.ram && x.n), vm = Math.max(0, ...X1.map((x) => x.vn));
+  ok(X0.every((x) => !x.ram), 'C. coup exprès : jamais pour un petit reproche'); ok(X1.length >= 3 && X1.every((x) => x.pen === 1 && x.said === 1), 'C. coup exprès : ' + X1.length + ' sur 6, tous punis et annoncés'); ok(vm < 7, 'C. coup exprès : jamais violent (' + vm.toFixed(1) + ' m/s)');
+  if (process.argv.includes('--trace')) console.log(JSON.stringify(X));
   /* D */
   const D = await page.evaluate(() => {
     const { G, p, b, at } = __c.pair([1]), msg = [], t0 = G.toast; G.toast = function (t) { msg.push(t); return t0.apply(this, arguments); };
     b.ai.trait = 'agg'; b.ai.foe = p.id; b.ai.revenge = 1e5; const c = G.cars.find((x) => x.ai && x !== p && x !== b && !x.absent); c.gone = false; c.ai.trait = 'def'; c.ai.foe = p.id; c.ai.revenge = 1e5;
-    at(p, 300, 0.6); at(b, 280, 0.6); at(c, 260, 0.6); for (let i = 0; i < 900; i++) G.update(1 / 60); G.toast = t0; G.updateRanking(); G.drawTower();
+    at(p, 300, 0.6); at(b, 280, 0.6); at(c, 260, 0.6); for (let i = 0; i < 900; i++) G.update(1 / 60); G.toast = t0; for (const x of [b, c]) { x.ai.foe = p.id; x.ai.revenge = 1e5; } G.updateRanking(); G.drawTower();          // celui qui est repassé devant est quitte : on remet la rancune pour juger l'affichage
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })); Classement.tick(G, 1);
     return { msg: msg.filter((m) => /Méfie-toi/.test(m)), tower: document.querySelectorAll('#tower .hm').length, full: document.querySelectorAll('#standings .hmt').length, you: document.querySelectorAll('#standings .hm').length };
   });

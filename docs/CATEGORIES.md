@@ -55,7 +55,7 @@ Le jeu avait 22 catégories : beaucoup d'ovales, de monoplaces et de sport-proto
 | Circuits | 16 circuits routiers et urbains | 10 circuits larges |
 | Carrière | 10 manches, finale aux Remparts ; mène au GT | 8 manches, finale à l'aérodrome de Clairvent |
 
-Chiffres du mode Réaliste ; en Arcade, tout est plus vif, comme pour les autres catégories.
+Chiffres du mode Réaliste ; en Facile, tout pardonne davantage, comme pour les autres catégories.
 
 Sources : règlement sportif 2025 du championnat d'Europe de courses de camions (FIA), articles publics sur les tracteurs de course (freins refroidis à l'eau, 13 litres, limiteur), [voitures TCR](https://en.wikipedia.org/wiki/TCR_Touring_Car). Aucune marque ni aucun vrai circuit dans le jeu.
 

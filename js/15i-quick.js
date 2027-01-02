@@ -80,7 +80,7 @@ const Ghost = (() => {
     if (!on(G) || !isFinite(lapTime) || rec.length < 60) return false;
     if (lapTime >= best) return false;
     best = lapTime; const own = rec.slice(); if (!rival) ghost = own; const T2 = Save.quick.tt;
-    delete T2[key]; T2[key] = { t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
+    delete T2[key]; T2[key] = { v: 2, t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
     const ks = Object.keys(T2); for (const k2 of ks.slice(0, -TT_MAX)) delete T2[k2]; for (const k2 of ks.slice(-TT_MAX, -TT_GHOST)) T2[k2].g = [];          // un temps pèse peu, un fantôme beaucoup (quota) : tous les temps restent, avec les 40 derniers fantômes
     G.persist(); return true;
   }
@@ -91,7 +91,7 @@ const Ghost = (() => {
 const quickCfg = () => Save.quick.last;
 /* nombre maximum de voitures pour une catégorie (rallycross : 6, comme en vrai ; karting : 30…) */
 const catMaxField = (cat) => { const k = CAT[cat], D = k && DISC[k.disc]; return Math.min(Game.cars.length || CFG.race.maxCars || 36, (D && D.field) || 36); };
-const quickField = (q) => Math.min(catMaxField(q.cat), q.field || (typeof gridAuto === 'function' ? gridAuto(q.cat, q.track) : (DISC[(CAT[q.cat] || {}).disc] || {}).fieldDef || FIELD[q.track] || 22));          // Auto suit le plateau de la discipline
+const quickField = (q) => Math.min(catMaxField(q.cat), q.field || gridAuto(q.cat, Versions.key(q)));          // Auto suit le plateau de la discipline
 const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], t = Versions.key(q), d = TRACKS[t], o = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * (d.trace && o.len ? o.len / d.len : 1) * D.pct / 100)) : lapsForMin(D.min, d, q.cat, q.phys); };
 const quickMinutes = (q) => Math.max(1, Math.round(raceSecs(quickLaps(q), Versions.key(q), q.cat, q.phys) / 60));
 const durLabel = (i) => { const L = SETTINGS.find((s) => s.key === 'laps'); return L && L.opts[i] != null ? T(L.opts[i]) : ''; };
@@ -183,7 +183,7 @@ Object.assign(Game, {
             this.qChips('field', list.map((v) => [v, v ? String(v) : T('Auto ({n})', { n: quickField(Object.assign({}, q, { field: 0 })) })]), q.field > mx ? mx : q.field) + '</div>'; })() +
       '<div class="srow"><div class="sl"><b>' + T('Combativité des adversaires') + '</b><small>' + T(['Comme leurs pilotes', 'Ils laissent de la place et prennent moins de risques', 'Ils attaquent, ferment la porte et se touchent plus'][q.aggr | 0]) + '</small></div>' + this.qChips('aggr', [[0, T('Normale')], [1, T('Calme')], [2, T('Agressive')]], q.aggr | 0) + '</div>' +
       (() => {          // audit 8 (lot A3) : les écuries en piste (deux voitures chacune, même livrée), avec leur voiture (lot A2)
-          const dId = (CAT[q.cat] || {}).disc, D = DISC[dId] || {}, n = Math.max(2, Math.min(q.field || D.fieldDef || FIELD[q.track] || 22, D.field || CFG.race.maxCars, CFG.race.maxCars)), nT = Math.ceil((n - 1) / 2), ids = [];
+          const dId = (CAT[q.cat] || {}).disc, D = DISC[dId] || {}, n = Math.max(2, Math.min(q.field || gridAuto(q.cat, Versions.key(q)), D.field || CFG.race.maxCars, CFG.race.maxCars)), nT = Math.ceil((n - 1) / 2), ids = [];
           for (let i = 0; i < nT; i++) if (Meta.team(i)) ids.push(i);
           const cpt = !q.same && Concept.on(dId);
           if (q.tm > 0 && !ids.includes(q.tm - 1) && Meta.team(q.tm - 1)) { ids.pop(); ids.push(q.tm - 1); }          // lot G : ton écurie est toujours au départ

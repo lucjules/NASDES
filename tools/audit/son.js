@@ -40,6 +40,7 @@ function inPage() {
     car(o) {
       const p = G.player, d = Object.assign({ kind: 'gt', v: 50, rpm: 0.6, thr: 0, brk: 0, beta: 0, surface: 0, gear: 4, steer: 0, drs: false, flat: false, lat: 0 }, o);
       p.kind = d.kind; p.th = 0; const b = d.beta * Math.PI / 180; p.vf = d.v * Math.cos(b); p.vl = d.v * Math.sin(b); p.vz = p.vf; p.vx = p.vl; p.rpm = d.rpm; p.thr = d.thr; p.brk = d.brk; p.surface = d.surface; p.gear = d.gear; p.steer = d.steer; p.drs = d.drs; p.flat = d.flat;
+      Conduite.apply(p.P, { id: d.kind === 'f1' ? 'gp' : d.kind }); p.tx = Math.abs(Math.tan(b)) / (p.P.apT || 0.1);          // comme stepCar : part de l'angle normal du pneu (celui de sa fiche de conduite) déjà prise
       p.scrapeSpd = 0; p.x = 0; p.z = 0; p.out = false; p.gone = false; p.manual = false; p.aLat = d.aLat || 0; p.w = p.aLat / Math.max(5, d.v); p.sndVar = 0; p.P.vMax = 82; p.pj.lat = d.lat; p.pit = null; p.air = false; p.draft = 0; return p;
     },
     fft(x, a, n) {          // spectre moyen (puissance) sur n échantillons à partir de a, fenêtres de 8192

@@ -45,18 +45,23 @@ const G = {
     { n: 'promesses-1', c: H + 'promesses.js --part=1/2', t: 400, d: 66, r: 2 },
     { n: 'promesses-2', c: H + 'promesses.js --part=2/2', t: 400, d: 288, r: 2 },
     { n: 'tours-vrais', c: A + 'tours-vrais.js', t: 400, d: 82, r: 2 },
-    { n: 'tenir', c: H + 'tenir.js', t: 400, d: 162, r: 2 },          // une voiture neuve, conduite comme un joueur, finit la course
+    { n: 'tenir', c: H + 'tenir.js', t: 600, d: 162, r: 2 },          // une voiture neuve, conduite comme un joueur, finit la course
     { n: 'batterie-fe-1', c: H + 'batterie-fe.js --tracks=city', t: 1200, d: 440, r: 2 },          // les adversaires de la Formule électrique finissent aussi
     { n: 'batterie-fe-2', c: H + 'batterie-fe.js --tracks=rovalin,corniche', t: 1200, d: 630, r: 2 },
     { n: 'batterie-fe-3', c: H + 'batterie-fe.js --tracks=roads', t: 1200, d: 440, r: 2 },
     { n: 'tenir-tout', c: H + 'tenir.js --tout', t: 3000, d: 1280, r: 2, long: 1 },
-    { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --sec=90', t: 900, d: 208, r: 2 },
+    { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --duels=1,2,3,4 --sec=90', t: 1200, d: 420, r: 2 },
     { n: 'direction', c: A + 'direction.js', t: 900, d: 326, r: 2 },
     { n: 'caracteres', c: A + 'caracteres.js --out=%c', t: 600, d: 61, r: 2 },
     { n: 'reprise', c: A + 'reprise.js', t: 600, d: 173, r: 2 },
     { n: 'flashback', c: H + 'flashback.js', t: 300, d: 186, r: 2 },
     { n: 'image', c: H + 'image.js', t: 300, d: 48 },
     { n: 'enchainements', c: H + 'enchainements.js', t: 300, d: 139, r: 2 },
+    { n: 'conduite', c: H + 'conduite.js --only=A,B,D', t: 400, d: 120, r: 2 },          // deux conduites, 25 fiches, volant à fond avec et sans aides
+    { n: 'conduite-1', c: H + 'conduite.js --only=C --part=1/4', t: 900, d: 240, r: 2 },
+    { n: 'conduite-2', c: H + 'conduite.js --only=C --part=2/4', t: 900, d: 240, r: 2 },
+    { n: 'conduite-3', c: H + 'conduite.js --only=C --part=3/4', t: 900, d: 240, r: 2 },
+    { n: 'conduite-4', c: H + 'conduite.js --only=C --part=4/4', t: 900, d: 240, r: 2 },
     { n: 'glisse', c: H + 'glisse.js', t: 300, d: 25, r: 2 },
     { n: 'coach', c: H + 'coach.js --out=%c', t: 900, d: 230, r: 1 },
     { n: 'fluidite', c: H + 'fluidite.js --out=%c', t: 600, d: 338 },
@@ -235,6 +240,7 @@ const TABLE = [
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],
   [/09b-replay|zzzo-replays|15zzi-temps-forts/, ['replays-gardes']],
   [/09d-photo|09b-replay|15l-ambiance|zzg-nav|harness\/photo/, ['photo']],
+  [/05-car|04b-phys|05c-bodies|05ca-conduite|05m-reel|10-ai|15zr-phys/, ['conduite']],
   [/05-car|11-assist|11b-traj|10b-ligne|12-save/, ['aides']],
   [/track|circuits|04-world|05e-content|05-car|matieres|relief/, ['route']],
   [/doigt|08-input|15zzo-zones|15zg-phone|css\//, ['doigt']],

@@ -24,7 +24,7 @@ function stint([d, t, comp, laps, phys, wearK]) {
   const br = await L.browser();
   const { ctx, page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 } }) }, viewport: { width: 640, height: 360 }, timeout: 90000 });
   for (const phys of physL) {
-    console.log('== ' + d + ':' + t + ' · physique ' + ['Arcade', 'Simulation', 'Réaliste'][phys] + ' · usure ×' + wearK);
+    console.log('== ' + d + ':' + t + ' · physique ' + ['Facile', 'Réaliste'][phys] + ' · usure ×' + wearK);
     const res = {};
     for (const comp of [0, 1, 2]) res[comp] = await page.evaluate(stint, [d, t, comp, laps, phys, wearK]);
     for (const comp of [0, 1, 2]) console.log('  ' + ['tendres', 'moyennes', 'dures '][comp] + ' : ' + res[comp].map((x) => x.t).join(' ') + ' · usure fin ' + res[comp].slice(-1)[0].wear + ' % · temp. ' + res[comp].map((x) => x.tt).join('/'));

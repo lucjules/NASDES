@@ -240,7 +240,7 @@ async function partG(br) {
     o.start = G.qualy.phase; o.n = G.tyreSets.length; o.gone = p.gone;
     Qualy.out(G); o.out = G.qualy.phase; o.on = G.tyreSets.filter((s) => s.on).length; o.comp = p.comp;
     W.step(200, (Q) => Q.best.has(p)); G.togglePit(); o.inpit = G.qualy.phase; W.step(180, (Q) => Q.phase === 'garage'); o.back = G.qualy.phase; o.used = G.tyreSets.filter((s) => s.w > 0.005).length; o.ai = [...G.qualy.runs.values()].filter((x) => x.next || x.n > 0).length;
-    for (let k = 0; k < 12 && !G.qresOpen; k++) W.step(60);
+    for (let k = 0; k < 40 && !G.qresOpen; k++) W.step(60);          // jusqu'à 40 min, comme la partie B : avec 12, une séance où le joueur passe en dernière partie n'était pas finie (une fois sur trois)
     o.res = !!G.qresOpen; o.gone2 = p.gone; o.usedEnd = G.tyreSets.filter((s) => s.w > 0.005).length;
     const b = document.querySelector('#qrList [data-st="0"]'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); o.st = [p.comp, p.tire, Trains.of(G, 0)[0].w];
     /* arrêt : le train démonté garde son usure, le suivant vient du stock */

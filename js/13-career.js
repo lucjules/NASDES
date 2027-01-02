@@ -89,13 +89,18 @@ const Career = (() => {
     const after = rankOf(d, 0);
     return { rank: myRank, pts: mine, before: wasZero ? after : before0, after, rivalPts, rivalRank, rivalAhead: !!(rivalRank && (!myRank || rivalRank < myRank)), done: !sprint && d.round >= races(d), sprint };
   }
-  /* adaptation automatique : une bonne série durcit légèrement les adversaires, une mauvaise série les assouplit */
-  function coach(d, rank, enabled) {
+  /* niveau des adversaires (0-100) : celui que tu as choisi, plus celui de la catégorie (facile en karting, dur en Grand Prix) */
+  const level = (d) => clamp((d.skill == null ? 50 : d.skill) + (C.catLv[d.cat] || 0), 0, 100);
+  /* adaptation automatique : une bonne série durcit légèrement les adversaires, une mauvaise série les assouplit.
+     Refonte 2027 (QCM ia-4) : jamais en cours de saison. Chaque course est notée (coach) ; le niveau change à la fin de la saison (coachEnd) */
+  function coach(d, rank) {
     const z = rank ? (NC + 1 - rank) / NC : 0, f = d.coach.form; f.push(Math.round(z * 100) / 100); while (f.length > 3) f.shift();
-    if (!enabled || f.length < 2) return 0;
+  }
+  function coachEnd(d, rank) {
+    const z = (NC + 1 - rank) / NC, f = d.coach.form.concat([z, z]);          // le classement final compte autant que les deux dernières courses
     const avg = f.reduce((a, b) => a + b, 0) / f.length, old = d.coach.adj;
     if (avg >= 0.8) d.coach.adj = Math.min(C.coach.cap, old + C.coach.step); else if (avg <= 0.35) d.coach.adj = Math.max(-C.coach.cap, old - C.coach.step);
-    return Math.round((d.coach.adj - old) * 1000) / 10;      // en %
+    d.coach.form = []; return Math.round((d.coach.adj - old) * 1000) / 10;      // en %
   }
   function contractOk(d, rank) {
     const k = d.contract, me = d.table[Patron.leadId(d)]; if (!k) return false;          // une écurie est jugée sur son meilleur pilote
@@ -154,6 +159,7 @@ const Career = (() => {
     if (typeof Inter !== 'undefined' && Inter.on(d)) Inter.closeFin(d, summary);          // audit 8 (lot J) : bilan financier de la saison finie
     d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; if (typeof Inter !== 'undefined' && Inter.on(d)) Inter.fin(d); /* audit 8 (lot G) : le compte de la saison s'ouvre tout de suite ; ouvert au premier mouvement, il partait de la caisse déjà entamée */ d.round = 0; d.table = emptyTable(); d.last = null; d.rr = [];
     if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;
+    summary.coach = Save.opt.coach ? coachEnd(d, rank) : 0;
     d.contract = pickContract(d, mulberry32((d.seed + d.season * 31) | 0));
     /* audit 8 (lot J) : nouvelle voiture (une part de l'acquis), génération de voitures, puis le règlement de la fédération (avant : une
        surcouche de 13i-dev.js appelait Dev.season après coup) */
@@ -178,6 +184,6 @@ const Career = (() => {
     d.summary = summary;
     return summary;
   }
-  return { divOf, divName, divInfo, PTS, histDiv, races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, seasonPrize, endSeason, pickContract };
+  return { divOf, divName, divInfo, PTS, histDiv, races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, coachEnd, level, contractOk, contractProgress, seasonPrize, endSeason, pickContract };
 })();
 

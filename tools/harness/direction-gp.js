@@ -1,7 +1,7 @@
 'use strict';
 /* Banc de la direction de course en Grand Prix (js/15zzzj-direction.js).
    A. Drapeau rouge : panneau, ordre gardé, tours gardés, pneus choisis, nouveau départ aux feux, temps de course continu, arrivée.
-   B. Voiture virtuelle en Réaliste : écart positif au pas, pénalité si on ne ralentit pas ; en Arcade, vitesse limitée.
+   B. Voiture virtuelle en Réaliste : écart positif au pas, pénalité si on ne ralentit pas ; en Facile, vitesse limitée.
    C. Enquête : décision retardée, jugée sur la ligne à l'arrivée.
    D. Époques : pénalités, limites, radio et voiture de sécurité de chaque époque.
    Usage : node tools/harness/direction-gp.js [--skip=A,B,C,D] */
@@ -27,8 +27,8 @@ const start = (p, era, phys) => p.evaluate(([era, phys]) => { const G = NASDES.G
   }));
   const vsc = (phys, cap, m, test) => page(async (p) => {
     await start(p, 'gp22', phys); await sim(p, 8, false);
-    await p.evaluate((cap) => { const G = NASDES.Game, p = G.player; AI.make(p, G.rng, 0, true); const ai = p.ai; p.ai = null; p.ctrl = (c, dt) => { c.ai = ai; AI.control(c, dt, G); if (G.race.vsc && cap && Math.hypot(c.vx, c.vz) > cap) { c.thr = 0; c.brk = 0.7; } c.ai = null; }; }, cap); await sim(p, 20, false);
-    await p.evaluate(() => { const G = NASDES.Game, c = G.order[4]; c.hold = true; c.out = true; c.ctrl = () => {}; c.place(c.pj.s, -Track.HW - 0.3); G.incident(c, 'out'); });
+    await p.evaluate((cap) => { const G = NASDES.Game, p = G.player; AI.make(p, G.rng, 0, true); const ai = p.ai; p.ai = null; const libre = Object.create(G, { cars: { value: [p] } }); p.ctrl = (c, dt) => { c.ai = ai; AI.control(c, dt, cap || !G.race.vsc ? G : libre); if (G.race.vsc && cap && Math.hypot(c.vx, c.vz) > cap) { c.thr = 0; c.brk = 0.7; } c.ai = null; }; }, cap); await sim(p, 20, false);
+    await p.evaluate(() => { const G = NASDES.Game, c = G.order.filter((x) => x !== G.player && !x.gone && !x.absent && !x.out).pop(); c.hold = true; c.out = true; c.ctrl = () => {}; c.place(c.pj.s, (Line.latAt(c.pj.s) > 0 ? -1 : 1) * (Track.HW + 0.3)); G.incident(c, 'out'); });
     let r = { on: false, free: false, v: 0, d: 0 }; for (let i = 0; i < 14; i++) { await sim(p, 1.5, false); const x = await p.evaluate(() => { const G = NASDES.Game; return { on: !!G.race.vsc, free: !!G.player.capFree, v: Math.hypot(G.player.vx, G.player.vz), d: VscDelta.d, t: VscDelta.t, pill: $('vscD') && $('vscD').className }; }); if (x.on) { r = Object.assign(x, { on: true, seen: 1 }); } }
     const pen = await p.evaluate(() => NASDES.Game.penLog.filter((e) => e.why === 'vsc').length); ok(r.on && test(r, pen), m + ' (écart ' + r.d.toFixed(2) + ', pénalités ' + pen + ')');
   });

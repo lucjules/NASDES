@@ -7,26 +7,26 @@
    ===================================================================== */
 const DriftScore = { combo: 1, t: 0, calm: 0, pts: 0, tip: false };
 /* refonte R14 · budget d'énergie de la formule électrique. Comme en vrai, la batterie ne suffit pas à faire toute la course à fond :
-   en Simulation et en Réaliste, il manque 5 % (lever de pied avant les freinages, comme les pilotes de la série) ; en Arcade, il en
+   en conduite Réaliste, il manque 5 % (lever de pied avant les freinages, comme les pilotes de la série) ; en Facile, il en
    reste 3 %. La consommation d'un tour à fond est calculée sur le profil de vitesse de la ligne (Line.lapTime) : plein gaz en
    accélération et en pointe, entretien en virage, récupération au freinage. La récupération suit la décélération (pédale × force
    des freins) et vaut au plus 1,7 fois la consommation à fond (600 kW contre 350 kW pour la 3e génération) ; elle baisse aux
    faibles vitesses. FE_FIT : ce que consomme vraiment, à fond, une course de l'IA rapporté à ce profil idéal, mesuré par circuit
    et par mode (tools/harness/batterie-fe.js --plein, médiane des voitures arrivées) ; ailleurs, la moyenne du mode.
    Avant : consommation calée sur le temps au tour estimé du circuit et récupération selon le temps passé sur la pédale ; à fond, une
-   course n'usait que 26 à 69 % de la batterie (Arcade, Simulation), et 5 % en Réaliste, où les freins, moins forts, restent
+   course n'usait que 26 à 69 % de la batterie, et 5 % en Réaliste, où les freins, moins forts, restent
    appuyés plus longtemps : personne n'avait jamais à économiser. */
-const FE_NEED = [0.97, 1.05, 1.05], FE_RES = 3, FE_REGEN = 1.7;          // FE_RES : l'IA vise d'arriver avec 3 % de réserve (10-ai.js)
-const FE_FIT = { city: [1.156, 1.143, 1.056], roads: [1.059, 1.066, 1.072], rovalin: [1.187, 1.037, 0.982], corniche: [1.058, 1.027, 0.971] }, FE_FIT0 = [1.115, 1.068, 1.02];          // remesuré le 26 décembre 2026 : la conduite avait changé depuis, une course à fond demandait 1,2 à 1,6 batterie et 6 à 21 adversaires tombaient en panne
-const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0, 1) * Math.min(1, 2 * v / vm);          // récupération selon la décélération demandée (pédale × force des freins), pleine à 29 m/s² (les freins de la Simulation)
+const FE_NEED = [0.97, 1.05], FE_RES = 3, FE_REGEN = 1.7;          // FE_RES : l'IA vise d'arriver avec 3 % de réserve (10-ai.js)
+const FE_FIT = { city: [1.157, 1.126], roads: [1.055, 1.123], rovalin: [1.08, 1], corniche: [1.03, 0.98] }, FE_FIT0 = [1.08, 1.06];          // remesuré le 2 janvier 2027, avec les deux conduites ; le 26 décembre, la conduite avait changé depuis, une course à fond demandait 1,2 à 1,6 batterie et 6 à 21 adversaires tombaient en panne
+const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0, 1) * Math.min(1, 2 * v / vm);          // récupération selon la décélération demandée (pédale × force des freins), pleine à 29 m/s² (un très gros freinage)
 /* batterie du joueur : budget calculé sur SA voiture, puis FE_ME (par mode). Le budget d'avant était mesuré sur des adversaires, qui lèvent le pied tout
    seuls avant les freinages : un joueur à fond, même avec une voiture neuve de début de carrière, tombait à zéro dans le dernier tour et restait bloqué
    à 55 % de sa vitesse, sans un mot du jeu. FE_USE : ce qu'un joueur à fond, sans jamais lever le pied, consomme par rapport à ce budget (mesuré par
    circuit et par mode, tools/harness/tenir.js --mesure ; ailleurs, FE_USE0). FE_GO : part de la batterie que cette course à fond doit user :
-   le trafic fait varier la consommation de 15 % d'une course à l'autre, donc en Arcade FE_USE est le pire cas relevé (on finit en général avec 10 à 25 %) ; en Simulation et en Réaliste c'est tout juste, et l'écran dit quand et où lever le pied.
+   le trafic fait varier la consommation de 15 % d'une course à l'autre, donc en Facile FE_USE est le pire cas relevé (on finit en général avec 10 à 25 %) ; en Réaliste c'est tout juste, et l'écran dit quand et où lever le pied.
    FE_LOW : vitesse gardée batterie vide. FE_ATK : ce que le mode attaque consomme en plus (avant : rien, alors que le jeu prévenait du contraire) */
-const FE_USE = { city: [0.89, 0.93, 0.78], roads: [0.95, 0.87, 0.81], rovalin: [0.93, 0.98, 0.86], corniche: [0.95, 0.95, 0.96] }, FE_USE0 = [0.94, 0.95, 0.87];
-const FE_GO = [0.95, 0.97, 0.97], FE_LOW = 0.8, FE_ATK = 1.1;
+const FE_USE = { city: [1.02, 0.99], roads: [1.02, 0.95], rovalin: [1, 1.01], corniche: [0.99, 1.01] }, FE_USE0 = [1.02, 1];
+const FE_GO = [0.95, 0.97], FE_LOW = 0.8, FE_ATK = 1.1;
 function feRate(G, laps, c) {
   c = c || G.cars.find((x) => !x.absent && x !== G.player) || G.player; const mode = Phys.mode | 0, need = c === G.player || !c.ai ? FE_GO[mode] / (FE_USE[Track.lieuId] || FE_USE0)[mode] : FE_NEED[mode], p = carPerf(c), a = (c.P && c.P.aero) || 0;
   const P = { vMax: p.vMax, accel: p.accel, brake: p.brake, grip: (AI.gripOf ? AI.gripOf(c) : p.grip) / (a ? aeroF(a, c.vf || 0) : 1), aero: a }, o = {};

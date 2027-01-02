@@ -77,7 +77,7 @@ async function image(br) {
     const G = NASDES.Game, P = G.player, V = new THREE.Vector3(), M = new THREE.Matrix4(), out = {};
     const sum = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * (1 + i % 7); return +s.toFixed(3); };
     const vues = () => { const a = Skid.mesh ? Skid.mesh.geometry.attributes.color.array : [], n = a.length; let k = 0; for (let i = 3; i < n; i += 16) if (a[i] > 0 || a[i + 8] > 0) k++; return k; };
-    const deb = () => { let n = 0; for (let i = 0; i < 2000; i++) { const p = FX.piece(i); if (!p) break; if (p.life > 0) n++; } return n; };
+    const deb = () => { let n = 0; for (let i = 0; i < 2000; i++) { const p = FX.piece(i); if (!p) break; if (p.life > 0 && i < 220) n++; } return n; };          // les débris (220 premiers), pas les étincelles ni les éclats : une image, comme la fumée, que le retour n'a pas à refaire
     const etat = () => ({ tole: sum(P.geo.attributes.position.array), traces: vues(), debris: deb(), pieces: Parts.count, y: +P.group.position.y.toFixed(3), perdu: P.lost | 0, dz: JSON.stringify(P.dz) });
     /* écart entre chaque disque dessiné et la roue la plus proche (son os, déplacé par les chocs et la suspension) */
     const disques = () => {

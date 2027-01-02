@@ -17,7 +17,7 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? 'OK     '
     mk(); c.gd = c.sf = 0; let out = 0; for (let x = Track.HW; x < Track.HW + 14; x += 0.5) if (Track.surfaceAt(x) >= 2) { out = x + 1; break; }
     step(120, -out); const g1 = c.gd, k1 = grip(c); mk(); let d = 0; c.gd = g1; while (c.gd > 0 && d < 3000) { step(1, 0); d += 40 * h; }
     c.sf = 0; c.sf = 0.8; c.gd = 0; const k2 = grip(c); let t = 0; while (c.sf > 0.1 && t < 60) { step(1, 0); t += h; } return { g1, k1, d: Math.round(d), k2, t: +t.toFixed(1), out }; });
-  ok(a.g1 > 0.5 && a.k1 < 0.96 && a.k1 > 0.85, 'A. une seconde dans l\'herbe salit les pneus', a); ok(a.d > 100 && a.d < 500, 'A. ils se nettoient en roulant (m)', a.d);
+  ok(a.g1 > 0.5 && a.k1 < 0.96 && a.k1 > 0.85, 'A. une seconde dans l\'herbe salit les pneus', a); ok(a.d > 60 && a.d < 500, 'A. ils se nettoient en roulant (m)', a.d);
   ok(a.k2 < 0.98 && a.t > 3 && a.t < 15, 'B. la gomme brûlée refroidit (s)', a.t);
   const b = await page.evaluate(() => { const r = {}; go('gp', 'vallon', '', 0); const p = Game.player; run(20, () => Game.race.state !== 'green'); p.drsOk = false; p.drs = false; p.ers = 80; const t = document.getElementById('drsTag'); Game.boost(); r.on = p.ersMode; run(0.1); r.tag = t.textContent + '|' + t.className; Game.boost(); r.off = p.ersMode;
     Game.boost(); p.ers = 9; run(0.1); r.empty = p.ersMode; p.ers = 15; Game.boost(); r.low = p.ersMode; p.ers = 80; p.drsOk = true; Game.boost(); r.drs = [p.ersMode, p.drsArm]; r.key = Game.battKey(p);

@@ -9,7 +9,7 @@ Les messages s'affichent seulement s'ils touchent le joueur, ses voisins au clas
 
 ## Voiture de sécurité virtuelle
 - Conduite Réaliste : le joueur tient lui-même l'allure. L'écart affiché doit rester positif. Il a quatre secondes pour ralentir. Six secondes trop vite, ou un écart négatif au retour au vert : 5 s de pénalité (tolérance de 0,3 s).
-- Conduite Arcade ou pilote automatique : la vitesse est limitée toute seule.
+- Conduite Facile ou pilote automatique : la vitesse est limitée toute seule.
 
 ## Drapeau rouge
 Tout le monde ralentit, puis la grille se reforme dans l'ordre de la course. Les tours de retard restent. Les voitures sont réparées. Le joueur a 14 secondes pour garder ses pneus ou en changer (touches 1 à 5, Entrée pour repartir). Puis les feux.

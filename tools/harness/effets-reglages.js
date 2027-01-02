@@ -12,7 +12,7 @@ const L = require('./lib.js');
     const G = NASDES.Game, q = Save.quick.last, out = {};
     const go = (phys) => { Object.assign(q, { rules: 'simple', phys }); G.raceDiscId = 'gp'; G.trackOverride = DISC.gp.tracks[0]; G.startRace(6); return G.player; };
     const def = { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 };
-    for (const phys of [0, 2]) {
+    for (const phys of [0, 1]) {
       const c = go(phys), one = (set) => {
         c.S = Object.assign({}, def, set); c.tire = 0; c.tt = COMP[1].topt; c.eng = c.mix = 1; c.heat = 88; const w = setupWear(c.S, c.fx || SETUP_FX, Phys.setupK), p = carPerf(c, {});
         return { w, g: p.grip, v: p.vMax, a: p.accel, b: p.brake };
@@ -22,7 +22,7 @@ const L = require('./lib.js');
       let [a, b] = x('camber'); r.camber = b.g > a.g && b.w > a.w; [a, b] = x('stiff'); r.stiff = b.w > a.w; [a, b] = x('gear'); r.gear = b.v > a.v && b.a < a.a; [a, b] = x('bias'); r.bias = b.b > a.b;
       c.vf = 60; [a, b] = x('df'); r.df = b.v < a.v;
       /* freinage en glisse : vers l'avant, la voiture garde plus de cap que vers l'arrière */
-      const slide = (bias) => { c.S = Object.assign({}, def, { bias }); const s0 = Track.wrap(40), f = Track.frame(s0, {}); c.place(s0, 0); c.vx = Math.sin(f.th) * 50 + Math.cos(f.th) * 7; c.vz = Math.cos(f.th) * 50 - Math.sin(f.th) * 7; c.w = 0; c.thr = 0; c.brk = 1; c.steer = 0.6; c.tt = COMP[1].topt; stepCar(c, 1 / 120); return Math.abs(c.w); };
+      const slide = (bias) => { c.S = Object.assign({}, def, { bias }); const s0 = Track.wrap(40), f = Track.frame(s0, {}); c.place(s0, 0); c.vx = Math.sin(f.th) * 50 + Math.cos(f.th) * 13; c.vz = Math.cos(f.th) * 50 - Math.sin(f.th) * 13; c.w = 0; c.thr = 0; c.brk = 1; c.steer = 0.6; c.tt = COMP[1].topt; stepCar(c, 1 / 120); return Math.abs(c.w); };
       r.freins = slide(-5) !== slide(0) && slide(5) !== slide(0) && slide(-5) > slide(5);
       /* chaleur : la gomme peu gonflée chauffe plus */
       if (phys) { const heat = (press) => { c.S = Object.assign({}, def, { press }); c.tt = COMP[1].topt; for (let i = 0; i < 1200; i++) { const s0 = Track.wrap(40), f = Track.frame(s0, {}); c.place(s0, 0); c.vx = Math.sin(f.th) * 50; c.vz = Math.cos(f.th) * 50; c.thr = 0; c.brk = 1; c.steer = 0; stepCar(c, 1 / 120); } return c.tt; }; r.chaleur = heat(-5) > heat(5); }
@@ -30,7 +30,7 @@ const L = require('./lib.js');
     }
     return out;
   });
-  for (const m in car) for (const k in car[m]) ok(car[m][k], (m === '0' ? 'Arcade' : 'Réaliste') + ', réglage « ' + k + ' » : l\'effet suit la phrase');
+  for (const m in car) for (const k in car[m]) ok(car[m][k], (m === '0' ? 'Facile' : 'Réaliste') + ', réglage « ' + k + ' » : l\'effet suit la phrase');
 
   /* 2. modes moteur : Puissance gagne d'abord, puis surchauffe ; Préservation refroidit et casse moins */
   const eng = await page.evaluate(() => {
@@ -44,7 +44,7 @@ const L = require('./lib.js');
     return out;
   });
   for (const p of [0, 1]) {
-    const n = p ? 'Simulation' : 'Arcade', E = eng[p + '0'], N = eng[p + '1'], P = eng[p + '2'];
+    const n = p ? 'Réaliste' : 'Facile', E = eng[p + '0'], N = eng[p + '1'], P = eng[p + '2'];
     ok(P['t20'] > N['t20'] && N['t20'] > E['t20'], n + ' : Puissance plus vite que Normal, Normal plus vite que Préservation');
     ok(P['t90'] < N['t90'], n + ' : Puissance laissée 90 s : le moteur surchauffe et perd sa force (' + P.heat.toFixed(0) + ' °C)');
     ok(E.heat < N.heat - 5, n + ' : Préservation refroidit (' + E.heat.toFixed(0) + ' °C)');
@@ -112,14 +112,14 @@ const L = require('./lib.js');
     };
     out.ordre = [ordre(0), ordre(1)];
     /* adaptations : trois victoires de suite */
-    const suite = (set) => { const cr = neuve('stock', set); G.applyOptions(); const p0 = Diff.pace; for (let k = 0; k < 3; k++) { Career.coach(cr, 1, !!Save.opt.coach); G.report = {}; G.player.out = false; G.player.finishPos = 1; G.aiAdapt(); } G.applyOptions(); return Diff.pace / p0 - 1; };
+    const suite = (set) => { const cr = neuve('stock', set); G.applyOptions(); const p0 = Diff.pace; for (let k = 0; k < 3; k++) { Career.coach(cr, 1); G.report = {}; G.player.out = false; G.player.finishPos = 1; G.aiAdapt(); } G.applyOptions(); const mid = Diff.pace / p0 - 1; if (Save.opt.coach) Career.coachEnd(cr, 1); G.applyOptions(); return [mid, Diff.pace / p0 - 1]; };
     out.coach = suite({ coach: 1 }); out.adapt = suite({ aiAdapt: 1 }); out.rien = suite({});
     Object.assign(Save.opt, keep); NASDES.Hist.auto = null; G.setMode(null); return out;
   });
   ok(car6.lest && car6.sans, 'lest des vainqueurs : pris au départ, gardé après les réglages, retiré ensuite');
   ok(car6.grille0 && car6.grille1, 'grille inversée : la grille du QG est celle du départ, 8 premiers retournés, avec et sans qualifications');
   ok(car6.ordre[1] < 18 && car6.ordre[0] > 19.9, 'ordres d\'équipe : ton coéquipier, 2e pilote, te laisse passer en ' + car6.ordre[1].toFixed(0) + ' s (sans l\'option : il reste devant)');
-  ok(car6.coach > 0 && car6.coach <= 0.0201 && car6.adapt > 0 && Math.abs(car6.rien) < 1e-9, 'adaptations : trois victoires rendent les adversaires plus rapides (' + [car6.coach, car6.adapt].map((x) => '+' + (100 * x).toFixed(1) + ' %').join(', ') + ')');
+  ok([car6.coach[0], car6.adapt[1], car6.rien[1]].every((x) => Math.abs(x) < 1e-9) && car6.coach[1] > 0 && car6.coach[1] <= 0.0201, 'adaptation : en carrière, rien en cours de saison, puis +' + (100 * car6.coach[1]).toFixed(1) + ' % à la fin après trois victoires');
 
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(bad ? 'ÉCHEC' : 'TOUT PASSE'); await br.close(); L.close(); process.exit(bad ? 1 : 0);

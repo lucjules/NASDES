@@ -20,7 +20,8 @@ async function race(page, o) {
   /* départ et course d'un seul trait : entre deux appels, la boucle d'affichage du jeu ferait avancer la voiture de quelques images de plus, selon
      la vitesse de la machine ; les tours changeaient d'un essai à l'autre, et un virage à peine freiné entrait ou non dans la liste des fautes */
   const err = await page.evaluate((o) => {
-    const G = NASDES.Game; if (Telem.open) Telem.hide(); G.hideTitle(); G.endSpecial(); G.setMode('quick'); if (o.phys != null) G.profile.opt.phys = o.phys; G.trackOverride = o.track; G.raceDiscId = o.disc;
+    const G = NASDES.Game; if (Telem.open) Telem.hide(); G.hideTitle(); G.endSpecial(); G.setMode('quick'); if (o.phys != null) G.profile.opt.phys = o.phys; if (o.solo) G.profile.opt.vif = 0;          // tours comparés un à un : le circuit ne bouge pas entre deux
+    G.trackOverride = o.track; G.raceDiscId = o.disc;
     G.startRace(o.seed || 5); G.race.laps = o.laps || 5; G.race.state = 'menu'; G.beginRace(); if (typeof Tele !== 'undefined') Tele.skip();
     const p = G.player; if (o.solo) for (const c of G.cars) if (c !== p) { c.gone = c.out = c.absent = true; c.group.visible = false; }
     AI.make(p, G.rng, 0, false);
@@ -42,8 +43,9 @@ async function race(page, o) {
 /* où et à quelle vitesse la voiture freine d'habitude (freins relevés par la télémétrie), pour placer la faute */
 const spots = (page) => page.evaluate(() => {
   const b = Telem.bestOf(), N = Telem.N, L = Track.total; if (!b) return [];
-  return Coach.corners().map((c, i) => { const a = Math.floor(c.s0 / L * N), e = Math.min(N - 1, Math.ceil(c.s1 / L * N)); let v = 1e9, bk = -1; for (let j = a; j <= e; j++) v = Math.min(v, b.tr.spd[j]); const lo = i ? Math.ceil(Coach.corners()[i - 1].s1 / L * N) : 0; for (let j = a + 2; j > a - 30 && j >= lo; j--) if (b.tr.brk[j] > 0.2) bk = j; else if (bk >= 0) break;
-    return { i, lab: c.lab, vmin: v, brk: bk * L / N, has: bk >= 0, s0: c.s0, prev: i ? Coach.corners()[i - 1].s1 : 0 }; });
+  return Coach.corners().map((c, i) => { const a = Math.floor(c.s0 / L * N), e = Math.min(N - 1, Math.ceil(c.s1 / L * N)); let v = 1e9, bk = -1; for (let j = a; j <= e; j++) v = Math.min(v, b.tr.spd[j]); const lo = i ? Math.ceil(Coach.corners()[i - 1].s1 / L * N) : 0; for (let j = a + 2; j > a - 40 && j >= lo; j--) if (b.tr.brk[j] > 0.2) bk = j; else if (bk >= 0 && (bk - j) * L / N > 30) break;          // frein relâché un instant : même freinage
+   
+    return { i, lab: c.lab, vmin: v, brk: bk * L / N, has: bk >= 0, s0: c.s0, prev: i ? Coach.corners()[i - 1].s1 : 0, next: i < Coach.corners().length - 1 ? Coach.corners()[i + 1].s0 : L + Coach.corners()[0].s0, s1: c.s1 }; });
 });
 async function screen(page, name) {
   await page.evaluate(() => { const G = NASDES.Game; for (let i = 0; i < 60 * 25 && !document.getElementById('results').classList.contains('on'); i++) { G.update(1 / 60); } if (Podium.on) Podium.end(); G.drawResults(); });
@@ -65,14 +67,14 @@ async function partA(page) {
   const badA = A.filter((x) => !(x.n >= 2) || !x.ord); ok(!badA.length, 'A. virages numérotés dans l\'ordre sur ' + A.length + ' circuits' + (badA.length ? ' : ' + JSON.stringify(badA) : ''));
   const inter = A.find((x) => x.id === 'inter'); ok(inter && inter.lab === '1-2 3-4', 'A. ovale : virages ' + (inter && inter.lab));
 }
-/* le kart est jugé en Réaliste : en Arcade, il ne freine presque nulle part (docs/CONCEPTION.md) */
+/* le kart est jugé en Réaliste : en Facile, il ne freine presque nulle part (docs/CONCEPTION.md) */
 /* B · fautes voulues : la voiture seule en piste (pas de trafic), un tour propre puis deux tours par faute ; le coach ne voit que ces trois tours */
 async function partB(br, D) {
   const { page, errs, ctx } = await L.open(br, 'fixedres=1&seed=1', { storage: SAVE, viewport: { width: 320, height: 180 } }); await page.waitForTimeout(500);
   await race(page, Object.assign({ solo: true, laps: 3 }, D)); 
   /* la faute « freine trop tôt » commence 45 à 80 m avant le freinage (voir race) : si ce point tombe dans le virage d'avant, c'est là que le temps se perd,
-     et le coach a raison de nommer l'autre virage (5 et 6 du circuit routier, à 4 m l'un de l'autre) */
-  const S = (await spots(page)).filter((x) => x.has && x.brk > 60 && x.brk < x.s0 + 40 && x.brk - (x.vmin > 30 ? 80 : 45) > x.prev);
+     et le coach a raison de nommer l'autre virage (5 et 6 du circuit routier, à 4 m l'un de l'autre) ; de même si le virage suivant commence aussitôt : le temps s'y perd autant */
+  const S = (await spots(page)).filter((x) => x.has && x.brk > 60 && x.brk < x.s0 + 40 && x.brk - (x.vmin > 30 ? 80 : 45) > x.prev && x.next - x.s1 > 30);
   ok(S.length >= (D.min || 1), 'B. ' + D.disc + ' : ' + S.length + ' virages avec un vrai freinage'); const plan = [];
   for (const x of new Set([S[0], S[S.length >> 1], S[S.length - 1]])) for (const k of ['early', 'slow', 'exit']) plan.push({ k, i: x.i, brk: x.brk, vmin: x.vmin, lab: x.lab });
   await race(page, Object.assign({ solo: true, laps: 2 + 3 * plan.length, plan }, D));
@@ -125,7 +127,7 @@ async function partD(br, [name, viewport, locale]) {
   }
 (async () => {
   const br = await L.browser();
-  const jobs = { gp: () => partB(br, { disc: 'gp', track: 'road', min: 2 }), kart: () => partB(br, { disc: 'kart', track: 'kart1', phys: 2, min: 2 }), course: () => partC(br), debout: () => partD(br, PHONES[0]), couche: () => partD(br, PHONES[1]), anglais: () => partD(br, PHONES[2]) };
+  const jobs = { gp: () => partB(br, { disc: 'gp', track: 'road', min: 2 }), kart: () => partB(br, { disc: 'kart', track: 'kart1', phys: 1, min: 2 }), course: () => partC(br), debout: () => partD(br, PHONES[0]), couche: () => partD(br, PHONES[1]), anglais: () => partD(br, PHONES[2]) };
   const q = arg('parts', Object.keys(jobs).join(',')).split(','), work = async () => { while (q.length) await jobs[q.shift()](); }; await Promise.all([work(), work()]);          // deux pages à la fois : à trois, un chargement restait figé sur GitHub, où un autre banc tourne à côté
   await br.close(); L.close();
   console.log(fails.length ? fails.length + ' ÉCHEC(S)' : 'TOUT PASSE'); process.exit(fails.length ? 1 : 0);
