@@ -35,7 +35,7 @@ const FUN_POWERS = {
   aspire: { n: 'Aspiration géante', d: 'Ceux de devant te tirent vers eux pendant six secondes', col: '#7ad7ff', use: (F, c) => { c.fas = 6; }, ai: (F, c) => F.near(c, 15, 110) },
   epaule: { n: 'Coup d\'épaule', d: 'Tu envoies valser ceux qui roulent à côté de toi', col: '#35c47c', use: (F, c) => F.autour(c, 7.5, (o, dx, dz, d) => { const k = (dx * Math.cos(c.th) - dz * Math.sin(c.th)) >= 0 ? 1 : -1; F.pousse(o, Math.cos(c.th) * k, -Math.sin(c.th) * k, 13, c); }), ai: (F, c) => F.near(c, -5, 5) },
   glisse: { n: 'Glisse parfaite', d: 'Six secondes où chaque glissade donne tout de suite le plus gros turbo', col: '#ffc629', use: (F, c) => { c.fgp = 6; }, ai: (F, c) => Math.abs(Track.curvAt(c.pj.s + 30)) > 1 / 140 },
-  repare: { n: 'Réparation éclair', d: 'Tout est réparé, et rien ne te touche pendant quatre secondes', col: '#7cfc6a', use: (F, c) => { F.soigne(c); c.fim = 4; F.boost(c, 1); }, ai: (F, c) => c.fsw > 0 || c.fmT > 0 || c.fcu > 0 || (c.feu > 0 && c.feu < 0.45) || c.fpT < -12 },
+  repare: { n: 'Réparation éclair', d: 'Tout est réparé, et rien ne te touche pendant quatre secondes', col: '#7cfc6a', use: (F, c) => { F.soigne(c); c.fim = 4; F.boost(c, 1); }, ai: (F, c) => c.frl > 0 || c.fmT > 0 || c.fcu > 0 || (c.feu > 0 && c.feu < 0.45) || c.fpT < -12 },
   lumiere: { n: 'Vitesse lumière', d: 'La route défile toute seule, deux secondes et demie à une vitesse absurde', col: '#c9a2ff', use: (F, c) => { c.flu = 2.5; F.boost(c, 2.5); }, ai: () => true },
   chaine: { n: 'Poussée en chaîne', d: 'Un turbo pour toi et pour toute la file qui te colle', col: '#ffb040', use: (F, c) => { F.boost(c, 2.4); for (const o of F.file(c)) F.boost(o, 1.5); }, ai: (F, c) => FUN_DROIT(c, 150) },
   deballe: { n: 'Grand déballage', d: 'Sept caisses tombent de la benne d\'un coup', col: '#e0894a', use: (F, c, id) => { for (let i = 0; i < 7; i++) F.poser(c, 'caisse', id + i, -c.hl - 2 - 1.7 * (i % 3), (i - 3) * 1.45, 14); }, ai: (F, c) => F.near(c, -28, -3) },
@@ -113,14 +113,14 @@ const Fun = (() => {
     const B = c.fB; if (!B) return; const k = c.fsz || 1; c.hl = B[0] * k; c.hw = B[1] * k; const m = k > 1 ? 1 + (k - 1) * 5 : Math.max(0.3, 1 - (1 - k) * 1.5); c.mass = B[2] * m; c.inertia = B[3] * m * (k > 1 ? 1 : k);
   }
   /* effets en secondes des pouvoirs : fpr turbo propre · fpl ailes · fpn planeur · fcu moteur coupé · fas aspiration · fgp glisse parfaite · flu vitesse lumière · fst toupie ·
-     fum fumée · fpp petit · frt sous la route · fbd blindage · fjh jet d'herbe · fsw ralenti · fec écran sali (fek : 1 fumée, 2 herbe, 3 boue) · fsv poussé à l'instant.
+     fum fumée · fpp petit · frt sous la route · fbd blindage · fjh jet d'herbe · frl ralenti · fec écran sali (fek : 1 fumée, 2 herbe, 3 boue) · fsv poussé à l'instant.
      fdj saut en réserve · fmb rebonds restants · ffl hauteur du sol sous elle (étage, bosse) · fox foy foz fro où l'image la montre (tube, bol : 15zzzi4-idees-jeux.js) · feu état (1 : neuve) */
-  const TEMPS = ['fpr', 'fpl', 'fpn', 'fcu', 'fas', 'fgp', 'flu', 'fst', 'fum', 'fpp', 'frt', 'fbd', 'fjh', 'fsw', 'fec', 'fsv'];
+  const TEMPS = ['fpr', 'fpl', 'fpn', 'fcu', 'fas', 'fgp', 'flu', 'fst', 'fum', 'fpp', 'frt', 'fbd', 'fjh', 'frl', 'fec', 'fsv'];
   const alt = (c) => c.fh - (c.ffl || 0);          // hauteur au-dessus de ce qui la porte
   function clear(c) {
     c.fun = 0; c.fdir = c.fch = c.fbT = c.fyw = c.fvs = 0; c.fit = ''; c.fitT = 0; c.fpw = c.fpT = 0; c.fsh = c.fgT = c.fmT = c.fgh = c.fsT = c.fqT = c.fim = 0; c.fsD = 1;
     c.fh = c.fhv = c.frp = c.ftk = c.ftu = c.ftn = c.ftb = 0; c.fsz = 1; c.fpk = 0; c.fvh = 0; c.fkind = ''; c.fB = null;
-    for (const k of TEMPS) c[k] = 0; c.fdj = c.fmb = c.fek = c.ffl = c.fsl = c.fox = c.foy = c.foz = c.fro = 0; c.feu = 1;
+    for (const k of TEMPS) c[k] = 0; c.fdj = c.fmb = c.fek = c.ffl = c.fzv = c.fox = c.foy = c.foz = c.fro = 0; c.feu = 1;
     if (c.group && c.fsc && c.fsc !== 1) c.group.scale.setScalar(1); c.fsc = 1;
   }
   /* départ (Game.qmStart, Game.startRace en ligne) */
@@ -146,7 +146,7 @@ const Fun = (() => {
     if (c.flu > 0) { o.vMax *= Game.netRun ? 1 : 1.45; o.accel *= 3.5; } else if (c.frt > 0) { o.vMax *= Game.netRun ? 1 : 1.2; o.accel *= 2.5; }
     if (c.fpp > 0) { o.vMax *= 1.08; o.accel *= 1.2; }
     if (c.fcu > 0) { o.vMax *= 0.55; o.accel *= 0.1; }
-    if (c.fsw > 0) { o.vMax *= 0.72; o.grip *= 0.9; }
+    if (c.frl > 0) { o.vMax *= 0.72; o.grip *= 0.9; }
     Idees.perf(c, o);
     if (alt(c) > 0.35 && !(c.fpl > 0)) { o.accel *= 0.35; o.brake *= 0.35; o.grip *= 0.75; }          // en l'air, on dirige encore un peu
   }
@@ -256,7 +256,7 @@ const Fun = (() => {
     const out = [], L = Game.cars.filter((o) => alive(o) && !o.finished), lien = (a, b) => { const d = Math.abs(gap(a, b)) - a.hl - b.hl; return d < 7 && Math.abs(a.pj.lat - b.pj.lat) < 2.2; }; const vus = new Set([c]), todo = [c];
     while (todo.length) { const a = todo.pop(); for (const o of L) if (!vus.has(o) && lien(a, o)) { vus.add(o); todo.push(o); out.push(o); } } return out;
   }
-  function soigne(c) { for (const k of ['fcu', 'fsw', 'fec', 'fsT', 'fqT', 'fmT']) c[k] = 0; c.feu = 1; }
+  function soigne(c) { for (const k of ['fcu', 'frl', 'fec', 'fsT', 'fqT', 'fmT']) c[k] = 0; c.feu = 1; }
   function geyser(c, id) {
     const d = dirOf(c); let g = null, bd = 48; for (const o of Game.cars) { if (o === c || !alive(o) || o.finished) continue; const x = gap(o, c) * d; if (x > 3 && x < bd) { bd = x; g = o; } }
     const s = Track.wrap(g ? g.pj.s + d * 2 : c.pj.s + d * 22), lat = g ? g.pj.lat : c.pj.lat, y = up(s, lat, _f), x = _f.x + _f.lx * lat, z = _f.z + _f.lz * lat;
@@ -265,7 +265,7 @@ const Fun = (() => {
   }
   function klaxon(c) {
     if (Math.hypot(c.x - Game.player.x, c.z - Game.player.z) < 90) { Sound.beep(185, 0.7, 0.3); Sound.beep(233, 0.7, 0.3); } const sn = Math.sin(c.th), cs = Math.cos(c.th);
-    autour(c, 45, (o, dx, dz, d) => { if ((dx * sn + dz * cs) / d < 0.55) return; const k = dx * cs - dz * sn >= 0 ? 1 : -1; pousse(o, cs * k, -sn * k, 11, c); if (!(o.fim > 0)) o.fsw = Math.max(o.fsw, 1.2); });
+    autour(c, 45, (o, dx, dz, d) => { if ((dx * sn + dz * cs) / d < 0.55) return; const k = dx * cs - dz * sn >= 0 ? 1 : -1; pousse(o, cs * k, -sn * k, 11, c); if (!(o.fim > 0)) o.frl = Math.max(o.frl, 1.2); });
   }
   /* la route conduit : la voiture suit le tracé, à la vitesse que permet le virage (vitesse lumière, passage sous la route) */
   function rail(c, dt) {
@@ -301,7 +301,7 @@ const Fun = (() => {
     const V = FUN_SPEEDS[C.spd].spin; c.fdir = c.fvs = c.fch = 0; c.fbT = 0;
     if (how === 'bolt') { c.fgT = 0; c.fmT = 4.5 * V; c.fim = 1; c.fit = ''; return; }
     if (how === 'coupe') { c.fcu = 2.6 * V; c.fim = c.fcu + 1; return; }
-    if (how === 'fumee' || how === 'herbe') { c.fsw = 1.4; c.fec = 2.8; c.fek = how === 'herbe' ? 2 : 1; c.fim = 0.6; return; }
+    if (how === 'fumee' || how === 'herbe') { c.frl = 1.4; c.fec = 2.8; c.fek = how === 'herbe' ? 2 : 1; c.fim = 0.6; return; }
     if (how === 'tornade' || how === 'geyser') { if (alt(c) <= 0) { c.fh += 0.01; c.fhv = (how === 'geyser' ? 8.5 : 7.5) * (C.grav ? 0.8 : 1); c.ftk = c.ftu = c.ftn = 0; c.ftb = 1; } c.vx *= 0.6; c.vz *= 0.6; if (how === 'geyser') { c.fec = 2; c.fek = 3; } else { c.fsT = c.fsD = 1.2; } c.fim = 2.6; return; }
     if (how === 'squash') { c.fqT = 2.2 * V; c.fsT = 0.5; c.fsD = 0.5; c.fim = c.fqT + 1; return; }
     c.fsT = c.fsD = (how === 'banana' || how === 'caisse' ? 0.95 : 1.2) * V; c.fim = c.fsT + 1.6;          // jamais deux objets de suite
@@ -440,13 +440,13 @@ const Fun = (() => {
   function air(c, dt) {
     if (c.net || c.frp) return; const f0 = c.ffl || 0, f = Idees.sol(c);
     if (c.fhv === 0 && c.fh <= f0 + 1e-6) {          // posée : elle suit le sol, et s'envole s'il se dérobe plus vite qu'elle ne tombe
-      const dz = f - f0, v = dz / Math.max(dt, 1e-3); c.ffl = f; if (!f && !f0) { c.fh = 0; c.fsl = 0; return; }
-      const up0 = c.fsl; c.fsl = v; if ((up0 > 1 && v < up0 - 3 * grav() * dt) || f < f0 - 0.25) { c.fh = f0; c.fhv = clamp(up0, 0.01, 8); c.fsl = 0; c.ftk = c.ftu = c.ftn = 0; c.ftb = 1; c.fta = 0; } else { c.fh = f; return; }
+      const dz = f - f0, v = dz / Math.max(dt, 1e-3); c.ffl = f; if (!f && !f0) { c.fh = 0; c.fzv = 0; return; }
+      const up0 = c.fzv; c.fzv = v; if ((up0 > 1 && v < up0 - 3 * grav() * dt) || f < f0 - 0.25) { c.fh = f0; c.fhv = clamp(up0, 0.01, 8); c.fzv = 0; c.ftk = c.ftu = c.ftn = 0; c.ftb = 1; c.fta = 0; } else { c.fh = f; return; }
     }
     c.ffl = f; c.fta = (c.fta || 0) + dt;
     if (c.fpl > 0) { c.fhv = 0.001; c.fh += (f + 3.6 - c.fh) * (1 - Math.exp(-dt * 4)); return; }          // ailes dépliées : elle tient en l'air
     c.fhv -= grav() * (c.fpn > 0 && c.fhv < 0 ? 0.18 : 1) * dt; c.fh += c.fhv * dt; if (c.fh > f) return;
-    c.fh = f; c.fhv = 0; c.fsl = 0; c.fdj = 0; c.fpn = 0; const bad = c.ftk && c.ftu < 0.86, n = c.ftn + (c.ftk && !bad ? 1 : 0), p = c === Game.player, ta = c.fta; c.fta = 0; c.ftk = c.ftu = c.ftn = 0; Idees.pose(c, ta);
+    c.fh = f; c.fhv = 0; c.fzv = 0; c.fdj = 0; c.fpn = 0; const bad = c.ftk && c.ftu < 0.86, n = c.ftn + (c.ftk && !bad ? 1 : 0), p = c === Game.player, ta = c.fta; c.fta = 0; c.ftk = c.ftu = c.ftn = 0; Idees.pose(c, ta);
     if (c.fmb > 0) { c.fmb--; burst(c, FUN_POWERS.rebond.col); all(c, (o) => Math.hypot(o.x - c.x, o.z - c.z) < 11, 'rebond'); c.fh += 0.01; c.fhv = 6 * (C.grav ? 0.8 : 1); c.ftb = 1; }
     if (bad) { c.vx *= 0.78; c.vz *= 0.78; if (p) { Game.toast(T('Réception ratée !'), 1300); if (Game.rumble) Game.rumble('hit', 0.5, 160); } }
     else if (n) { boost(c, [0.7, 1.15, 1.7][Math.min(3, n) - 1]); fill(c, 0.13 * n); if (p) { run.tricks += n; Game.toast(n > 1 ? T('{n} figures : gros turbo !', { n }) : T('Figure réussie : turbo !'), 1300); Sound.beep(660, 0.1, 0.2); Sound.beep(990, 0.18, 0.18); } }
@@ -467,7 +467,7 @@ const Fun = (() => {
     Idees.image(c, rp); if (rp) return; if (c.frt > 0) { const k2 = smooth01(Math.min(1, c.frt * 4)) * smooth01(Math.min(1, (2.2 - c.frt) * 5)); g.position.y -= 2.6 * k2; }
     const a = flipOf(c), h = c.fvh = c.fh + (a ? 0.75 * k * (1 - Math.cos(a)) : 0); if (h > 0) { c.y += h; g.position.y += h; }          // l'ombre, elle, reste au sol
     if (a) g.rotation.x -= a; const y = (c.fsT > 0 ? 2 * Math.PI * Math.ceil(c.fsD * 1.6) * smooth01(1 - c.fsT / c.fsD) : 0) + (Math.abs(c.ftk) === 2 ? Math.sign(c.ftk) * 2 * Math.PI * smooth01(c.ftu) : 0) + (c.fst > 0 ? c.fst * 14 : 0); if (y) g.rotation.y += y;
-    if (c.fsl && !a && c.vf > 4) g.rotation.x -= clamp(Math.atan(c.fsl / c.vf), -0.35, 0.35); if (c.fhv && alt(c) > 0.3 && !a) g.rotation.x -= clamp(c.fhv * 0.03, -0.16, 0.16);
+    if (c.fzv && !a && c.vf > 4) g.rotation.x -= clamp(Math.atan(c.fzv / c.vf), -0.35, 0.35); if (c.fhv && alt(c) > 0.3 && !a) g.rotation.x -= clamp(c.fhv * 0.03, -0.16, 0.16);
   }
   const flipOf = (c) => (c.ftk === 1 ? 2 * Math.PI * smooth01(c.ftu) : 0);
   /* étincelles du palier aux roues arrière, flammes du turbo derrière la voiture (pour l'image seulement) */
