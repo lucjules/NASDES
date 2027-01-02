@@ -71,7 +71,7 @@ const Arbitre = (() => {
     [Game, 'frameStep'], [Game, 'step'], [Game, 'loadFrame'], [Game, 'racePre'], [Game, 'racePost'], [Game, 'tickSystems'], [Game, 'onPlayerLap'], [Game, 'olRecord'], [Game, 'olWeek'], [Game, 'settleSpecial'], [Game, 'setPause'],
     [typeof Boards !== 'undefined' ? Boards : null, 'queueTime'], [typeof Boards !== 'undefined' ? Boards : null, 'queueWeek'], [typeof Boards !== 'undefined' ? Boards : null, 'flush'], [Online, 'rpc'], [Online, 'push'], [NetRoom, 'create'], [NetRoom, 'join'],
     [Track, 'project'], [Track, 'surfaceAt'], [Track, 'wrapDelta'], [Track, 'wrap'], [Track, 'slopeAt'], [Track, 'inPit'], [Track, 'gravelAt'],
-    [PU, 'perf'], [Mech, 'perf'], [Mech, 'step'], [Pieces, 'perf'], [Gearbox, 'step'], [AI, 'control'], [CatchUp, 'update'],
+    [Conduite, 'apply'], [PU, 'perf'], [Mech, 'perf'], [Mech, 'step'], [Pieces, 'perf'], [Gearbox, 'step'], [AI, 'control'], [CatchUp, 'update'],
     [NetRace, 'pre'], [NetRace, 'post'], [NetRace, 'onState'], [NetRace, 'onFin'], [NetRace, 'onEnd'], [NetRace, 'hostEnd'], [NetCodec, 'encode'], [NetCodec, 'decode'],
     [KartFun, 'perf'], [KartFun, 'step'], [KartFun, 'boost'], [KartFun, 'lane'], [NetPeer.prototype, 'send'], [NetPeer.prototype, 'sendState'], [NetTrack.prototype, 'push'], [NetTrack.prototype, 'at'], [typeof RTCDataChannel !== 'undefined' ? RTCDataChannel.prototype : null, 'send'], [JSON, 'stringify'],
     [performance, 'now'], [Date, 'now'], [window, 'requestAnimationFrame'], [Math, 'min'], [Math, 'max'], [Math, 'sqrt'], [Math, 'hypot'], [Math, 'exp'], [Math, 'pow']
@@ -409,7 +409,7 @@ const Arbitre = (() => {
   const JS = JSON.stringify, SI = window.setInterval.bind(window);          // relevés au chargement : une console ne peut plus les remplacer pour nous
   const tget = (f) => { try { const v = f(); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
   const TBL = () => ({ CFG: tget(() => CFG), COMP: tget(() => COMP), PU: tget(() => PU), PHYS_MODES: tget(() => PHYS_MODES), DISC: tget(() => DISC), EPOQUES: tget(() => EPOQUES), CAT: tget(() => CAT), CARMODEL: tget(() => CARMODEL),
-    CAR_CLASSES: tget(() => CAR_CLASSES), PIECES: tget(() => PIECES), BRANCHES: tget(() => BRANCHES), AERO_OF: tget(() => AERO_OF), GEARS: tget(() => GEARS), FUEL: tget(() => FUEL), REAL: tget(() => REAL),
+    CAR_CLASSES: tget(() => CAR_CLASSES), PIECES: tget(() => PIECES), BRANCHES: tget(() => BRANCHES), AERO_OF: tget(() => AERO_OF), GEARS: tget(() => GEARS), FUEL: tget(() => FUEL), REAL: tget(() => REAL), CONDUITE: tget(() => CONDUITE),
     REAL_LAPS: tget(() => REAL_LAPS), VEH_DIM: tget(() => VEH_DIM), VEH_REV: tget(() => VEH_REV), VEH_WB: tget(() => VEH_WB), SETUP_DEF: tget(() => SETUP_DEF), SETUP_PRESETS: tget(() => SETUP_PRESETS),
     SKILLS: tget(() => SKILLS), STAFF: tget(() => STAFF), TECH: tget(() => TECH), TECH_BR: tget(() => TECH_BR), ZERO_UP: tget(() => ZERO_UP), SPD_K: tget(() => SPD_K), LAP_K: tget(() => LAP_K), TRAITS: tget(() => TRAITS),
     TEAMS: tget(() => TEAMS.map((t) => t.base)) /* audit 8 (lot G) : la force seulement ; noms et couleurs se règlent dans l'éditeur d'écuries (13l-ecuries.js) */, STRAT_MARGIN: tget(() => STRAT_MARGIN), KCURVES: tget(() => KCURVES), TRACKS: tget(() => TRACKS) });
@@ -443,7 +443,7 @@ const Arbitre = (() => {
     try { Online.msg = { t: T('Jeu modifié : recharge la page pour rejouer en ligne.'), bad: true }; } catch (e) { /* */ }
     try { if (NetRoom.on && !NetRace.live) { NetRoom.leave(); Online.msg = { t: T('Jeu modifié : recharge la page pour rejouer en ligne.'), bad: true }; } } catch (e) { /* */ }
   }
-  /* la physique active doit être l'un des trois modes, tel quel */
+  /* la physique active doit être l'une des deux conduites, tel quel */
   function physOk() {
     const m = Phys.mode, p = S0.pm[m]; if (!p) return false;
     const ks = Object.keys(Phys); if (ks.length !== Object.keys(p).length + 1) return false;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Planchers des classements du monde (supabase/ovalia-4-tous-les-tableaux.sql) : pour chaque catégorie et chaque circuit que le jeu propose au chrono,
-   le jeu calcule dans le navigateur, pour chaque niveau de physique (Arcade, Simulation, Réaliste) :
+   le jeu calcule dans le navigateur, pour chaque niveau de physique (Facile, Réaliste) :
    - le tour parfait de la ligne idéale avec la voiture dans ses meilleurs réglages (gommes, réglages, moteur, batterie) ;
    - la vitesse de pointe la plus favorable ;
    - la longueur du circuit.
@@ -16,7 +16,7 @@ const listBoards = () => CATEGORIES.filter((k) => catFree(k)).flatMap((k) => DIS
 
 function measure([cat, track]) {
   const G = Game, out = { opt: Infinity, vmax: 0, len: 0, n: 0, ref: Math.round(lapReal(track, cat, 0) * 1000) };
-  for (const phys of [0, 1, 2]) {
+  for (const phys of [0, 1]) {
     const q = Save.sanQCfg(Object.assign(Save.QUICK_DEF(), { cat, track, laps: 3, weather: 0, sky: 'day', phys, field: 1, rules: 'simple', start: 0, wear: 0, tyre: 0 }));
     Save.quick.last = q; G.hideQuick(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.champRun = false;
     G.startRace(1); G.race.state = 'menu';

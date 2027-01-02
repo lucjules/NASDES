@@ -1,7 +1,7 @@
 'use strict';
 /* Banc de la direction de course en Grand Prix (js/15zzzj-direction.js).
    A. Drapeau rouge : panneau, ordre gardé, tours gardés, pneus choisis, nouveau départ aux feux, temps de course continu, arrivée.
-   B. Voiture virtuelle en Réaliste : écart positif au pas, pénalité si on ne ralentit pas ; en Arcade, vitesse limitée.
+   B. Voiture virtuelle en Réaliste : écart positif au pas, pénalité si on ne ralentit pas ; en Facile, vitesse limitée.
    C. Enquête : décision retardée, jugée sur la ligne à l'arrivée.
    D. Époques : pénalités, limites, radio et voiture de sécurité de chaque époque.
    Usage : node tools/harness/direction-gp.js [--skip=A,B,C,D] */

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Banc de l'anti-triche de la course en ligne (js/15zzz-arbitre.js).
-   A. honnête : des courses d'IA dans toutes les catégories (Arcade et Réaliste, sec et pluie), jouées à toute vitesse ; chaque
+   A. honnête : des courses d'IA dans toutes les catégories (Facile et Réaliste, sec et pluie), jouées à toute vitesse ; chaque
       voiture est jugée par l'arbitre comme si ses positions arrivaient du réseau (retard, à-coups, pertes, gels du receveur).
       Aucune disqualification permise : c'est la garantie qu'un pilote honnête n'est jamais puni.
    B. tricheries simulées sur la voiture en tête (piste libre : la triche sert à plein ; les autres restent honnêtes) :
@@ -12,7 +12,7 @@
       jeu modifié avant d'entrer (refusé à l'entrée) ; gommes modifiées au salon (gardien permanent : annulé, sortie du salon) ; voiture retouchée pendant les feux (empreinte) ; tricheur qui a
       coupé la protection et envoie de fausses empreintes (l'arbitre le voit se téléporter) ; hôte tricheur (vu par l'invitée,
       course non valable chez elle) ; contre-la-montre avec une voiture modifiée (record pas envoyé).
-   D. hors ligne (gardien permanent) : on joue honnêtement partout (course rapide Arcade et Réaliste sous la pluie, carrière,
+   D. hors ligne (gardien permanent) : on joue honnêtement partout (course rapide Facile et Réaliste sous la pluie, carrière,
       contre-la-montre, défi de la semaine, histoire, écran partagé, menus, réglages, garage, éditeur de circuits, arrivée d'une épreuve de drift) sans que rien ne soit signalé ; puis
       des retouches à la console hors de toute course en ligne : fonction de la simulation, table des disciplines, gommes,
       physique (annulées, session marquée : ni record, ni salon, ni sauvegarde en ligne) ; contre-la-montre avec une voiture
@@ -108,13 +108,13 @@ async function bancs(br) {
     const list = arg('cats', 'kart:kart1,kart:kart5,fun:kart1,fun:kart3,fun:kart5,late:short,stock:roval,stock:eight,stock:giant,mod:dirt,truck:tri,retro:super,sprint:dirt3,gt:road,gt:col,endu:sarthe,indy:super,indy:road,gp:mont,gp:roads,hyper:ring,legends:bowl,midget:dirtlong,smod:inter,rx:rx2,drift:glace,fe:urbain,derby:derbyarena,mower:lawn,monster:stadium,freg:pont').split(',');
     let n = 0;
     for (const [i, ct] of list.entries()) {
-      for (const [phys, wx] of [[0, 0], [2, i % 3 === 0 ? 2 : 0]]) {
+      for (const [phys, wx] of [[0, 0], [1, i % 3 === 0 ? 2 : 0]]) {
         const [cat, track] = ct.split(':');
         await X.page.evaluate(setup, [cat, track, phys, wx, 900 + i]);
         const r = await X.page.evaluate(judge, [secs, null, 77 + i]);
         n++;
         const st = r.log.filter((x) => !String(x.k).startsWith('dsq'));
-        ok(!r.dsq.length, ct + ' · ' + ['Arcade', 'Simulation', 'Réaliste'][phys] + (wx ? ' · pluie' : '') + ' : ' + (r.dsq.length ? 'DISQUALIFIÉ À TORT ' + JSON.stringify(r.dsq) : 'personne') + ' [max ' + fx(r.mx) + ']' + (st.length ? ' (fautes isolées : ' + st.map((x) => x.g + ':' + x.k + '@' + x.t).join(' ') + ')' : ''));
+        ok(!r.dsq.length, ct + ' · ' + ['Facile', 'Réaliste'][phys] + (wx ? ' · pluie' : '') + ' : ' + (r.dsq.length ? 'DISQUALIFIÉ À TORT ' + JSON.stringify(r.dsq) : 'personne') + ' [max ' + fx(r.mx) + ']' + (st.length ? ' (fautes isolées : ' + st.map((x) => x.g + ':' + x.k + '@' + x.t).join(' ') + ')' : ''));
       }
     }
     for (const ct of arg('lent', 'gt:road,gp:mont,kart:kart5,fun:kart3,stock:inter').split(',').filter(Boolean)) for (const [k, name] of [['fige', 'appareil figé 4 s qui rattrape son retard'], ['lent', 'appareil lent qui rattrape son retard'], ['paquets', 'appareil très lent, positions par paquets']]) {
@@ -284,8 +284,8 @@ async function horsLigne(br) {
     const auto = () => { G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; G.player.ctrl = G.playerCtrl; };
     const step = (name, f) => { try { f(); } catch (e) { out.push(name + ' : ' + String(e && e.message || e).slice(0, 120)); } const d = Arbitre.watch(G); if (d) out.push(name + ' → ' + d); };
     await Online.register('Hugo');
-    step('course rapide GP Arcade', () => { Object.assign(Save.quick.last, { cat: 'gp', track: 'mont', phys: 0, weather: 0, laps: 3 }); G.hideQuick(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.startRace(7); G.race.state = 'menu'; G.beginRace(); auto(); run(25); });
-    step('course rapide stock Réaliste pluie', () => { setPhysMode(2); Object.assign(Save.quick.last, { cat: 'stock', track: 'inter', phys: 2, weather: 3, laps: 3 }); G.setMode('quick'); G.startRace(8); G.race.state = 'menu'; G.beginRace(); auto(); run(20); setPhysMode(0); });
+    step('course rapide GP Facile', () => { Object.assign(Save.quick.last, { cat: 'gp', track: 'mont', phys: 0, weather: 0, laps: 3 }); G.hideQuick(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.startRace(7); G.race.state = 'menu'; G.beginRace(); auto(); run(25); });
+    step('course rapide stock Réaliste pluie', () => { setPhysMode(1); Object.assign(Save.quick.last, { cat: 'stock', track: 'inter', phys: 1, weather: 3, laps: 3 }); G.setMode('quick'); G.startRace(8); G.race.state = 'menu'; G.beginRace(); auto(); run(20); setPhysMode(0); });
     step('options et réglages', () => { G.applyUpgrades(G.player); G.applyOptions(); if (G.renderSetup) try { G.renderSetup(); } catch (e) { /* écran absent */ } });
     step('contre-la-montre', () => { G.startTT('road', 'gt', 'gt:road'); auto(); run(70); });
     step('défi de la semaine', () => { G.startSpecial('week', null, 1); auto(); run(20); });

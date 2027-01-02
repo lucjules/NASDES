@@ -286,7 +286,7 @@ const ACH = [
   { id: 'seasons5', name: 'Vétéran', desc: 'Terminer 5 saisons de carrière.', ok: (m, x) => x.seasonsDone >= 5 },
   { id: 'team_change', name: 'Mercato', desc: 'Changer d\'écurie.', ok: (m, x) => x.teamChange },
   { id: 'garage_full', name: 'Voiture parfaite', desc: 'Améliorer au maximum moteur, pneus, carrosserie et équipe.', ok: (m, x) => x.maxed },
-  { id: 'sim_win', name: 'Pilote complet', desc: 'Gagner en mode Simulation ou Réaliste.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.sim },
+  { id: 'sim_win', name: 'Pilote complet', desc: 'Gagner en conduite réaliste.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.sim },
   { id: 'medal_gold', name: 'Médaille d\'or', desc: 'Décrocher une médaille d\'or dans un mode spécial.', ok: (m, x) => x.gold },
   { id: 'medals6', name: 'Collectionneur', desc: 'Gagner 6 médailles en modes spéciaux.', ok: (m) => Object.keys(m.medals).length >= 6 },
   { id: 'lic_c', name: 'Licence C', desc: 'Toutes les leçons de l\'école en bronze.', ok: () => false },
@@ -335,4 +335,4 @@ function medalFor(mode, res) {
   return 0;
 }
 
-Object.assign(I18N.en, { 'Terminer une course avec moins de 0,5 % de dégâts.': 'Finish a race with under 0.5% damage.', 'Gagner en mode Simulation ou Réaliste.': 'Win in Simulation or Realistic mode.' });
+Object.assign(I18N.en, { 'Terminer une course avec moins de 0,5 % de dégâts.': 'Finish a race with under 0.5% damage.', 'Gagner en conduite réaliste.': 'Win with realistic driving.' });

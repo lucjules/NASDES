@@ -51,6 +51,8 @@ const TrophyRoom = (() => {
       L.push({ stat: 1, big: v, name: T(n), sub: v, lines: [T(tx)] });
     const laps = [], tt = Save.quick.tt || {};
     for (const k in tt) { const [ck, tr] = k.split(':'), cat = Epoques.catOf(ck), nm = catName(cat) + (ck !== cat ? ' · ' + T(Epoques.get(cat, ck).name) : ''); if (!CAT[cat] || !TRACKS[tr]) continue; const m = meta.medals[ttKey(k)] || (ck === cat ? ttMedal(tt[k].t, tr, cat, 0) : 0); laps.push({ tr, big: fmtTime(tt[k].t), metal: m, name: T(TRACKS[tr].name), sub: fmtTime(tt[k].t) + ' · ' + nm, tag: nm, lines: [T('Contre-la-montre') + (m ? ' · ' + T('Médaille : {m}', { m: T(RARE[m]) }) : '')] }); }
+    const old = Save.quick.ttOld || {};          // records d'avant la nouvelle conduite (12-save.js)
+    for (const k in old) { const [ck, tr] = k.split(':'), cat = Epoques.catOf(ck), nm = catName(cat); if (CAT[cat] && TRACKS[tr]) laps.push({ tr, big: fmtTime(old[k].t), metal: 0, name: T(TRACKS[tr].name), sub: fmtTime(old[k].t) + ' · ' + nm, tag: nm, lines: [T('Contre-la-montre') + ' · ' + T('avec l\'ancienne conduite')] }); }
     for (const q of careers) for (const tr in q.records) { const r = q.records[tr]; if (r.you && TRACKS[tr]) laps.push({ tr, big: fmtTime(r.t), metal: 0, name: T(TRACKS[tr].name), sub: fmtTime(r.t) + ' · ' + catName(q.cat), tag: catName(q.cat), lines: [T('Record de piste en carrière') + ' · ' + T('Saison {s}', { s: r.season }), Career2.nameOf(q)] }); }
     laps.sort((a, b) => a.name.localeCompare(b.name));
     return { list: L.concat(laps), laps: laps.length };

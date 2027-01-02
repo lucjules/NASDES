@@ -65,7 +65,7 @@ const CFG = {
     { name: 'Difficile', pace: 1.03, mist: 0.65, prog: 1.25, pay: 1.25, line: 0.97 }          // line (lot 7) : un débutant n'utilise pas toute la largeur de la piste ni tout le freinage ; audit 8 (lot A) : 0,6 · 0,85 · 0,95 (avant 0,45 · 0,7 · 0,9 ; puis 0,64 · 0,91 · 0,97 en décembre 2026, adversaires jugés trop lents : au niveau Normal, l'IA ne suivait la ligne qu'à 70 % et finissait 6 % derrière le tour optimal)
   ],
   lapOptions: [8, 10, 15],            // ≈ 5 min, 7 min, 10 min
-  dmgLevels: [0.6, 1, 1.4],           // Arcade, Réalistes, Extrêmes : multiplicateur des dégâts
+  dmgLevels: [0.6, 1, 1.4],           // Légers, Réalistes, Extrêmes : multiplicateur des dégâts
   damage: { free: 3, coef: 0.52, exp: 1.4, scrape: 0.02, wall: 0.85, chain: 0.55 },   // wall : les murs absorbent ; chain : chocs en rafale (< 0,35 s) comptés à ce taux   // dégâts (%) = coef·(vitesse d'impact − free)^exp ; frottement : %/s par m/s
   carBase: { vMax: 74.5, accel: 10.6, grip: 23.4, brake: 22.5, wear: 1, armor: 1 },   // voiture du joueur au niveau 0 (wear : vitesse d'usure des pneus, armor : multiplicateur de dégâts)
   eco: {
@@ -137,10 +137,10 @@ const CFG = {
     coastA: 0.6, coastB: 0.00042,   // décélération lâcher de gaz : A + B·v²
     gripApron: 0.9, gripGrass: 0.5,   // adhérence relative (le grip de base est dans carBase)
     grassDrag: 0.55,    // ralentissement herbe (1/s)
-    scrub: 0.05,        // perte de vitesse en virage (proportionnelle au dérapage corrigé)
+    scrub: 0.03,        // perte de vitesse en virage (en plus de celle que l'angle du pneu donne déjà, 05-car.js)
     maxSteer: 0.6,      // braquage max géométrique (rad)
     revMax: 12, revAccel: 7,
-    yawTau: 0.11,       // inertie de rotation (s) : la voiture tourne progressivement
+    yawTau: 0.11,       // inertie de rotation (s) de référence ; chaque catégorie a la sienne (05ca-conduite.js)
     counterLoss: 0.5,   // perte d'autorité du volant en glissade quand on contre-braque (0.92 sinon)
     steerTau: 0.06, steerTauV: 0.11,   // inertie de la direction du joueur : 0,06 s à l'arrêt, 0,17 s à pleine vitesse
     yawAcc: 4, yawAccLow: 12,   // accélération angulaire max que les pneus peuvent imposer (rad/s²), plus grande à basse vitesse

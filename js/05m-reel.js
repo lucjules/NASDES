@@ -1,14 +1,14 @@
 'use strict';
 /* =====================================================================
-   05m. FICHES DE RÉALITÉ (plan 2027, lot 2) : ce que vaut la vraie catégorie, et le mode de conduite « Réaliste »
-   qui donne ces valeurs aux voitures (le joueur et toutes les IA : la course reste équitable).
+   05m. FICHES DE RÉALITÉ (plan 2027, lot 2) : ce que vaut la vraie catégorie. Les deux conduites en partent (le joueur et toutes les IA :
+   la course reste équitable) : Réaliste en entier, Facile aux deux tiers pour l'adhérence, les freins et les reprises (Phys.fiche).
    - Une fiche par discipline : vitesse de pointe, temps de 0 à une vitesse, distance de freinage, adhérence en virage
      (sans dévers, à 100 km/h, sur la surface habituelle de la série), masse en ordre de marche avec pilote, puissance, taille.
    - Sources : règlements techniques publics des séries (masse, dimensions), données de constructeurs et relevés publiés
      (puissance, vitesse, accélération, freinage) ; ce sont des ordres de grandeur arrondis, pas des valeurs officielles.
      Aucune série réelle n'est nommée dans le jeu : la fiche dit seulement à quoi la catégorie ressemble.
-   - Arcade et Simulation ne changent pas : les fiches n'agissent qu'en mode Réaliste (Phys.real, 04b-phys.js).
-   - En Réaliste, le dévers des virages relevés porte la voiture (adhérence + inclinaison), comme en vrai : sans lui,
+   - Le mode Kart fun garde ses propres chiffres (kf, 05g-cats2.js).
+   - Le dévers des virages relevés porte la voiture (adhérence + inclinaison), comme en vrai : sans lui,
      les ovales seraient bien trop lents avec une adhérence réelle.
    Le banc `tools/harness/real-bench.js` mesure le jeu et compare à ces fiches (écart toléré : 5 % depuis la refonte R14 ; 10 % avant).
    Refonte R14 : fiches revérifiées sur des sources publiques (docs/refonte/R14/sources.md) ; corrigées : midget (masse, longueur, largeur),
@@ -57,8 +57,9 @@ const Real = (() => {
   /* distance d'arrêt depuis v1 : décélération B·aero(v)·surface (carPerf : le freinage suit l'adhérence des pneus, appui compris) */
   function dBrk(B, a, v1) { let v = v1, x = 0; const h = 0.002; while (v > 0.05) { const d = B * aeroF(a, v); v -= d * h; x += v * h; } return x; }
   /* facteurs à appliquer aux caractéristiques « jeu » d'une discipline pour qu'elle ait celles de sa fiche */
-  function factors(id) {
-    const d = discOf(id), R = sheetOf(id, d), key = d && d.era ? d.era : id; if (cache[key]) return cache[key]; if (!R || !d) return null;
+  function factors(id, w) {          // w : part de la fiche (1 : toute la fiche)
+    w = w == null ? Phys.fiche : w; const sim = w === 1;
+    const d = discOf(id), R = sheetOf(id, d), key = (d && d.era ? d.era : id) + ':' + w; if (cache[key]) return cache[key]; if (!R || !d) return null;
     const B = CFG.carBase, k = d.k, a = Epoques.aero(id), S = surfK(d, R);
     const vT = R.v / 3.6, v1 = R.acc[0] / 3.6, vb = R.brk[0] / 3.6, vg = Math.min(100, R.brk[0]) / 3.6;
     let lo = 0.5, hi = 40; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (tAcc(m, vT, v1) > R.acc[1]) lo = m; else hi = m; }
@@ -67,12 +68,13 @@ const Real = (() => {
     /* refonte R14 : en Réaliste, le carburant alourdit la voiture (carPerf, 05-car.js : accélération × (1 − 0,9 fm), freinage × (1 − 0,6 fm),
        adhérence × (1 − 0,35 fm), pointe × (1 − 0,08 fm)). La fiche vaut à mi-course, réservoir à moitié plein : sans cette correction,
        la voiture était 4 % trop lente en accélération et freinait 3 % trop long, dans toutes les disciplines */
-    const fm0 = 0.5 * FUEL.tank * FUEL.kg / 1500;
+    const fm0 = !sim ? 0 : 0.5 * FUEL.tank * FUEL.kg / 1500;
+    const part = (x) => Math.max(x, Math.pow(x, w));          // jamais moins bien que la vraie voiture (kart : il accroche plus en vrai que dans l'ancien jeu)
     const F = {
       v: vT / (B.vMax * k.vMax) / (1 - 0.08 * fm0),
-      a: A / (B.accel * k.accel) / (1 - 0.9 * fm0),
-      b: brake / (B.brake * k.brake * S.brk) / (1 - 0.6 * fm0),
-      g: R.g * G9 / (B.grip * k.grip * S.lat * aeroF(a, vg)) / (1 - 0.35 * fm0),
+      a: Math.pow(A / (B.accel * k.accel), w) / (1 - 0.9 * fm0),
+      b: part(brake / (B.brake * k.brake * S.brk)) / (1 - 0.6 * fm0),
+      g: part(R.g * G9 / (B.grip * k.grip * S.lat * aeroF(a, vg))) / (1 - 0.35 * fm0),
       m: R.m, base: Math.max(d.minM ? d.minM : (typeof VEH_DIM !== 'undefined' && VEH_DIM[d.body] ? VEH_DIM[d.body][2] : 700), CFG.car.mass + (k.mass || 0))
     };
     return (cache[key] = F);
@@ -96,25 +98,26 @@ const Real = (() => {
   /* mesure « jeu » d'une discipline, de façon analytique (le banc mesure, lui, la vraie voiture en course) */
   function gameSheet(id, real) {
     const d = discOf(id), R = sheetOf(id, d); if (!R || !d) return null;
-    const B = CFG.carBase, k = d.k, a = Epoques.aero(id), S = surfK(d, R), F = real ? factors(id) : { v: 1, a: 1, b: 1, g: 1, m: null };
+    const B = CFG.carBase, k = d.k, a = Epoques.aero(id), S = surfK(d, R), F = real ? factors(id, 1) : { v: 1, a: 1, b: 1, g: 1, m: null };
     const fm = real ? 0.5 * FUEL.tank * FUEL.kg / 1500 : 0;          // R14 : à mi-course, réservoir à moitié plein (voir factors)
     const vMax = B.vMax * k.vMax * F.v * (1 - 0.08 * fm), A = B.accel * k.accel * F.a * (1 - 0.9 * fm), Br = B.brake * k.brake * S.brk * F.b * (1 - 0.6 * fm), vg = Math.min(100, R.brk[0]) / 3.6;
     return { v: vMax * 3.6, acc: tAcc(A, vMax, R.acc[0] / 3.6), brk: dBrk(Br, a, R.brk[0] / 3.6), g: B.grip * k.grip * S.lat * aeroF(a, vg) * F.g * (1 - 0.35 * fm) / G9, m: real ? F.m : Math.max(VEH_DIM[d.body] ? VEH_DIM[d.body][2] : 700, CFG.car.mass + (k.mass || 0)) };
   }
-  return { factors, apply, bankK, bankAt, gameSheet, surfK };
+  const on = () => !(typeof KartFun !== 'undefined' && KartFun.active());          // le Kart fun garde ses propres chiffres
+  return { on, factors, apply, bankK, bankAt, gameSheet, surfK };
 })();
 
-/* ---------- branchements (mode Réaliste seulement) ---------- */
+/* ---------- branchements ---------- */
 {
   /* caractéristiques de la vraie catégorie, appliquées à chaque voiture quand sa discipline est posée */
   const ad = applyDiscipline;
-  applyDiscipline = function (car, d) { ad(car, d); if (Phys.real) Real.apply(car, d || DISCIPLINES[0]); };
+  applyDiscipline = function (car, d) { ad(car, d); if (Real.on()) Real.apply(car, d || DISCIPLINES[0]); };
   /* plateau multi-classes : reDiscipline (15n-race.js) retire la fiche de la classe d'origine et pose celle de la nouvelle */
   /* dévers : dans les virages relevés, la voiture tient plus fort (carPerf est lu par la physique, l'IA et les aides) */
   const cp = carPerf;
   carPerf = function (car, out) {
     out = cp(car, out); out.bankK = 1;
-    if (Phys.real && car.pj && car.pj.bank > 0.002) { out.bankK = Real.bankK(out.grip, car.pj.bank); out.grip *= out.bankK; }
+    if (Phys.bank && !car.fun && car.pj && car.pj.bank > 0.002) { out.bankK = Real.bankK(out.grip, car.pj.bank); out.grip *= out.bankK; }
     return out;
   };
 }

@@ -30,8 +30,8 @@ const Eng = (() => {
     const pf = carPerf(p, {}), curve = isFinite(Track.cornerRadius(p.pj.s, 0)), slip = Math.abs(p.vl || 0) / (v + 3);
     if (curve) {
       tel.corner += dt;
-      if (Math.abs(p.steer) > 0.85 && slip < 0.08 && Math.abs(p.aLat || 0) > 0.8 * pf.grip) tel.us += dt;          // volant en butée, la voiture glisse de l'avant
-      if (slip > 0.14 && p.steer * (p.w || 0) < 0) tel.os += dt;                                                   // l'arrière glisse et on contre-braque
+      if (Math.abs(p.steer) > 0.85 && (p.tx || 0) < 1.3 && Math.abs(p.aLat || 0) > 0.8 * pf.grip) tel.us += dt;          // volant en butée, la voiture glisse de l'avant
+      if (slip > Math.max(0.14, 1.5 * (p.P.apT || 0)) && p.steer * (p.w || 0) < 0) tel.os += dt;                                                   // l'arrière glisse et on contre-braque
     } else {
       tel.straight += dt; if (v > 0.975 * pf.vMax) tel.lim += dt;
     }

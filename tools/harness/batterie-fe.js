@@ -7,11 +7,11 @@
      lever le pied avant les freinages, temps sous le plafond de vitesse. Réussite : aucune panne.
    - --plein : budget divisé par 20, personne n'économise ; on mesure ce qu'une course À FOND consommerait de la vraie batterie
      (1 = toute la batterie). C'est la mesure qui cale FE_FIT (js/15p-cats2.js) ; la cible est FE_NEED du mode.
-   Usage : node tools/harness/batterie-fe.js [--tracks=city,roads,rovalin,corniche] [--modes=0,1,2] [--seed=777] [--plein] */
+   Usage : node tools/harness/batterie-fe.js [--tracks=city,roads,rovalin,corniche] [--modes=0,1] [--seed=777] [--plein] */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const tracks = arg('tracks', 'city,roads,rovalin,corniche').split(','), modes = arg('modes', '0,1,2').split(',').map(Number), seed = +arg('seed', 777), plein = process.argv.includes('--plein');
-const MODE = ['Arcade', 'Simulation', 'Réaliste'];
+const tracks = arg('tracks', 'city,roads,rovalin,corniche').split(','), modes = arg('modes', '0,1').split(',').map(Number), seed = +arg('seed', 777), plein = process.argv.includes('--plein');
+const MODE = ['Facile', 'Réaliste'];
 (async () => {
   const br = await L.browser(); let bad = 0; const rows = [];
   for (const phys of modes) for (const tid of tracks) {

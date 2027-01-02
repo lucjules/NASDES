@@ -35,11 +35,11 @@ const QUE = arg('que', '');          // discipline:circuit,circuit
     if (!want && !WRITE) { bad++; console.log('ÉCHEC ' + d + ':' + t + ' : pas de temps au tour (lancer --ecrire)'); continue; }
     if ((n++) % STEP) continue;
     const got = await page.evaluate(one, [d, t, 0]); (out[d] = out[d] || {})[t] = +got.toFixed(1);
-    if (WRITE) { if (i % Math.max(1, Math.floor(T.length / 3)) === 0) (real[d] = real[d] || []).push(await page.evaluate(one, [d, t, 2]) / got); continue; }
+    if (WRITE) { if (i % Math.max(1, Math.floor(T.length / 3)) === 0) (real[d] = real[d] || []).push(await page.evaluate(one, [d, t, 1]) / got); continue; }
     const e = got / want - 1; worst = Math.max(worst, Math.abs(e)); if (Math.abs(e) > 0.06) { bad++; console.log('ÉCHEC ' + d + ':' + t + ' : ' + got.toFixed(1) + ' s en piste, ' + want + ' s annoncées'); }
   }
   if (WRITE) {
-    const src = "'use strict';\n/* Vrais temps au tour, en secondes : un pilote moyen seul en piste, en conduite Arcade, par discipline et par circuit. Fichier écrit par\n   tools/audit/tours-vrais.js --ecrire (ne pas le corriger à la main). TOUR_REAL : ce que la conduite Réaliste ajoute (la Simulation : 1 %) */\nconst TOURS = {\n" +
+    const src = "'use strict';\n/* Vrais temps au tour, en secondes : un pilote moyen seul en piste, en conduite Facile, par discipline et par circuit. Fichier écrit par\n   tools/audit/tours-vrais.js --ecrire (ne pas le corriger à la main). TOUR_REAL : ce que la conduite Réaliste ajoute */\nconst TOURS = {\n" +
       Object.entries(out).map(([d, o]) => '  ' + d + ': { ' + Object.entries(o).map(([t, v]) => t + ': ' + v).join(', ') + ' }').join(',\n') + '\n};\nconst TOUR_REAL = { ' + Object.entries(real).map(([d, v]) => d + ': ' + med(v).toFixed(2)).join(', ') + ' };\n';
     fs.writeFileSync(FILE, src); console.log('écrit : ' + Object.keys(out).length + ' disciplines, ' + n + ' temps');
   } else console.log(bad ? bad + ' échec(s)' : 'ok    ' + Math.ceil(n / STEP) + ' temps au tour justes, écart au plus ' + (worst * 100).toFixed(1) + ' %');
