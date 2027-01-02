@@ -200,7 +200,7 @@ const MiniMap = (() => {
 
 /* ---------- réglages (menu RÉGLAGES et CALIBRAGE) : chaque option = index dans `opts`, sauvegardé avec la progression ----------
    g : groupe d'affichage · only : visible seulement en course rapide (quick), en carrière (career) ou si l'écran est tactile (touch) */
-const SKILL_PRESETS = [[10, 'Débutant'], [30, 'Amateur'], [50, 'Pro'], [70, 'Expert'], [90, 'Légende']];      // niveau des adversaires (0-100)
+const SKILL_PRESETS = [[10, 'Débutant'], [30, 'Amateur'], [50, 'Confirmé'], [70, 'Expert'], [90, 'Légende']];      // niveau des adversaires (0-100)
 const SETTINGS = [
   { key: 'skill', g: 'race', only: 'quick', type: 'range', label: 'Niveau des adversaires', hint: 'De 0 (débutant) à 100 (légende) : allure, erreurs et gains', opts: SKILL_PRESETS },
   { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie', opts: ['Arcade', 'Simulation', 'Réaliste'] },
@@ -222,7 +222,7 @@ const SETTINGS = [
   { key: 'ballast', g: 'race', label: 'Lest des vainqueurs (carrière)', hint: '10 kg par victoire de la saison, 50 kg au plus (moins pour une petite voiture) : la voiture accélère, freine et tourne un peu moins bien', opts: ['Non', 'Oui'] },
   { key: 'revgrid', g: 'race', label: 'Grille inversée (carrière)', hint: 'À la course principale, les 8 premiers des qualifications (ou du championnat, sans qualifications) partent dans l\'ordre inverse', opts: ['Non', 'Oui'] },
   { key: 'teamOrders', g: 'race', label: 'Ordres d\'équipe (carrière)', hint: 'Le 2e pilote laisse passer le 1er quand ils se suivent. Dans ton écurie : ta consigne. Ne pas obéir mécontente l\'écurie', opts: ['Non', 'Oui'] },
-  { key: 'aiAdapt', g: 'race', label: 'IA adaptative', hint: 'Après chaque course : podium, adversaires 3 points plus forts ; dernier tiers, 3 points plus faibles', opts: ['Non', 'Oui'] },
+  { key: 'aiAdapt', g: 'race', only: 'quick', label: 'IA adaptative', hint: 'Après chaque course : podium, adversaires 3 points plus forts ; dernier tiers, 3 points plus faibles', opts: ['Non', 'Oui'] },
   { key: 'chaos', g: 'race', label: 'Erreurs de l\'IA', hint: 'Sorties de piste et accrochages entre adversaires', opts: ['Rares', 'Normales', 'Fréquentes'] },
   { key: 'clutch', g: 'drive', label: 'Embrayage au départ', hint: 'Boîte manuelle, départ arrêté : dose les gaz aux feux (trop = patinage, pas assez = calage)', opts: ['Non', 'Oui'] },
   { key: 'qualy', g: 'race', label: 'Qualifications', hint: 'Un tour lancé seul en piste décide de la grille', opts: ['Non', 'Oui'] },
@@ -230,7 +230,7 @@ const SETTINGS = [
   { key: 'pitmode', g: 'assist', label: 'Arrêts aux stands', hint: 'Pilotés : tu entres dans la voie, limiteur (E, Y à la manette, bouton au doigt), arrêt dans ta boîte · Automatiques : le pilote auto s\'en charge', opts: ['Automatiques', 'Pilotés'] },
   { key: 'pitgame', g: 'assist', label: 'Mini-jeu des mécanos', hint: 'Appuie (E, Y à la manette, bouton au doigt) quand le curseur est dans la zone verte pour gagner du temps', opts: ['Non', 'Oui'] },
   { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },
-  { key: 'coach', g: 'race', only: 'career', label: 'Adaptation automatique', hint: 'Tes dernières courses rendent les adversaires un peu plus rapides ou plus lents (2 % au plus)', opts: ['Non', 'Oui'] },
+  { key: 'coach', g: 'race', only: 'career', label: 'Adaptation automatique', hint: 'À la fin de chaque saison, ton classement rend les adversaires un peu plus rapides ou plus lents (2 % au plus)', opts: ['Non', 'Oui'] },
   { key: 'assist', g: 'assist', label: 'Aide à la direction', hint: 'Garde ton couloir quand tu lâches la direction ; elle s\'efface dès que tu braques · Réduit aussi tes dégâts juste après le départ', opts: ['Aucune', 'Légère', 'Forte'] },
   { key: 'brakeA', g: 'assist', label: 'Aide au freinage', hint: 'Légère : coupe le gaz quand tu arrives trop vite dans un virage · Forte : freine aussi à ta place', opts: ['Aucune', 'Légère', 'Forte'] },
   { key: 'abs', g: 'assist', label: 'ABS', hint: 'Sans : pédale à fond, les roues se bloquent, la voiture tire tout droit et use ses pneus ; juste avant, elle freine un peu plus fort. Pour une manette ou un pédalier · Sans effet sur terre, en drift et en rallycross', opts: ['Non', 'Oui'] },

@@ -238,7 +238,6 @@ Object.assign(I18N.en, {
 "Arcade": "Arcade",
 "Extrêmes": "Extreme",
 "Adaptation automatique": "Auto adaptation",
-"Tes dernières courses rendent les adversaires un peu plus rapides ou plus lents (2 % au plus)": "Your recent races make opponents slightly faster or slower (2% at most)",
 "Aide à la conduite": "Driving assist",
 "Légère : garde ton couloir quand tu lâches la direction, coupe le gaz avant un mur · Forte : quasi automatique · Les deux réduisent tes dégâts juste après le départ": "Light: holds your lane when you let go of the steering, cuts the throttle before a wall · Strong: nearly automatic · Both reduce your damage just after the start",
 "Aucune": "None",

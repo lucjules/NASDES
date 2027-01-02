@@ -91,6 +91,8 @@ const CFG = {
       { name: 'J\'ai déjà joué', hint: 'Un petit coup de main, la bonne ligne dans les virages, et des adversaires de bon niveau.', skill: 45, opt: { assist: 1, brakeA: 1, rline: 1, esp: 1, abs: 1, tc: 2, hint: 1, autogas: 0, gearbox: 0 } },
       { name: 'Je gère tout', hint: 'Aucune aide : ni direction, ni freinage, ni ligne au sol, ni stabilité, ni ABS, ni antipatinage, ni gaz automatique, boîte manuelle. C\'est toi qui conduis, contre des adversaires rapides.', skill: 65, opt: { assist: 0, brakeA: 0, rline: 0, esp: 0, abs: 0, tc: 0, hint: 0, autogas: 0, gearbox: 1 } }
     ],
+    /* niveau ajouté selon la catégorie (refonte 2027, QCM ia-11) : facile en karting, dur en Grand Prix. Il s'ajoute au niveau choisi (Career.level) */
+    catLv: { kart: -15, late: -10, midget: -10, legends: -10, mower: -10, freg: -5, truck: -5, mod: -5, tour: -5, fesp: 5, endu: 5, fe: 5, indy: 5, stock: 5, sprint: 5, hyper: 10, gp: 15 },
     divs: [     // 3 divisions par catégorie · pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
       { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.96, mist: 1.3, prog: 0, pay: 0.58, promote: 5, relegate: 0, col: '#38e07b' },
       { name: 'Division Nationale', short: 'NATIONALE', pace: 0.98, mist: 1.15, prog: 10, pay: 0.8, promote: 4, relegate: 4, col: '#4db5ff' },
@@ -126,7 +128,7 @@ const CFG = {
       { id: 'clean', make: () => ({ target: 0, reward: 3000, text: 'Aucun abandon de toute la saison' }) },
       { id: 'rival', make: () => ({ target: 1, reward: 4000, text: 'Finir devant ton rival au championnat' }) }
     ],
-    coach: { step: 0.003, cap: 0.015 }   // adaptation automatique : ± 0,3 % d'allure adverse par manche, plafonnée à ± 1,5 %
+    coach: { step: 0.006, cap: 0.015 }   // adaptation automatique : ± 0,6 % d'allure adverse à la fin de chaque saison, plafonnée à ± 1,5 %
   },
   car: { length: 4.8, width: 1.96, wheelbase: 2.9, mass: 1500 },
   phys: {

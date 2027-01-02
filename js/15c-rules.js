@@ -10,6 +10,15 @@ for (const id in TRACKS) if (TRACKS[id].field && FIELD[id] == null) FIELD[id] = 
    médiane de 194 courses simulées.
    Avant, durées de course, minutes affichées et médailles du chrono prenaient le temps du stock-car pour toutes les catégories :
    une course « 5 min » durait 4 min en Formule GP, l'or était donné en monoplace et inaccessible en tondeuse */
+/* refonte 2027 (fil 1.2) : plateau « Auto » de la course rapide : le vrai nombre de voitures de chaque sport sur ordinateur, six sur dix sur téléphone ou tablette
+   (jamais moins de dix, sauf si le sport en a moins). Un petit circuit (moins de 1,3 km) garde sa limite (FIELD). k : catégorie, ou objet DISC */
+const GRID_REAL = { stock: 36, truck: 36, retro: 36, late: 26, legends: 24, smod: 24, indy: 27, gt: 30, hyper: 30, proto: 30, gp: 22, fesp: 22, fe: 22, freg: 30, tour: 26, heavy: 16, kart: 24, midget: 24, sprint: 24, dirt: 24, rx: 6 };
+function gridAuto(k, tid) {
+  const D = k && typeof k === 'object' ? k : DISC[(CAT[k] || {}).disc] || DISC[k] || {}, t = TRACKS[tid] || {}, lim = FIELD[tid] || 22;
+  let n = Math.min(GRID_REAL[D.id] || D.fieldDef || lim, D.field || 36, t.len > 1300 ? 36 : lim, CFG.race.maxCars || 36);
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) n = Math.min(n, Math.max(10, Math.round(n * 0.6)));
+  return n;
+}
 const LAP_K = { stock: 1, gt: 0.96, gp: 0.85, fesp: 0.88, hyper: 0.86, proto: 0.94, fe: 0.91, indy: 0.89, truck: 1.08, retro: 1.14, late: 1.04, legends: 1.2, smod: 0.99, dirt: 0.98,
   midget: 1.04, sprint: 0.95, rx: 1.02, drift: 1.1, monster: 1.27, kart: 1.34, mower: 1.78, derby: 1.5, tour: 1.05, heavy: 1.38 };
 /* audit 6 : camion, rétro, Legends et monster recalés après leur rééquilibrage (camion +3 %, rétro +4 %, Legends +7 %, monster +22 % :
@@ -142,7 +151,7 @@ const Rules = {
   /* même calcul que setupField (et la limite de la catégorie, 15p), mais avant de charger le circuit : sert à dessiner le bon nombre de boîtes */
   fieldSize(G, tid) {
     const sp = G.special, len = G.cars.length; if (sp && sp.id === 'rejeu') return clamp(sp.n | 0, 1, len);          // replay gardé : les stands de la course filmée
-    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && Save.quick.last.field) || (G.curDisc && G.curDisc.fieldDef) || FIELD[tid] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
+    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && (Save.quick.last.field || gridAuto(G.curDisc || DISC.stock, tid))) || (G.curDisc && G.curDisc.fieldDef) || FIELD[tid] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
     const D = G.curDisc; if (D && D.field && (!sp || sp.id !== 'duo')) n = Math.min(n, D.field);
     if (sp && sp.id === 'ta') n = 1;
     return Math.max(1, n);

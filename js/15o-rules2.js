@@ -123,12 +123,12 @@ Rules.WHY.limits = 'limites de piste';
     for (const c of this.cars) { c.limitsN = 0; c.grain = 0; }
     this.race.redDone = false; this.race.red = false; this.race.redGrid = false; this.race.tOff = 0; this.rcLog = []; RedFlag.reset(); VscDelta.off(this);
   };
-  /* IA adaptative : après chaque course, le niveau des adversaires suit tes résultats */
+  /* IA adaptative (course rapide ; en carrière le niveau ne bouge qu'à la fin de la saison, Career.coachEnd) : après chaque course, le niveau des adversaires suit tes résultats */
   G.aiAdapt = function () {          // R8 : appelé par Game.settle
     const p = this.player, R = this.race;
-    if (!Save.opt.aiAdapt || this.special || this.netRun || !this.report) return;
+    if (!Save.opt.aiAdapt || this.mode === 'career' || this.special || this.netRun || !this.report) return;
     const n = this.fieldN || 22, rank = p.out ? n : (p.finishPos || p.rank), d = rank <= 3 ? 3 : rank > n * 0.66 ? -3 : 0; if (!d) return;
-    if (this.mode === 'career' && this.career) this.career.skill = clamp(this.career.skill + d, 0, 100); else if (Save.quick && Save.quick.last) Save.quick.last.skill = clamp(Save.quick.last.skill + d, 0, 100);
+    if (Save.quick && Save.quick.last) Save.quick.last.skill = clamp(Save.quick.last.skill + d, 0, 100);
     this.detail(T('IA adaptative : niveau des adversaires {d}', { d: (d > 0 ? '+' : '') + d }), 2200); this.persist(); void R;
   };
   /* erreurs de l'IA : calmes, normales ou chaotiques */

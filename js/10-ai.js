@@ -84,6 +84,12 @@ const AI = (() => {
      la création de l'IA (grille de la course rapide triée par talent, pilotes des modes histoire, consignes de course, pilotage auto…).
      Avant, la voiture gardait la trajectoire de son talent de départ : en course rapide, le talent affiché ne disait presque plus rien
      de son rythme (corrélation entre le talent et le tour seul en piste : 0,23) */
+  /* refonte 2027 (QCM ia-9 : « qu'on ne les distance pas hyper facilement même avec une meilleure voiture ») : dans chaque grille, un pilote sur cinq (trois au
+     moins) est vraiment rapide, au lieu d'un ou deux au hasard. Les meilleurs le restent, seul leur écart se resserre ; les autres ne changent pas */
+  function front(cars) {
+    const L = cars.filter((c) => c.ai && c !== Game.player).sort((a, b) => b.ai.skill - a.ai.skill), n = Math.min(L.length, Math.max(3, Math.round(L.length / 5)));
+    for (let i = 0; i < n; i++) { const A = L[i].ai, s = 0.98 - 0.07 * i / Math.max(1, n - 1); if (A.skill < s) { A.skill = s; tune(A); } }
+  }
   function tune(A) { const skE = paceSk(A); A.lineK = clamp(0.72 + 0.28 * skE, 0, 1); A.lOff = (((A.ph * 7.31) % 1) - 0.5) * 1.4 * (1 - skE); A.skT = A.skill; }
 
   /* lot 7 : fidélité à la ligne = talent du pilote × niveau des adversaires (Diff.line) ; le mode Réaliste ajoute un cran */
@@ -359,7 +365,9 @@ const AI = (() => {
       const zone = ai.vcD > 0 && ai.vcL < 0.88 * v, dBr = zone ? (v * v - ai.vcL * ai.vcL) / (2 * Math.max(4, ai.abUsed || 8)) : 0, dZ = zone ? Math.max(0, ai.vcD - dBr) : 1e9, tZ = dZ / Math.max(5, v);
       const kZ = zone && Line.ready ? Line.kapAt(pj.s + ai.vcD, true) : 0, late = zone ? (0.04 + 0.09 * aT) * dBr : 0, gain = Math.max(0, cloT) * 4 * (1 - Math.exp(-Math.min(tZ, 30) / 4)), gZ = gapT - gain, inS = !hazard && !st0 && Math.abs(kZ) > 1 / 400 ? Math.sign(kZ) : 0;
       const oval = LINE_TW < 1, bend = !oval && Math.abs(T.curvAt(pj.s)) > 1 / 400 && v * v * Math.abs(T.curvAt(pj.s)) > 0.5 * pf.grip, near2 = gapT < 1.5 + 1.1 * Math.max(0, cloT) + 1.5 * aT;
-      const clean = cloT > 0.6 + 2.5 * st0 && near2 && !bend && ((gapT + 2 * LL + 1) < gain || (oval && !(tZ < 3))), dive = inS && aT > 0.12 && tZ < 1.6 && gapT < 3 + 7 * aT && gZ < late - 0.45 * LL, beside = inS && near2 && cloT > 0.6 && !bend && gZ < 0.3 * late - 0.8;
+      /* il freine plus tôt que moi : tant que nous freinons tous les deux, l'écart de vitesse reste, et je me rapproche encore */
+      const gB = zone && tZ < 0.9 ? gZ - 0.7 * Math.max(0, cloT) * (v - ai.vcL) / Math.max(4, ai.abUsed || 8) : gZ;
+      const clean = cloT > 0.6 + 2.5 * st0 && near2 && !bend && ((gapT + 2 * LL + 1) < gain || (oval && !(tZ < 3))), dive = inS && aT > 0.12 && tZ < 1.6 && gapT < 4 + 9 * aT && gB < late - 0.45 * LL, beside = inS && near2 && cloT > 0.6 && !bend && gZ < 0.3 * late - 0.8;
       const want = hazard || plante || (xo && tgDs < 30 && (!road || (cloT > -1 && !bend))) || (road ? clean || dive || beside : tgDs < 28 + 16 * aT && (vTop > tg.vs + 0.7 + 2.5 * st0 || (car.draft > 0.25 && ai.aggr + ai.skill > 0.95 && !st0)));
       if (window.DBG) ai.etat = 'gT' + gapT.toFixed(1) + ' c' + cloT.toFixed(1) + ' tZ' + tZ.toFixed(1) + ' gZ' + gZ.toFixed(1) + ' L' + late.toFixed(1) + ' in' + inS + (clean ? ' clean' : '') + (dive ? ' dive' : '') + (beside ? ' beside' : '') + (want ? ' W' : '') + (bend ? ' bend' : '') + 'c' + ai.cool.toFixed(1) + (st0 ? 'st' + st0 : ''); //DBG
       if (want) {
@@ -606,7 +614,7 @@ const AI = (() => {
       }
     }
   }
-  return { make, tune, control, gripOf, speedLimit, sync, aiSt };
+  return { make, front, tune, control, gripOf, speedLimit, sync, aiSt };
 })();
 
 /* ---------- lot 4 de la refonte : l'humeur des pilotes ----------

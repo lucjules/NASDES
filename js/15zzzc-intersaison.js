@@ -47,6 +47,7 @@
       if (m.h2h) { const mate = cr.drivers[Meta.mateOf(cr)]; h += row(T('Duel avec {m}', { m: m.mate ? escH(m.mate) : mate ? escH(mate.name) : T('ton coéquipier') }), T('qualifs {a}–{b} · courses {c}–{d}', { a: m.h2h.q[0], b: m.h2h.q[1], c: m.h2h.r[0], d: m.h2h.r[1] }), m.h2h.r[0] + m.h2h.q[0] * 0.5 > m.h2h.r[1] + m.h2h.q[1] * 0.5 ? 'ok' : 'no'); }
       if (m.goal) h += row((m.goal.ok ? '✓ ' : '✗ ') + T('Objectif de l\'écurie'), escH(Pilote.goalText(m.goal)) + (m.goal.pay ? ' · +' + fmtMoney(m.goal.pay) : ''), m.goal.ok ? 'ok' : 'no');
       if (m.status0) h += row(T('Statut'), m.status0 === m.status ? stat(m.status) : stat(m.status0) + ' → ' + stat(m.status), m.status < m.status0 ? 'ok' : m.status > m.status0 ? 'no' : '');
+      if (m.coach) h += '<div class="note">' + T('Adaptation : adversaires {n} % d\'allure.', { n: (m.coach > 0 ? '+' : '') + String(m.coach).replace('.', ',') }) + '</div>';          // le niveau ne change qu'ici (Career.coachEnd)
       if (m.cId) h += row((m.cOk ? '✓ ' : '✗ ') + T('Sponsor'), '<b>' + escH(T(m.cBrand)) + '</b> · ' + escH(Career.contractText(m.cId, m.cTarget)), m.cOk ? 'ok' : 'no');
       { const n = Journal.latest(cr); if (n && n.k === 's' && n.s === m.season) h += '<div class="jline" style="margin:10px 0 0"><small>' + T('La Gazette du paddock') + '</small><b>' + escH(Journal.title(cr, n)) + '</b></div>'; }          // le titre du journal ; l'article est dans la page Journal
       $('seInfo').innerHTML = card(T('TA SAISON'), h);

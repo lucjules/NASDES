@@ -112,14 +112,14 @@ const L = require('./lib.js');
     };
     out.ordre = [ordre(0), ordre(1)];
     /* adaptations : trois victoires de suite */
-    const suite = (set) => { const cr = neuve('stock', set); G.applyOptions(); const p0 = Diff.pace; for (let k = 0; k < 3; k++) { Career.coach(cr, 1, !!Save.opt.coach); G.report = {}; G.player.out = false; G.player.finishPos = 1; G.aiAdapt(); } G.applyOptions(); return Diff.pace / p0 - 1; };
+    const suite = (set) => { const cr = neuve('stock', set); G.applyOptions(); const p0 = Diff.pace; for (let k = 0; k < 3; k++) { Career.coach(cr, 1); G.report = {}; G.player.out = false; G.player.finishPos = 1; G.aiAdapt(); } G.applyOptions(); const mid = Diff.pace / p0 - 1; if (Save.opt.coach) Career.coachEnd(cr, 1); G.applyOptions(); return [mid, Diff.pace / p0 - 1]; };
     out.coach = suite({ coach: 1 }); out.adapt = suite({ aiAdapt: 1 }); out.rien = suite({});
     Object.assign(Save.opt, keep); NASDES.Hist.auto = null; G.setMode(null); return out;
   });
   ok(car6.lest && car6.sans, 'lest des vainqueurs : pris au départ, gardé après les réglages, retiré ensuite');
   ok(car6.grille0 && car6.grille1, 'grille inversée : la grille du QG est celle du départ, 8 premiers retournés, avec et sans qualifications');
   ok(car6.ordre[1] < 18 && car6.ordre[0] > 19.9, 'ordres d\'équipe : ton coéquipier, 2e pilote, te laisse passer en ' + car6.ordre[1].toFixed(0) + ' s (sans l\'option : il reste devant)');
-  ok(car6.coach > 0 && car6.coach <= 0.0201 && car6.adapt > 0 && Math.abs(car6.rien) < 1e-9, 'adaptations : trois victoires rendent les adversaires plus rapides (' + [car6.coach, car6.adapt].map((x) => '+' + (100 * x).toFixed(1) + ' %').join(', ') + ')');
+  ok([car6.coach[0], car6.adapt[1], car6.rien[1]].every((x) => Math.abs(x) < 1e-9) && car6.coach[1] > 0 && car6.coach[1] <= 0.0201, 'adaptation : en carrière, rien en cours de saison, puis +' + (100 * car6.coach[1]).toFixed(1) + ' % à la fin après trois victoires');
 
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(bad ? 'ÉCHEC' : 'TOUT PASSE'); await br.close(); L.close(); process.exit(bad ? 1 : 0);

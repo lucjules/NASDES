@@ -292,6 +292,7 @@ const Game = {
       const ais = gridCars.filter((c) => c !== this.player && c.ai), sk = ais.map((c) => [c.ai.skill + 0.45 * this.rand(), c.ai.skill]).sort((a, b) => b[0] - a[0]);
       ais.forEach((c, i) => { c.ai.skill = sk[i][1]; });
     }
+    AI.front(gridCars);
     Rules.setupStages(this); HudX.reset();
     const rk = career ? (k) => Save.ceff(this.career, k) : !sp ? Save.qeff : null;         // règles : celles de la carrière ou de la course rapide
     this.noCautions = !!rk && !rk('yellow'); this.noSC = D.sc === false;          // noSC : pas de voiture de sécurité avant qu'elle existe, mais des drapeaux jaunes et le drapeau rouge
@@ -849,9 +850,9 @@ const Game = {
   applyOptions() {
     const o = this.profile.opt, d = CFG.diff[o.diff], C = CFG.career;
     if (this.mode === 'career') {
-      const cr = this.career, dv = C.divs[cr.div] || C.divs[0], v = Career.venue(cr), dk = diffFromSkill(cr.skill);
+      const cr = this.career, dv = C.divs[cr.div] || C.divs[0], v = Career.venue(cr), dk = diffFromSkill(Career.level(cr)), pk = diffFromSkill(cr.skill);          // pk : les gains suivent le niveau choisi, pas la catégorie (sa part est déjà dans ecoOf)
       this.venue = v;
-      Diff.line = dk.line; Diff.pace = dv.pace * dk.pace * (1 + (o.coach ? cr.coach.adj : 0)); Diff.mist = dv.mist * dk.mist * v.mist; Diff.prog = 1; Diff.pay = dv.pay * dk.pay * v.pay * ecoOf(cr);         // division × niveau choisi × manche × échelle de la catégorie
+      Diff.line = dk.line; Diff.pace = dv.pace * dk.pace * (1 + (o.coach ? cr.coach.adj : 0)); Diff.mist = dv.mist * dk.mist * v.mist; Diff.prog = 1; Diff.pay = dv.pay * pk.pay * v.pay * ecoOf(cr);         // division × niveau choisi × manche × échelle de la catégorie
       Cond.grip = v.grip; Cond.wear = v.wear; Cond.mist = v.mist; Cond.pay = v.pay; Cond.pts = v.pts;
     } else {
       this.venue = null;
@@ -1061,7 +1062,7 @@ const Game = {
         cs.ctr = Meta.teamStandings(cr).findIndex((r) => r.t === Meta.ptOf(cr)) + 1;
       }
       if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Argent.rivalPay(cr, v);
-      cs.beat = rivalPay > 0; cs.venue = v.name; cs.coach = Career.coach(cr, cs.rank, !!pr.opt.coach);
+      cs.beat = rivalPay > 0; cs.venue = v.name; Career.coach(cr, cs.rank);
       cs.meta = Meta.recordRace(cr, core, v, cs.rank, out, cs.beat, kind === 'sprint');                  // salaire, personnel, record du circuit, statistiques
       { const gr = Recit.act1(cr) ? 0 : Meta.grudgeRival(cr); if (gr) { cr.rival = gr; cs.grudge = gr; } }       // un pilote que tu as beaucoup percuté devient ton rival (pas pendant le karting du récit : le rival, c'est Téo)
       cs.rival = this.cars[cr.rival].name;
@@ -1287,7 +1288,7 @@ const Game = {
   renderHub() {
     const cr = this.career, C = CFG.career, dv = C.divs[cr.div], v = this.venue || Career.venue(cr), st = Career.standings(cr), rv = this.cars[cr.rival];
     $('hubTitle').innerHTML = '<span style="color:' + dv.col + '">' + T(dv.name).toUpperCase() + '</span>';
-    $('hubSub').textContent = T('{k} · saison {s} · manche {a}/{b} · niveau {l}', { k: T((CAT[cr.cat] || CAT.stock).name), s: cr.season, a: cr.round + 1, b: Career.races(cr), l: cr.skill }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
+    $('hubSub').textContent = T('{k} · saison {s} · manche {a}/{b} · niveau {l}', { k: T((CAT[cr.cat] || CAT.stock).name), s: cr.season, a: cr.round + 1, b: Career.races(cr), l: Career.level(cr) }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
     $('hubMoney').textContent = fmtMoney(cr.money);
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>';
     const pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
@@ -1307,7 +1308,7 @@ const Game = {
     h += '<div class="hubcard"><h3>' + T('RIVAL') + '</h3><div><b style="color:#ff8a8a">★ #' + rv.num + ' ' + rv.name + '</b> · ' + T('{p} pts (toi : {m})', { p: cr.table[rv.id].p, m: me.p }) + '</div><div class="note" style="margin:2px 0 0">' + T('Finis devant lui : prime de {m}.', { m: fmtMoney(Argent.rivalPay(cr, v)) }) + ' ' + T('Rivalité {h}/10 · rancune {g}.', { h: Math.round(cr.heat || 0), g: Math.round((cr.drivers[cr.rival] && cr.drivers[cr.rival].grudge || 0) * 10) / 10 }) + '</div></div>';
     if (cr.last) h += '<div class="note">' + T('Dernière manche : {r} · +{p} pts ({v})', { r: cr.last.rank ? ord(cr.last.rank) : T('abandon'), p: cr.last.pts, v: T(cr.last.venue) }) + '</div>';
     { const di = Career.divInfo(cr); h += '<div class="note">' + T(di.flat ? 'Championnat du monde, niveau interne {n} : seuils et primes ci-contre.' : 'Division : primes {p} % de la régionale.', { n: T(dv.name), p: Math.round(di.pay / CFG.career.divs[0].pay * 100) }) + (di.upK ? ' ' + T('Monter : primes +{p} %.', { p: Math.round((di.upK - 1) * 100) }) : '') + '</div>'; }
-    h += '<div class="note">' + T('Niveau des adversaires : division {d} (allure {p} %), expérience +{a}, adaptation {c} % selon tes résultats récents.', { d: T(CFG.career.divs[cr.div].name), p: Math.round(CFG.career.divs[cr.div].pace * 100), a: CFG.career.divs[cr.div].prog, c: (cr.coach && cr.coach.adj > 0 ? '+' : '') + Math.round(((cr.coach && cr.coach.adj) || 0) * 1000) / 10 }) + '</div>';          // C37 : les trois mécanismes, pas seulement le dernier delta
+    h += '<div class="note">' + T('Niveau des adversaires : division {d} (allure {p} %), expérience +{a}, adaptation {c} %, revue à la fin de la saison.', { d: T(CFG.career.divs[cr.div].name), p: Math.round(CFG.career.divs[cr.div].pace * 100), a: CFG.career.divs[cr.div].prog, c: (cr.coach && cr.coach.adj > 0 ? '+' : '') + Math.round(((cr.coach && cr.coach.adj) || 0) * 1000) / 10 }) + '</div>';          // C37 : les trois mécanismes, pas seulement le dernier delta
     if (typeof Weekend !== 'undefined' && Weekend.fmtOf(cr.cat).playoffs && cr.div === CFG.career.divs.length - 1) h += '<div class="note">' + T('Phase finale : après la manche {n}, les 8 premiers repartent à 1 000 pts + 10 par victoire.', { n: Career.races(cr) - 3 }) + '</div>';
     if (Patron.on(cr)) h += '<div class="note">' + T('Fans : {b} · cote {a}/100 — un seul compteur : il ouvre sponsors et pilotes, et paie les produits dérivés. Tu conduis {d} ; tes compteurs personnels (XP, fans, interviews) restent les tiens, pas ceux du pilote engagé.', { a: Math.round(Career2.fanRating(cr)), b: fmtInt(cr.fans), d: escH(Patron.drv(cr, 0).name) }) + '</div>';
     $('hubNext').innerHTML = h;
