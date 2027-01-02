@@ -11,7 +11,7 @@
    flashback ; la pause ne fige rien (l'IA conduit pendant la pause, et quand l'onglet est caché).
    Si l'hôte s'en va pendant la course, l'IA reprend les voitures chez chacun et la course se finit sans lui.
    ===================================================================================================================== */
-const ROOM_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOM_MAX = 8, NET_HZ = 20, NET_DELAY = 0.1, LOBBY_TOPIC = 'ovalia-room-LOBBY';
+const ROOM_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOM_MAX = 8, NET_HZ = 20, NET_DELAY = 0.1, NET_MUET = 0.8, LOBBY_TOPIC = 'ovalia-room-LOBBY';
 const netId = (n) => { const b = new Uint8Array(n || 10); crypto.getRandomValues(b); let s = ''; for (const x of b) s += ROOM_ABC[x & 31]; return s; };
 const netNow = () => performance.now() / 1000;
 /* durée affichée au salon : un derby n'a pas de tours, il finit quand il ne reste qu'une voiture */
@@ -68,7 +68,8 @@ const NetRoom = {
     let track = TL.includes(c.track) ? c.track : TL[0], uc = '';
     if (fromNet && c.uc) { if (netGuestCirc(c.uc)) { track = 'usrnet'; uc = c.uc; } }          // circuit de l'hôte, inscrit temporairement
     else if (!fromNet && netUserTracks(k).includes(c.track)) { const own = netOwnCirc().find((x) => x.id === c.track); if (own) { track = c.track; try { uc = CircShare.encode(own); } catch (e) { uc = ''; } if (!uc) track = TL[0]; } }
-    return { cat: k, track, uc, laps: clamp(c.laps | 0, 0, 5), grid: clamp(c.grid | 0, 0, 1), start: clamp(c.start | 0, 0, 1), yellow: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).yellow ? 0 : clamp(c.yellow | 0, 0, 1),          // pas de neutralisation dans les sports sans drapeau jaune (drift, derby, monster), comme les qualifs qualy: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).quali ? 0 : clamp(c.qualy | 0, 0, 2), feAtk: clamp(c.feAtk == null ? Save.opt.feAtk | 0 : c.feAtk | 0, 0, 3),          // durée jusqu'à 25 % ; neutralisations seulement en salon privé
+    return { cat: k, track, uc, laps: clamp(c.laps | 0, 0, 5), grid: clamp(c.grid | 0, 0, 1), start: clamp(c.start | 0, 0, 1), yellow: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).yellow ? 0 : clamp(c.yellow | 0, 0, 1),          // pas de neutralisation dans les sports sans drapeau jaune (drift, derby, monster), comme les qualifs
+      qualy: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).quali ? 0 : clamp(c.qualy | 0, 0, 2), feAtk: clamp(c.feAtk == null ? Save.opt.feAtk | 0 : c.feAtk | 0, 0, 3),          // durée jusqu'à 25 % ; neutralisations seulement en salon privé
       skill: clamp(c.skill | 0, 0, 100), ai: clamp(c.ai | 0, 0, 39), weather: clamp(c.weather | 0, 0, W.opts.length - 1),
       sky: QUICK_SKIES.some((s) => s[0] === c.sky) ? c.sky : 'day', dmg: fun ? 0 : clamp(c.dmg | 0, 0, DM.opts.length - 1), phys: fun ? 0 : clamp(c.phys | 0, 0, PHYS_MODES.length - 1), rounds: NET_ROUNDS.some((r) => r[0] === c.rounds) ? c.rounds : 1, fun, era: Epoques.has(k) ? Epoques.clean(k, c.era) : '' };
   },
@@ -398,7 +399,7 @@ const NetRace = {
       netApplyPaint(c, hum[g].paint, hum[g].n);
     }
     for (const c of G.cars) {
-      c.net = 0; c._ns = null; c._nsOk = false; c._gapEnd = ''; c._meOk = false;
+      c.net = 0; c._ns = null; c._nsOk = false; c._gapEnd = ''; c._meOk = false; c._relais = false; c._muet = 0; c._rlast = 0;
       if (c.absent || c === G.player) continue;
       const g = this.glob(c.idx);
       if (!host || (hum[g] && !hum[g].left)) { c.net = 1; c._ns = {}; this.tr.set(g, new NetTrack()); }          // parti pendant les qualifications : l'IA de l'hôte conduit sa voiture en course
@@ -538,7 +539,7 @@ const NetRace = {
     /* jusqu'au feu vert, le décompte suit l'horloge commune (le pas ajoute dt juste après) */
     if (this.released && this.goAt && pre) R.t = Math.max(1.0, 1.0 + (now - this.goAt) - dt);
     for (const c of G.cars) {
-      if (!c.net || c.absent) continue;
+      if (this.relais(G, c, dt) || !c.net || c.absent) continue;
       c.ctrl = null;
       const tr = this.tr.get(this.glob(c.idx)), s = tr ? tr.at(now, NET_DELAY, c._ns) : null; c._nsOk = !!s;
       if (this.ended && tr && now - tr.lastRecv > 1.5) { this.adopt(G, c); continue; }          // course finie, l'autre est retourné au salon : sans ses positions, sa voiture restait figée sur la piste derrière les résultats
@@ -767,15 +768,31 @@ const NetRace = {
   /* un humain part pendant la course : l'IA prend sa voiture (chez l'hôte) */
   humanLeft(P) {
     if (!this.live || !NetRoom.host || !(P.g > 0)) return;
-    const G = Game, c = G.cars[this.loc(P.g)]; if (!c || c.absent || !c.net) return;
+    const G = Game, c = G.cars[this.loc(P.g)]; if (!c || c.absent || (!c.net && !c._relais)) return;
     if (this.phase === 'qualy') { this.qLeft.add(P.g); if (this.qCtx && this.qCtx.hum[P.g]) this.qCtx.hum[P.g].left = 1; }          // son temps tient, l'IA conduit sa voiture en course ; plus aucun tour compté pour lui
     (this.left || (this.left = new Set())).add(c.idx);
     this.adopt(G, c);
     G.toast(T('L\'IA reprend la voiture de {n}', { n: P.n }), 2200);
     P.g = -1; this.checkGo();          // plus rien à lui envoyer de cette course
   },
+  /* plus de positions (hôte disparu, réseau coupé, onglet mort) : l'IA conduit la voiture tout de suite, en attendant que la liaison revienne ou soit
+     déclarée perdue. Avant : sa voiture restait figée en pleine piste une quinzaine de secondes. Le silence est compté en temps de jeu vécu ici (une
+     machine qui vient elle-même de se figer ne prend pas ses amis pour des disparus). En qualifications, l'hôte ne fait rouler personne à la place d'un
+     autre : il chronomètre. Vrai : la voiture est conduite par l'IA */
+  relais(G, c, dt) {
+    if ((!c.net && !c._relais) || c.absent) return false;
+    const tr = this.tr.get(this.glob(c.idx)); if (!tr || !tr.lastRecv || c.gone) return false;
+    if (c._rlast !== tr.lastRecv) {          // des nouvelles
+      c._rlast = tr.lastRecv; c._muet = 0;
+      if (c._relais) { c._relais = false; c.net = 1; c._ns = {}; c.ctrl = null; }
+      return false;
+    }
+    c._muet = (c._muet || 0) + dt;
+    if (!c._relais && c._muet > NET_MUET && this.released && !this.ended && G.race.state === 'green' && !(NetRoom.host && this.phase === 'qualy')) { this.adopt(G, c); c._relais = true; }
+    return !!c._relais;
+  },
   /* une marionnette confiée à l'IA d'ici */
-  adopt(G, c) { c.net = 0; c._ns = null; AI.make(c, G.rng, c.pj.lat, false); c.ctrl = (cc, dt) => AI.control(cc, dt, G); },
+  adopt(G, c) { c._relais = false; c.net = 0; c._ns = null; AI.make(c, G.rng, c.pj.lat, false); c.ctrl = (cc, dt) => AI.control(cc, dt, G); },
   /* l'hôte est parti pendant la course : l'IA reprend toutes les marionnettes, la course se finit ici */
   orphan(G, quiet) {
     clearTimeout(this.qTimer);

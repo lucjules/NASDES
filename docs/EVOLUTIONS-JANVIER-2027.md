@@ -99,10 +99,18 @@ Le 30 décembre, tous les tests passaient. Les bugs ci-dessous ont presque tous 
 
 ## 3. Ce qui reste
 
-**Bugs connus**
+**Les deux bugs connus le 1er janvier sont réparés** (nuit du 1er au 2 janvier 2027)
 
-- Un pilote fâché ne te ferme pas plus la porte qu'un pilote agressif.
-- En ligne, si l'hôte disparaît d'un coup, ses voitures restent figées environ 14 secondes. Noté le 30 décembre, pas remesuré depuis.
+- Un pilote fâché ferme la porte deux fois plus souvent, et seulement à l'approche d'un freinage. Avant, il quittait sa ligne pour rien et se faisait passer plus vite qu'un pilote calme.
+- En ligne, quand l'hôte ou un ami ne donne plus de nouvelles, l'IA conduit sa voiture au bout d'une seconde environ. Si la liaison revient, chacun reprend la sienne. Essayé à trois joueurs, sur une seule machine.
+
+**Autres bugs trouvés et réparés la même nuit**
+
+- L'option « Qualifications » d'un salon ne s'enregistrait plus : elle était avalée par un commentaire.
+- Courir sur le circuit créé par un ami te marquait comme tricheur : plus aucun record envoyé jusqu'au rechargement.
+- Sous drapeau jaune, le peloton restait coincé derrière une voiture arrêtée en pleine piste.
+- Petit téléphone avec le grand affichage en Grand Prix : le bouton Pause disparaissait.
+- Une épreuve sur invitation te coûtait 3 % de forme sans le dire. C'est maintenant écrit dans le résultat.
 
 **Pas encore essayé pour de vrai**
 

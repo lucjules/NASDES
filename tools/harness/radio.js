@@ -35,7 +35,7 @@ const FAKE = () => {
 
 const JOBS = [
   { n: 1, disc: 'stock', tid: 'short', lang: 1, laps: 30, sec: 200, chat: 2, note: 'ovale court, peloton serré' },
-  { n: 2, disc: 'stock', tid: 'super', lang: 2, laps: 8, sec: 200, chat: 2, gapEach: true, note: 'super-ovale, écart à chaque tour' },
+  { n: 2, disc: 'stock', tid: 'super', lang: 2, laps: 8, sec: 320, chat: 2, gapEach: true, note: 'super-ovale, écart à chaque tour' },
   { n: 3, disc: 'gp', tid: 'road', lang: 1, laps: 6, sec: 260, chat: 2, plan: true, note: 'Grand Prix, plan d\'arrêt forcé' },
   { n: 4, disc: 'hyper', tid: 'roval', lang: 2, laps: 6, sec: 200, chat: 2, note: 'Hypercars, roval' },
   { n: 5, disc: 'fe', tid: 'city', lang: 2, laps: 6, sec: 200, chat: 2, note: 'Formule électrique, ville' },
@@ -107,7 +107,7 @@ async function run(br, J) {
     const QS = Radio.QUESTIONS.map((q) => q.k); let qi = 0, victim = null, finT = null, frames = Math.round(J.sec / dt), err = null;
     for (let i = 0; i < frames; i++) {
       try { G.update(dt); } catch (e) { err = String(e && e.stack || e).split('\n').slice(0, 3).join(' | '); break; }
-      for (const c of G.cars) if (!c.gone) { const k = Math.floor(c.dist / 5), m = pass[c.idx]; if (!m.has(k)) m.set(k, now()); }
+      for (const c of G.cars) if (!c.gone) { const k = Math.floor(c.dist / 5), m = pass[c.idx]; if (c._pd != null && c.dist < c._pd - 20) m.clear(); c._pd = c.dist; if (!m.has(k)) m.set(k, now()); }          // départ lancé : la distance repart de zéro au drapeau vert, les passages du tour de lancement ne comptent plus
       const t = Chatter.state ? Chatter.state.t : 0;
       if (p.blueBy) rep.blueF = (rep.blueF || 0) + 1; if (i % 600 === 0) rep.lead = Math.max(rep.lead || 0, (G.order[0].dist - p.dist) / Track.total);
       if (p.lapNo !== fLap) { if (p.lapNo === fLap + 1 && fAt - p.fuel > 0) fUsed = fAt - p.fuel; fLap = p.lapNo; fAt = p.fuel; }

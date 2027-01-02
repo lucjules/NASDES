@@ -2482,10 +2482,12 @@ body.cb1 #btnPit.ctx-game{background:rgba(47,127,214,.95);color:#fff}
 .chip,.btn{overflow-wrap:anywhere}
 @media (max-height:520px){#chrono{transform:scale(.82);transform-origin:top right}}
 @media (max-height:460px){#minimap{display:block;width:84px;height:84px;opacity:.9}
-  /* au doigt : la carte à côté des pédales (elle passait sous GAZ et BOOST) ; signaler un bug reste dans le menu pause (le cinquième bouton chassait la barre) */
+  /* au doigt : la carte à côté des pédales (elle passait sous GAZ et BOOST) ; signaler un bug reste dans le menu pause (le cinquième bouton chassait la barre, règle juste après) */
   body.touch:not(.lay-hud) #minimap{position:fixed;right:max(190px,23vw);bottom:max(10px,env(safe-area-inset-bottom))}
   body.touch.lefty:not(.lay-hud) #minimap{right:auto;left:max(190px,23vw)}
-  body.touch #tbReport{display:none}}
+  }
+@media (max-width:700px){#tBar{gap:4px}body.touch #tBar .tbb{width:40px}}          /* très petit téléphone, grand affichage : à 1 px près la barre n'avait plus de place, et le bouton Pause disparaissait */
+body.touch #tbReport{display:none}          /* sur toute tablette aussi : il touchait l'encart des tours */
 @media (max-height:460px){body.touch #gaps{flex-direction:column;align-items:flex-end;gap:0}}          /* écarts l'un sous l'autre : sur une ligne, l'encart passait sous les boutons du haut */
 @media (max-height:379px){body.touch:not(.lay-hud) :is(#chrono,#minimap){display:none!important}}          /* les plus petits téléphones : ni carte ni chronos, il n'y a pas la place */
 @media (pointer:coarse){.qsb{min-width:44px;min-height:44px}#quick.stage .qpick .qsb,#quick.stage .qmdl .qsb{min-width:44px;min-height:44px}}

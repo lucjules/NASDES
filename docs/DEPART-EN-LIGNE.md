@@ -31,6 +31,12 @@ Accélération truquée (×2,5) : elle passait en Grand Prix sur trois circuits 
 
 La version du réseau (`NET_VER`) passe à 4 : un joueur resté sur l'ancienne version doit recharger la page pour entrer dans un salon.
 
+## Un joueur ne donne plus de nouvelles
+
+En course, sans position reçue pendant 0,8 s, l'IA conduit la voiture concernée (`NetRace.relais`, `js/15zzv-salon.js`) : chez l'hôte pour un invité, chez les invités pour l'hôte et toutes les voitures
+qu'il envoie. La liaison revient : la voiture suit de nouveau son pilote. Elle est déclarée perdue une dizaine de secondes plus tard : l'IA garde la voiture. En qualifications, l'hôte ne remplace
+personne, pour ne pas chronométrer l'IA à la place d'un joueur. Banc : `en-ligne.js`, manche 3.
+
 ## Vérifier
 
 `node tools/harness/synchro.js --skip=A` (départ commun, puis joueurs pas prêts).
