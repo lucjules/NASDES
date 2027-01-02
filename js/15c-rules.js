@@ -43,6 +43,7 @@ function lapReal(t, k, ph = Phys.mode | 0) {
     if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di, x) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
     v = lapRef(t, k) * _tourK[di];
   }
+  if (vd && vd.surf) v *= solLent(di, tid, vd.surf);          // la boue et le sable freinent aussi (05zu-sols.js)
   return v * (ph > 0 ? TOUR_REAL[di] || 1.1 : 1);
 }
 const lapRace = (t, k) => lapReal(t, k) * 1.04;          // au milieu du peloton : l'allure qui sert aux écarts, à l'essence et aux arrêts tant qu'aucun tour n'est mesuré
