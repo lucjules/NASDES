@@ -14,7 +14,7 @@ Demande du QCM : des pilotes avec un caractère, qui se souviennent d'un accroch
 
 | Pilote | Après un accrochage que tu as provoqué |
 |---|---|
-| Agressif, irrégulier, défenseur | colle en ligne droite, attaque plus, ferme la porte, fait aussi plus d'erreurs |
+| Agressif, irrégulier, défenseur | colle en ligne droite, attaque plus, ferme la porte (à l'approche d'un freinage, sans quitter sa ligne), fait aussi plus d'erreurs |
 | Prudent, fragile | te laisse de la place, n'attaque presque plus ; le fragile se trompe plus |
 | Les autres | entre les deux, selon leur agressivité |
 

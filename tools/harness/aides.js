@@ -6,7 +6,7 @@ const L = require('./lib.js');
 const fails = [], ok = (c, m) => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + m); if (!c) fails.push(m); };
 const save = (o) => ({ 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 4, qualy: 0, tvintro: 0, lang: 1 }, o), meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
 (async () => {
-  const br = await L.browser(), { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: save({ assist: 2 }), viewport: { width: 640, height: 360 } });
+  const br = await L.browser(), { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: save({ assist: 2, rline: 0 }), defauts: true, viewport: { width: 640, height: 360 } });
   const r = await page.evaluate(() => {
     const G = NASDES.Game, o = { mig: [G.profile.opt.assist, G.profile.opt.brakeA, G.profile.opt.abs, G.profile.opt.tc, G.profile.opt.rline] }, h = 1 / 120;
     const go = (d) => { G.raceDiscId = d; G.trackOverride = DISC[d].tracks[0]; G.startRace(4); G.race.state = 'green'; Weather.wet = 0; return G.player; };

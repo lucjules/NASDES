@@ -263,7 +263,15 @@ async function course(br) {
   /* manche 3 : l'hôte disparaît */
   await A.page.evaluate(() => Game.onAgain()); await live(all);
   await sleep(8000); await miss(A);
-  await A.ctx.close(); A.dead = true;
+  /* réseau coupé 3 s chez Bob : l'IA conduit les voitures muettes (elles restaient figées), puis chacun reprend la sienne */
+  await soon(B, () => Game.race.state === 'green');
+  await B.page.evaluate(() => { const H = NetRoom.hostPeer._h, f = H.get('state'); window.__coupe = true; H.set('state', [(b) => { if (!window.__coupe) for (const g of f) g(b); }]); });
+  const roule = () => { const L = Game.cars.filter((c) => c !== Game.player && !c.absent && !c.gone && !c.out && !c.finished); return L.length > 0 && L.every((c) => !c.net && c.ctrl) && L.every((c) => Math.hypot(c.vx, c.vz) > 3 || c.hold); };
+  ok(await soon(B, roule), 'réseau coupé : l\'IA conduit les voitures dont on n\'a plus de nouvelles');
+  await B.page.evaluate(() => { window.__coupe = false; });
+  ok(await soon(B, () => Game.cars.filter((c) => c !== Game.player && !c.absent && !c.gone).every((c) => c.net === 1 && !c.ctrl)), 'réseau revenu : chaque voiture suit de nouveau son pilote');
+  await A.ctx.close(); A.dead = true; const mort = Date.now();
+  ok(await soon(B, roule) && await B.page.evaluate(() => NetRoom.on), 'hôte disparu : ses voitures roulent encore, sans attendre que la liaison soit déclarée perdue (' + ((Date.now() - mort) / 1000).toFixed(1) + ' s)');
   ok(await until([B, C], () => Game.race.state === 'finished' && !NetRoom.on), 'sans l\'hôte, la course continue et se termine chez les autres');
   await miss(B); await miss(C);
   await B.page.evaluate(() => Game.onAgain()); await sleep(400);

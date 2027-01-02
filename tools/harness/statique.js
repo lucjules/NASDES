@@ -79,7 +79,7 @@ step('E. JSON', () => {
 /* F : du code après un commentaire « // … » sur la même ligne ne tourne pas. Vu cinq fois le 26 décembre 2026 (couche de gomme en travers de la piste,
    jet d'eau, texte des panneaux de l'éditeur…) : un retour à la ligne perdu, et rien ne le signale */
 step('F. code avalé par un commentaire', () => {
-  const CODE = [/\s[\w.]+\[[^\]]+\] = .*;/, /\sif \([^)]*\) [\w.]+\(.*;/, /\b\w+\.\w[\w.]*\([^)]*\);/, /\s(?:const|let) \w+ = .*;/, /\s[\w.]+ [-+]?= [^=].*;\s*[})]?$/, /\bthis\.\w+ = [^;]+;/, /(?:\b\w+: -?[\d.]+, ){4}/];          // les deux derniers : réservoir et 36 réglages par défaut perdus le 1er janvier 2027 (jeu muet pour un nouveau joueur)
+  const CODE = [/\s[\w.]+\[[^\]]+\] = .*;/, /\sif \([^)]*\) [\w.]+\(.*;/, /\b\w+\.\w[\w.]*\([^)]*\);/, /\s(?:const|let) \w+ = .*;/, /\s[\w.]+ [-+]?= [^=].*;\s*[})]?$/, /\bthis\.\w+ = [^;]+;/, /(?:\b\w+: -?[\d.]+, ){4}/, /\b[a-zA-Z_]\w*: [^«»]*(?:&&|\|\||===)[^«»]*, \w+: /];          // les trois derniers : réservoir et 36 réglages par défaut perdus le 1er janvier 2027 (jeu muet pour un nouveau joueur), qualifications en ligne perdues le même jour
   for (const f of jsDir) read(f).split('\n').forEach((l, i) => {
     const m = /(?:^|[;{}),]\s*)\/\/ (.*)$/.exec(l); if (!m || /^\s*\/\//.test(l)) return;
     if (CODE.some((re) => re.test(m[1]))) ko('F. ' + f + ':' + (i + 1) + ' : // ' + m[1].slice(-120));
