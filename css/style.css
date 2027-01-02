@@ -1454,6 +1454,8 @@ body.touch #tvIntro .tvskip kbd,body.touch #passe kbd{display:none}
 #resGains .dod small{font:800 11px var(--fd,inherit);letter-spacing:.1em;color:var(--y,#ffd23f)}
 #resGains .dod b{display:flex;align-items:center;gap:7px;font-size:15px}#resGains .dod b i{width:4px;height:15px;border-radius:2px}
 #resGains .dod span{font-size:12px;opacity:.8}
+/* téléphone couché : pilote du jour sur deux lignes au plus, pour que le premier conseil du coach tienne sans défiler (un nom ou une raison plus longs le poussaient dehors) */
+@media (max-height:480px){#resGains .dod{flex-flow:row wrap;align-items:baseline;gap:0 8px;padding:5px 10px;margin:0 0 6px}#resGains .dod b{white-space:nowrap}#resGains .dod span{flex:1 0 100%;min-width:0;width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media (max-width:900px){#resList .row u.bl{width:64px;font-size:12px}#resList .rhead u.bl{white-space:normal;line-height:1.05;align-self:center}#resList .row em{min-width:58px}#resList .row s.mv{width:24px}}
 body.podium #feHud,body.podium #tvg,body.podium #tvPit,body.podium #tvFlag,body.podium #enduClock,body.podium #enduBar,body.podium #mfd{visibility:hidden!important}
 /* R9 : le classement télé prend plus de place que le détail des gains */
