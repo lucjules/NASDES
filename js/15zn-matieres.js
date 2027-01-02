@@ -121,7 +121,7 @@ const TrackState = (() => {
     }
     if (!tex || tex.image.height !== ns) { if (tex) tex.dispose(); tex = new THREE.DataTexture(new Uint8Array(NL * ns * 4), NL, ns, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping; }
     Ab = null; if (Track.def.mixed) { Ab = new Uint8Array(ns); for (let i = 0; i < ns; i++) Ab[i] = Track.dirtAt(i * ds) ? 0 : 255; }          // rallycross : ni joints ni reprises d'asphalte sur les portions de terre
-    upload(); key = Track.id + ':' + T;
+    flaques(); upload(); key = Track.id + ':' + T;
     buildMesh(G);
   }
   /* salle ouverte sur dehors (05sd-serre-hangar.js) : la piste sous le toit ne reçoit pas la pluie ; les roues y ramènent un peu d'eau sur les dix premiers mètres.
@@ -144,9 +144,28 @@ const TrackState = (() => {
       }
     }
   }
+  /* flaques (grande refonte 1.1) : l'eau reste aux mêmes endroits sur un circuit donné, environ une tous les 45 m. En virage, à l'écart de la ligne idéale ;
+     en ligne droite, parfois en plein dessus : il faut regarder où ça brille. Rien sur la terre, la glace, ni sur une piste très relevée, d'où l'eau s'écoule */
+  let Pb = null;
+  function flaques() {
+    Pb = new Float32Array(ns * NL); if (Track.dirt || Track.def.surface === 'ice' || Track.def.mixed) return;
+    const rng = mulberry32((Track.total * 1301) | 0), n = Math.round(Track.total / 45);
+    for (let q = 0; q < n; q++) {
+      const s0 = (q + 0.15 + 0.7 * rng()) * Track.total / n, i0 = Math.round(s0 / ds) % ns, kp = K[i0], sg = Math.sign(kp) || 1, L0 = Line.ready ? Line.latAt(s0) : 0, l = 4 + 6 * rng(), w = 1.1 + 0.9 * rng(), u = rng(), side = rng() < 0.5 ? -1 : 1, deep = 0.6 + 0.4 * rng();
+      let c = (2 * u - 1) * (hw - 1); if (Math.abs(kp) > 1 / 500 && Math.abs(c - L0) < w + 1.6) c = L0 + (Math.abs(L0) > hw / 3 ? -Math.sign(L0) : side) * (w + 1.6 + u);
+      Track.frame(s0, F); if (Math.abs(F.bank || 0) > 0.12) continue; if (Math.abs(c) > hw - 0.4) c = -Math.sign(c) * (hw - 0.6);
+      for (let d = -Math.ceil(l / ds); d <= Math.ceil(l / ds); d++) for (let j = 0; j < NL; j++) {
+        const e = Math.hypot(d * ds / l, (-hw + (j + 0.5) * cw - c - 0.3 * sg * Math.sin(d)) / w), k = ((i0 + d + ns) % ns) * NL + j; if (e < 1) Pb[k] = Math.max(Pb[k], deep * smooth01((1 - e) / 0.5)); }
+    }
+  }
+  /* profondeur d'eau au point (s, lat), de 0 à 1 : la flaque se remplit sous l'averse et disparaît quand l'endroit sèche */
+  function flaqueAt(s, lat) {
+    if (!Pb || Weather.wet < 0.3 || Math.abs(lat) > hw) return 0; const u = clamp((lat + hw) / cw - 0.5, 0, NL - 1.001), j = Math.floor(u), k = (((Math.floor(s / ds) % ns) + ns) % ns) * NL + j, p = lerp(Pb[k], Pb[k + 1], u - j);
+    return p > 0 ? p * smooth01((wetAt(s, lat) - 0.3) / 0.35) : 0;
+  }
   function upload() {
     const D = tex.image.data;
-    for (let k = 0; k < ns * NL; k++) { D[k * 4] = Rb[k] * 255; D[k * 4 + 1] = Mb[k] * 255; D[k * 4 + 2] = Db[k] * 255; D[k * 4 + 3] = Ab ? Ab[(k / NL) | 0] : 255; }
+    for (let k = 0; k < ns * NL; k++) { D[k * 4] = Rb[k] * 255; D[k * 4 + 1] = Mb[k] * 255; D[k * 4 + 2] = Db[k] * 255; D[k * 4 + 3] = Ab ? Ab[(k / NL) | 0] : 255 - 80 * Pb[k]; }          // opacité : 255 asphalte, 0 terre ; entre 175 et 255, profondeur de la flaque
     tex.needsUpdate = true; dirty = false;
   }
   /* image : un ruban sur toute la largeur de la piste, qui multiplie la couleur du revêtement (gomme : plus sombre ; gravillons : grains sombres) */
@@ -180,6 +199,7 @@ const TrackState = (() => {
     '   so += 0.42 * smoothstep(0.25, 0.8, st.g); so = 0.55 * (1.0 - exp(-1.9 * so)); asp += terre * so * (1.0 - 0.6 * uWet); teinte = mix(teinte, mix(vec3(1.0), vec3(0.94, 0.97, 1.06), clamp(so, 0.0, 1.0)), terre); }\n' +
     '  if (uSol > 1.5) { float so = 0.1 * smoothstep(0.4, 0.8, vn(vec2((q.x + wob) * 1.1, q.y * 0.03))); for (int k = 0; k < 3; k++) { float K = float(k), s = 2.2 + K * 1.7, a = q.x * s + (vn(vec2(q.y * 0.05, K + 3.0)) - 0.5) * (5.0 + 3.0 * K), c = floor(a); so += 0.14 * step(0.55, h21(vec2(c, floor(q.y / 40.0 + h21(vec2(c, K)))))) * trait((fract(a) - 0.5) / s, 0.012 + 0.012 * K, px); }\n' +
     '   vec2 g = vWP.xz * 0.45 + (vn(vWP.xz * 1.3) - 0.5) * 0.6; float cr = abs(vn(g) - 0.5); so += 0.22 * (1.0 - smoothstep(0.004, 0.012 + px * 0.25, cr)) * (1.0 - smoothstep(0.02, 0.1, px)); asp += so; teinte = mix(teinte, vec3(0.8, 0.93, 1.06), clamp(so * 1.6, 0.0, 1.0)); } }\n' +
+    ' float pu = st.a > 0.68 ? smoothstep(0.25, 0.6, (1.0 - st.a) * 3.19 + 0.16 * (vn(vWP.xz * 1.1) - 0.5)) * smoothstep(0.3, 0.6, uWet * (1.0 - st.b)) : 0.0; asp = asp * (1.0 - pu) + 0.34 * pu; teinte = mix(teinte, vec3(0.89, 0.97, 1.05), pu);\n' +
     ' float f = 1.0 - (asp + 0.5 * st.r * (1.0 - 0.75 * (1.0 - exp(-6.0 * uWet)) * (1.0 - st.b)) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
     ' f = clamp(f, 0.12, 1.0); f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(min(vec3(f) * teinte, 1.0), 1.0); }';
   let mat = null;
@@ -265,7 +285,7 @@ const TrackState = (() => {
     if (Cb && Math.abs(lat) > hw - 0.5) { const top = cushionAt(s, Math.sign(lat) * (hw - 1.9)); if (top > 0.3 && Math.sign(lat) === -Math.sign(K[((Math.floor(s / ds) % ns) + ns) % ns] || 1)) return 1 - 0.13 * top; }          // sauté par-dessus le cushion : plus rien pour s'appuyer
     if (Math.abs(lat) > hw) return 1; const k = at(s, lat), w = wetAt(s, lat);
     if (Cb) { const cu = cushionAt(s, lat), turn = cushionAt(s, -(hw - 1.9)) + cushionAt(s, hw - 1.9), sgK = Math.sign(K[((Math.floor(s / ds) % ns) + ns) % ns] || 1), low = lat * sgK > hw - 4.5 ? 0.035 * Rb[k] * Math.min(1, turn * 1.6) : 0; return 1 + 0.075 * cu - 0.06 * Mb[k] * (1 - cu) - low; }
-    return 1 + (Track.dirt ? 0 : 0.03 * Rb[k] * (1 - 2 * clamp(w * 2, 0, 1))) - 0.06 * Mb[k];
+    return 1 + (Track.dirt ? 0 : 0.03 * Rb[k] * (1 - 4 * clamp(w * 2, 0, 1))) - 0.06 * Mb[k];          // mouillée, la gomme devient une patinoire (jusqu'à -4 %) : ça accroche mieux à côté de la trajectoire
   }
   function frame(G, dt) {
     WET.tTrk.value = tex; WET.uWetA.value = Look.level >= 4 && Post.wanted(G) && Weather.wet > 0 ? 1 : 0;
@@ -278,7 +298,7 @@ const TrackState = (() => {
   /* lot 10 : état gardé d'une course à l'autre de la même soirée (soirée de terre, 15zx : manches, repêchage, finale A) */
   const snap = () => (Rb ? { key, Rb: Rb.slice(), Mb: Mb.slice(), cb: cushBuild } : null);
   function load(sv) { if (!sv || !Rb || sv.key !== key || sv.Rb.length !== Rb.length) return false; Rb.set(sv.Rb); Mb.set(sv.Mb); if (sv.cb) cushBuild = clamp(sv.cb, 0.55, 1); upload(); return true; }
-  return { reset, step, gripAt, cushionAt, wetAt, frame, snap, load, get cushBuild() { return cushBuild; }, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)], Db[at(s, lat)]] : null) };
+  return { reset, step, gripAt, cushionAt, wetAt, flaqueAt, frame, snap, load, get cushBuild() { return cushBuild; }, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)], Db[at(s, lat)]] : null) };
 })();
 
 /* ---------- branchements ---------- */
@@ -290,5 +310,7 @@ const TrackState = (() => {
   let last = 0;
   G.render = function () { const now = performance.now() / 1000, d = last ? Math.min(0.1, now - last) : 0; last = now; TrackState.frame(this, this.paused ? 0 : d); return oldRender.apply(this, arguments); };
   const cp = carPerf;
-  carPerf = function (car, out) { const o = cp(car, out); if (car.pj) { o.grip *= TrackState.gripAt(car.pj.s, car.pj.lat); const cu = TrackState.cushionAt(car.pj.s, car.pj.lat); if (cu > 0) { o.accel *= 1 - 0.07 * cu; o.vMax *= 1 - 0.025 * cu; } } return o; };          // cushion : adhérence en plus, traînée de la terre meuble en échange
+  carPerf = function (car, out) { const o = cp(car, out); if (car.pj) { o.grip *= TrackState.gripAt(car.pj.s, car.pj.lat); const cu = TrackState.cushionAt(car.pj.s, car.pj.lat); if (cu > 0) { o.accel *= 1 - 0.07 * cu; o.vMax *= 1 - 0.025 * cu; }
+      /* flaque : à partir de 80 km/h les pneus montent sur l'eau, la voiture flotte (jusqu'à -55 % en slicks, -20 % en pneus pluie) ; un adversaire lâche les gaz à temps */
+      const q = car.fq = Weather.wet > 0 ? TrackState.flaqueAt(car.pj.s, car.pj.lat) : 0; if (q > 0) { const C = COMP[car.comp | 0] || COMP[1], k = q * smooth01((Math.abs(car.vf) - 22) / 30) * (C.sat ? 0.36 + 1.6 * C.aqua : 1) * Phys.aqua * (car.P.wetK || 1) * (car.ai ? 0.4 : 1); car.aqK = k; o.grip *= 1 - 0.55 * k; o.brake *= 1 - 0.4 * k; } else car.aqK = 0; } return o; };          // cushion : adhérence en plus, traînée de la terre meuble en échange
 }

@@ -60,6 +60,7 @@ const G = {
     { n: 'image', c: H + 'image.js', t: 300, d: 48 },
     { n: 'enchainements', c: H + 'enchainements.js', t: 300, d: 139, r: 2 },
     { n: 'conduite', c: H + 'conduite.js --only=A,B,D', t: 400, d: 120, r: 2 },          // deux conduites, 25 fiches, volant à fond avec et sans aides
+    { n: 'sensations', c: H + 'sensations.js', t: 300, d: 60, r: 2 },
     { n: 'conduite-1', c: H + 'conduite.js --only=C --part=1/4', t: 900, d: 240, r: 2 },
     { n: 'conduite-2', c: H + 'conduite.js --only=C --part=2/4', t: 900, d: 240, r: 2 },
     { n: 'conduite-3', c: H + 'conduite.js --only=C --part=3/4', t: 900, d: 240, r: 2 },
@@ -243,6 +244,7 @@ const TABLE = [
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],
   [/09b-replay|zzzo-replays|15zzi-temps-forts/, ['replays-gardes']],
   [/09d-photo|09b-replay|15l-ambiance|zzg-nav|harness\/photo/, ['photo']],
+  [/05-car|04b-phys|15zn-mat|09-camera|04d-look|12-save/, ['sensations']],
   [/05-car|04b-phys|05c-bodies|05ca-conduite|05m-reel|10-ai|15zr-phys/, ['conduite']],
   [/05-car|11-assist|11b-traj|10b-ligne|12-save/, ['aides']],
   [/track|circuits|04-world|05e-content|05-car|matieres|relief/, ['route']],

@@ -42,3 +42,32 @@ Pour viser, ils retirent l'angle que la voiture doit avoir dans ce virage (`angK
 - `node tools/harness/real-bench.js` : les chiffres face à la vraie fiche.
 - `node tools/audit/tours-vrais.js --ecrire` : à relancer après tout changement de vitesse ou d'adhérence (5 minutes).
 - `node tools/audit/sols-vrais.js --ecrire` : à relancer juste après, pour les temps sur neige, glace, boue, sable, gravier et herbe (un quart d'heure).
+
+## Les sensations
+
+- **Flaques** (`TrackState.flaqueAt`, `js/15zn-matieres.js`) : environ une tous les 45 m, toujours aux mêmes endroits sur un circuit. En virage elles sont
+  à côté de la bonne ligne, en ligne droite elles peuvent être en plein dessus. À partir de 80 km/h la voiture flotte : il reste 62 % de l'adhérence en
+  slicks, 86 % en pneus pluie. La flaque disparaît quand l'endroit sèche. Mouillée, la trajectoire gommée glisse un peu : ça accroche mieux à côté.
+- **Pluie** : par forte pluie on voit à 580 m au lieu de 2 900 m, et l'eau levée par les autres cache la route. Une averse est toujours annoncée ; une fausse
+  alerte reste possible.
+- **Poids** : la caisse est posée sur des ressorts (`syncCar`). Une voiture molle balance, un kart ne bouge pas. Un gros choc la secoue.
+- **Vitesse** : le champ de vision s'ouvre aussi selon ce que la voiture sait faire, un kart à fond semble donc rapide. La caméra recule à l'accélération
+  et se rapproche au freinage.
+- **Manette** : elle frémit quand les pneus arrivent à leur limite, quand l'ABS travaille et dans une flaque. Rien de plus sur téléphone.
+- **Vues** : proche, loin, nez, cockpit, embarquée, puis embarquée décalée et capot. Le cockpit ne tremble que sur les vibreurs et dans les chocs.
+- **Flashbacks** : trois par course pour un nouveau joueur, réglable. **Boîte manuelle** : proposée une seule fois, après trois podiums.
+
+Vérifier : `node tools/harness/sensations.js`
+
+## Classements du monde
+
+Le 2 janvier 2027, les classements étaient vides : il n'y avait aucun ancien temps à effacer. `docs/supabase/ovalia-9-nouvelle-conduite.sql` met seulement à jour les temps de référence et les temps impossibles à battre, et garde les anciennes valeurs dans `ovalia_refs_avant_2027`. Appliqué et vérifié le 2 janvier 2027.
+
+Revenir en arrière :
+
+```sql
+insert into public.ovalia_refs select * from public.ovalia_refs_avant_2027
+  on conflict (board) do update set ref_ms = excluded.ref_ms, min_ms = excluded.min_ms, vmax = excluded.vmax, len_m = excluded.len_m;
+```
+
+Pour que l'ancien état ait un sens, il faut aussi remettre l'ancienne conduite dans le jeu.

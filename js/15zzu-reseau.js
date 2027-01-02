@@ -9,7 +9,7 @@
    ===================================================================================================================== */
 const NET_LOCAL = /[?&]net=local\b/.test(location.search);
 const NET_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const NET_VER = 13;          // 13 : objets, pouvoirs, sauts et tailles des modes fun ; 12 : gardé pour les sensations de conduite ; 11 : nouvelle conduite, deux modes ; 10 : circuit créé par l'hôte envoyé aux invités (D51) ; 9 : dégâts et points de drift envoyés, temps d'arrivée donné par chacun ; 8 : grille en quinconce ; 7 : époques du stock-car, des hypercars et du rallycross ; 6 : époque choisie par l'hôte ; 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
+const NET_VER = 14;          // 14 : flaques et aquaplaning ; 13 : objets, pouvoirs, sauts et tailles des modes fun ; 11 : nouvelle conduite, deux modes ; 10 : circuit créé par l'hôte envoyé aux invités (D51) ; 9 : dégâts et points de drift envoyés, temps d'arrivée donné par chacun ; 8 : grille en quinconce ; 7 : époques du stock-car, des hypercars et du rallycross ; 6 : époque choisie par l'hôte ; 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
 
 class NetEmitter {
   constructor() { this._h = new Map(); }
