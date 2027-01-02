@@ -36,7 +36,7 @@ const Save = (() => {
   const QTABS = ['race', 'duo', 'tt', 'elim', 'duel', 'fun', 'hall'];          // modes qu'on peut reprendre ou garder en favori
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
-  const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'full',          // B28 : nouveau profil = Complet, comme les qualifications des Réglages
+  const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 1, sky: 'day', dmg: 1, phys: 0, rules: 'full',          // B28 : nouveau profil = Complet, comme les qualifications des Réglages
     qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, brakeA: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, ttLaps: 5, duoN: 2, wear: 0, mstop: 1, mstopV: 1, tyre: 0, stype: 0, aggr: 0, cu: 0, same: 0, cgen: 0, tm: 0, seat: 1 });
   const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'brakeA', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
   let ok = true, box = null, draft = null, over = {}, truncated = 0;          // carrières au-delà de 60 écartées à la lecture (signalé à l'écran, jamais en silence)
@@ -248,7 +248,8 @@ const Save = (() => {
     if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === d.cat)) o.cat = d.cat; if (typeof d.track === 'string' && TRACKS[d.track]) o.track = d.track;
     if (typeof d.trace === 'string' && Versions.TRA[d.trace]) o.trace = d.trace;
     if (Versions.IDS.includes(d.ver) && d.ver) o.ver = d.ver;          // version du circuit (05se-versions.js), seulement si choisie
-    o.laps = int(d.laps, 0, OPT_MAX.laps, 1); o.skill = int(d.skill, 0, 100, 50); o.start = int(d.start, 0, 40, 0); o.field = int(d.field, 0, 40, 0); o.weather = int(d.weather, 0, OPT_MAX.weather, 0);
+    o.laps = int(d.laps, 0, OPT_MAX.laps, 1); o.skill = int(d.skill, 0, 100, 50); o.start = int(d.start, 0, 40, 0); o.field = int(d.field, 0, 40, 0); o.weather = int(d.weather, 0, OPT_MAX.weather, 1); if (d.heure === 0 || d.heure === 2) o.heure = d.heure;          // l'heure avance : 0 jamais, 2 toujours ; absent : dans les longues courses
+   
     o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = physNo(d.phys); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'full';
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1); if (d.brakeA == null && o.assist >= 0) o.brakeA = o.assist;          // B26 : idem en course rapide
@@ -260,9 +261,9 @@ const Save = (() => {
     return o;
   }
   function sanQuick(d) {
-    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.ttOld = {}; o.cv = 2; o.gh = []; o.cars = {}; o.rec = []; o.best = {};
+    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.ttOld = {}; o.cv = 2; o.gh = []; o.cars = {}; o.rec = []; o.best = {}; o.wxV = 1;
     if (!d || typeof d !== 'object') return o;
-    sanGarage(o, d); o.last = sanQCfg(d.last);
+    sanGarage(o, d); o.last = sanQCfg(d.last); if (d.wxV !== 1 && !o.last.weather) o.last.weather = 1;          // refonte 1.3 : la pluie peut arriver, une fois pour tous (le menu peut la retirer)
     if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => { const r = { name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }; if (typeof f.tab === 'string' && QTABS.includes(f.tab)) r.tab = f.tab; return r; });
     /* ce que le jeu retient (QMem, 15i1-parcours.js ; cv : version de la conduite, les temps d'avant ne se comparent plus) : réglages par voiture (écarts aux réglages d'origine), trois dernières courses, tes places et temps par voiture et circuit */
     const isO = (x) => x && typeof x === 'object' && !Array.isArray(x), K = typeof CATEGORIES !== 'undefined' ? CATEGORIES : [];

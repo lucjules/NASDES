@@ -42,7 +42,7 @@ async function course(br, disc, track, q, sec) {
   await p.waitForTimeout(500);
   await p.evaluate(([d, t]) => {
     const G = NASDES.Game; G.hideTitle(); G.endSpecial(); G.setMode('quick'); G.trackOverride = t; G.raceDiscId = d;
-    G.startRace(21); G.race.laps = 8; G.race.state = 'menu'; G.beginRace(); if (typeof Tele !== 'undefined') Tele.skip();
+    G.profile.opt.weather = 0; G.startRace(21); G.race.laps = 8; G.race.state = 'menu'; G.beginRace(); if (typeof Tele !== 'undefined') Tele.skip();
     window.pas = (n, f) => { const H = window.__horloge; H.start(); for (let i = 0; i < n; i++) { H.step(1 / 60); G.update(1 / 60); if (f) f(i); } H.stop(); };
   }, [disc, track]);
   await L.sim(p, sec, { drawEvery: 0 });

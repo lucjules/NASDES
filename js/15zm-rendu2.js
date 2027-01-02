@@ -117,7 +117,7 @@ const R2 = (() => {
     if (want !== wasOn) { wasOn = want; if (want) { install(G); envAt = -99; Look.reapply(G); } else uninstall(G); }
     if (!want) return;
     if (G.sky.material !== mat) { installed = false; install(G); }
-    const s = state(G), L = G.look || {}, rain = Weather.rain || 0, lv = Look.level, R = G.renderer;
+    const s = state(G), L = G.look || {}, rain = Weather.gris(), lv = Look.level, R = G.renderer;
     const tint = mat.color;
     U.uTop.value.copy(TOP).multiply(tint); U.uHor.value.copy(G.scene.fog.color);
     U.uSunCol.value.copy(G.sun.color);

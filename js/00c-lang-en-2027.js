@@ -1908,5 +1908,13 @@ Object.assign(I18N.en, {          /* volet A v6 : écran partagé */
 "petit tracé": "short layout",
 "grand tracé": "long layout",
 "avec chicane": "with chicane",
-"sans chicane": "without chicane"
+"sans chicane": "without chicane",
+"La pluie arrive dans un tour": "Rain is coming in one lap",
+"La pluie arrive dans {n} tours": "Rain is coming in {n} laps",
+"La neige arrive": "Snow is coming",
+"L'heure avance": "Time moves on",
+"Longues courses": "Long races",
+"Toujours": "Always",
+"Jamais": "Never",
+"Le ciel change pendant la course, à partir de 4 minutes": "The sky changes during the race, from 4 minutes up"
 });
