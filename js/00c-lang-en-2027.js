@@ -1896,6 +1896,6 @@ Object.assign(I18N.en, {          /* volet A v6 : écran partagé */
 "à l'envers": "reverse",
 "miroir": "mirror",
 "à l'envers, miroir": "reverse, mirror",
-"Envers + miroir": "Reverse + mirror",
+"Les deux": "Both",
 "Gagne une course ici pour l'ouvrir": "Win a race here to unlock it"
 });

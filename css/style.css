@@ -1910,7 +1910,7 @@ body.dev-kb #troom,body.dev-pad #troom{padding-bottom:44px}
 .qtn,.qpn{cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:10px}
 .qtn small,.qpn small,.qmore{color:var(--y);font-size:14px;font-weight:700}
 .qtn:hover small,.qpn:hover small,.qmore:hover{text-decoration:underline}
-#quick.stage .qpsub{text-align:center;margin:0}
+#quick.stage .qpsub{text-align:center;margin:0}#quick.stage .qver .chip{white-space:nowrap}
 #quick.stage .qside .qchips{flex-wrap:nowrap;gap:8px}#quick.stage .qside .qchips .chip{flex:1 1 0;text-align:center;padding:clamp(8px,1.7vmin,14px) 4px;font-size:clamp(13px,2vmin,16px);white-space:nowrap}
 #quick.stage .qside{gap:clamp(8px,2vmin,18px)}
 #quick.stage .qside .btn.qgo{position:sticky;bottom:0;z-index:2}          /* DÉPART toujours entier, même si le reste défile */

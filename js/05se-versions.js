@@ -56,7 +56,7 @@ const Versions = (() => {
   /* versions d'un circuit : [{ id, name, short, locked, why }], la normale d'abord ; une seule : rien à choisir */
   function list(t) {
     const lieu = base(t), d = lieu && TRACKS[lieu], L = [{ id: '', name: T(NOM['']), short: T('Normal'), locked: false, why: '' }]; if (!d || d.user) return L;
-    const ok = gagne(lieu), add = (id, locked) => L.push({ id, name: T(NOM[id]), short: T(id === 'invmir' ? 'Envers + miroir' : NOM[id]), locked, why: locked ? T(WHY.mir) : '' });
+    const ok = gagne(lieu), add = (id, locked) => L.push({ id, name: T(NOM[id]), short: T(id === 'invmir' ? 'Les deux' : NOM[id]), locked, why: locked ? T(WHY.mir) : '' });
     add('inv', false); if (!pareil(lieu)) { add('mir', !ok); add('invmir', !ok); } return L;
   }
   const traces = () => [{ id: '', name: T('D\'origine'), short: T('D\'origine'), locked: false, why: '' }];

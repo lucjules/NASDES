@@ -280,12 +280,18 @@ Object.assign(Game, {
   /* le panneau de droite : circuit, réglages courants, autres options, départ */
   qSide(q, sub, extra, goTxt, more) {
     const len = TRACKS[q.track].len, full = this.qView === 'opt' && (this.qTab === 'race' || this.qTab === 'duo'); if (full) extra = '';          // options ouvertes : durée et adversaires y sont déjà
-    return '<div class="qtp"><div class="qsb" data-q="trkm:-1" role="button" aria-label="' + T('Circuit précédent') + '">' + QARR[0] + '</div><div class="qprev">' + trackSvg(q.track, 'trk big') + '</div>' +
+    return '<div class="qtp"><div class="qsb" data-q="trkm:-1" role="button" aria-label="' + T('Circuit précédent') + '">' + QARR[0] + '</div><div class="qprev">' + trackSvg(this.qVerOk() ? Versions.key(q) : q.track, 'trk big') + '</div>' +
       '<div class="qsb" data-q="trkm:1" role="button" aria-label="' + T('Circuit suivant') + '">' + QARR[1] + '</div></div>' +
       '<div class="qtn" data-q="view:trk" role="button"><b class="qpname">' + escH(T(TRACKS[q.track].name)) + '</b><small>' + T('Tous les circuits') + '</small></div>' +
-      '<div class="qpsub">' + (len ? fmtKm(len) + ' · ' : '') + escH(sub) + '</div>' + extra +
+      '<div class="qpsub">' + (len ? fmtKm(len) + ' · ' : '') + escH(sub) + '</div>' + this.qVer(q) + extra +
       '<div class="qmore" data-q="view:opt" role="button">' + (full ? T('Moins d\'options') : more) + '</div>' +
       '<div class="btn qgo" data-q="go" role="button">' + goTxt + ' <small>(' + T('Entrée') + ')</small></div>';
+  },
+  /* sens du circuit (05se-versions.js) : normal, à l'envers, miroir ; une version fermée dit comment l'ouvrir */
+  qVerOk() { return ['race', 'fun', 'elim', 'duo', 'tt'].includes(this.qTab); },
+  qVer(q) {
+    const L = this.qVerOk() ? Versions.list(q.track) : []; if (L.length < 2) return ''; const cur = (L.find((x) => x.id === q.ver && !x.locked) || L[0]).id;
+    return '<div class="qchips qver">' + L.map((x) => '<div class="chip' + (x.id === cur ? ' on' : '') + (x.locked ? ' lock' : '') + '" data-q="ver:' + x.id + '" role="button" aria-label="' + escH(x.name + (x.locked ? '. ' + x.why : '')) + '">' + escH(x.short) + '</div>').join('') + '</div>';
   },
   /* toutes les durées de Réglages > Course, minutes et % (B25) */
   qLaps(q) { const o = SETTINGS.find((s) => s.key === 'laps').opts; return this.qChips('laps', o.map((n, i) => [i, T(n)]).filter(([i]) => i < 3 || i === q.laps), q.laps); },          // panneau de droite : trois durées courtes et celle choisie ; la liste entière sortait de l'écran (elle est dans « Plus d'options »)
@@ -339,6 +345,7 @@ Object.assign(Game, {
       return redraw(); }
     if (k === 'era') { q.era = Epoques.keep(q.cat, v); if (!q.era) delete q.era; return redraw(); }
     if (k === 'eram') { const L = Epoques.list(q.cat), i = L.findIndex((e) => e.id === Epoques.clean(q.cat, q.era)); return this.quickAct('era:' + L[(i + (+v) + L.length) % L.length].id, el); }
+    if (k === 'ver') { const x = Versions.list(q.track).find((y) => y.id === v); if (x && x.locked) { this.toast(x.why, 2600); return; } if (v) q.ver = v; else delete q.ver; return redraw(); }
     if (k === 'track') { q.track = v; this.qView = ''; return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
@@ -380,7 +387,7 @@ Object.assign(Game, {
     if (tab === 'hall') { this.soirGo(); return; }
     if (tab === 'elim') { this.elimGo(); return; }
     if (tab === 'duel') { this.duelGo(); return; }
-    if (tab === 'duo') { Duo.start(this, q.track, k.disc, q.duoAi, q.duoN || 2); return; }
+    if (tab === 'duo') { Duo.start(this, Versions.key(q), k.disc, q.duoAi, q.duoN || 2); return; }
     if (tab === 'tt') { this.startTT(Versions.key(q), k.disc, this.qKey(q)); return; }          // départ commun avec le chrono de la semaine (15w-modes3.js)
     this.endSpecial(); this.setMode('quick'); this.trackOverride = null; this.raceDiscId = null;
     this.startRace(); this.race.state = 'menu'; this.beginRace();

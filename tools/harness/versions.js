@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+'use strict';
+/* Banc des versions de circuits (docs/VERSIONS.md) : miroir, à l'envers, à l'envers et en miroir.
+   1. chaque circuit du jeu relu à l'envers est bien la même route (place, hauteur, dévers, longueur) ; les ovales identiques dans les deux sens sont ceux de la fiche
+   2. choix, cadenas, victoire qui ouvre le miroir, sauvegarde relue, version remplacée par l'originale tant qu'elle est fermée
+   3. en course : image retournée, commandes et textes du bon côté, rien de retourné au menu ; course à l'envers finie là où le départ est piégé (bosse, salle, pont, stands)
+   Usage : node tools/harness/versions.js */
+const L = require('./lib.js'), fs = require('fs'), path = require('path');
+(async () => {
+  const br = await L.browser(); let bad = 0; const dit = (ok, s) => { if (!ok) bad++; console.log((ok ? 'OK     ' : 'ÉCHEC  ') + s); };
+  const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1');
+  /* 1 */
+  const g = await page.evaluate(() => {
+    const out = []; for (const id of Object.keys(TRACKS)) {
+      const N = 120, A = {}, P = []; Track.configure(TRACKS[id]); const T0 = Track.total; for (let i = 0; i < N; i++) { const s = i * T0 / N; Track.frame(s, A); P.push([A.x, A.z, Track.elevAt(s), A.bank || 0]); }
+      Track.configure(TRACKS[id + '_inv']); let m = 0, e = 0; for (let i = 0; i < N; i++) { const s = Track.wrap(Track.total - i * T0 / N), q = P[i], w = Versions.pt(q[0], q[1]); Track.frame(s, A); m = Math.max(m, Math.hypot(A.x - w[0], A.z - w[1])); e = Math.max(e, Math.abs(Track.elevAt(s) - q[2]), 10 * Math.abs((A.bank || 0) - q[3])); }
+      out.push({ id, m, e, l: Math.abs(Track.total - T0), sym: Versions.pareil(id), nom: TRACKS[id + '_inv'].name });
+    } return out;
+  });
+  const faux = g.filter((q) => q.m > 3 || q.e > 0.5 || q.l > 0.5); dit(g.length >= 87 && !faux.length, g.length + ' circuits relus à l\'envers' + faux.map((q) => ' · ' + q.id + ' ' + q.m.toFixed(1) + ' m, hauteur ' + q.e.toFixed(2)).join(''));
+  const fiche = fs.readFileSync(path.join(__dirname, '../../docs/VERSIONS.md'), 'utf8').match(/Ovales identiques[^`]*`([^`]+)`/), sym = g.filter((q) => q.sym).map((q) => q.id).sort().join(' ');
+  dit(fiche && fiche[1].split(/\s+/).sort().join(' ') === sym, 'ovales identiques dans les deux sens, comme dans la fiche : ' + sym);
+  /* 2 */
+  const c = await page.evaluate(() => {
+    const G = Game, o = {}, ids = (t) => Versions.list(t).map((q) => q.id + (q.locked ? '*' : '')).join(' '); G.root.meta.mir = {};
+    o.avant = ids('road'); o.ovale = ids('short'); o.cle = [Versions.key({ track: 'road', ver: 'mir' }), Versions.key({ track: 'road', ver: 'inv' }), Versions.key({ track: 'road' }), Versions.key({ track: 'road', ver: 'zz' })].join(' ');
+    o.gagne = [Versions.victoire(TRACKS.road_inv), Versions.victoire('road'), Versions.victoire('short')].join(' '); o.apres = ids('road'); o.cle2 = Versions.key({ track: 'road', ver: 'invmir' });
+    G.persist(); const lu = Save.load(); o.relu = !!(lu && lu.meta && lu.meta.mir && lu.meta.mir.road); o.reglage = Save.sanQCfg(Object.assign({}, Save.QUICK_DEF, { track: 'road', ver: 'invmir' })).ver; o.faux = Save.sanQCfg(Object.assign({}, Save.QUICK_DEF, { track: 'road', ver: '<b>' })).ver || '';
+    o.liste = Object.keys(TRACKS).some((k) => /_(inv|mir)/.test(k)); return o;
+  });
+  dit(c.avant === ' inv mir* invmir*' && c.ovale === ' inv', 'miroir fermé avant une victoire : [' + c.avant + '] ovale : [' + c.ovale + ']');
+  dit(c.cle === 'road road_inv road road', 'version fermée ou inconnue : circuit d\'origine (' + c.cle + ')');
+  dit(c.gagne === 'true false false' && c.apres === ' inv mir invmir' && c.cle2 === 'road_invmir', 'une victoire ouvre le miroir, une seule fois (' + c.gagne + ')');
+  dit(c.relu && c.reglage === 'invmir' && !c.faux && !c.liste, 'sauvegarde relue, réglage gardé, aucune liste de circuits allongée');
+  /* 3 */
+  const m = await page.evaluate(() => {
+    const G = Game, o = []; for (const id of ['road', 'road_mir', 'road_inv', 'road_invmir']) {
+      G.raceDiscId = 'gt'; G.trackOverride = id; G.startRace(3); G.render && G.render(); G.race.state = 'green'; G.player.steer = 0; Input.state.steer = 1; for (let i = 0; i < 20; i++) { Input.state.steer = 1; G.playerCtrl(G.player, 1 / 60); } Input.state.steer = 0;
+      o.push([id, document.body.classList.contains('miroir'), Miroir.s, Track.lieuId, Math.sign(G.player.steer)]);
+    } G.setMode('quick'); return o;
+  });
+  dit(m.map((q) => +q[1] + '/' + q[2]).join(' ') === '0/1 1/-1 1/-1 0/1' && m.every((q) => q[3] === 'road' && q[4] && q[4] * q[2] === m[0][4]), 'image et volant retournés seulement en miroir et à l\'envers (' + m.map((q) => q[0] + ' ' + q[2] + ' ' + q[4]).join(', ') + ')');
+  for (const [disc, id] of [['rx', 'rx5_inv'], ['kart', 'halle_inv'], ['gt', 'pont_inv'], ['truck', 'short_inv']]) {
+    const r = await page.evaluate(([disc, id]) => {
+      if (!TRACKS[id] || !DISC[disc]) return null; const G = Game, a = (c, d) => { if (!c.ai) AI.make(c, G.rng, 0, false); return AI.control(c, d, G); }; G.raceDiscId = disc; G.trackOverride = id; G.startRace(1); G.race.laps = 1; AI.make(G.player, G.rng, 0, false); G.player.ctrl = a; G.playerCtrl = a;
+      const n = G.cars.filter((c) => !c.out && !c.absent).length; let i = 0; for (; i < 300 * 60 && !G.player.finished; i++) G.update(1 / 60); return { fini: !!G.player.finished, n, hors: n - G.cars.filter((c) => !c.out && !c.absent).length, t: i / 60 | 0 };
+    }, [disc, id]);
+    dit(r && r.fini && r.hors <= 2, disc + ' ' + id + ' : ' + JSON.stringify(r));
+  }
+  dit(!errs.length, 'aucune erreur de page ' + errs.slice(0, 3).join(' | ')); console.log(bad ? bad + ' ÉCHEC(S)' : 'TOUT PASSE'); await br.close(); L.close(); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
