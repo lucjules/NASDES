@@ -145,7 +145,7 @@ function buildWorld(parent) {
   strip(Track.apronLat, Track.infLat, -0.01, (i) => (BRG(i) || !(((i / 6) | 0) & 1) ? null : G1));
   strip(Track.apronLat, Track.infLat, -0.018, (i) => (BRG(i) || (((i / 6) | 0) & 1) ? null : G2));
   if (Track.gravel && Track.gravel.length && LEVEL >= 0) {          // bacs à gravier à l'extérieur des virages (sable au désert)
-    const sand = Track.def.theme === 'desert', GV = rgb(sand ? 0xe0c691 : 0xc0b59d), EDGE = sand ? rgb(0xcfb27c) : rgb(0xa99c82);
+    const sand = Track.def.theme === 'desert', neige = Track.def.surface === 'ice', GV = rgb(neige ? 0xd3dfe9 : sand ? 0xe0c691 : 0xc0b59d), EDGE = neige ? rgb(0xbfcedb) : sand ? rgb(0xcfb27c) : rgb(0xa99c82);          // sous la neige : poudreuse profonde
     for (const g of Track.gravel) {
       const on = (i) => Track.wrap(i * ds - g[0]) <= g[1] - g[0] && Track.wrap((i + 1) * ds - g[0]) <= g[1] - g[0] && !Track.inPit(i * ds, (g[2] + g[3]) / 2) && !BRG(i);
       strip(g[2], g[3], 0.03, (i) => (on(i) ? GV : null), true);

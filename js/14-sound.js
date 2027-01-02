@@ -218,6 +218,7 @@ const SETTINGS = [
   /* audit 8 (lot D) : aileron mobile (15n-race.js, Drs) */
   { key: 'drs', g: 'race', label: 'DRS (aileron mobile)', hint: 'Grand Prix : à la touche, tu l\'ouvres toi-même quand il est autorisé (X, bouton X de la manette, ou le repère DRS au doigt) ; automatique, il s\'ouvre tout seul. Époque 2026 : les ailerons passent seuls en mode ligne droite', opts: ['Désactivé', 'Automatique', 'À la touche'] },
   { key: 'p2p', g: 'race', label: 'Push-to-pass (monoplaces d\'ovale)', hint: 'Un surplus de puissance à la touche du DRS, une réserve de secondes par course (environ 12 % de la durée de course)', opts: ['Non', 'Oui'] },
+  { key: 'vif', g: 'race', label: 'Circuit vivant', hint: 'Pendant la course, une barrière se déplace, une moitié de pont se lève ou un raccourci s\'ouvre, et c\'est annoncé. Pas en ligne, ni en contre-la-montre', opts: ['Non', 'Oui'] },
   { key: 'limits', g: 'race', label: 'Limites de piste', hint: 'Circuits routiers : couper un virage = avertissement ; au 4e, pénalité', opts: ['Non', 'Oui'] },
   { key: 'ballast', g: 'race', label: 'Lest des vainqueurs (carrière)', hint: '10 kg par victoire de la saison, 50 kg au plus (moins pour une petite voiture) : la voiture accélère, freine et tourne un peu moins bien', opts: ['Non', 'Oui'] },
   { key: 'revgrid', g: 'race', label: 'Grille inversée (carrière)', hint: 'À la course principale, les 8 premiers des qualifications (ou du championnat, sans qualifications) partent dans l\'ordre inverse', opts: ['Non', 'Oui'] },

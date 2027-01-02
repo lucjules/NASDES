@@ -16,8 +16,19 @@
 
      def.lieuId   circuit d'origine (Track.lieuId) : tout ce qui dépend du lieu, pas du tracé, le lit
      def.trace    '' | court | long | chic | droit
+     def.surf     '' | neige | glace | boue | sable | gravier | herbe (SOLS) : toute la route change de sol ; « road_neige », « road_court_inv_boue »…
      def.rev      boucle parcourue dans l'autre sens ; def.flip : image retournée
    ===================================================================== */
+/* Les sols : gripK, l'adhérence de la route (carPerf la lit, donc aussi l'IA, le freinage et les temps prévus) ; ph, ce que sent la voiture en plus
+   (Track.solAt, lu par stepCar) : freinage, résistance (m/s²), secousses, tendance à glisser. asph : couleurs de la route ; blanc : tout le paysage est enneigé */
+const SOLS = {
+  neige: { nom: 'Neige', petit: 'neige', surface: 'ice', gripK: 0.64, asph: [0xe3eaf1, 0xd8e1ea], blanc: 1, ph: { grip: 1, brake: 0.95, drag: 0.5, rough: 0.25, loose: 0.6 } },
+  glace: { nom: 'Glace', petit: 'glace', surface: 'ice', gripK: 0.54, asph: [0xbfd8e8, 0xb2cee1], blanc: 1, ph: { grip: 1, brake: 0.9, drag: 0, rough: 0, loose: 0.35 } },
+  boue: { nom: 'Boue', petit: 'boue', surface: 'dirt', gripK: 0.6, asph: [0x5b4331, 0x523b2a], bord: 0x4f3b2b, ph: { grip: 1, brake: 1, drag: 1.1, rough: 0.35, loose: 0.7 } },
+  sable: { nom: 'Sable', petit: 'sable', surface: 'dirt', gripK: 0.66, asph: [0xd6b981, 0xcbad75], bord: 0xc4a872, ph: { grip: 1, brake: 1.05, drag: 0.9, rough: 0.2, loose: 0.7 } },
+  gravier: { nom: 'Gravier', petit: 'gravier', surface: 'dirt', gripK: 0.74, asph: [0x8c867b, 0x827c72], bord: 0x7a7469, ph: { grip: 1, brake: 1, drag: 0.4, rough: 0.5, loose: 0.5 } },
+  herbe: { nom: 'Herbe', petit: 'herbe', surface: 'dirt', gripK: 0.68, asph: [0x6a9a4a, 0x619144], bord: 0x557f3c, ph: { grip: 1, brake: 1, drag: 0.5, rough: 0.3, loose: 0.4 } }
+};
 const Versions = (() => {
   const VER = { inv: { rev: 1, flip: 1 }, mir: { rev: 0, flip: 1 }, invmir: { rev: 1, flip: 0 } };
   const NOM = { '': 'À l\'endroit', inv: 'À l\'envers', mir: 'Miroir', invmir: 'À l\'envers et en miroir' }, PETIT = { inv: 'à l\'envers', mir: 'miroir', invmir: 'à l\'envers, miroir' };
@@ -74,15 +85,26 @@ const Versions = (() => {
     o.conv = conv; o.len = T1; o.tourK = E.k; o.lapEst = (d.lapEst || 40) * E.k; return o;
   }
 
-  const faire = (id, lieu, v, tr) => () => {
+  /* le même circuit sur un autre sol : plus de passages de terre isolés (rallycross), plus de lignes peintes ; neige et glace blanchissent aussi le paysage.
+     Le temps au tour prévu suit l'adhérence (CE.lapModel) */
+  const BLANC = { grass: [0xeef3f8, 0xe4ebf2], talus: 0xdde6ee, ground: 0xe6edf4, apron: 0xd9e2eb, snow: true, hills: [0xdfe8f0, 0xd3dee9, 0xe8eff5, 0xc9d6e3] };
+  const poser = (d, k) => {
+    const S = SOLS[k], P = d.pal || {}, g0 = d.gripK || 1, t = CE.lapModel(d.segs, S.gripK).lap / CE.lapModel(d.segs, g0).lap;
+    return { surf: k, surface: S.surface, gripK: S.gripK, asph: S.asph, mixed: null, temp: S.blanc ? -4 : d.temp, lapEst: (d.lapEst || 40) * t, tourK: (d.tourK || 1) * t, speedGoal: (d.speedGoal || 40) / Math.sqrt(t),
+      pal: Object.assign({}, P, S.blanc ? Object.assign({}, BLANC, { trees: P.trees === 'none' || P.trees === 'loin' ? P.trees : 'snow' }) : { apron: S.bord }) };
+  };
+  const faire = (id, lieu, v, tr, sf) => () => {
     if (memo.has(id)) return memo.get(id); let d = TRACKS[lieu]; const V = VER[v] || {}, nom = d.name; if (tr) d = Object.assign({}, d, tracer(d, TRACES[lieu].v[tr]));
-    const o = Object.assign({}, d, V.rev ? envers(d) : null, { id, lieuId: lieu, ver: v, trace: tr, rev: !!V.rev, flip: !!V.flip });
-    Object.defineProperty(o, 'name', { configurable: true, enumerable: true, get: () => [nom, TRAP[tr], PETIT[v]].filter(Boolean).map((x) => T(x)).join(' · ') });
+    const o = Object.assign({}, d, V.rev ? envers(d) : null, sf ? poser(d, sf) : null, { id, lieuId: lieu, ver: v, trace: tr, rev: !!V.rev, flip: !!V.flip });
+    Object.defineProperty(o, 'name', { configurable: true, enumerable: true, get: () => [nom, TRAP[tr], PETIT[v], sf && SOLS[sf].petit].filter(Boolean).map((x) => T(x)).join(' · ') });
     memo.set(id, o); return o;
   };
+  /* sols possibles d'un lieu : aucun sous un toit ; un lac gelé ou un pays de neige reste froid ; pas d'herbe en pleine ville ni au port */
+  const VILLE = new Set(['city', 'urban', 'port', 'riviera', 'town', 'gare', 'driftzone', 'scrap']);
+  const solsDe = (lieu) => { const d = TRACKS[lieu]; if (d.salle || d.theme === 'stadium' || d.user) return []; if (d.surface === 'ice') return ['neige']; return Object.keys(SOLS).filter((k) => k !== 'herbe' || !(VILLE.has(d.theme) || lieu === 'lawn')); };
   /* une entrée par circuit du jeu et par version ; celles qui n'ont pas de sens ne sont pas proposées (why), mais un lien ou un replay les lit toujours */
-  for (const lieu of Object.keys(TRACKS)) if (!TRACKS[lieu].user) for (const tr of [''].concat(TRACES[lieu] ? Object.keys(TRACES[lieu].v) : [])) for (const v of ['', 'inv', 'mir', 'invmir']) {
-    const id = [lieu, tr, v].filter(Boolean).join('_'); if (id !== lieu) Object.defineProperty(TRACKS, id, { enumerable: false, configurable: true, get: faire(id, lieu, v, tr) });
+  for (const lieu of Object.keys(TRACKS)) if (!TRACKS[lieu].user) for (const tr of [''].concat(TRACES[lieu] ? Object.keys(TRACES[lieu].v) : [])) for (const v of ['', 'inv', 'mir', 'invmir']) for (const sf of [''].concat(solsDe(lieu))) {
+    const id = [lieu, tr, v, sf].filter(Boolean).join('_'); if (id !== lieu) Object.defineProperty(TRACKS, id, { enumerable: false, configurable: true, get: faire(id, lieu, v, tr, sf) });
   }
 
   /* la même boucle dans les deux sens (ovale régulier) : à l'envers et miroir donnent la même piste, une seule des deux est proposée */
@@ -101,7 +123,12 @@ const Versions = (() => {
   /* réglages d'une course → circuit à charger (tracé et sens ; celui d'origine si la version n'existe pas ou n'est pas encore gagnée) */
   function key(q) {
     const lieu = base(q && q.track) || (q && q.track), tr = q && q.trace && own(lieu + '_' + q.trace) && TRA[q.trace] ? q.trace : '', v = q && q.ver, b = tr ? lieu + '_' + tr : lieu;
-    return v && own(b + '_' + v) && list(lieu, null, tr).some((x) => x.id === v && !x.locked) ? b + '_' + v : b;
+    const c = v && own(b + '_' + v) && list(lieu, null, tr).some((x) => x.id === v && !x.locked) ? b + '_' + v : b, sf = q && q.surf; return sf && SOLS[sf] && own(c + '_' + sf) ? c + '_' + sf : c;
+  }
+  /* sols d'un circuit, celui d'origine d'abord */
+  function surfaces(t) {
+    const lieu = base(t), d = own(lieu) && TRACKS[lieu], L = d ? solsDe(lieu) : [], o = !d ? '' : d.mixed ? 'Terre et asphalte' : lieu === 'lawn' ? 'Herbe' : d.surface === 'dirt' ? 'Terre' : d.surface === 'ice' ? 'Glace' : 'Asphalte';
+    return [{ id: '', name: T(o || 'D\'origine'), short: T(o || 'D\'origine'), locked: false, why: '' }].concat(L.map((k) => ({ id: k, name: T(SOLS[k].nom), short: T(SOLS[k].nom), locked: false, why: '' })));
   }
   /* une victoire ouvre le miroir de ce circuit ; renvoie vrai la première fois */
   function victoire(t) { const lieu = base(t), d = lieu && TRACKS[lieu], m = meta(), id = typeof t === 'string' ? t : t.id; if (!d || d.user || !m || pareil(TRACKS[id].trace ? lieu + '_' + TRACKS[id].trace : lieu) || gagne(lieu)) return false; (m.mir = m.mir || {})[lieu] = 1; return true; }
@@ -112,5 +139,6 @@ const Versions = (() => {
   const _f = {}, pt = (x, z) => {          // les boucles sont recentrées sur leur boîte (03-track.js) : en miroir la symétrie est exacte ; un autre tracé se recale sur la ligne d'arrivée
     const d = Track.def; if (!d || !d.trace) return d && d.rev ? [-x, z] : [x, z]; const f0 = TRACES[d.lieuId].f0, k = d.rev ? -1 : 1; Track.frame(0, _f); return [_f.x + k * (x - f0[0] + (d.ecart || 0)), _f.z + z - f0[1]];
   };
-  return { list, traces, key, base, victoire, gagne, pareil, envers, seg, S, pt, VER, IDS: ['', 'inv', 'mir', 'invmir'], TRA, vif: () => null, surfaces: () => [] };
+  Track.solAt = () => { const k = Track.def && Track.def.surf; return k ? SOLS[k].ph : null; };          // lu par stepCar (05-car.js)
+  return { list, traces, surfaces, key, base, victoire, gagne, pareil, envers, seg, S, pt, VER, IDS: ['', 'inv', 'mir', 'invmir'], TRA, vif: () => null };
 })();
