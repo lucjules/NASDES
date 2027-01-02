@@ -157,13 +157,13 @@ const AI = (() => {
       } else { r = T.cornerRadius(s + d, latT); if (r === Infinity) continue; qN = 1 / r; }       // rayon réel du couloir : virage à gauche ou à droite
       /* audit 8 (lot A4) : à moins de 3 m du bord extérieur d'un virage, jusqu'à 3 % de vitesse de virage en moins : plus de place pour
          s'arrondir (en dépassement par l'extérieur d'un ovale, braquage à fond contre le mur à 60 m/s) */
-      /* roue contre roue (closeP) : 2,5 % de marge, pour garder son couloir au lieu de glisser dans celui de la voisine */
+      /* roue contre roue (closeP) : 2,5 % de marge, pour garder son couloir au lieu de glisser dans celui de la voisine ; 5 % à l'intérieur avec une voisine à l'extérieur (outP), c'est elle qui paierait */
       const gb = rb ? g0 * Real.bankAt(g0, s + d) : g0, rr = Math.max(rMin, r), eO = latE * T.curvAt(s + d) < 0 ? clamp((Math.abs(latE) - (T.HW - 3)) / 2.5, 0, 1) : 0;
       /* audit 8 (lot E) : direction faussée par un choc (car.pull, 05-car.js : jusqu'à 22 % du volant) : dans les virages pris contre
          elle, même volant compensé (plus bas), la voiture ne tourne qu'à (1 − |pull|)^1,25 de sa rotation maximale ; on y prévoit moins
          d'adhérence (5 % de marge sur ce que les pneus laissent). Avant : prévue comme une voiture saine, elle partait large */
       const pK = pl && T.curvAt(s + d) * pl < 0 ? Math.min(1, 1.05 * Math.pow(1 - Math.min(0.5, Math.abs(pl)), 1.25)) : 1;
-      LM[i] = cornerSpeed(Math.min(kLine, bD > 0 && d <= bD ? 0.99 : 9) * (ai.closeP ? 0.975 : 1) * (1 - 0.03 * eO), gb * pK, a, rr); QG[i] = Math.abs(qN) / (gb * pK);          // QG · v² / aeroF : part de l'adhérence latérale prise par le virage à cette vitesse (courbure à ce point, sans la fenêtre de 20 m de la vitesse limite)
+      LM[i] = cornerSpeed(Math.min(kLine, bD > 0 && d <= bD ? 0.99 : 9) * (ai.outP ? 0.95 : ai.closeP ? 0.975 : 1) * (1 - 0.03 * eO), gb * pK, a, rr); QG[i] = Math.abs(qN) / (gb * pK);          // QG · v² / aeroF : part de l'adhérence latérale prise par le virage à cette vitesse (courbure à ce point, sans la fenêtre de 20 m de la vitesse limite)
     }
     /* audit 8 (lot A) : passe arrière, du plus loin au plus près. Freiner en tournant prend de l'adhérence latérale (ellipse, 05-car.js :
        sqrt(1 − 0,45·frein²)) : là où le virage a déjà commencé, le freinage possible baisse. Avant : freinage plein jusqu'au sommet, prévu
@@ -425,7 +425,7 @@ const AI = (() => {
     latT = clamp(latT + (pit ? 0 : push), lmin, lmax);
     // interdit de croiser une voiture : à côté (< 5,5 m) ou devant nous SI on la rattrape (portée = 5,5 m + 1,6 s de vitesse de rapprochement)
     // (une voiture qui suit à vitesse égale n'est pas retenue : elle doit pouvoir changer de côté pour dépasser)
-    let lo = lmin, hi = lmax, close = false, side = false, aheadV = 1e9;          // aheadV : vitesse de la plus lente des voisines un peu devant moi
+    const kOut = T.curvAt(pj.s + 0.5 * v); let lo = lmin, hi = lmax, close = false, side = false, outP = false, aheadV = 1e9;          // aheadV : vitesse de la plus lente des voisines un peu devant moi
     for (let i = 0; i < G.cars.length; i++) {
       const o = G.cars[i]; if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, pj.s);
@@ -438,10 +438,10 @@ const AI = (() => {
       if (Math.abs(ds) > Math.min(5.5, car.hl + o.hl) && Math.abs(dl) < 1.2) continue;                                // pile dans l'axe : c'est au dépassement de choisir un côté
       if (dl >= 0) hi = Math.min(hi, o.pj.lat - mg); else lo = Math.max(lo, o.pj.lat + mg);
       if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 0.3) { close = true; if (ds > 0.5) aheadV = Math.min(aheadV, o.vs); }
-      if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 2.5) side = true;          // à sa hauteur, à moins d'un couloir et demi
+      if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 2.5) { side = true; if (dl * kOut < -1 / 400) outP = true; }          // à sa hauteur, à moins d'un couloir et demi
     }
     if (ai.ram > 0) { ai.ram -= dt; const p = G.player, d = T.wrapDelta(p.pj.s, pj.s); if (Math.abs(d) > 4 || p.pit || yellow) ai.ram = ai.ramT = 0; else { lo = lmin; hi = lmax; latT = p.pj.lat; close = side = false; bLo = -99; bHi = 99; } }          // voir Humeur.expres
-    ai.closeP = close; ai.sideP = side;
+    ai.closeP = close; ai.sideP = side; ai.outP = outP;
     /* plus assez de place pour deux largeurs (trois de front, ou serré contre le bord) : je tiens ma place, sans sortir de la piste, et la moins avancée lève le
        pied pour se ranger. Avant : chacune tenait tout droit, et la moins bien placée finissait dans le mur */
     if (lo > hi && !pit) { lo = hi = clamp(clamp(pj.lat, hi, lo), LANE_MIN - 0.8, LANE_MAX + 0.8); if (close && aheadV < 1e9 && v > 8) vLim = Math.min(vLim, aheadV - 1.5); }
@@ -573,7 +573,7 @@ const AI = (() => {
         const latP = pj.lat + 0.8 * (car.vx * pj.lx + car.vz * pj.lz), room = wDes > 0 ? latP - Math.max(1 - T.HW, bLo) : Math.min(T.HW - 1, bHi) - latP,          // refonte 2027 : la place s'arrête à la voisine, pas seulement au bord (en sortie d'épingle à deux de front, celle de l'intérieur poussait l'autre dans le mur)
            ex = vC > v + 1.5, gain = ex && room > 1.5 ? clamp((3.5 - room) * 2, 0, 4) : 4, thr0 = car.thr;
         car.thr = Math.min(car.thr, clamp(1 - (Math.abs(wDes) / wSus - 1) * gain, 0, 1));
-        if ((side || close) && Math.abs(wDes) > 1.12 * wSus && (car.tx || 0) > 0.45 && v > 12) car.brk = Math.max(car.brk, clamp((Math.abs(wDes) / wSus - 1.12) * 2, 0, 0.5));          // une voiture à côté et le virage trop serré pour la vitesse : on freine un peu au lieu d'élargir sur elle
+        { const s0 = outP ? 1.03 : 1.12; if ((side || close) && Math.abs(wDes) > s0 * wSus && (car.tx || 0) > 0.45 && v > 12) car.brk = Math.max(car.brk, clamp((Math.abs(wDes) / wSus - s0) * (outP ? 3 : 2), 0, 0.5)); }          // une voiture à côté et le virage trop serré pour la vitesse : on freine un peu au lieu d'élargir sur elle
         if (ex && room > 0.5) {          // audit 8 (lot A) : plutôt que la roue libre, juste assez de gaz pour garder la vitesse (traînée et frottement du virage compensés)
           const A = pf.accel * Math.max(0.05, 1 - Math.pow(clamp(v / pf.vMax, 0, 1.3), PH.accelExp)), C = PH.coastA + PH.coastB * v * v, S = PH.scrub * gripOf(car); car.thr = Math.max(car.thr, Math.min(thr0, clamp((C + S) / (A + C), 0, 1))); }
       } }
