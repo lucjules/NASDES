@@ -362,6 +362,7 @@ function stepCar(car, h) {
   if ((Track.hasRelief || Track.bridge) && !car.hold) { const cr = Math.cos(car.th - pj.th); vf -= 9.81 * Track.slopeAt(pj.s) * cr * h; }          // pente (audit 6) : une montée freine, une descente lance la voiture (avant : décor seulement)
   /* l'herbe et le gravier freinent fort à haute vitesse, peu à basse vitesse : on ralentit, puis on repart (avant : une voiture y restait collée à 40 km/h) */
   if (surf >= 2) { const d = Math.exp(-PH.grassDrag * (surf === 3 ? 2.2 : 1) * Math.abs(vf) / (Math.abs(vf) + 14) * h); vf *= d; vl *= d; }
+  if (car.fq > 0 && vf > 5) vf -= 9 * car.fq * Math.min(1, vf / 60) * h;          // l'eau retient la voiture (flaques, 15zn-matieres.js)
   if (sol && sol.drag) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sol.drag * h);
   if (flip) { vf *= Math.exp(-0.9 * h); vl *= Math.exp(-0.7 * h); }               // tonneau : la voiture glisse et ralentit fort
 
@@ -781,8 +782,11 @@ function syncCar(car, dt, blobs) {
   car.vb += (tp - car.vb) * k; car.vr += (tr - car.vr) * k;
   // dynamique de caisse : roulis vers l'extérieur du virage, cabrage à l'accélération
   const su = SUSP[car.kind] || SUSP.stock, dr = clamp(car.aLat / 9.81, -2.5, 2.5) * su[0] * Math.PI / 180, dp = clamp(-car.aLong / 9.81, -2.5, 2.5) * su[1] * Math.PI / 180;          // la caisse seule : les roues restent au sol (WheelRig.place, 15zb-vehicules.js)
-  const kd = car.visInit ? 1 - Math.exp(-dt * 8) : 1;
-  car.dr += (dr - car.dr) * kd; car.dp += (dp - car.dp) * kd;
+  /* la caisse est posée sur ses ressorts : elle dépasse un peu, revient, et une voiture souple balance plus longtemps (avant : elle glissait vers sa place, sans poids) */
+  if (!car.visInit || !isFinite(car.drV)) { car.dr = dr; car.dp = dp; car.drV = car.dpV = 0; }
+  else { const wn = 13 / (1 + 0.3 * su[0]), z = 0.72 - 0.08 * Math.min(3, su[0]); let r = Math.min(dt, 0.1); const ch = car.impact > 4 && !(car.chV > car.impact) ? Math.min(1, car.impact / 18) * (0.25 + 0.2 * su[0]) : 0; car.chV = car.impact || 0; if (ch) { car.dpV -= ch * Math.sign(car.aLong || 1); car.drV += ch * (car.id & 1 ? 1 : -1); }
+    for (; r > 1e-5; r -= 1 / 120) { const q = Math.min(r, 1 / 120); car.drV += (wn * wn * (dr - car.dr) - 2 * z * wn * car.drV) * q; car.dr += car.drV * q; car.dpV += (wn * wn * (dp - car.dp) - 2 * z * wn * car.dpV) * q; car.dp += car.dpV * q; }
+    car.dr = clamp(car.dr, -0.2, 0.2); car.dp = clamp(car.dp, -0.2, 0.2); }
   if (!isFinite(car.dr)) car.dr = 0;
   if (!isFinite(car.dp)) car.dp = 0;
   if (!isFinite(car.vb)) car.vb = 0;
@@ -801,7 +805,9 @@ function syncCar(car, dt, blobs) {
   car.group.rotation.set(car.vp, car.th, car.vr + roll);
   /* vibreur ou herbe : la caisse sautille (à l'image seulement, la physique n'y touche pas) */
   let hop = 0; const vk = Math.hypot(car.vx, car.vz);
-  if (vk > 8 && !car.air && !lift && (pj.lat > Track.HW - 0.75 || pj.lat < 0.75 - Track.HW)) { const soft = car.surface >= 2; if (soft || Track.kerbAt(pj.s, pj.lat)) { car.hopT = ((car.hopT || 0) + dt * (soft ? 6 : 13)) % 1; hop = Math.sin(car.hopT * 2 * Math.PI) * clamp(vk / 30, 0.3, 1) * (soft ? 0.007 : 0.005); } }
+  if (vk > 8 && !car.air && !lift && (pj.lat > Track.HW - 0.75 || pj.lat < 0.75 - Track.HW)) { const soft = car.surface >= 2; if (soft || Track.kerbAt(pj.s, pj.lat)) { car.hopT = ((car.hopT || 0) + dt * (soft ? 6 : 13)) % 1; hop = Math.sin(car.hopT * 2 * Math.PI) * clamp(vk / 30, 0.3, 1) * (soft ? 0.009 : 0.0085); } }
+  /* grain de la route : une caisse dure sautille vite et peu, une caisse molle ondule */
+  if (vk > 15 && !car.air && !lift) hop += Math.sin(pj.s * 0.9) * Math.sin(pj.s * 0.37 + 1) * 0.0016 * Math.min(1, vk / 60) * (1 + 0.3 * su[0]);
   car.pivot.rotation.set(car.dp + hop, 0, car.dr + hop * 0.8);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
   if (car._bandComp !== car.comp) CarFinish.band(car);          // R12 : la bande des pneus suit la gomme montée

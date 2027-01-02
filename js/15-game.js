@@ -884,8 +884,8 @@ const Game = {
   },
   /* pluie : ciel plus gris, visibilité réduite, lumière plus faible, asphalte sombre quand il est mouillé */
   weatherLook(dt) {
-    const L = this.look; if (!L) return; const r = Weather.gris(), w = Weather.wet, f = this.scene.fog;
-    this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.far = Math.min(2900 * (1 - 0.6 * r) * (L.fog || 1), (this.drawFar || 4500) * 0.92); f.near = Math.min(700 * (1 - 0.55 * r) * (L.fog || 1), f.far * 0.45);          // brume légère à l'aube
+    const L = this.look; if (!L) return; const q = Weather.rain, r = Weather.gris(), w = Weather.wet, f = this.scene.fog;
+    this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.far = Math.min(2900 * (1 - Math.max(0.8 * q, 0.6 * r)) * (L.fog || 1), (this.drawFar || 4500) * 0.92); f.near = Math.min(700 * (1 - Math.max(0.9 * q, 0.55 * r)) * (L.fog || 1), f.far * 0.45);          // brume légère à l'aube
     this.hemi.intensity = L.hemi * (1 - 0.2 * r) * LUX; this.sun.intensity = L.sun * (1 - 0.65 * r) * LUX; this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
     this._hemiB = this.hemi.intensity; this._sunB = this.sun.intensity;          // lumière de base : tunnels et salles la corrigent à partir d'elle (15r-tracks3.js), jamais à partir de leur propre correction
     const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(lin(1 - 0.22 * w));

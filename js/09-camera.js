@@ -9,7 +9,7 @@ const ChaseCam = {
   /* les vues pour conduire (docs/CAMERAS.md). TV et Hélico n'y sont plus : on ne conduit pas depuis le ciel ; elles restent à la rediffusion.
      Les numéros sont ceux de la sauvegarde (opt.cam) ; ORDER est l'ordre de la touche Caméra */
   modes: [{ name: 'Poursuite proche', dist: 9.2, h: 3.3, ahead: 14 }, { name: 'Poursuite loin', dist: 13.5, h: 5, ahead: 18 }, { name: 'Capot' }, { name: 'Cockpit' }, { name: 'Nez' }, { name: 'Embarquée' }, { name: 'Embarquée décalée' }],
-  ORDER: [0, 1, 5, 6, 3, 2, 4],
+  ORDER: [0, 1, 4, 3, 5, 6, 2],          // les cinq vues choisies par la personne d'abord : proche, loin, nez, cockpit, embarquée
   /* réglages du joueur, vue par vue (Save.opt.views, écran 15zzzn-vues.js) : champ, distance, hauteur, angle, secousses, de -5 à 5 */
   regl(mode) { const V = Game.profile && Game.profile.opt.views, v = V && V[mode]; return v || ZERO_VUE; },
   snap() { this.ready = false; this.hs.car = null; },          // hs : pente et mouvements de tête repris de zéro
@@ -23,7 +23,7 @@ const ChaseCam = {
     if (Game.race.state === 'menu') { this.orbit(car, cam); return; }
     if (Game.qualy && BoxQ.filme(cam)) { this.ready = false; return; }          // qualifications : ton garage (15zzyc-box.js)
     if (Game.qualy && Game.qualy.phase === 'garage') { this.ready = false; BCam.tv(Qualy.watch(Game), cam); return; }          // au garage pendant les qualifications : la retransmission
-    const spd = Math.hypot(car.vx, car.vz), fast = clamp(spd / CFG.carBase.vMax, 0, 1.2);
+    const spd = Math.hypot(car.vx, car.vz), fast = clamp(0.6 * spd / CFG.carBase.vMax + 0.45 * spd / Math.max(20, car.P.vMax), 0, 1.25);          // vitesse ressentie : la vraie, et la part de ce que la voiture sait faire (un kart à fond doit sembler rapide)
     // le cap suivi mélange l'orientation de la caisse et la direction réelle (évite les ballottements en glissade)
     const vh = spd > 6 ? Math.atan2(car.vx, car.vz) : car.th;
     const tgt = car.th + normAngle(vh - car.th) * 0.35;
@@ -44,7 +44,7 @@ const ChaseCam = {
          stock-car et GT presque inchangés. Avant : les mêmes pour un kart de 1,9 m et un camion monstre de 3,2 m de haut */
       const L = 2 * (car.hl || 2.4), H = car.head ? car.head[1] : 1.1, ks = clamp(0.45 + 0.55 * L / 4.8, 0.62, 1.3) * (car.kind === 'kart' ? 0.76 : 1),          // kart : plus près encore, on voit le pilote travailler
         kh = Math.max(0, H - 1.1) * 0.9;
-      let dist = M.dist * ks + spd * 0.025 + S.nod * 0.7 * ks, hgt = M.h * ks + kh + spd * 0.012; dist *= 1 + 0.08 * U[1]; hgt = Math.max(1.1, hgt + 0.22 * ks * U[2]); const ahead = M.ahead * ks;
+      let dist = M.dist * ks + spd * 0.02 + S.nod * 1.15 * ks, hgt = M.h * ks + kh + spd * 0.004; dist *= 1 + 0.08 * U[1]; hgt = Math.max(1.1, hgt + 0.22 * ks * U[2]); const ahead = M.ahead * ks;
       /* tunnel, pont, portique, toit d'une salle : la caméra passe dessous, et se rapproche d'autant (09c-plafonds.js) */
       const back = car.pj ? dist * Math.cos(this.heading - car.pj.th) : 0, top = car.pj ? Plafonds.at(car.pj.s - back) : 99;
       if (top < hgt) { dist *= 0.55 + 0.45 * Math.max(0, top / hgt); hgt = top; }
@@ -99,7 +99,7 @@ const ChaseCam = {
     this.regard(car, cam, mode, dt);
     // champ de vision : élargi avec la vitesse, corrigé selon le format (portrait téléphone / paysage)
     /* cockpit : champ plus serré (82° à l'arrêt, 96° au plus vite) ; avant : 96 à 116°, effet « fish-eye » et bords du halo tranchés par le plan de coupe proche */
-    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = 3 * U[0] + (mode >= 3 ? (mode === 4 ? 88 : 82) + fast * (8 + sfxF * 0.75) : (mode === 2 ? 96 : 84) + fast * (12 + sfxF) + (car.fbT > 0 && !calm ? sfxF : 0));
+    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = 3 * U[0] + (mode >= 3 ? (mode === 4 ? 88 : 82) + fast * (11 + sfxF * 0.75) : (mode === 2 ? 94 : 82) + fast * (17 + sfxF) + (car.fbT > 0 && !calm ? sfxF : 0));
     const asp = cam.aspect, vfov = clamp(2 * Math.atan(Math.tan(hfov * Math.PI / 360) / asp) * 180 / Math.PI, U[0] < 0 ? 40 : 52, 105);
     this.fovSm += (vfov - this.fovSm) * (1 - Math.exp(-dt * 5));
     /* nez, embarquées : la carrosserie est à quelques centimètres de l'objectif */

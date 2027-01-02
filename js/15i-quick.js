@@ -345,6 +345,8 @@ Object.assign(Game, {
     if (!nul) { st.races++; if (!assisted) st.passes += this.passes; if (out) st.dnf++; else if (!assisted) { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
     if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
     pr.raceNo++; this.checkTrophies(null, rank, out, p);
+    /* la boîte manuelle se propose une fois, quand le joueur tient bien la course : trois podiums sans grosse aide (jamais imposée) */
+    if (!assisted && rank <= 3 && o.gearbox === 0 && o.assist < 2 && !o.manHint && Gearbox.n(p) > 1 && st.podiums >= 3) { o.manHint = 1; setTimeout(() => this.toast(T('Tu tiens bien la voiture. Envie d\'essayer la boîte manuelle ? Réglages, Pilotage.'), 5200), 800); }
     if (!assisted && rank === 1 && st.wins >= 3 && (o.assist >= 2 || o.brakeA >= 2 || o.autogas) && !o.aidHint) { o.aidHint = 1; setTimeout(() => this.toast(T('Trois victoires comptées : essaie de baisser une aide dans Réglages, tu es prêt.'), 5200), 800); }          /* C36 : retrait progressif proposé, jamais imposé */          /* drapeau assisté distinct de l'abandon (C38) */ this.persist(); }
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
