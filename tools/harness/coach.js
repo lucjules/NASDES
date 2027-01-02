@@ -42,8 +42,9 @@ async function race(page, o) {
 /* où et à quelle vitesse la voiture freine d'habitude (freins relevés par la télémétrie), pour placer la faute */
 const spots = (page) => page.evaluate(() => {
   const b = Telem.bestOf(), N = Telem.N, L = Track.total; if (!b) return [];
-  return Coach.corners().map((c, i) => { const a = Math.floor(c.s0 / L * N), e = Math.min(N - 1, Math.ceil(c.s1 / L * N)); let v = 1e9, bk = -1; for (let j = a; j <= e; j++) v = Math.min(v, b.tr.spd[j]); const lo = i ? Math.ceil(Coach.corners()[i - 1].s1 / L * N) : 0; for (let j = a + 2; j > a - 30 && j >= lo; j--) if (b.tr.brk[j] > 0.2) bk = j; else if (bk >= 0) break;
-    return { i, lab: c.lab, vmin: v, brk: bk * L / N, has: bk >= 0, s0: c.s0, prev: i ? Coach.corners()[i - 1].s1 : 0 }; });
+  return Coach.corners().map((c, i) => { const a = Math.floor(c.s0 / L * N), e = Math.min(N - 1, Math.ceil(c.s1 / L * N)); let v = 1e9, bk = -1; for (let j = a; j <= e; j++) v = Math.min(v, b.tr.spd[j]); const lo = i ? Math.ceil(Coach.corners()[i - 1].s1 / L * N) : 0; for (let j = a + 2; j > a - 40 && j >= lo; j--) if (b.tr.brk[j] > 0.2) bk = j; else if (bk >= 0 && (bk - j) * L / N > 30) break;          // frein relâché un instant : même freinage
+   
+    return { i, lab: c.lab, vmin: v, brk: bk * L / N, has: bk >= 0, s0: c.s0, prev: i ? Coach.corners()[i - 1].s1 : 0, next: i < Coach.corners().length - 1 ? Coach.corners()[i + 1].s0 : L + Coach.corners()[0].s0, s1: c.s1 }; });
 });
 async function screen(page, name) {
   await page.evaluate(() => { const G = NASDES.Game; for (let i = 0; i < 60 * 25 && !document.getElementById('results').classList.contains('on'); i++) { G.update(1 / 60); } if (Podium.on) Podium.end(); G.drawResults(); });
@@ -71,8 +72,8 @@ async function partB(br, D) {
   const { page, errs, ctx } = await L.open(br, 'fixedres=1&seed=1', { storage: SAVE, viewport: { width: 320, height: 180 } }); await page.waitForTimeout(500);
   await race(page, Object.assign({ solo: true, laps: 3 }, D)); 
   /* la faute « freine trop tôt » commence 45 à 80 m avant le freinage (voir race) : si ce point tombe dans le virage d'avant, c'est là que le temps se perd,
-     et le coach a raison de nommer l'autre virage (5 et 6 du circuit routier, à 4 m l'un de l'autre) */
-  const S = (await spots(page)).filter((x) => x.has && x.brk > 60 && x.brk < x.s0 + 40 && x.brk - (x.vmin > 30 ? 80 : 45) > x.prev);
+     et le coach a raison de nommer l'autre virage (5 et 6 du circuit routier, à 4 m l'un de l'autre) ; de même si le virage suivant commence aussitôt : le temps s'y perd autant */
+  const S = (await spots(page)).filter((x) => x.has && x.brk > 60 && x.brk < x.s0 + 40 && x.brk - (x.vmin > 30 ? 80 : 45) > x.prev && x.next - x.s1 > 30);
   ok(S.length >= (D.min || 1), 'B. ' + D.disc + ' : ' + S.length + ' virages avec un vrai freinage'); const plan = [];
   for (const x of new Set([S[0], S[S.length >> 1], S[S.length - 1]])) for (const k of ['early', 'slow', 'exit']) plan.push({ k, i: x.i, brk: x.brk, vmin: x.vmin, lab: x.lab });
   await race(page, Object.assign({ solo: true, laps: 2 + 3 * plan.length, plan }, D));

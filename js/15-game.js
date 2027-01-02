@@ -935,7 +935,7 @@ const Game = {
     car.P.draftK = 1; car.P.fuelK = 1; car.P.rainK = 0; car.P.restartK = 0; car.P.fragile = 1; car.P.heatAdd = 0;
     /* kilos de la carrosserie renforcée, de la classe et des branches : prévus pour une voiture de série (1,5 t), ramenés à la taille du
        véhicule (avant : +200 kg au niveau 5 sur un kart de 170 kg, plus du double, et un bélier dans les contacts) */
-    const D0 = this.curDisc, rm = D0 && D0.k ? clamp(Math.max((VEH_DIM[D0.body] || [0, 0, 0])[2], CFG.car.mass + (D0.k.mass || 0)) / CFG.car.mass, 0.05, 2) : 1;
+    const D0 = this.curDisc, rm = D0 && Real.on() && REAL[D0.id] ? clamp(REAL[D0.id].m / CFG.car.mass, 0.05, 4) : D0 && D0.k ? clamp(Math.max((VEH_DIM[D0.body] || [0, 0, 0])[2], CFG.car.mass + (D0.k.mass || 0)) / CFG.car.mass, 0.05, 2) : 1;
     car.mass = CFG.car.mass + (Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass) - CFG.car.mass) * rm;
     /* C39 (v3) : plafond doux d'empilement. Améliorations + départements + écurie + branches ne s'additionnent
        plus sans limite : au-delà du seuil (vMax/adhérence/freinage +6 %, accélération +18 %), chaque point
@@ -944,7 +944,7 @@ const Game = {
     if (cr) { const soft = (k, th) => { const base = B[k] * KL[k], f = car.P[k] / base - 1; if (f > th) car.P[k] = base * (1 + th + (f - th) * 0.4); };
       soft('vMax', 0.06); soft('accel', 0.18); soft('grip', 0.06); soft('brake', 0.06);
       car.P.wear = Math.max(0.45 * KL.wear, car.P.wear); car.P.armor = Math.max(0.45, car.P.armor); }
-    if (cr) { Career2.applySkills(cr, car.P); car.P.fragile = (car.P.fragile || 1) * (dv.fragile || 1); } setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); if (car.lest) car.mass += car.lest * (D0 && REAL[D0.id] ? clamp(REAL[D0.id].m / CFG.car.mass, 0.05, 2) : rm); car.inertia = carInertia(car);
+    if (cr) { Career2.applySkills(cr, car.P); car.P.fragile = (car.P.fragile || 1) * (dv.fragile || 1); } setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); if (car.lest) car.mass += car.lest * rm; car.inertia = carInertia(car);
     car.fx = Sport.of(this).fx; if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
     if (this.curDisc) applyDiscipline(car, this.curDisc);
     /* audit 8 (lot A2) : en carrière, la voiture de ton écurie, avec ses qualités et son défaut ; en course rapide avec des voitures
