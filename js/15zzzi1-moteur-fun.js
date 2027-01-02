@@ -207,7 +207,7 @@ const Fun = (() => {
     if (c.fgT > 0 && how !== 'bolt') { if (p) Game.toast(T('Géant : même pas mal !'), 1200); return false; }
     if (c.fsh > 0) { c.fsh = 0; c.fim = 0.8; if (p) { Game.toast(T('Bouclier : objet bloqué !'), 1600); Sound.beep(700, 0.12, 0.2); } tell({ k: 'h', c, how: 'block' }); return false; }
     if (c.fit && FUN_ITEMS[c.fit].def && (how === 'proj' || how === 'banana')) { c.fit = ''; c.fim = 0.8; if (p) { Game.toast(T('Ton objet t\'a protégé !'), 1600); Sound.beep(700, 0.12, 0.2); } tell({ k: 'h', c, how: 'block' }); return false; }
-    wound(c, how); if (p) { run.hurt++; Game.toast(T(WHY[how] || WHY.proj), 1600); if (Game.rumble) Game.rumble('hit', 0.7, 220); } else if (by === Game.player && p !== by) { run.hits++; if (Game.detail) Game.detail(T('Touché : {n} !', { n: c.tag || c.name }), 1400); }
+    wound(c, how); if (p) { run.hurt++; Game.toast(T(WHY[how] || FOU_DIT[how] || WHY.proj), 1600); if (Game.rumble) Game.rumble('hit', 0.7, 220); } else if (by === Game.player && p !== by) { run.hits++; if (Game.detail) Game.detail(T('Touché : {n} !', { n: c.tag || c.name }), 1400); }
     tell({ k: 'h', c, how }); if (api.onHurt) api.onHurt(c, how, by); return true;
   }
   function wound(c, how) {

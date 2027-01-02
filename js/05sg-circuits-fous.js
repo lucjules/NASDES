@@ -7,21 +7,33 @@
    droite pour la physique, les adversaires, le flashback et les fusées ; rien de tout cela n'a besoin de le savoir.
    fiche `fou` d'un circuit (segments : numéros du tracé `segs` ; f : part du segment, de 0 à 1) :
      plis      [{ seg, t: 'loop', R, W }] looping de rayon R ; W : écart en travers entre l'entrée et la sortie
-               [{ seg, t: 'rouli', H, tours: [[f, degrés], …], r }] la route tourne autour d'un axe à H mètres : vrille, mur, plafond ; r : rayon de sa section (tuyau)
-     trous     [{ seg, f, l, cote, tour }] vide de l mètres ; cote : 0 toute la largeur, 1 gauche, -1 droite ; tour : la piste s'y casse quand le meneur commence ce tour
+               [{ seg, t: 'rouli', H, tours: [[f, degrés], …], monts: [[f, hauteur], …], r }] la route tourne autour d'un axe à H mètres : vrille, mur, plafond ; monts : bosses et sommets ; r : rayon de sa section (tuyau)
+     trous     [{ seg, f, l, cote, tour, per, ph }] vide de l mètres ; cote : 0 toute la largeur, 1 gauche, -1 droite ; tour : la piste s'y casse quand le meneur commence ce tour ; per : ouvert la moitié du temps, toutes les per secondes
      sauts     [{ seg, f, l, w, lat }] tremplin qui fait voler l mètres
      pieges    [{ k, seg, f, … }] ce qui bouge sur la piste (PIEGES)
      passages  [{ de: [seg, f, côté], a: [seg, f, côté], l }] passage secret : on y entre par le bord, on ressort plus loin
+     tapis     [{ seg, f, l, x, v }] tapis roulant de l mètres : il pousse de x m/s vers la gauche et de v m/s vers l'avant
      lune      gravité réduite, toujours
    Le décor est dans 05sh-lieux-fous.js, chargé quand on en a besoin.
    ===================================================================== */
 Object.assign(CFG.career.skies, {
+  fouSoir: { bg: 0x6b4a72, hemi: 0.92, sun: 0.5, sol: 0x8a6a7a, sunCol: 0xffc090, tint: 0x6b4a72, el: 30, az: 210, nt: 0, cov: 0 },
+  fouEspace: { bg: 0x0d1030, hemi: 0.85, sun: 0.85, sol: 0x56608a, sunCol: 0xfff0d8, tint: 0x0d1030, el: 40, az: 30, nt: 0, cov: 0 },
+  fouMer: { bg: 0x1f86b0, hemi: 1.0, sun: 0.55, sol: 0x6fb8c8, sunCol: 0xd8fbff, tint: 0x1f86b0, el: 75, az: 20, nt: 0, cov: 0, fog: 0.2 },
+  fouSucre: { bg: 0xffd6ec, hemi: 1.05, sun: 0.6, sol: 0xffc4dd, sunCol: 0xfff3e0, tint: 0xffd6ec, el: 55, az: 40, nt: 0, cov: 0 },
+  fouMinuit: { bg: 0x33244f, hemi: 0.95, sun: 0.5, sol: 0x6a5f90, sunCol: 0xcfd0ff, tint: 0x33244f, el: 45, az: 200, nt: 0, cov: 0 },
+  fouLave: { bg: 0x8a3422, hemi: 0.9, sun: 0.5, sol: 0xff8a4a, sunCol: 0xffc9a0, tint: 0x8a3422, el: 40, az: 120, nt: 0, cov: 0 },
   fouJour: { bg: 0xcfe3f2, hemi: 1.05, sun: 0.62, sol: 0xc9b79a, sunCol: 0xfff0d2, tint: 0xcfe3f2, el: 62, az: 35, nt: 0, cov: 1 }
 });
 const FOUS = [];
 {
   const BASE = { bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 3, infield: 10, noLake: true, theme: 'salle', kart: true, record: '' };
-  const fou = (id, d) => { FOUS.push(id); d.salle = Object.assign({ h: 90, marge: [40, 40, 40, 40], echo: [0.12, 0.3, 2400], lum: [1, 1], pas: 40, blocs: [0xffffff, 0xff5c8a] }, d.salle); Object.defineProperty(TRACKS, id, { value: Object.assign({}, BASE, { id }, d), enumerable: false }); };
+  /* un plan dessiné au carré : des coins [x, y, rayon] → les segments de TRACKS ; le premier côté va vers x, le départ est en son milieu */
+  const plan = (P) => {
+    const n = P.length, o = [], V = (i) => P[(i + n) % n], cap = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), dev = (i) => { const d = cap(V(i), V(i + 1)) - cap(V(i - 1), V(i)); return Math.atan2(Math.sin(d), Math.cos(d)); }, t = (i) => V(i)[2] * Math.tan(Math.abs(dev(i)) / 2);
+    for (let i = 0; i < n; i++) o.push(['S', Math.hypot(V(i + 1)[0] - V(i)[0], V(i + 1)[1] - V(i)[1]) - t(i) - t(i + 1)], ['A', dev(i + 1) * 180 / Math.PI, V(i + 1)[2], 0]); return o;
+  };
+  const fou = (id, d) => { FOUS.push(id); if (d.plan) { d.segs = plan(d.plan); delete d.plan; } d.salle = Object.assign({ h: 90, marge: [40, 40, 40, 40], echo: [0.12, 0.3, 2400], lum: [1, 1], pas: 40, blocs: [0xffffff, 0xff5c8a] }, d.salle); Object.defineProperty(TRACKS, id, { value: Object.assign({}, BASE, { id }, d), enumerable: false }); };
   /* un tapis de jeu, une piste en plastique orange, un lit grand comme un immeuble */
   fou('chambre', { name: 'La Chambre Géante', width: 13, lapEst: 33, speedGoal: 44, asph: [0xf07a1c, 0xe66f12],
     salle: { ciel: 'fouJour' },
@@ -31,21 +43,84 @@ const FOUS = [];
       pieges: [{ k: 'ballon', seg: 8, f: 0.3, A: 5, per: 4.2 }, { k: 'ballon', seg: 0, f: 0.9, A: 4.6, per: 3.4, ph: 0.5 }],
       passages: [{ de: [8, 0.82, -1], a: [12, 0.34, -1], l: 9 }] },
     segs: [['S', 232], ['A', 90, 24, 0], ['S', 140], ['A', 90, 26, 0], ['S', 204], ['A', 90, 20, 0], ['S', 22], ['A', 90, 18, 0], ['S', 112], ['A', -90, 20, 0], ['S', 25], ['A', -90, 20, 0], ['S', 140], ['A', 90, 20, 0], ['S', 21], ['A', 90, 24, 0]] });
+  /* la route monte sur les rails d'un grand huit : une montée, une chute, une vrille, deux bosses */
+  fou('foire', { name: 'La Foire aux Vertiges', width: 13, lapEst: 36, speedGoal: 44, asph: [0x4a4f63, 0x434859], salle: { ciel: 'fouSoir' },
+    plan: [[-170, -95, 26], [170, -95, 24], [170, -20, 20], [40, -20, 20], [40, 35, 20], [170, 35, 20], [170, 100, 24], [-170, 100, 26]],
+    fou: { dit: 'Un vrai grand huit, avec sa montée, sa chute et sa vrille. Des tasses tournent en pleine route.',
+      plis: [{ seg: 12, t: 'rouli', H: 5, tours: [[0.5, 0], [0.74, 360]], monts: [[0.03, 0], [0.24, 34], [0.3, 34], [0.47, 5], [0.76, 5], [0.84, 15], [0.9, 6], [0.97, 0]] }],
+      pieges: [{ k: 'tasse', seg: 4, f: 0.42, lat: -2.6, A: 2.2, B: 5, per: 5 }, { k: 'tasse', seg: 4, f: 0.42, lat: 2.6, A: 2.2, B: 5, per: 5, ph: 0.5 }, { k: 'tasse', seg: 0, f: 0.9, A: 3.6, per: 4.4, ph: 0.17 }],
+      sauts: [{ seg: 14, f: 0.3, l: 26 }],
+      passages: [{ de: [4, 0.72, -1], a: [8, 0.42, -1], l: 10 }] } });
+  /* des plateformes dans le vide ; l'anneau retourne la route, on roule au plafond */
+  fou('espace', { name: 'Station Orbitale Vega', width: 14, lapEst: 36, speedGoal: 44, asph: [0x3c4661, 0x353e57], salle: { ciel: 'fouEspace' },
+    plan: [[-230, -90, 28], [80, -90, 28], [140, -40, 24], [215, -40, 24], [215, 40, 24], [170, 90, 26], [-180, 90, 28], [-230, 40, 24]],
+    fou: { dit: 'Presque pas de gravité, des sauts au-dessus du vide, et un anneau qui te fait rouler la tête en bas.', lune: 1,
+      plis: [{ seg: 10, t: 'rouli', H: 11, tours: [[0.04, 0], [0.26, 180], [0.74, 180], [0.96, 360]] }],
+      trous: [{ seg: 0, f: 0.78, l: 24 }, { seg: 14, f: 0.5, l: 20 }, { seg: 6, f: 0.35, l: 12, cote: -1 }],
+      sauts: [{ seg: 0, f: 0.73, l: 34 }, { seg: 14, f: 0.38, l: 30 }],
+      pieges: [{ k: 'va', forme: 'meteore', how: 'meteore', r: [2, 2], seg: 2, f: 0.5, A: 11, per: 5 }],
+      passages: [{ de: [4, 0.5, 1], a: [8, 0.5, 1], l: 10 }] } });
+  /* on entre par la bouche d'une baleine et on ressort sous sa queue */
+  fou('mer', { name: 'Le Récif de la Baleine', width: 13, lapEst: 33, speedGoal: 44, asph: [0xd9b877, 0xcfae6c], salle: { ciel: 'fouMer' },
+    plan: [[-230, -80, 28], [120, -80, 28], [205, -20, 26], [150, 65, 24], [60, 35, 22], [0, 95, 26], [-230, 95, 28]],
+    fou: { dit: 'On entre par la bouche d\'une baleine, on ressort sous sa queue. Attention aux méduses.',
+      plis: [{ seg: 12, t: 'rouli', monts: [[0.05, 0], [0.3, 9], [0.5, 1], [0.72, 8], [0.95, 0]] }],
+      sauts: [{ seg: 0, f: 0.9, l: 24 }],
+      pieges: [{ k: 'va', forme: 'meduse', how: 'meduse', r: [1.7, 1.7], seg: 4, f: 0.5, A: 5, per: 5 }, { k: 'va', forme: 'meduse', how: 'meduse', r: [1.7, 1.7], seg: 8, f: 0.5, A: 5, per: 4.4, ph: 0.4 }, { k: 'va', forme: 'meduse', how: 'meduse', r: [1.7, 1.7], seg: 0, f: 0.72, A: 5, per: 6, ph: 0.1 }],
+      passages: [{ de: [2, 0.45, 1], a: [6, 0.55, 1], l: 10 }] } });
+  /* les tapis poussent vers le bord, les presses tombent en cadence, la crème fait des vagues */
+  fou('bonbons', { name: 'La Fabrique Sucrée', width: 13, lapEst: 39, speedGoal: 44, asph: [0xb07a52, 0xa8724b], salle: { ciel: 'fouSucre' },
+    plan: [[-155, -98, 26], [150, -98, 26], [150, -35, 22], [-55, -35, 22], [-55, 30, 22], [150, 30, 22], [150, 98, 26], [-155, 98, 26]],
+    fou: { dit: 'Les tapis roulants te poussent sur le côté, les presses tombent en cadence, et la crème fait des vagues.',
+      plis: [{ seg: 12, t: 'rouli', monts: [[0.05, 0], [0.17, 9], [0.29, 1], [0.41, 11], [0.53, 1], [0.65, 11], [0.77, 1], [0.87, 7], [0.97, 0]] }],
+      tapis: [{ seg: 4, f: 0.06, l: 38, x: 5 }, { seg: 4, f: 0.36, l: 38, x: -5 }, { seg: 0, f: 0.68, l: 40, v: 9 }],
+      trous: [{ seg: 14, f: 0.5, l: 24 }], sauts: [{ seg: 14, f: 0.36, l: 32 }],
+      pieges: [{ k: 'presse', seg: 8, f: 0.3, lat: 3.1, per: 2.6 }, { k: 'presse', seg: 8, f: 0.45, lat: -3.1, per: 2.6, ph: 0.5 }, { k: 'presse', seg: 8, f: 0.6, lat: 3.1, per: 2.6, ph: 0.25 }, { k: 'presse', seg: 8, f: 0.75, lat: -3.1, per: 2.6, ph: 0.75 }],
+      passages: [{ de: [4, 0.8, -1], a: [8, 0.14, -1], l: 10 }] } });
+  /* la route monte au mur de la salle de bal et la traverse au plafond */
+  fou('hante', { name: 'Le Manoir des Soupirs', width: 13, lapEst: 33, speedGoal: 44, asph: [0x5a5470, 0x524c67], salle: { ciel: 'fouMinuit' },
+    plan: [[-210, -90, 28], [130, -90, 28], [205, -35, 24], [205, 50, 24], [130, 98, 26], [-130, 98, 26], [-210, 40, 26]],
+    fou: { dit: 'La piste traverse la salle de bal au plafond, pendant que les fantômes dansent en bas.',
+      plis: [{ seg: 8, t: 'rouli', H: 11, tours: [[0.08, 0], [0.32, 180], [0.68, 180], [0.92, 360]] }],
+      sauts: [{ seg: 0, f: 0.86, l: 26 }],
+      pieges: [{ k: 'va', forme: 'fantome', how: 'fantome', r: [1.5, 1.5], seg: 0, f: 0.7, A: 6, per: 5 }, { k: 'va', forme: 'fantome', how: 'fantome', r: [1.5, 1.5], seg: 4, f: 0.5, A: 6, per: 4, ph: 0.3 }, { k: 'va', forme: 'fantome', how: 'fantome', r: [1.5, 1.5], seg: 12, f: 0.5, A: 6, per: 4.6, ph: 0.6 }],
+      passages: [{ de: [2, 0.5, 1], a: [6, 0.5, 1], l: 10 }] } });
+  /* le pont s'effondre morceau par morceau : chaque tour est plus dur que le précédent */
+  fou('volcan', { name: 'Le Mont Grondant', width: 14, lapEst: 35, speedGoal: 44, asph: [0x5b4a48, 0x524240], salle: { ciel: 'fouLave' },
+    plan: [[-215, -95, 28], [90, -95, 26], [150, -32, 24], [215, -32, 24], [215, 62, 26], [60, 62, 22], [15, 104, 22], [-215, 104, 28]],
+    fou: { dit: 'La piste tremble, puis s\'effondre dans la lave. Chaque tour, il en reste un peu moins.',
+      trous: [{ seg: 14, f: 0.5, l: 24 }, { seg: 12, f: 0.25, l: 36, cote: 1, tour: 2 }, { seg: 12, f: 0.62, l: 36, cote: -1, tour: 3 }, { seg: 0, f: 0.8, l: 34, cote: -1, tour: 3 }, { seg: 8, f: 0.55, l: 26, cote: 1, tour: 4 }], sauts: [{ seg: 14, f: 0.36, l: 34 }],
+      pieges: [{ k: 'geyser', seg: 6, f: 0.45, lat: 3.4, per: 3.6 }, { k: 'geyser', seg: 6, f: 0.45, lat: -3.4, per: 3.6, ph: 0.5 }, { k: 'geyser', seg: 0, f: 0.68, lat: 0, per: 3.2 }],
+      passages: [{ de: [4, 0.5, 1], a: [8, 0.22, 1], l: 10 }] } });
 }
 
 /* ce qui bouge sur la piste. où(q, t, o) : place au temps t, en mètres → o.lat, o.h (hauteur), o.s (décalage le long de la route), o.on (il touche) ;
    r : demi-largeur et demi-longueur ; how : ce qui arrive à la voiture (Fun.hurt) */
 const PIEGES = {
-  ballon: { r: [2.2, 2.2], how: 'ballon', ou: (q, t, o) => { const u = TAU * (t / q.per + (q.ph || 0)); o.lat = q.A * Math.sin(u); o.s = 0; o.h = 2.3 + 1.6 * Math.abs(Math.sin(u * 2)); o.on = o.h < 3.3; o.tour = -o.lat / 2.3; } }
+  ballon: { r: [2.2, 2.2], how: 'ballon', ou: (q, t, o) => { const u = TAU * (t / q.per + (q.ph || 0)); o.lat = q.A * Math.sin(u); o.s = 0; o.h = 2.3 + 1.6 * Math.abs(Math.sin(u * 2)); o.on = o.h < 3.3; o.tour = -o.lat / 2.3; } },
+  /* ce qui tourne en rond sur la route : tasse de manège, toupie */
+  tasse: { r: [1.9, 1.9], how: 'tasse', ou: (q, t, o) => { const u = TAU * (t / q.per + (q.ph || 0)); o.lat = (q.lat || 0) + q.A * Math.cos(u); o.s = (q.B || q.A) * Math.sin(u); o.h = 0; o.on = true; o.tour = -u * 2.3; } },
+  /* ce qui traverse, aller et retour : fantôme, rat, manchot, méduse… (forme : son dessin ; how : ce qu'on dit) */
+  va: { r: [1.2, 1.2], how: 'va', ou: (q, t, o) => { const u = TAU * (t / q.per + (q.ph || 0)); o.lat = (q.lat || 0) + q.A * Math.sin(u); o.s = 0; o.h = (q.h || 0) + (q.saut || 0) * Math.abs(Math.sin(u * 3)); o.on = Math.abs(o.lat) < 9; o.tour = 0; o.dir = Math.cos(u) > 0 ? 1 : -1; } },
+  /* ce qui tombe d'en haut, d'un coup, puis remonte : presse, pilon */
+  presse: { r: [3, 2], how: 'squash', large: 1, ou: (q, t, o) => { const u = (t / q.per + (q.ph || 0)) % 1; o.lat = q.lat || 0; o.s = 0; o.h = u < 0.5 ? 7 : u < 0.58 ? 7 * (1 - ((u - 0.5) / 0.08) ** 2) : u < 0.72 ? 0 : 7 * smooth01((u - 0.72) / 0.28); o.on = o.h < 1.6; o.tour = 0; } },
+  /* ce qui roule le long de la route, à la rencontre des voitures (L mètres), puis recommence */
+  boule: { r: [3, 3], how: 'boule', ou: (q, t, o) => { const u = (t / q.per + (q.ph || 0)) % 1; o.s = q.L * (0.5 - u); o.lat = q.A * Math.sin(TAU * u * (q.n || 1.5)); o.h = 0; o.on = u > 0.03 && u < 0.97; o.tour = -q.L * u; } },
+  /* balancier : il passe d'un bord à l'autre */
+  pendule: { r: [1.9, 1.5], how: 'pendule', ou: (q, t, o) => { const u = Math.sin(TAU * (t / q.per + (q.ph || 0))); o.lat = q.A * u; o.s = 0; o.h = 2.2 * u * u; o.on = o.h < 2; o.tour = u; } },
+  /* jet qui sort du sol une partie du temps */
+  geyser: { r: [2, 2], how: 'geyser', large: 1, ou: (q, t, o) => { const u = (t / q.per + (q.ph || 0)) % 1; o.lat = q.lat || 0; o.s = 0; o.h = 0; o.on = u < 0.42; o.tour = u; } }
 };
+/* ce que le jeu dit au joueur touché (Fun.hurt) */
+const FOU_DIT = { tasse: 'Une tasse t\'a fait tourner !', va: 'Percuté !', meteore: 'Une météorite !', meduse: 'Piqué par une méduse !', fantome: 'Un fantôme t\'a fait peur !', manchot: 'Un manchot en glissade !', rat: 'Un rat t\'a coupé la route !', boule: 'La boule t\'a renversé !', pendule: 'Le balancier t\'a renversé !', geyser: 'Un jet t\'a soulevé !', oeuf: 'Un œuf t\'a renversé !', pixel: 'Un monstre de pixels !', livre: 'Un livre t\'a renversé !' };
 
 const Fou = (() => {
-  let def = null, tot = 0, Z = [], H = [], S = [], OB = [], PA = [], mene = 0;
+  let def = null, tot = 0, Z = [], H = [], S = [], OB = [], PA = [], TA = [], mene = 0;
   const f = {}, on = () => !!(Track.def && Track.def.fou);
 
   /* ---------- le circuit, lu une fois ---------- */
   function lis() {
-    if (def === Track.def && tot === Track.total) return; def = Track.def; tot = Track.total; Z = []; H = []; S = []; OB = []; PA = []; if (!def || !def.fou) return;
+    if (def === Track.def && tot === Track.total) return; def = Track.def; tot = Track.total; Z = []; H = []; S = []; OB = []; PA = []; TA = []; if (!def || !def.fou) return;
     const F = def.fou, at = (i, k) => Track.wrap(segS(def, i, k));
     for (const p of F.plis || []) {          // toute la vraie ligne droite, sans les raccordements des virages
       const m = at(p.seg, 0.5), droit = (s) => Math.abs(Track.curvAt(Track.wrap(s))) < 1e-9; let a = 0, b = 0; while (a < 400 && droit(m - a - 1)) a++; while (b < 400 && droit(m + b + 1)) b++; a -= 3; b -= 3;
@@ -53,7 +128,8 @@ const Fou = (() => {
     }
     for (const q of F.trous || []) H.push({ q, s0: at(q.seg, q.f), len: q.l, lo: q.cote > 0 ? 0 : -99, hi: q.cote < 0 ? 0 : 99 });
     for (const q of F.sauts || []) S.push({ s: at(q.seg, q.f), lat: q.lat || 0, w: q.w || Track.W - 0.6, run: q.l + 14, vol: q.l });
-    for (const q of F.pieges || []) OB.push({ q, k: PIEGES[q.k], s: at(q.seg, q.f) });
+    for (const q of F.pieges || []) { const k = PIEGES[q.k]; OB.push({ q, k, r: q.r || k.r, how: q.how || k.how, s: at(q.seg, q.f), loin: 30 + (q.L || 0) / 2 }); }
+    for (const q of F.tapis || []) TA.push({ q, s0: at(q.seg, q.f), len: q.l });
     for (const q of F.passages || []) PA.push(passage(at(q.de[0], q.de[1]), q.de[2], at(q.a[0], q.a[1]), q.a[2], q.l));
   }
   const sol = (s) => (Track.hasRelief || Track.bridge ? Track.elevAt(s) : 0);
@@ -70,8 +146,8 @@ const Fou = (() => {
         const W = (p.W || 16) / 2, l = q <= 0 ? -W * smooth01(clamp(s / a, 0, 1)) : q >= Lp ? W * smooth01(clamp((tot2 - s) / a, 0, 1)) : W * Math.sin(Math.PI * (clamp(q / Lp, 0, 1) - 0.5)); P.push([c[0], c[1], l, 0, 1, 0]); s += 1 + K * pent((i + 0.5) / n); }
       { const r = s - (1 + K * pent((n + 0.5) / n)), g = n / P[n][0]; if (Math.abs(r - tot2) > 2) console.warn('pli', def.id, r, tot2); for (const q of P) q[0] *= g; }
     } else {
-      const K = p.tours, ang = (u) => { let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const [a, x] = K[i], [b, y] = K[i + 1]; return lerp(x, y, smooth01(clamp((u - a) / (b - a), 0, 1))) * Math.PI / 180; };
-      for (let i = 0; i <= n; i++) { const u = i / n, a = ang(u), q = smooth01(Math.min(1, Math.min(i, n - i) / 22)); P.push([i, p.H * (1 - Math.cos(a)) + (p.y || 0) * q, p.H * Math.sin(a), Math.sin(a), Math.cos(a), p.r ? q / p.r : 0]); }
+      const cle = (K, u) => { let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const [a, x] = K[i], [b, y] = K[i + 1]; return lerp(x, y, smooth01(clamp((u - a) / (b - a), 0, 1))); }, ang = (u) => (p.tours ? cle(p.tours, u) * Math.PI / 180 : 0), mt = (u) => (p.monts ? cle(p.monts, u) : 0), AX = p.H || 0;
+      for (let i = 0; i <= n; i++) { const u = i / n, a = ang(u), q = smooth01(Math.min(1, Math.min(i, n - i) / 22)); P.push([i, AX * (1 - Math.cos(a)) + mt(u), AX * Math.sin(a), Math.sin(a), Math.cos(a), p.r ? q / p.r : 0]); }
     }
     for (let i = 0; i <= n; i++) {
       const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], m = Math.hypot(...t); for (let k = 0; k < 3; k++) t[k] /= m; if (i < 1 || i >= n) { t[0] = 1; t[1] = t[2] = 0; }
@@ -146,8 +222,8 @@ const Fou = (() => {
 
   /* ---------- un pas de course, pour chaque voiture de cet appareil (Fun.step) ---------- */
   const CHUTE = 1.35, o = { lat: 0, h: 0, s: 0, on: false, tour: 0 };
-  const ouvert = (h) => !h.q.tour || mene >= h.q.tour;          // mene : tour du meneur
-  const vide = (s, lat) => { for (const h of H) if (Track.wrap(s - h.s0) < h.len && lat > h.lo && lat < h.hi && ouvert(h)) return h; return null; };
+  const ouvert = (h, t) => (h.q.per ? (((t == null ? Game.time : t) / h.q.per + (h.q.ph || 0)) % 1) < 0.5 : !h.q.tour || mene >= h.q.tour);          // mene : tour du meneur
+  const vide = (s, lat) => { for (const h of H) if (Track.wrap(s - h.s0) < h.len && lat > h.lo + 0.6 && lat < h.hi - 0.6 && ouvert(h)) return h; return null; };          // 60 cm de grâce : une roue dans le vide ne suffit pas
   function pas(G) { if (!on()) return; lis(); let d = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > d) d = c.dist; mene = Math.floor(d / Track.total) + 1; }
   function voiture(G, c, dt) {
     if (!on() || c.net) return; const p = c === G.player;
@@ -156,31 +232,41 @@ const Fou = (() => {
       c.fxt -= dt; c.thr = 0; c.steer = 0; c.brk = 0; const k = Math.exp(-1.2 * dt); c.vx *= k; c.vz *= k; if (c.fxt > 0) return; c.fxt = 0; const s = c.fxs; Track.frame(s, f); c.x = f.x; c.z = f.z; c.th = f.th; c.vx = Math.sin(f.th) * 12; c.vz = Math.cos(f.th) * 12; c.w = c.sb = c.sd = 0; c.fh = c.fhv = 0; Track.project(c.x, c.z, c.pj, s); c.visInit = false; c.fim = 2; c.fgh = 1.6; if (p) ChaseCam.snap(); return;
     }
     if (c.fh < 0.1 && !c.frp) { const h = vide(c.pj.s, c.pj.lat); if (h) { c.fxt = CHUTE; c.fxs = Track.wrap(h.s0 + h.len + 9); c.fgh = CHUTE + 1; c.fdir = c.fvs = c.fch = c.fbT = 0; if (p) { G.toast(T('Tombé ! On te remonte'), 1500); Sound.beep(300, 0.25, 0.2); Sound.beep(180, 0.4, 0.2); } return; } }
+    if (c.fh < 0.1) for (const t of TA) if (Track.wrap(c.pj.s - t.s0) < t.len) { const a = (t.q.v || 0) * dt, b = (t.q.x || 0) * dt; c.x += Math.sin(c.pj.th) * a + c.pj.lx * b; c.z += Math.cos(c.pj.th) * a + c.pj.lz * b; }
     for (let i = 0; i < PA.length; i++) { const q = PA[i]; if (c.pj.lat * q.ca > Track.HW - 1.5 && Math.abs(Track.wrapDelta(c.pj.s, q.sa)) < q.l / 2 && c.vf > 4 && (c.vx * c.pj.lx + c.vz * c.pj.lz) * q.ca > 2.5) { c.fpg = i + 1; c.fpu = 0; if (p) G.toast(T('Passage secret !'), 1600); return; } }
     if (c.fim > 0 || c.fgh > 0) return;
-    for (const b of OB) { if (Math.abs(Track.wrapDelta(c.pj.s, b.s)) > 30) continue; b.k.ou(b.q, G.time, o); if (!o.on || Math.abs(Track.wrapDelta(c.pj.s, b.s) - o.s) > b.k.r[1] + c.hl || Math.abs(c.pj.lat - o.lat) > b.k.r[0] + c.hw * 0.8 || c.fh > o.h + b.k.r[0]) continue; Fun.hurt(c, b.k.how, null); break; }
+    for (const b of OB) { if (Math.abs(Track.wrapDelta(c.pj.s, b.s)) > b.loin) continue; b.k.ou(b.q, G.time, o); if (!o.on || Math.abs(Track.wrapDelta(c.pj.s, b.s) - o.s) > b.r[1] + c.hl || Math.abs(c.pj.lat - o.lat) > b.r[0] + c.hw * 0.8 || c.fh > o.h + b.r[0]) continue; Fun.hurt(c, b.how, null); break; }
   }
   /* adversaires : se ranger du côté libre (10-ai.js) */
   function bornes(s, v, B) {
     if (!on()) return false; let vu = false; const HW = Track.HW;
     const serre = (lo, hi) => { if (HW - hi > lo + HW) B.lo = Math.max(B.lo, Math.min(hi + 1.4, HW - 1.3)); else B.hi = Math.min(B.hi, Math.max(lo - 1.4, 1.3 - HW)); vu = true; };
-    for (const h of H) { if (h.lo < -50 && h.hi > 50) continue; if (!ouvert(h)) continue; const d = Track.wrapDelta(h.s0, s); if (d < 3 * v + 15 && d > -h.len - 3) serre(Math.max(-HW, h.lo), Math.min(HW, h.hi)); }
-    for (const b of OB) { const d = Track.wrapDelta(b.s, s); if (d < -3 || d > 2.2 * v + 8) continue; b.k.ou(b.q, Game.time + Math.max(0, d) / Math.max(8, v), o); if (b.k.r[0] < HW * 0.8 && (o.on || b.k.large)) serre(o.lat - b.k.r[0], o.lat + b.k.r[0]); }
+    let pr = null, pd = 1e9;          // le vide le plus proche seulement : deux vides de côtés opposés ne laisseraient aucune place
+    for (const h of H) { if (h.lo < -50 && h.hi > 50) continue; const d = Track.wrapDelta(h.s0, s); if (d >= pd || d > 3 * v + 15 || d < -h.len - 3 || !ouvert(h, Game.time + Math.max(0, d) / Math.max(8, v))) continue; pr = h; pd = d; }
+    if (pr) serre(Math.max(-HW, pr.lo) - (pr.lo > -50 ? 1.4 : 0), Math.min(HW, pr.hi) + (pr.hi < 50 ? 1.4 : 0));
+    for (const b of OB) { const d = Track.wrapDelta(b.s, s); const L = (b.q.L || 0) / 2; if (d < -3 - L || d > 2.2 * v + 8 + L) continue; const qd = b.q.L ? 0 : Math.max(0, d) / Math.max(8, v); b.k.ou(b.q, Game.time + qd, o); if (L && (d + o.s < -3 || d + o.s > 3 * v + 8)) continue; if (b.r[0] < HW * 0.8 && (o.on || b.k.large)) serre(o.lat - b.r[0], o.lat + b.r[0]); }
     return vu;
   }
   /* l'image d'une voiture qui tombe */
   const chute = (c) => { const t = CHUTE - c.fxt; return c.fxt > 0 ? 13 * t * t : 0; };
   const libre = (s, m) => !zone(Track.wrap(s)) && !H.some((h) => { const u = Track.wrapDelta(s, h.s0); return u > -m && u < h.len + m; });          // pas de boîte ni de tapis au-dessus d'un vide
-  const ouvreVide = (s) => H.some((h) => h.lo < -50 && h.hi > 50 && !h.q.tour && Track.wrap(s - h.s0) < h.len);
-  return { ouvreVide, on, lis, at, haut, zone, plie, pose, bouffee, ombre, pas, voiture, bornes, chute, libre, ouverture, ouvert, vide, get mene() { return mene; }, get plis() { lis(); return Z; }, get trous() { lis(); return H; }, get sauts() { lis(); return S; }, get pieges() { lis(); return OB; }, get passages() { lis(); return PA; }, lune: () => on() && !!Track.def.fou.lune };
+  const ouvreVide = (s) => H.some((h) => h.lo < -50 && h.hi > 50 && !h.q.tour && Track.wrap(s - h.s0) < h.len), trouA = (s, lat) => { for (const h of H) if (Track.wrap(s - h.s0) < h.len && lat > h.lo && lat < h.hi) return h; return null; };
+  const plat = (s) => { const a = haut(s - 4, 0), b = haut(s + 5, 0); return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };          // 1 : la route y est plane
+  return { plat, ouvreVide, trouA, on, lis, at, haut, zone, plie, pose, bouffee, ombre, pas, voiture, bornes, chute, libre, ouverture, ouvert, vide, get mene() { return mene; }, get plis() { lis(); return Z; }, get trous() { lis(); return H; }, get sauts() { lis(); return S; }, get pieges() { lis(); return OB; }, get passages() { lis(); return PA; }, get tapis() { lis(); return TA; }, lune: () => on() && !!Track.def.fou.lune };
 })();
 
 Object.assign(I18N.en, {
   'La Chambre Géante': 'The Giant Bedroom', 'Tombé ! On te remonte': 'You fell! Lifting you back', 'Passage secret !': 'Secret passage!', 'Un ballon t\'a renversé !': 'A ball knocked you over!',
-  'Un looping en plastique, le dessous du lit, et un tube en carton qui ne mène pas n\'importe où.': 'A plastic loop, the underside of the bed, and a cardboard tube that leads somewhere useful.'
+  'Un looping en plastique, le dessous du lit, et un tube en carton qui ne mène pas n\'importe où.': 'A plastic loop, the underside of the bed, and a cardboard tube that leads somewhere useful.',
+  'Un vrai grand huit, avec sa montée, sa chute et sa vrille. Des tasses tournent en pleine route.': 'A real roller coaster, with its climb, its drop and its corkscrew. Teacups spin in the middle of the road.',
+  'Presque pas de gravité, des sauts au-dessus du vide, et un anneau qui te fait rouler la tête en bas.': 'Almost no gravity, jumps over the void, and a ring that has you driving upside down.',
+  'On entre par la bouche d\'une baleine, on ressort sous sa queue. Attention aux méduses.': 'Drive in through a whale\'s mouth and out under its tail. Watch out for jellyfish.',
+  'Les tapis roulants te poussent sur le côté, les presses tombent en cadence, et la crème fait des vagues.': 'Conveyor belts push you sideways, presses slam down in rhythm, and the cream makes waves.',
+  'La piste traverse la salle de bal au plafond, pendant que les fantômes dansent en bas.': 'The track crosses the ballroom on its ceiling, while ghosts dance below.',
+  'La piste tremble, puis s\'effondre dans la lave. Chaque tour, il en reste un peu moins.': 'The track shakes, then collapses into the lava. Every lap, there is a little less of it.'
 });
 /* Game.setTrack → buildWorld : le décor arrive avec son fichier ; en attendant (écran de chargement), rien */
 function batirFou(parent) {
   if (Paquets.pret('fous')) return LieuxFous.world(parent);
-  Arbres.reset(); Cones.reset(); Barriers.build(PitLayout.want.disc); const id = Track.id; Paquets.charge('fous').then(() => { if (Track.id === id && !Game.fond) Game.refaitDecor(); }); return { world: parent };
+  Arbres.reset(); Cones.reset(); PitPaint.reset(); Barriers.build(PitLayout.want.disc); const id = Track.id; Paquets.charge('fous').then(() => { if (Track.id === id && !Game.fond) Game.refaitDecor(); }); return { world: parent };
 }
