@@ -23,6 +23,7 @@ const QUICK_MODES = {
   race: { n: 'Course', d: 'Une vraie course, tout de suite', i: 'flag-3', e: 'pro', s: ['cat', 'trk', 'opt'] },
   champ: { n: 'Championnat', d: 'Plusieurs manches, un seul titre', i: 'trophy', e: 'pro' },
   duo: { n: 'À plusieurs', d: 'Deux à quatre sur le même écran', i: 'users-group', e: 'pro', s: ['cat', 'trk', 'opt'] },
+  party: { n: 'Course fun', d: 'Toutes les voitures, des objets, des sauts', i: 'flag-3', e: 'fun', s: ['cat', 'trk', 'opt'] },
   fun: { n: 'Kart fun', d: 'Dérapages, turbos, étoiles à gagner', i: 'steering-wheel', e: 'fun', s: ['cat', 'trk', 'opt'] },
   hall: { n: 'Soirée en salle', d: 'Deux manches et une finale, lumières baissées', i: 'door', e: 'fun', s: ['trk', 'opt'] },
   tt: { n: 'Contre-la-montre', d: 'Seul en piste, face à ton fantôme', i: 'stopwatch', e: 'defi', s: ['cat', 'trk', 'opt'] },
@@ -40,7 +41,8 @@ const QUICK_MOODS = [
 ];
 /* l'écran FUN : id, nom, phrase, couleur, pictogramme, action ; top : aussi sur l'écran « ton envie » */
 const FUN_HUB = [
-  { id: 'fun', n: 'Kart fun', d: 'Freine en tournant, relâche : turbo ! Des karts et des tenues à gagner avec tes étoiles.', col: '#ff5da8', g: 'steering-wheel', a: 'mode:fun', big: 1, top: 1 },
+  { id: 'party', n: 'Course fun', d: 'N\'importe quelle voiture, des objets à lancer, des tremplins, un pouvoir pour chacune.', col: '#ff5da8', g: 'race-car', a: 'mode:party', big: 1, top: 1 },
+  { id: 'fun', n: 'Kart fun', d: 'Freine en tournant, relâche : turbo ! Des karts et des tenues à gagner avec tes étoiles.', col: '#ff8a3d', g: 'steering-wheel', a: 'mode:fun', big: 1, top: 1 },
   { id: 'hall', n: 'Soirée en salle', d: 'Essais, deux manches, puis la finale lumières baissées, avec un kart tiré au sort.', col: '#9b6bff', g: 'stopwatch', a: 'mode:hall', big: 1, top: 1 },
   { id: 'monster', n: 'Camions monstres', d: 'Des roues géantes, des sauts et des épaves à écraser.', col: '#ff7a45', g: 'jeep', a: 'funcat:monster', top: 1 },
   { id: 'derby', n: 'Derby de démolition', d: 'Percute les autres : le dernier qui roule gagne.', col: '#f2b13c', g: 'bulldozer', a: 'funcat:derby', top: 1 },
@@ -60,11 +62,12 @@ const QMem = {
   cfg(cat, o) { return Save.sanQCfg(Object.assign(Save.QUICK_DEF(), o, { cat })); },
   /* au départ : la course lancée devient « ta dernière course », ses réglages ceux de cette voiture */
   note(tab, q) {
-    const Q = Save.quick, r = { tab, cfg: Save.sanQCfg(q) }, k = (x) => x.tab + x.cfg.cat + x.cfg.track; if (tab !== 'hall' && tab !== 'fun') Q.cars[q.cat] = this.diff(q);
+    const Q = Save.quick, r = { tab, cfg: Save.sanQCfg(q) }, k = (x) => x.tab + x.cfg.cat + x.cfg.track; if (tab !== 'hall' && tab !== 'fun' && tab !== 'party') Q.cars[q.cat] = this.diff(q);
     Q.rec = [r].concat(Q.rec.filter((x) => k(x) !== k(r))).slice(0, 3);
   },
+  fun: (k) => /^fun\d?$/.test(k) || (k[0] === 'p' && !!CAT[k.slice(1).replace(/\d$/, '')]),          // résultat d'un mode fun (Kart fun, Course fun) : il ne compte pas dans le bilan de la catégorie
   trackKey: (q) => (typeof Versions !== 'undefined' && Versions.key(q)) || q.track,          // le tracé vraiment couru (sens, variante : fil des circuits)
-  key(q, fun) { return (fun ? 'fun' : Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era, q.track) : q.cat) + ':' + this.trackKey(q); },
+  key(q, fun) { const v = fun && q.fspd != null ? q.fspd : ''; return (fun === 2 ? 'p' + q.cat + v : fun ? 'fun' + v : Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era, q.track) : q.cat) + ':' + this.trackKey(q); },
   of(q, fun) { return Save.quick.best[this.key(q, fun)] || null; },
   /* fin de course : nombre de courses, victoires, meilleure place, meilleur tour */
   settle(q, rank, lap, fun) {
@@ -165,7 +168,7 @@ Object.assign(Game, {
   },
   /* ---------- 3. le circuit ---------- */
   qkTrack(q) {
-    const id = QMem.trackKey(q), d = TRACKS[id] || TRACKS[q.track], b = QMem.of(q, this.qTab === 'fun'), V = this.qVariants(q);
+    const id = QMem.trackKey(q), d = TRACKS[id] || TRACKS[q.track], b = QMem.of(q, this.qTab === 'party' ? 2 : this.qTab === 'fun' ? 1 : 0), V = this.qVariants(q);
     return '<div class="qmain"><div class="qtracks">' + this.qTracks(q) + '</div></div><div class="qside">' + '<div class="qprev">' + trackSvg(id, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[q.track].name)) + '</div><div class="qpsub">' + (d.len ? fmtKm(d.len) : '') + (d.user ? ' · ' + T('dessiné par toi') : '') + '</div>' + (this.qTab === 'tt' ? this.qMedals(q) : '') + V +
       '<div class="qrecs">' + (b ? '<div><small>' + T('Meilleure place') + '</small><b>' + (b[2] ? ord(b[2]) : '—') + '</b></div><div><small>' + T('Meilleur tour') + '</small><b>' + (b[3] ? fmtTime(b[3]) : '—') + '</b></div>' : '<div class="qnote">' + T('Jamais couru avec cette voiture.') + '</div>') + '</div>' +
       (this.qTab === 'hall' ? '' : '<div class="qmore" data-q="editor" role="button">' + T('Dessiner mon circuit') + ' ▸</div>') + '<div class="qnxt"><div class="btn alt" data-q="go" role="button">' + T('PARTIR TOUT DE SUITE') + '</div>' + this.qBtn('next', T('OPTIONS')) + '</div></div>';
@@ -214,7 +217,8 @@ Object.assign(Game, {
   qMode(q) {
     const t = this.qTab, lv = this.qLevels(q), base = this.qSlider(q) + this.qSky(q) + this.qDmg(q), won = (txt, n) => (n ? '<br>' + T(txt, { n }) : ''), rule = (x) => '<div class="qnote qmrule">' + x + '</div>';
     const lapO = SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]);
-    if (t === 'fun') return { sub: T('{n} karts · environ 3 min', { n: FUN.field }), note: this.funNote(), opts: lv + this.qWeather(q), adv: this.qSlider(q) + this.qSky(q) };
+    if (t === 'party') return { sub: T(q.fjeu ? '{n} voitures · 2 min' : '{n} voitures · environ 3 min', { n: this.partyField(q) }), note: this.partyNote(q), opts: this.qFun(q, 1) + lv + this.qWeather(q), adv: this.qSlider(q) + this.qSky(q) };
+    if (t === 'fun') return { sub: T('{n} karts · environ 3 min', { n: FUN.field }), note: this.funNote(), opts: this.qFun(q) + lv + this.qWeather(q), adv: this.qSlider(q) + this.qSky(q) };
     if (t === 'hall') return { sub: T('{n} pilotes · environ {m} min', { n: SOIR.field, m: Math.round((SOIR.essais + SOIR.sec[0] + SOIR.sec[1] + SOIR.sec[2]) / 60) + 1 }), note: this.soirNote(q), opts: lv + this.qWeather(q), adv: this.qSlider(q) };
     if (t === 'elim') {
       const mx = catMaxField(q.cat), L = ELIM.cars.filter((n) => n < mx).concat(mx <= 20 ? [mx] : []), n = this.elimCars(q);

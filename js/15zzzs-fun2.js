@@ -10,9 +10,8 @@
      duels du tableau de carrière se regardent en vrai (runs IA en piste,
      1 tour, touche X pour passer) ; en course rapide, les 14 autres notes
      du tableau restent simulées, annoncées comme telles.
-   - KART FUN : boîtes d'objets (turbo, bouclier, projectile lent, banane),
-     équilibrés par la place (le leader reçoit surtout de la défense), touche
-     boost (X) pour utiliser, et coupe de 4 courses enchaînées aux points.
+   - KART FUN : coupe de 4 courses enchaînées aux points (les objets sont au
+     moteur du fun, 15zzzi1-moteur-fun.js).
    - DERBY : minuteur d'agressivité (30 s sans contact = éliminé), prix Mad Dog
      (le plus de contacts), arène qui se resserre après 75 s.
    - MONSTER : freestyle noté et conduit, 100 s au chrono : tremplins, air time,
@@ -34,21 +33,20 @@ const Fun2 = (() => {
 
   /* état de la course en cours (remis à zéro à chaque départ) */
   let S = null;
-  const fresh = () => ({ drift: new Map(), notes: null, boxes: [], projs: [], bananas: [], group: null, cupCounted: false, driftCounted: false,
+  const fresh = () => ({ drift: new Map(), notes: null, group: null, cupCounted: false, driftCounted: false,
     aggWarn: 0, shrinkSaid: false, passive: new Set(), pairs: new Map(), ramps: [], trick: '', trickT: 0, hudK: '', roles: null, prox: null, proxCrowdT: 0, freeT: 0, freeDone: false });
   /* séries enchaînées (course rapide) */
   let cup = null, cupNext = false;          // coupe kart fun : { round, tracks, pts: Map id->{name,p} }
   let series = null, seriesNext = false;    // duel drift : { runs: [{me, foe, foeName}], foeId }
   let specNext = null;                      // duel spectateur à lancer : { a, z, leg, nameA, nameB, skillA, skillB } (a conduit la voiture du joueur, caméra derrière elle)
   const CUP_PTS = [15, 12, 10, 8, 6, 5, 4, 3, 2, 1, 1, 1];
-  const ITEMS = { boost: 'Turbo', shield: 'Bouclier', proj: 'Projectile', banana: 'Banane' };
 
   /* ---------- HUD unique, texte seulement ---------- */
   let hud = null;
   function hudEl() {
     if (hud) return hud;
     hud = document.createElement('div'); hud.id = 'f2Hud'; hud.hidden = true;
-    hud.addEventListener('pointerdown', (e) => { e.preventDefault(); G.boost(); });          // toucher = utiliser l'objet (téléphone)
+    hud.addEventListener('pointerdown', (e) => { e.preventDefault(); G.boost(); });          // toucher = passer le run regardé (téléphone)
     document.body.appendChild(hud); return hud;
   }
   function setHud(txt, hot) {
@@ -175,124 +173,25 @@ const Fun2 = (() => {
     return rows.sort((a, b) => b.n - a.n);
   }
 
-  /* ================= KART FUN : objets + coupe ================= */
+  /* ================= tremplins du freestyle ================= */
   function clearGroup(g) { if (S && S.group) { g.scene.remove(S.group); S.group = null; } }
   function buildBoxes(g) {
-    clearGroup(g); S.boxes = []; S.projs = []; S.bananas = [];
-    if (!isKart(g) && !isMonster(g)) return;
+    clearGroup(g); if (!isMonster(g)) return;
     const grp = new THREE.Group(); S.group = grp; g.scene.add(grp);
     const f = {}, put = (mesh, s, lat, y) => { Track.frame(Track.wrap(s), f); mesh.position.set(f.x + f.lx * lat, (Track.heightAt(f.bank, lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(Track.wrap(s)) : 0)) + y, f.z + f.lz * lat); mesh.rotation.y = f.th; grp.add(mesh); return mesh; };
-    if (isKart(g)) {
-      const cols = [0xffd23f, 0x38d6ff, 0xff5c8a, 0x7CFC00];
-      [0.16, 0.42, 0.68, 0.9].forEach((u, r) => [-0.52, 0, 0.52].forEach((lf, k) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), new THREE.MeshBasicMaterial({ color: cols[(r + k) % 4], transparent: true, opacity: 0.92 }));
-        const s = Track.total * u, lat = lf * Track.HW; put(m, s, lat, 1.05);
-        S.boxes.push({ s, lat, mesh: m, cd: 0, y: m.position.y });
-      }));
+    S.ramps = [0.2, 0.48, 0.76].map((u) => Track.total * u);
+    for (const s of S.ramps) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(Track.HW * 1.25, 0.55, 3.4), new THREE.MeshLambertMaterial({ color: 0x8a5a33 }));
+      put(m, s, 0, 0.28); m.rotateX(-0.32);          // tremplin en terre, face aux camions
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(Track.HW * 1.25, 0.16, 0.5), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+      put(lip, s + 1.6, 0, 0.85);
     }
-    if (isMonster(g)) {
-      S.ramps = [0.2, 0.48, 0.76].map((u) => Track.total * u);
-      for (const s of S.ramps) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(Track.HW * 1.25, 0.55, 3.4), new THREE.MeshLambertMaterial({ color: 0x8a5a33 }));
-        put(m, s, 0, 0.28); m.rotateX(-0.32);          // tremplin en terre, face aux camions
-        const lip = new THREE.Mesh(new THREE.BoxGeometry(Track.HW * 1.25, 0.16, 0.5), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
-        put(lip, s + 1.6, 0, 0.85);
-      }
-    }
-  }
-  function rollItem(c) {
-    const r = hash2(c.idx * 13 + (c.f2pick || 0) * 7, (c.lapNo || 1) * 31 + (cup ? cup.round : 0)), rank = c.rank || 6;
-    const tab = rank <= 2 ? [['banana', 0.4], ['shield', 0.75], ['boost', 0.95], ['proj', 1]]
-      : rank <= 6 ? [['boost', 0.35], ['banana', 0.6], ['shield', 0.8], ['proj', 1]]
-      : [['boost', 0.45], ['proj', 0.8], ['shield', 0.9], ['banana', 1]];
-    return tab.find((x) => r < x[1])[0];
-  }
-  function spinCar(g, c, dur, by) {
-    if (c.f2shieldT > 0) { c.f2shieldT = 0; if (c === g.player) g.toast(T('Bouclier : objet bloqué !'), 1800); return false; }
-    c.f2spinT = dur; c.f2spinDir = hash2(c.idx, Math.floor(g.time * 10)) < 0.5 ? -1 : 1; c.capV = 7;
-    if (c === g.player) { g.toast(T(by === 'banana' ? 'Banane ! Tu pars en tête-à-queue' : 'Touché par un projectile !'), 2000); if (g.rumble) g.rumble('hit', 0.7, 220); }
-    return true;
-  }
-  function useItem(g, c) {
-    const it = c.f2item; if (!it || c.out || c.finished) return false;
-    c.f2item = null;
-    if (it === 'boost') { KartFun.boost(c, 1.15); if (c === g.player) Sound.beep(660, 0.16, 0.2); }
-    else if (it === 'shield') { c.f2shieldT = 9; if (c === g.player) g.toast(T('Bouclier actif'), 1500); }
-    else if (it === 'banana') {
-      const sn = Math.sin(c.th), cs = Math.cos(c.th);
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe135 }));
-      m.position.set(c.x - sn * 2.4, c.y + 0.45, c.z - cs * 2.4); if (S.group) S.group.add(m);
-      S.bananas.push({ x: m.position.x, z: m.position.z, mesh: m, owner: c, t: 25, grace: 2 });
-    } else if (it === 'proj') {
-      const sn = Math.sin(c.th), cs = Math.cos(c.th), v = Math.min(36, Math.hypot(c.vx, c.vz) + 13);
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff4040 }));
-      m.position.set(c.x + sn * 2.6, c.y + 0.7, c.z + cs * 2.6); if (S.group) S.group.add(m);
-      S.projs.push({ x: m.position.x, z: m.position.z, vx: sn * v, vz: cs * v, mesh: m, owner: c, t: 6, grace: 0.6 });
-      if (c === g.player) Sound.beep(880, 0.12, 0.18);
-    }
-    return true;
-  }
-  function kartTick(g, dt) {
-    const R = g.race, green = R.state === 'green';
-    for (const b of S.boxes) {
-      b.cd = Math.max(0, b.cd - dt); b.mesh.visible = b.cd <= 0;
-      if (b.mesh.visible) { b.mesh.rotation.y += dt * 2.4; b.mesh.position.y = b.y + Math.sin(g.time * 3 + b.s) * 0.16; }
-    }
-    for (const c of g.cars) {
-      if (c.absent || c.gone) continue;
-      c.f2shieldT = Math.max(0, (c.f2shieldT || 0) - dt);
-      if (c.f2shieldMesh) c.f2shieldMesh.visible = c.f2shieldT > 0;
-      if (c.f2spinT > 0) { c.f2spinT -= dt; c.w = c.f2spinDir * 5.2 * clamp01(c.f2spinT / 0.7); if (c.f2spinT <= 0 && c.capV === 7) c.capV = null; }
-      if (!green || c.out || c.finished || c.net) continue;
-      if (!c.f2item) for (const b of S.boxes) {
-        if (b.cd > 0) continue;
-        if (Math.abs(Track.wrapDelta(c.pj.s, b.s)) < 2.3 && Math.abs(c.pj.lat - b.lat) < 1.9 && Math.hypot(c.vx, c.vz) > 3) {
-          b.cd = 7; c.f2pick = (c.f2pick || 0) + 1; c.f2item = rollItem(c); c.f2useT = 0.8 + hash2(c.idx, c.f2pick * 17) * 2.4;
-          if (c === g.player) { g.toast(T('Objet : {n} — touche X pour l\'utiliser', { n: T(ITEMS[c.f2item]) }), 2400); Sound.beep(990, 0.1, 0.18); }
-          break;
-        }
-      } else if (c !== g.player || c.ai) {          // les adversaires utilisent leurs objets, sans tirer dans le vide
-        c.f2useT -= dt;
-        if (c.f2useT <= 0) {
-          const ahead = g.cars.some((o) => o !== c && alive(o) && Track.wrapDelta(o.pj.s, c.pj.s) > 4 && Track.wrapDelta(o.pj.s, c.pj.s) < 55);
-          const behind = g.cars.some((o) => o !== c && alive(o) && Track.wrapDelta(c.pj.s, o.pj.s) > 2 && Track.wrapDelta(c.pj.s, o.pj.s) < 26);
-          if (c.f2item === 'proj' && !ahead) c.f2useT = 0.7;
-          else if (c.f2item === 'banana' && !behind && c.f2useT > -3) c.f2useT = 0.7;
-          else useItem(g, c);
-        }
-      }
-    }
-    /* projectiles lents, légèrement guidés vers la voiture devant */
-    for (let i = S.projs.length - 1; i >= 0; i--) {
-      const p = S.projs[i]; p.t -= dt; p.grace -= dt;
-      let tgt = null, bd = 70;
-      for (const o of g.cars) { if (o === p.owner || !alive(o)) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; tgt = o; } }
-      if (tgt && bd > 3) { const want = Math.atan2(tgt.x - p.x, tgt.z - p.z), cur = Math.atan2(p.vx, p.vz), turn = clamp(normAngle(want - cur), -1.1 * dt, 1.1 * dt), v = Math.hypot(p.vx, p.vz), a = cur + turn; p.vx = Math.sin(a) * v; p.vz = Math.cos(a) * v; }
-      p.x += p.vx * dt; p.z += p.vz * dt; p.mesh.position.x = p.x; p.mesh.position.z = p.z;
-      let dead = p.t <= 0;
-      if (!dead && p.grace <= 0) for (const o of g.cars) {
-        if (o === p.owner || !alive(o) || o.finished) continue;
-        if (Math.hypot(o.x - p.x, o.z - p.z) < 1.7) { spinCar(g, o, 1.15, 'proj'); dead = true; break; }
-      }
-      if (dead) { if (S.group) S.group.remove(p.mesh); S.projs.splice(i, 1); }
-    }
-    for (let i = S.bananas.length - 1; i >= 0; i--) {
-      const b = S.bananas[i]; b.t -= dt; b.grace -= dt; b.mesh.rotation.y += dt * 3;
-      let dead = b.t <= 0;
-      if (!dead) for (const o of g.cars) {
-        if (!alive(o) || o.finished || (o === b.owner && b.grace > 0)) continue;
-        if (Math.hypot(o.x - b.x, o.z - b.z) < 1.5) { spinCar(g, o, 0.95, 'banana'); dead = true; break; }
-      }
-      if (dead) { if (S.group) S.group.remove(b.mesh); S.bananas.splice(i, 1); }
-    }
-    const p = g.player;
-    if (green && !p.finished && !p.out) setHud(p.f2item ? T('OBJET : {n} ({k})', { n: T(ITEMS[p.f2item]).toUpperCase(), k: Input.state.touch ? T('touche ici') : Input.state.pad ? 'X' : Input.keyLabel('boost') }) : p.f2shieldT > 0 ? T('BOUCLIER {n} s', { n: Math.ceil(p.f2shieldT) }) : '', !!p.f2item);          // la course de la coupe est écrite en haut à droite, sous « KART FUN » (15-game.js)
   }
 
   /* ================= DERBY : agressivité, Mad Dog, arène ================= */
   const AGG_MAX = 30;
   function derbyContacts(g) {          // appelé avant processImpacts : les chocs voiture-voiture comptent
-    if (!g.derby || g.race.state !== 'green') return;
+    if (!g.derby || g.derby.fun || g.race.state !== 'green') return;
     for (const ev of Impacts) {
       if (!ev.b || ev.vn < 2.5) continue;
       const key = Math.min(ev.a.idx, ev.b.idx) * 64 + Math.max(ev.a.idx, ev.b.idx);
@@ -403,14 +302,7 @@ const Fun2 = (() => {
   function start(g) {
     clearGroup(g); S = fresh(); S.spec = specNext; specNext = null; setHud('', false); g._freeRows = null; g._driftRun = null;
     for (const c of g.cars) {
-      c.f2item = null; c.f2shieldT = 0; c.f2spinT = 0; c.f2pick = 0; c.f2agg = 0; c.f2hits = 0; c.f2score = 0; c.f2air = null; c.f2prevS = null; c.f2donutT = 0; c.f2donutCd = 0; c.f2shrink = false; c.f2combo = 1; c.f2comboT = 0; c.f2lastKind = ''; if (isDrift(g)) c.capV = null;
-      if (c.f2shieldMesh) c.f2shieldMesh.visible = false;
-    }
-    if (isKart(g)) for (const c of g.cars) {
-      if (!c.f2shieldMesh && c.group) {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 10), new THREE.MeshBasicMaterial({ color: 0x38d6ff, transparent: true, opacity: 0.28, depthWrite: false }));
-        m.position.y = 0.7; m.visible = false; c.group.add(m); c.f2shieldMesh = m;
-      }
+      c.f2agg = 0; c.f2hits = 0; c.f2score = 0; c.f2air = null; c.f2prevS = null; c.f2donutT = 0; c.f2donutCd = 0; c.f2shrink = false; c.f2combo = 1; c.f2comboT = 0; c.f2lastKind = ''; if (isDrift(g)) c.capV = null;
     }
     buildBoxes(g);
     if (isDrift(g)) {          // tandem : le lead devant, le chase juste derrière sur la même ligne
@@ -428,16 +320,15 @@ const Fun2 = (() => {
       }
     }
     if (isDrift(g) && g.mode === 'quick' && !g.special && !S.roles) g.toast(T('Duel en 2 runs : note /100, zéro sur spin ou sortie'), 3600);
-    if (isKart(g) && cup && g.mode === 'quick') g.toast(T('Coupe kart fun : course {a}/4 — boîtes d\'objets en piste, touche X', { a: cup.round }), 3600);
-    if (g.derby) g.toast(T('Derby : 30 s sans contact = éliminé · prix Mad Dog au plus agressif'), 3800);
+    if (isKart(g) && cup && g.mode === 'quick') g.toast(T('Coupe kart fun : course {a}/4', { a: cup.round }), 3600);
+    if (g.derby && !g.derby.fun) g.toast(T('Derby : 30 s sans contact = éliminé · prix Mad Dog au plus agressif'), 3800);
     if (isMonster(g)) { S.freeScale = clamp(Track.total / 1000, 0.3, 1); g.race.laps = Math.max(g.race.laps, Math.ceil(3400 / Math.max(200, Track.total))); g.toast(T('Freestyle noté, 100 s : tremplins, backflip au frein, donuts, combos'), 4200); }          // assez de tours pour tenir les 100 s : le chrono décide, pas la ligne
   }
   function tick(g, dt) {
     if (!S || !(dt > 0) || g.race.state === 'menu') { if (hud && g.race.state === 'menu') setHud('', false); return; }
     if (typeof Replay !== 'undefined' && Replay.on && Replay.on.v) return;
     if (isDrift(g)) driftTick(g, dt);
-    else if (isKart(g)) kartTick(g, dt);
-    else if (g.derby) derbyTick(g, dt);
+    else if (g.derby && !g.derby.fun) derbyTick(g, dt);
     else if (isMonster(g)) monsterTick(g, dt);
     else setHud('', false);
   }
@@ -491,7 +382,7 @@ const Fun2 = (() => {
       const rows = cupRows(), myRank = rows.findIndex((r) => r.me) + 1;
       h += '<h3>' + T('COUPE KART FUN · {a}/4', { a: cup.round }) + '</h3>' + rows.map((r, i) => row((i + 1) + '. ' + escH(r.name), r.p + ' ' + T('pts'), r.me)).join('');
       h += '<div class="note"><b>' + (cup.round < 4 ? T('Course suivante : {t}', { t: T(TRACKS[cup.tracks[cup.round]].name) }) : myRank === 1 ? T('Tu gagnes la coupe !') : T('Coupe terminée : tu finis {r}.', { r: ord(myRank) })) + '</b></div>';
-    } else if (g.derby) {
+    } else if (g.derby && !g.derby.fun) {
       const md = madDog(g);
       h += '<h3>' + T('PRIX MAD DOG') + '</h3>' + (md ? row(escH(md.name) + (md === g.player ? ' — ' + T('c\'est toi !') : ''), T('{n} contacts', { n: md.f2hits || 0 }), md === g.player) : '')
         + row(T('Tes contacts'), String(g.player.f2hits || 0)) + (S.passive.size ? '<div class="note">' + T('{n} éliminé(s) pour passivité (30 s sans contact).', { n: S.passive.size }) + '</div>' : '');
@@ -526,7 +417,7 @@ const Fun2 = (() => {
   const sq = G.settleQuick; G.settleQuick = function () { if (S) monsterFinish(this); const had = !!this.report; sq.call(this); if (!had && S) settle(this); };
   const dr = G.drawResults; G.drawResults = function () { dr.call(this); results(this); };
   const oa = G.onAgain; G.onAgain = function () { if (S && again(this)) return; return oa.call(this); };
-  const bt = G.boost; G.boost = function () { if (S && S.spec && this.race.state === 'green' && !this.player.finished) { this.player.finished = true; this.player.finishPos = 2; this.player.finishTime = this.time - this.race.greenTime; this.toast(T('Run passé : les juges notent ce qui a été roulé'), 2600); this.onPlayerFinish(); return; } if (isKart(this) && this.player && this.player.f2item && this.race.state === 'green') { useItem(this, this.player); return; } return bt.call(this); };
+  const bt = G.boost; G.boost = function () { if (S && S.spec && this.race.state === 'green' && !this.player.finished) { this.player.finished = true; this.player.finishPos = 2; this.player.finishTime = this.time - this.race.greenTime; this.toast(T('Run passé : les juges notent ce qui a été roulé'), 2600); this.onPlayerFinish(); return; } return bt.call(this); };
   const gt = G.gapText; G.gapText = function (c) { if (this.derby && c.derbyWhy === 'passive') return T('PASSIF'); return gt.call(this, c); };
   const fg = G.funGo; G.funGo = function () {
     if (!cupNext || !cup) {          // nouveau départ depuis le menu : nouvelle coupe, 4 circuits à partir de celui choisi
@@ -546,10 +437,7 @@ Object.assign(I18N.en, {
   'Note annulée : {r}': 'Score cancelled: {r}', 'tête-à-queue': 'spin', 'sortie de piste': 'off track', 'gros choc': 'big hit', 'sur le toit': 'on the roof',
   'La foule se lève : quel angle !': 'The crowd is on its feet: what an angle!',
   'NOTE {n}/100': 'SCORE {n}/100', 'annulée': 'cancelled', '{n} transition': '{n} transition', 'RUN {n} TERMINÉ': 'RUN {n} DONE', 'DUEL GAGNÉ !': 'BATTLE WON!', '{n} transitions': '{n} transitions',
-  'Turbo': 'Turbo', 'Bouclier': 'Shield', 'Projectile': 'Projectile', 'Banane': 'Banana',
-  'Bouclier : objet bloqué !': 'Shield: item blocked!', 'Banane ! Tu pars en tête-à-queue': 'Banana! You spin out', 'Touché par un projectile !': 'Hit by a projectile!',
-  'Bouclier actif': 'Shield up', 'Objet : {n} — touche X pour l\'utiliser': 'Item: {n} — press X to use it',
-  'OBJET : {n} ({k})': 'ITEM: {n} ({k})', 'touche ici': 'tap here', 'BOUCLIER {n} s': 'SHIELD {n}s', 'KART FUN · COURSE {a}/4': 'KART FUN · RACE {a}/4', 'COUPE · course {a}/4': 'CUP · race {a}/4',
+  'KART FUN · COURSE {a}/4': 'KART FUN · RACE {a}/4', 'COUPE · course {a}/4': 'CUP · race {a}/4',
   'L\'arène se resserre : reste près de la piste !': 'The arena is shrinking: stay near the track!',
   'Éliminé : 30 s sans contact, les commissaires te sortent': 'Eliminated: 30s without contact, the officials pull you out',
   '{n} éliminé : trop passif': '{n} eliminated: too passive',
@@ -561,7 +449,7 @@ Object.assign(I18N.en, {
   'FREESTYLE {n} pts': 'FREESTYLE {n} pts', 'devant : {n} ({k})': 'leading: {n} ({k})', 'tu mènes': 'you lead',
   'Run {n} : rôles inversés, à toi de chasser': 'Run {n}: roles swapped, you chase now',
   'Duel en 2 runs : note /100, zéro sur spin ou sortie': 'Two-run duel: score /100, zero for a spin or going off',
-  'Coupe kart fun : course {a}/4 — boîtes d\'objets en piste, touche X': 'Kart fun cup: race {a}/4 — item boxes on track, X to use',
+  'Coupe kart fun : course {a}/4': 'Kart fun cup: race {a}/4',
   'Derby : 30 s sans contact = éliminé · prix Mad Dog au plus agressif': 'Derby: 30s without contact = eliminated · Mad Dog prize for the most aggressive',
   'Freestyle noté : tremplins, air time, backflip au frein, donuts': 'Scored freestyle: ramps, air time, brake backflip, donuts',
   'NOTE DE DRIFT': 'DRIFT SCORE', 'Ta note (ligne · angle · style)': 'Your score (line · angle · style)',
@@ -611,7 +499,7 @@ Object.assign(I18N.en, {
   let cool = 0;
   if (typeof Input !== 'undefined') Input.on('horn', () => {
     const g = Game, p = g.player, now = performance.now();
-    if (!p || g.race.state !== 'green' || g.paused || now < cool) return;
+    if (!p || g.race.state !== 'green' || g.paused || now < cool) return; if (Fun.active() && Fun.usePower(p)) { cool = now + 300; return; }          // mode fun : H lance le pouvoir quand sa jauge est pleine
     cool = now + 700;
     if (typeof Sound !== 'undefined' && Sound.beep) { Sound.beep(392, 0.16, 0.16, 'square'); setTimeout(() => Sound.beep(494, 0.2, 0.16, 'square'), 130); }
     if (g.netRun) return;

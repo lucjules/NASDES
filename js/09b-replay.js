@@ -154,7 +154,7 @@ const Replay = (() => {
     const a = amb[i], b = amb[i + 1] || a, k = b === a ? 0 : clamp((t - a[0]) / (b[0] - a[0]), 0, 1); ambSet([1, 2, 3, 4].map((j) => lerp(a[j], b[j], k)), G);
   }
   function reset(cars) { uid++; held = false; amb = []; chunks = []; spare = null; n = 0; acc = 0; base = 0; ncars = cars.length; size(); events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
-  function size() { NV = (Track.def && Track.def.jumps) || (Game.curDisc && Game.curDisc.id === 'monster') ? 9 : 7; MAXN = CHUNK * clamp(Math.floor(CAP() / (CHUNK * Math.max(1, ncars) * NV * 4)), 5, MAXMIN); }
+  function size() { NV = (Track.def && Track.def.jumps) || (Game.curDisc && Game.curDisc.id === 'monster') || Fun.active() ? 9 : 7; MAXN = CHUNK * clamp(Math.floor(CAP() / (CHUNK * Math.max(1, ncars) * NV * 4)), 5, MAXMIN); }
   function put(cars) {
     if (!n && !chunks.length) size();          // première image : le circuit de la course est chargé (il ne l'est pas encore à reset)
     if (n % AMB === 0) amb.push([+(base + n * STEP).toFixed(2), ...ambNow().map((v) => +v.toFixed(3))]);
@@ -162,7 +162,7 @@ const Replay = (() => {
     const ci = (n / CHUNK) | 0; if (!chunks[ci]) { const sz = CHUNK * ncars * NV; chunks[ci] = spare && spare.length === sz ? spare : new Float32Array(sz); spare = null; }
     const o0 = (n % CHUNK) * ncars * NV, ch = chunks[ci];
     for (let i = 0; i < ncars; i++) { const c = cars[i], o = o0 + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; ch[o + 6] = c.pj ? c.pj.s : 0;
-      if (NV > 7) { const A = c.air; const F = c.f2air; ch[o + 7] = (A ? c.y - c._gy : 0) + (F ? Math.max(0, F.h) : 0); ch[o + 8] = (A ? A.p - c.vp : 0) + (F ? F.pitch : 0); } }          // f2air : tremplin du freestyle (15zzzs-fun2.js), absent du replay, la voiture y restait au sol
+      if (NV > 7) { const A = c.air; const F = c.f2air; ch[o + 7] = (A ? c.y - c._gy : 0) + (F ? Math.max(0, F.h) : 0) + (c.fun ? c.fvh : 0); ch[o + 8] = (A ? A.p - c.vp : 0) + (F ? F.pitch : 0) - (c.fun ? Fun.flipOf(c) : 0); } }          // f2air : tremplin du freestyle (15zzzs-fun2.js), absent du replay, la voiture y restait au sol
     n++;
   }
   function record(dt, cars) {                                              // appelé à chaque image de simulation de la course

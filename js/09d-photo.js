@@ -145,8 +145,8 @@ const Photo = (() => {
   /* ---------- cadre, format et logo : aperçu par-dessus le jeu, puis le fichier ---------- */
   const police = (s, px) => s + ' ' + Math.round(px) + 'px "Barlow Condensed",sans-serif';
   function legende(G) {
-    const D = G.curDisc, e = D && !KartFun.active() ? Epoques.now(D.id) : null, c = P.target, m = Rejeux.now, d = m ? new Date(m.at) : new Date();
-    return [T(Track.def.name), (KartFun.active() ? T('Kart fun') : D ? T(D.name) : '') + (e && e.name ? ' · ' + T(e.name) : '') + ' · #' + c.num + ' ' + c.name, d.toLocaleDateString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })];
+    const D = G.curDisc, e = D && !Fun.active() ? Epoques.now(D.id) : null, c = P.target, m = Rejeux.now, d = m ? new Date(m.at) : new Date();
+    return [T(Track.def.name), (Fun.active() ? T(Fun.party() ? 'Course fun' : 'Kart fun') : D ? T(D.name) : '') + (e && e.name ? ' · ' + T(e.name) : '') + ' · #' + c.num + ' ' + c.name, d.toLocaleDateString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })];
   }
   function ecris(g, t, x, y, st, px, max, al) { g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; g.font = police(st, px); const m = g.measureText(t).width; if (m > max) { px *= max / m; g.font = police(st, px); } g.fillText(t, x, y); return Math.min(m, max); }
   function cadre(g, q, G) {          // q : la partie gardée ; g : un dessin 2D dont elle remplit la place

@@ -55,7 +55,7 @@ const VEH_REV = { kart: 2.5, mower: 2.5, midget: 4, sprint: 4, smod: 4, monster:
 /* empattement (m) : un kart braque bien plus court qu'une voiture */
 const VEH_WB = { kart: 1.05, mower: 1.3, midget: 1.9, legends: 1.85, sprint: 2.2,          // R14 : midget 76 pouces au plus, legends 73 pouces (avant 2,1 et 2,2 m)
   smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2, tour: 2.7, heavy: 3.6 };
-function setVehDim(car, kind) { const e = Epoques.dim(kind), d = e || VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; car.revMax = VEH_REV[kind] || 7; car.wb = e ? e[3] : VEH_WB[kind] || CFG.car.wheelbase; }
+function setVehDim(car, kind) { const e = Epoques.dim(kind), d = e || VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; car.revMax = VEH_REV[kind] || 7; car.wb = e ? e[3] : VEH_WB[kind] || CFG.car.wheelbase; if (car.fB) { car.wb = car.fB[4]; Fun.size(car); } }
 const carInertia = (car) => car.mass * ((car.hl || CFG.car.length / 2) ** 2 + (car.hw || CFG.car.width / 2) ** 2) / 3;      // rectangle plein : m·(L² + l²)/12
 
 const WHEEL_G = new THREE.CylinderGeometry(0.33, 0.33, 0.34, 10).rotateZ(Math.PI / 2), RIM_G = new THREE.CylinderGeometry(0.2, 0.2, 0.36, 8).rotateZ(Math.PI / 2), EXH_G = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 6).rotateX(Math.PI / 2);
@@ -577,13 +577,13 @@ function collideCars(cars) {
     const a = cars[i]; if (a.gone) continue;
     for (let j = i + 1; j < cars.length; j++) {
       const b = cars[j]; if (b.gone) continue;
-      const ds = Track.wrapDelta(a.pj.s, b.pj.s); if (ds > 7 || ds < -7) continue;
-      const dl = a.pj.lat - b.pj.lat; if (dl > 5.4 || dl < -5.4) continue;
+      const fun = a.fun && b.fun, mx = fun ? 12 : 7, ml = fun ? 8 : 5.4, ds = Track.wrapDelta(a.pj.s, b.pj.s); if (ds > mx || ds < -mx) continue;          // géants du mode fun : on regarde plus loin
+      const dl = a.pj.lat - b.pj.lat; if (dl > ml || dl < -ml || (fun && Fun.apart(a, b))) continue;
       if (a.ghostT > 0 || b.ghostT > 0) {          // voiture fantôme (juste remise en piste, touche R) : on se traverse ; le fantôme dure tant qu'elle touche une autre voiture
         if (obbContact(a, b, _cc)) { if (a.ghostT > 0) a.ghostT = Math.max(a.ghostT, 0.25); if (b.ghostT > 0) b.ghostT = Math.max(b.ghostT, 0.25); }
         continue;
       }
-      if (obbContact(a, b, _cc)) { resolveCars(a, b, _cc); Track.project(a.x, a.z, a.pj, a.pj.s); Track.project(b.x, b.z, b.pj, b.pj.s); }          // en gardant sa branche (circuit en 8, pont)
+      if (obbContact(a, b, _cc)) { if (fun) Fun.touch(a, b); resolveCars(a, b, _cc); Track.project(a.x, a.z, a.pj, a.pj.s); Track.project(b.x, b.z, b.pj, b.pj.s); }          // en gardant sa branche (circuit en 8, pont)
     }
   }
 }
