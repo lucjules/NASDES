@@ -103,7 +103,7 @@ const Real = (() => {
     const vMax = B.vMax * k.vMax * F.v * (1 - 0.08 * fm), A = B.accel * k.accel * F.a * (1 - 0.9 * fm), Br = B.brake * k.brake * S.brk * F.b * (1 - 0.6 * fm), vg = Math.min(100, R.brk[0]) / 3.6;
     return { v: vMax * 3.6, acc: tAcc(A, vMax, R.acc[0] / 3.6), brk: dBrk(Br, a, R.brk[0] / 3.6), g: B.grip * k.grip * S.lat * aeroF(a, vg) * F.g * (1 - 0.35 * fm) / G9, m: real ? F.m : Math.max(VEH_DIM[d.body] ? VEH_DIM[d.body][2] : 700, CFG.car.mass + (k.mass || 0)) };
   }
-  const on = () => !(typeof KartFun !== 'undefined' && KartFun.active());          // le Kart fun garde ses propres chiffres
+  const on = () => !(typeof Fun !== 'undefined' && Fun.active());          // les modes fun gardent leurs propres chiffres
   return { on, factors, apply, bankK, bankAt, gameSheet, surfK };
 })();
 

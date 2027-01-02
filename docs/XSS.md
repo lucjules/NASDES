@@ -11,10 +11,10 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | Classe | Puits |
 |---|---:|
 | echappe | 20 |
-| interne | 58 |
+| interne | 59 |
 | relu | 18 |
-| statique | 117 |
-| **total** | **213** |
+| statique | 119 |
+| **total** | **216** |
 
 ## Puits « relu » (à relire à chaque changement)
 
@@ -93,6 +93,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzzg-defi.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15zzzh-modes4.js` | 0 | 1 | 1 | 0 | 0 |
 | `js/15zzzi-kartfun.js` | 0 | 1 | 0 | 1 | 0 |
+| `js/15zzzi1-moteur-fun.js` | 0 | 2 | 0 | 1 | 0 |
 | `js/15zzzj-direction.js` | 0 | 0 | 0 | 3 | 0 |
 | `js/15zzzk-soiree.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15zzzl-comptoir.js` | 0 | 0 | 1 | 0 | 0 |

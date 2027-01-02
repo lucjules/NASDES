@@ -225,6 +225,7 @@ Object.assign(Game, {
   /* touche « boost » (X, bouton X de la manette, repère DRS touché) : mode attaque (Formule électrique), push-to-pass (monoplaces d'ovale) ou DRS */
   boost() {
     const D = this.curDisc, R = this.race, p = this.player; if (!p || (R.state !== 'green' && R.state !== 'qualy') || this.paused) return;
+    if (Fun.active() && p.fun) { Fun.useItem(p); return; }          // modes fun : la touche lance l'objet
     if (Input.state.pad && Grille.passe(this)) return;          // X à la manette pendant le tour de lancement
     if (D && D.energy && D.atk !== false) { this.attack(); return; }
     if (this.battKey(p)) {

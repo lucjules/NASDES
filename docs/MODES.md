@@ -1,10 +1,14 @@
 # Les modes de Course rapide
 
-Code : `js/15zzzi-kartfun.js` (Kart fun), `js/15zzzh-modes4.js` (Élimination, Duels), `js/15w-modes3.js` (championnat, semaine), `js/15i-quick.js` (l'écran). Banc : `node tools/harness/modes.js --out=/tmp/modes`.
+Code : `js/15zzzi1-moteur-fun.js` (base commune du fun, voir `docs/MOTEUR-FUN.md`), `js/15zzzi-kartfun.js` (Kart fun), `js/15zzzh-modes4.js` (Élimination, Duels), `js/15w-modes3.js` (championnat, semaine), `js/15i-quick.js` (l'écran). Banc : `node tools/harness/modes.js --out=/tmp/modes`.
 
 ## Le menu
 
 Six onglets : Course, Kart fun, Survie et duels, Contre-la-montre, Championnat, Défis. Élimination et Duels partagent un onglet ; « Défi du jour » et « Défis de la semaine » aussi. Un nouveau mode ne doit pas allonger la rangée.
+
+## Course fun et ballons à crever
+
+Toutes les voitures, des objets, des pouvoirs, des tremplins, trois vitesses, et les arènes : tout est dans `docs/MOTEUR-FUN.md`.
 
 ## Kart fun
 

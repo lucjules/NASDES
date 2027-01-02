@@ -81,7 +81,7 @@ const Rejeux = (() => {
   /* photographie de la course, prise d'un coup : la suite (compression, écriture) peut durer pendant que le joueur passe à autre chose */
   function snap() {
     const S = Replay.grab(), D = G.curDisc || DISC.stock, e = Epoques.now(D.id), cars = G.cars.filter((c) => !c.absent), p = G.player;
-    const meta = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), v: V, at: Date.now(), track: Track.def.id, name: Track.def.name, user: Track.def.user ? 1 : 0, disc: D.id, era: e ? Epoques.keep(D.id, e.id) : '', fun: KartFun.active() ? 1 : 0, mode: modeName(), dur: Math.round(S.n * Replay.STEP), rank: p.rank, out: p.out || p.retired ? 1 : 0, n: cars.length, size: 0 };
+    const meta = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), v: V, at: Date.now(), track: Track.def.id, name: Track.def.name, user: Track.def.user ? 1 : 0, disc: D.real || D.id, era: e ? Epoques.keep(D.id, e.id) : '', fun: Fun.party() ? 2 : KartFun.active() ? 1 : 0, fcfg: Fun.active() ? Object.assign({ sd: G.seed % 9973 }, Fun.C) : undefined, mode: modeName(), dur: Math.round(S.n * Replay.STEP), rank: p.rank, out: p.out || p.retired ? 1 : 0, n: cars.length, size: 0 };
     const data = plain({ id: meta.id, sig: sig(), n: S.n, NV: S.NV, base: S.base, events: S.events, amb: S.amb, idx: cars.map((c) => c.idx), cars: cars.map(look), field: PitLayout.want.n,
       sky: G.raceSky(), path: Amb.path, wx: { rain: Weather.rain, wet: Weather.wet, dry: Weather.dry, windX: Weather.windX, windZ: Weather.windZ, windSpd: Weather.windSpd, tAir: Weather.tAir, tTrack: Weather.tTrack }, moments: Moments.list });
     return { S, meta, data };
@@ -119,7 +119,7 @@ const Rejeux = (() => {
   const mo = (b) => { const s = Math.max(0.1, b / MB).toFixed(1); return (I18N.lang === 'en' ? s : s.replace('.', ',')) + ' ' + T('Mo'); };
   const when = (t) => { try { return new Date(t).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
   const trackName = (m) => (TRACKS[m.track] ? T(TRACKS[m.track].name) : m.name || '?');
-  const discName = (m) => { const D = DISC[m.disc], e = m.era && Epoques.get(m.disc, m.era); return (m.fun ? T('Kart fun') : D ? T(D.name) : m.disc) + (e ? ' · ' + T(e.name) : ''); };
+  const discName = (m) => { const D = DISC[m.disc], e = m.era && Epoques.get(m.disc, m.era); return (m.fun ? T(m.fun === 2 ? 'Course fun' : 'Kart fun') : D ? T(D.name) : m.disc) + (e ? ' · ' + T(e.name) : ''); };
   let ask = '';          // « Effacer » demande un deuxième appui
   function panel(L, R) {
     $('pnTitle').textContent = T('MES REPLAYS'); $('pnSub').textContent = T('{n} sur {m} · {a} sur {b}', { n: list.length, m: max(), a: mo(used()), b: Math.round(cap() / MB) + ' ' + T('Mo') });
@@ -149,7 +149,7 @@ const Rejeux = (() => {
   }
   function open(m, D, chunks) {
     G.panelThen = null; G.closePanel(); G.hideTitle(); G.endSpecial(); G.setMode('quick');
-    now = m; G.special = { id: 'rejeu', track: m.track, era: m.era, sky: D.sky, fun: m.fun, n: D.field }; G.trackOverride = m.track; G.raceDiscId = m.disc;
+    now = m; G.special = { id: 'rejeu', track: m.track, era: m.era, sky: D.sky, fun: m.fun, fcfg: m.fcfg, n: D.field }; G.trackOverride = m.track; G.raceDiscId = m.disc;
     G.startRace(1);
     if (Track.def.id !== m.track || !same(D.sig, sig())) { close(); G.toast(T('Le circuit « {t} » a changé depuis : ce replay ne peut pas être relu', { t: trackName(m) }), 3600); return; }
     dress(D); Object.assign(Weather, D.wx); if (D.path) Amb.setPath(G, D.path.path, D.path.k); Moments.load(D.moments);

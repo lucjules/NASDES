@@ -421,7 +421,8 @@ const Telem = (() => {
     el.innerHTML = '<i>♫</i><b>' + T(inf.name === 'Mélange' ? 'OVALIA FM' : inf.name) + '</b><span>' + songQ(inf.title) + ' · ' + T(inf.tag || '') + '</span>';
     el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 5000);
   };
-  G.musicLive = function () { const R = this.race, o = this.profile.opt; return !!o.racemusic && R && R.state !== 'menu' && R.state !== 'finished' && !this.overlayOpen() && !this.paused && !Replay.on.v; };
+  G.raceMusic = function () { const o = this.profile.opt; return !!o.racemusic || (!!o.music && Fun.active()); };          // modes fun : la musique fait partie du jeu, sauf si tu l'as coupée partout
+  G.musicLive = function () { const R = this.race; return this.raceMusic() && R && R.state !== 'menu' && R.state !== 'finished' && !this.overlayOpen() && !this.paused && !Replay.on.v; };
   G.nextStation = function () {
     const o = this.profile.opt; o.station = ((o.station | 0) + 1) % MUSIC_STATIONS.length; this.persist();
     const inf = Music.setStation(o.station); if (this.musicLive()) this.showNowPlay(inf); else this.toast(T('Radio : {s}', { s: T(MUSIC_STATIONS[o.station].name) }), 1600);
@@ -432,7 +433,7 @@ const Telem = (() => {
     np.addEventListener('pointerdown', (e) => { if (Lay.editing) return; e.preventDefault(); e.stopPropagation(); G.nextStation(); }); }
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyN' || e.repeat || Lay.editing || Input.actionOf(e.code)) return;
-    if (G.race && G.race.state !== 'menu' && !G.overlayOpen() && G.profile.opt.racemusic) { e.preventDefault(); G.nextStation(); }
+    if (G.race && G.race.state !== 'menu' && !G.overlayOpen() && G.raceMusic()) { e.preventDefault(); G.nextStation(); }
   });
   /* télémétrie : bouton sur l'écran d'arrivée */
   { const bt = document.createElement('div'); bt.className = 'btn alt'; bt.id = 'btnTelem'; bt.setAttribute('role', 'button'); bt.textContent = T('TÉLÉMÉTRIE');
