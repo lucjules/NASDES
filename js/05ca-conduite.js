@@ -36,7 +36,7 @@ const CONDUITE = {
   rx: { ap: 7.5, drop: 0.07, tau: 0.1, lt: 0.14, ltT: 0.15, kerb: 0.02, mots: ['départ canon', 'quatre roues motrices', 'deux sols'], phrase: 'Elle accroche sur le goudron, elle glisse sur la terre, et elle repart toujours très fort.' },
   drift: { ap: 9, drop: 0.05, tau: 0.1, lt: 0.14, ltT: 0.13, kerb: 0.03, mots: ['faite pour glisser', 'braque énormément', 'puissante'], phrase: 'On la lance, on tient l\'angle aux gaz, et on la remet droite en relâchant le volant.' },
   derby: { ap: 9, drop: 0.06, tau: 0.21, lt: 0.2, ltT: 0.3, kerb: 0.02, mots: ['molle', 'lourde', 'increvable'], phrase: 'Une vieille berline molle comme un bateau. Sers-toi de l\'arrière pour taper.' },
-  mower: { ap: 8.5, drop: 0.05, tau: 0.11, lt: 0.1, ltT: 0.12, kerb: 0.03, mots: ['lente', 'bondissante', 'rigolote'], phrase: 'Quatre-vingts à l\'heure sur une tondeuse, c\'est très rapide. Penche-toi.' },
+  mower: { ap: 8.5, drop: 0.05, tau: 0.11, lt: 0.05, ltT: 0.12, kerb: 0.03, mots: ['lente', 'bondissante', 'rigolote'], phrase: 'Quatre-vingts à l\'heure sur une tondeuse, c\'est très rapide. Penche-toi.' },
   monster: { ap: 9.5, drop: 0.05, tau: 0.25, lt: 0.22, ltT: 0.35, kerb: 0, mots: ['géant', 'très haut', 'rebondit'], phrase: 'Cinq tonnes sur des roues de 1,70 m. Il roule sur tout, mais il tourne quand il veut.' },
   heavy: { ap: 6.8, drop: 0.09, pwr: 0.06, tau: 0.23, lt: 0.17, ltT: 0.3, kerb: 0.02, mots: ['cinq tonnes', 'très lent à tourner', 'couple énorme'], phrase: 'Il faut tout prévoir : le freinage, le braquage, la relance. Une fois lancé, rien ne l\'arrête.' }
 };

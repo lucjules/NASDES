@@ -549,8 +549,9 @@ function resolveCars(a, b, c) {
   a.x -= c.nx * corr * ia; a.z -= c.nz * corr * ia; b.x += c.nx * corr * ib; b.z += c.nz * corr * ib;
   let rax = c.px - a.x, raz = c.pz - a.z, rbx = c.px - b.x, rbz = c.pz - b.z;
   /* frotter est permis (grande refonte 1.1) : portière contre portière, les pneus tiennent le cap et le contact ne fait presque pas tourner les voitures. Avant, deux
-     voitures collées s'empêchaient l'une l'autre de pivoter et filaient tout droit ensemble dans le mur. Un vrai choc, lui, envoie en tête-à-queue */
-  { const v = (b.vx - a.vx + b.w * rbz - a.w * raz) * c.nx + (b.vz - a.vz - b.w * rbx + a.w * rax) * c.nz, k = clamp((-v - 1) / 2, 0.15, 1); rax *= k; raz *= k; rbx *= k; rbz *= k; }
+     voitures collées s'empêchaient l'une l'autre de pivoter et filaient tout droit ensemble dans le mur. Un vrai choc, lui, envoie en tête-à-queue ;
+     au pas (moins de 30 km/h), on se dégage en pivotant comme avant, sinon un derby finissait en tas */
+  { const v = (b.vx - a.vx + b.w * rbz - a.w * raz) * c.nx + (b.vz - a.vz - b.w * rbx + a.w * rax) * c.nz, vit = clamp((Math.min(a.vx * a.vx + a.vz * a.vz, b.vx * b.vx + b.vz * b.vz) - 64) / 130, 0, 1), k = lerp(1, clamp((-v - 1) / 2, 0.15, 1), vit); rax *= k; raz *= k; rbx *= k; rbz *= k; }
   let rvx = (b.vx + b.w * rbz) - (a.vx + a.w * raz), rvz = (b.vz - b.w * rbx) - (a.vz - a.w * rax);
   const vn = rvx * c.nx + rvz * c.nz;
   const tx = -c.nz, tz = c.nx, vt0 = Math.abs(rvx * tx + rvz * tz);

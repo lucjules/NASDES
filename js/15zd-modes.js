@@ -45,7 +45,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     }
     if (Math.abs(err) > 2.2 && v < 7 && d > 6) { D.rev = 1.1; D.revSide = Math.sign(err) || 1; return; }          // cible derrière : on recule en tournant, puis on repart
     car.steer = clamp(err * 1.7, -1, 1); car.thr = Math.abs(err) < 1.1 ? 1 : 0.55; car.brk = 0;
-    if (car.thr > 0.5 && v < 4.5) { D.stuck += dt; if (D.stuck > 1.3) { D.stuck = 0; D.rev = 1.2 + g.rand(); D.revSide = g.rand() < 0.5 ? -1 : 1; } } else D.stuck = Math.max(0, D.stuck - dt);          // collé à une autre, ça pousse sans rien abîmer : on recule pour reprendre de l'élan (seuil 1,2 m/s avant : tout le plateau finissait en tas, à pousser jusqu'à la fin)
+    if (car.thr > 0.5 && v < 4.5) { D.stuck += dt; if (D.stuck > Math.max(1.3, 11 / car.P.accel)) { D.stuck = 0; D.rev = 1.2 + g.rand(); D.revSide = g.rand() < 0.5 ? -1 : 1; } } else D.stuck = Math.max(0, D.stuck - dt);          // collé à une autre, ça pousse sans rien abîmer : on recule pour reprendre de l'élan (une berline lourde met 2 s à s'élancer ; seuil 1,2 m/s avant : tout le plateau finissait en tas, à pousser jusqu'à la fin)
     D.dir = Math.cos(normAngle(Math.atan2(Math.sin(car.th), Math.cos(car.th)) - pj.th)) >= 0 ? 1 : -1;
   }
   const ctl = AI.control; AI.control = function (car, dt, g) {
