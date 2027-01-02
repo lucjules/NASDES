@@ -839,13 +839,6 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  // l'éditeur a sa propre page (porte « Éditeur » de l'accueil) : il quitte les onglets de Course rapide
-  { const ix = QUICK_TABS.findIndex((t) => t[0] === 'edit'); if (ix >= 0) QUICK_TABS.splice(ix, 1); }
-  const sq = G.showQuick; G.showQuick = function (tab) {
-    if (tab === 'edit') return this.showEditor();
-    if (this.qTab === 'edit') this.qTab = 'race';
-    this.hideEditor(); return sq.apply(this, arguments);
-  };
   const st = G.showTitle; G.showTitle = function () { this.hideEditor(); return st.apply(this, arguments); };
   /* ESSAYER : contre-la-montre tout de suite sur le circuit (avant : l'ancien calcul de pièces) */
   G.edTry = function () {
@@ -854,7 +847,6 @@ Object.assign(Game, {
     let k = CAT[quickCfg().cat]; if (!catFree(k) || !DISC[k.disc].tracks.includes(c.id)) k = CAT.stock;
     this.persist(); this.hideQuick(); this.hideEditor(); Save.clearOver(); this._edBack = true; this.startTT(c.id, k.disc, k.id + ':' + c.id);
   };
-  const rq = G.renderQuick; G.renderQuick = function () { if (this.qTab === 'edit') this.qTab = 'race'; return rq.apply(this, arguments); };
   const sm = G.syncMenu; G.syncMenu = function () { sm.apply(this, arguments); if (this.cedOpen) document.body.classList.add('inmenu'); };
   const rd = G.render; G.render = function () { if (this.cedOpen) return; return rd.apply(this, arguments); };          // écran opaque : inutile de dessiner la scène dessous
   const rl = G.relang; G.relang = function () { const r = rl.apply(this, arguments); if (this.cedOpen) { this.cedRender(); this.cedDraw(); } return r; };

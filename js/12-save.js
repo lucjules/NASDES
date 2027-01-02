@@ -33,6 +33,7 @@ const Save = (() => {
   const metaDefaults = () => ({ mdl: {}, kit: {}, cs: {}, ach: {}, medals: {}, medalCfg: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
     unlock: { cats: (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []).filter((k) => k.open).map((k) => k.id) } });
   /* course rapide : sa propre configuration (catégorie, circuit, durée, niveau des IA, règles, aides pour la course), ses favoris, ses records */
+  const QTABS = ['race', 'duo', 'tt', 'elim', 'duel', 'fun', 'hall'];          // modes qu'on peut reprendre ou garder en favori
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'full',          // B28 : nouveau profil = Complet, comme les qualifications des Réglages
@@ -256,10 +257,15 @@ const Save = (() => {
     return o;
   }
   function sanQuick(d) {
-    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.gh = [];
+    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.gh = []; o.cars = {}; o.rec = []; o.best = {};
     if (!d || typeof d !== 'object') return o;
     sanGarage(o, d); o.last = sanQCfg(d.last);
-    if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => ({ name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }));
+    if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => { const r = { name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }; if (typeof f.tab === 'string' && QTABS.includes(f.tab)) r.tab = f.tab; return r; });
+    /* ce que le jeu retient (QMem, 15i1-parcours.js) : réglages par voiture (écarts aux réglages d'origine), trois dernières courses, tes places et temps par voiture et circuit */
+    const isO = (x) => x && typeof x === 'object' && !Array.isArray(x), K = typeof CATEGORIES !== 'undefined' ? CATEGORIES : [];
+    if (isO(d.cars)) for (const k of K) if (isO(d.cars[k.id])) { const c = sanQCfg(Object.assign(QUICK_DEF(), d.cars[k.id])), z = QUICK_DEF(), r = {}; for (const x in c) if (x !== 'cat' && c[x] !== z[x]) r[x] = c[x]; o.cars[k.id] = r; }
+    if (Array.isArray(d.rec)) o.rec = d.rec.slice(0, 3).filter((x) => isO(x) && QTABS.includes(x.tab)).map((x) => ({ tab: x.tab, cfg: sanQCfg(x.cfg) }));
+    if (isO(d.best)) for (const k of Object.keys(d.best).slice(0, 400)) { const b = d.best[k]; if (/^[a-z]{2,8}\d{0,3}:[a-z0-9_]{3,28}$/.test(k) && Array.isArray(b)) o.best[k] = [int(b[0], 0, 99999, 0), int(b[1], 0, 99999, 0), int(b[2], 0, 60, 0), num(b[3], 0, 900, 0)]; }
     if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 40)) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,14}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
     if (d.mem && typeof d.mem === 'object') { const m = {}; for (let id = 1; id < 64; id++) { const v = num(d.mem[id], 0, 10, 0); if (v > 0) m[id] = v; } if (Object.keys(m).length) o.mem = m; }          // rancunes de course rapide (Humeur, 10-ai.js)
     if (typeof ghSan === 'function') o.gh = ghSan(d.gh);          // fantômes reçus par code (15w-modes3.js)
