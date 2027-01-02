@@ -37,34 +37,9 @@ Object.assign(Game, {
   qm: null,
   /* ---------- menu ---------- */
   qmTab() { return this.qTab === 'elim' || this.qTab === 'duel' || this.qTab === 'fun' || this.qTab === 'hall'; },
-  qmCat(k) { return catFree(k) && ((this.qTab !== 'fun' && this.qTab !== 'hall') || k.id === 'kart') && !(this.qmTab() && QM_NOT.has(k.disc)) && !(this.qTab === 'tt' && !Sport.of(k.disc).chrono); },
-  /* la voiture est au centre de l'écran, sauf quand un tournoi est en cours : son tableau prend la place */
-  qStage() { return QUICK_STAGE.includes(this.qTab) && !(this.qTab === 'duel' && duelState(this.root.meta).run); },
+  qmCat(k, t = this.qTab) { return catFree(k) && ((t !== 'fun' && t !== 'hall') || k.id === 'kart') && !((t === 'elim' || t === 'duel') && QM_NOT.has(k.disc)) && !(t === 'tt' && !Sport.of(k.disc).chrono); },          // la catégorie existe dans ce mode
   elimCars: (q) => Math.min(q.elN || 12, catMaxField(q.cat)),
   elimSec: (n) => ELIM.first + Math.max(0, n - 2) * ELIM.every,
-  qmOptions(q) {
-    const row = (lab, body) => '<div class="srow"><div class="sl"><b>' + T(lab) + '</b></div>' + body + '</div>', S = (k) => SETTINGS.find((s) => s.key === k).opts.map((o, i) => [i, T(o)]);
-    return this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') +
-      row('Météo', this.qChips('weather', S('weather'), q.weather)) + row('Heure', this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)) +
-      row('Dégâts', this.qChips('dmg', S('dmg'), q.dmg)) + row('Mode de conduite', this.qChips('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), q.phys));
-  },
-  /* le panneau de droite des deux modes : une phrase de règle, les réglages courants, le départ */
-  qmSide(q) {
-    const won = (txt, n) => (n ? '<br>' + T(txt, { n }) : ''), lv = this.qSection(T('Adversaires'), this.qChips('skill', QUICK_LEVELS.map(([v, n]) => [v, T(n)]), this.quickLv(q)));
-    if (this.qTab === 'fun') return this.funSide(q, lv); if (this.qTab === 'hall') return this.soirSide(q, lv);
-    const two = this.qDuels();
-    if (this.qTab === 'elim') {
-      const mx = catMaxField(q.cat), L = ELIM.cars.filter((n) => n < mx).concat(mx <= 20 ? [mx] : []), n = this.elimCars(q);
-      return this.qSide(q, T('{n} voitures · environ {m} min', { n, m: Math.max(1, Math.round(this.elimSec(n) / 60)) }),
-        two + '<div class="qnote qmrule">' + T('Toutes les {s} secondes, le dernier est éliminé. Le dernier en piste gagne.', { s: ELIM.every }) + won('Victoires : {n}', (this.root.meta.elim || {}).wins) + '</div>' +
-        this.qSection(T('Voitures'), this.qChips('elN', L.map((x) => [x, String(x)]), n)) + lv, T('DÉPART'), T('Plus d\'options'));
-    }
-    const lp = duelLaps(q.track, q.cat);
-    return this.qSide(q, T(lp > 1 ? '8 pilotes · duels de {n} tours' : '8 pilotes · duels d\'un tour', { n: lp }),
-      two + '<div class="qnote qmrule">' + T('Un contre un, côte à côte au départ. Gagne trois duels de suite pour remporter le tournoi.') + won('Tournois gagnés : {n}', duelState(this.root.meta).titles) + '</div>' + lv, T('DÉPART'), T('Plus d\'options'));
-  },
-  /* un seul onglet pour les deux : lequel */
-  qDuels() { return this.qChips('tab', [['elim', T('Élimination')], ['duel', T('Duels')]], this.qTab); },
   /* tableau du tournoi : un tour par colonne, les vaincus en gris */
   duelBoard(run, name = qmName) {
     let h = '';
@@ -79,7 +54,7 @@ Object.assign(Game, {
   },
   quickDuelRun() {
     const run = duelState(this.root.meta).run, c = run.cfg, foe = duelFoe(run);
-    return [this.qDuels() + this.duelBoard(run), '<div class="qprev">' + trackSvg(c.track, 'trk big') + '</div><div class="qpname">' + T(DUEL.rounds[run.r]) + '</div>' +
+    return [this.duelBoard(run), '<div class="qprev">' + trackSvg(c.track, 'trk big') + '</div><div class="qpname">' + T(DUEL.rounds[run.r]) + '</div>' +
       '<div class="qpsub">' + escH(T(CAT[c.cat].name) + ' · ' + T(TRACKS[c.track].name)) + '</div><div class="qnote">' + T('Contre {n}', { n: '<b>' + escH(qmName(foe)) + '</b>' }) + '</div>' +
       '<div class="btn qgo" data-q="go" role="button">' + T('DÉPART') + ' <small>(' + T('Entrée') + ')</small></div>' +
       '<div class="chip chquit" data-q="duquit" role="button">' + T(this._chAsk ? 'Confirmer l\'abandon' : 'Abandonner ce tournoi') + '</div>'];

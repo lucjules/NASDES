@@ -89,7 +89,7 @@ async function enchainements(br) {
   const { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=3', { storage: save() });
   const tap = async (t) => { const p = await page.evaluate((t) => { for (const e of document.querySelectorAll('button,.btn,[role=button]')) { const b = e.getBoundingClientRect(); if (b.width > 5 && (e.innerText || '').trim().toUpperCase().startsWith(t)) return [b.left + b.width / 2, b.top + b.height / 2]; } return null; }, t); if (p) await page.mouse.click(p[0], p[1]); return !!p; };
   const calm = () => page.waitForFunction(() => !Loader.busy, null, { timeout: 60000 });
-  await page.click('#tEditor'); await page.waitForFunction(() => Game.cedOpen); await tap('ESSAYER'); await L.frames(page, 3); await calm();
+  await page.evaluate(() => { Game.menuGo('tQuick'); Game.quickAct('editor'); }); await page.waitForFunction(() => Game.cedOpen); await tap('ESSAYER'); await L.frames(page, 3); await calm();
   await page.waitForFunction(() => Game.race.state !== 'menu' && !Game.cedOpen); await page.keyboard.press('Escape'); await page.waitForFunction(() => Game.paused);
   ok(await tap('RETOUR À L'), 'D. essai d\'un circuit : bouton « Retour à l\'éditeur » dans la pause'); await L.frames(page, 5); await calm();
   ok(await page.evaluate(() => !!Game.cedOpen && !Game.titleOpen), 'D. il ramène à l\'éditeur (et pas à l\'accueil)');

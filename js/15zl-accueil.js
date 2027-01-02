@@ -397,7 +397,7 @@ const Showroom = (() => {
     Mecanos.engineer(crew[2], D.pad, { x, z, yaw: Math.atan2(-x, -z) + (wheelM ? 0.25 : 0) }, t, reduce);
     D.pad.visible = !vide; if (vide) { for (const m of crew) if (!m.p) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = false; }
   }
-  const qside = (w) => { const e = document.querySelector('#quick.stage .qside'); return e ? e.offsetWidth / Math.max(1, innerWidth) * w : 0; };
+let stv = null;          // place de la voiture à l'écran Course : centre (x, y) et angle de la caméra
   /* page « Course » de la carrière : largeur prise à droite par les cartes ; le garage se centre dans la place qui reste */
   const hcards = (w) => { const e = document.querySelector('#hub .hinfo'); return e && e.offsetParent ? Math.max(0, innerWidth - e.getBoundingClientRect().left) / Math.max(1, innerWidth) * w : w * 0.26; };
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
@@ -425,14 +425,14 @@ const Showroom = (() => {
     if (!vs && (foc[0] || foc[1])) shift(0, 0, 1);
     if (vs); else if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
-    cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : qk ? 60 : 46;
-    const px = !wide ? 0 : qk ? qside(size.x) / 2 : hb ? hcards(size.x) * 0.47 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
-    cam.setViewOffset(size.x, size.y, px, size.y * (wide ? (hb ? 0.09 : 0.07) : qk ? (document.querySelector('#quick .qmdl') ? 0.27 : 0.235) : hb ? 0 : 0.04), size.x, size.y);          // un peu au-dessus du milieu : la barre et les boutons sont en bas
-    const er = qk && wide && document.querySelector('#quick .qera');          // choix de l'époque : la voiture tient au-dessus des cartes
-    if (er) {
-      const tb = document.querySelector('#quick .qtabs'), y1 = er.getBoundingClientRect().top / innerHeight, y0 = Math.min(y1 - 0.12, (tb && tb.offsetParent ? tb.getBoundingClientRect().bottom : 0) / innerHeight);
-      cam.fov = 2 * Math.atan(Math.tan(16 * Math.PI / 180) * Math.max(1, 0.36 / (y1 - y0))) * 180 / Math.PI; cam.setViewOffset(size.x, size.y, px, size.y * (0.5 - (y0 + y1) / 2), size.x, size.y);
-    }
+    cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : 46;
+    /* Course : la voiture tient dans la place que l'écran lui laisse (.qstg), et y glisse quand l'écran change */
+    const st = qk && document.querySelector('#quick .qstg');
+    if (st) {
+      const b = st.getBoundingClientRect(), pk = document.querySelector('#quick .qpick:not(.none),#quick .qera'), y1 = pk ? Math.min(b.bottom, pk.getBoundingClientRect().top) : b.bottom, W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), rw = Math.max(0.1, b.width / W), rh = Math.max(0.1, (y1 - b.top) / H);
+      const w = [(b.left + b.width / 2) / W, (b.top + y1) / 2 / H, clamp(2 * Math.atan(Math.max(L * 1.02 / (rw * asp), L * 0.46 / rh) / (2 * r)) * 180 / Math.PI, 22, 84)], k = stv && !reduce ? 1 - Math.exp(-dt * 7) : 1; stv = stv || w; for (let i = 0; i < 3; i++) stv[i] += (w[i] - stv[i]) * k;
+      cam.fov = stv[2]; cam.setViewOffset(size.x, size.y, size.x * (0.5 - stv[0]), size.y * (0.5 - stv[1]), size.x, size.y);
+    } else { stv = null; cam.setViewOffset(size.x, size.y, wide && hb ? hcards(size.x) * 0.47 : 0, size.y * (wide ? (hb ? 0.09 : 0.07) : hb ? 0 : 0.04), size.x, size.y); }          // un peu au-dessus du milieu : la barre et les boutons sont en bas
     if (nc) ncCam(nc, L, size, wide, a, dt, reduce);
     cam.updateProjectionMatrix(); }
     { const t = performance.now(); if (slow && !q && clock == null && sig === drawnSig && t - drawn < 30 && !Garage.on(G)) return true; drawn = t; drawnSig = sig; }          // l'image d'avant reste à l'écran
