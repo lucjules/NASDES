@@ -9,7 +9,7 @@
    ===================================================================================================================== */
 const NET_LOCAL = /[?&]net=local\b/.test(location.search);
 const NET_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const NET_VER = 16;          // 16 : un pouvoir par voiture ; 15 : points forts et faibles de chaque voiture, kits et fumées ; 14 : flaques et aquaplaning ; 13 : objets, pouvoirs, sauts et tailles des modes fun ; 11 : nouvelle conduite, deux modes ; 10 : circuit créé par l'hôte envoyé aux invités (D51) ; 9 : dégâts et points de drift envoyés, temps d'arrivée donné par chacun ; 8 : grille en quinconce ; 7 : époques du stock-car, des hypercars et du rallycross ; 6 : époque choisie par l'hôte ; 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
+const NET_VER = 17;          // 17 : un pouvoir par voiture ; 16 : objets du Kart fun, objet tenu, pièces du kart ; 15 : points forts et faibles de chaque voiture, kits et fumées ; 14 : flaques et aquaplaning ; 13 : objets, pouvoirs, sauts et tailles des modes fun ; 11 : nouvelle conduite, deux modes ; 10 : circuit créé par l'hôte envoyé aux invités (D51) ; 9 : dégâts et points de drift envoyés, temps d'arrivée donné par chacun ; 8 : grille en quinconce ; 7 : époques du stock-car, des hypercars et du rallycross ; 6 : époque choisie par l'hôte ; 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
 
 class NetEmitter {
   constructor() { this._h = new Map(); }
@@ -186,7 +186,7 @@ class NetPeer extends NetEmitter {
 /* ---------- positions : 32 octets par voiture ----------
    en-tête : type (1 = hôte → invités, 2 = invité → hôte), n, heure de l'envoyeur (f64, secondes) ;
    voiture : n° global, x, z (f32), cap (u16), vx, vz (×100, i16), lacet (×1000, i16), volant (×127, i8), gaz, frein (u8), drapeaux (u8), tour (u16), dégâts (u8), points de drift (u32),
-   mode fun (Fun.bits, u8), hauteur du saut (× 20, u8), ballons restants (u8), réserve (u8) */
+   mode fun (Fun.bits, u8), hauteur du saut (× 20, u8), ballons restants (u8), objet tenu (rang dans FUN_ITEMS + 1, u8) */
 const NetCodec = {
   SZ: 32,
   F_OUT: 1, F_GONE: 2, F_FIN: 4, F_PIT: 8, F_HOLD: 16, F_LEFT: 32, F_RIGHT: 64, F_TURBO: 128,          // les trois derniers : dérapage et turbo des modes fun
@@ -202,7 +202,7 @@ const NetCodec = {
       v.setUint8(o + 20, (c.out || c.derbyOut ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0) | (c.fvs > 0 ? 32 : c.fvs < 0 ? 64 : 0) | (c.fbT > 0 ? 128 : 0));
       v.setUint16(o + 21, clamp(c.lapNo | 0, 0, 65535), true);
       v.setUint8(o + 23, clamp(Math.round(c.dmg || 0), 0, 255)); v.setUint32(o + 24, clamp(Math.round((c === Game.player ? DriftScore.pts : c.driftPts) || 0), 0, 1e7), true);
-      if (c.fun) { v.setUint8(o + 28, Fun.bits(c)); v.setUint8(o + 29, clamp(Math.round(c.fh * 20), 0, 255)); v.setUint8(o + 30, clamp(c.fbl | 0, 0, 255)); }
+      if (c.fun) { v.setUint8(o + 28, Fun.bits(c)); v.setUint8(o + 29, clamp(Math.round(c.fh * 20), 0, 255)); v.setUint8(o + 30, clamp(c.fbl | 0, 0, 255)); v.setUint8(o + 31, c.fit ? Object.keys(FUN_ITEMS).indexOf(c.fit) + 1 : 0); }
       o += this.SZ;
     }
     return buf;
@@ -215,7 +215,7 @@ const NetCodec = {
       const x = v.getFloat32(o + 1, true), z = v.getFloat32(o + 5, true);
       if (isFinite(x) && isFinite(z) && Math.abs(x) < 1e5 && Math.abs(z) < 1e5)
         cars.push({ g: v.getUint8(o), x, z, th: v.getUint16(o + 9, true) / 65535 * Math.PI * 2, vx: v.getInt16(o + 11, true) / 100, vz: v.getInt16(o + 13, true) / 100, w: v.getInt16(o + 15, true) / 1000,
-          steer: v.getInt8(o + 17) / 127, thr: v.getUint8(o + 18) / 255, brk: v.getUint8(o + 19) / 255, f: v.getUint8(o + 20), lap: v.getUint16(o + 21, true), dmg: v.getUint8(o + 23), pts: v.getUint32(o + 24, true), fx: v.getUint8(o + 28), fh: v.getUint8(o + 29) / 20, bl: v.getUint8(o + 30) });
+          steer: v.getInt8(o + 17) / 127, thr: v.getUint8(o + 18) / 255, brk: v.getUint8(o + 19) / 255, f: v.getUint8(o + 20), lap: v.getUint16(o + 21, true), dmg: v.getUint8(o + 23), pts: v.getUint32(o + 24, true), fx: v.getUint8(o + 28), fh: v.getUint8(o + 29) / 20, bl: v.getUint8(o + 30), it: v.getUint8(o + 31) });
       o += this.SZ;
     }
     return isFinite(t) ? { type, t, cars } : null;

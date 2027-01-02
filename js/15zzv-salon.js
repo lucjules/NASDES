@@ -519,13 +519,13 @@ const NetRace = {
   /* modes fun : ce que fait une voiture (objet lancé, pouvoir, boîte prise, choc reçu) part à tous, avec son numéro global. L'hôte relaie, et n'accepte
      d'un invité que ce qui concerne sa propre voiture, quinze fois par seconde au plus ; seuls des mots connus et des nombres passent */
   fx(e) {
-    if (!this.live || !this.released) return; const m = { t: 'fx', k: e.k, g: this.glob(e.c.idx) }; for (const k of ['it', 'id', 'i', 'how']) if (e[k] != null) m[k] = e[k];
+    if (!this.live || !this.released) return; const m = { t: 'fx', k: e.k, g: this.glob(e.c.idx) }; for (const k of ['it', 'id', 'i', 'how', 'to']) if (e[k] != null) m[k] = e[k];
     if (NetRoom.host) this.fxAll(m, null); else if (NetRoom.hostPeer && NetRoom.hostPeer.open) NetRoom.hostPeer.send(m);
   },
   fxAll(m, but) { for (const P of NetRoom.peers.values()) if (P !== but && P.g > 0 && P.p.open) P.p.send(m); },
   onFx(P, m) {
     if (!this.live || !Fun.active() || !['u', 'p', 'b', 'x', 'h'].includes(m.k)) return; const g = m.g | 0, c = Game.cars[this.loc(g)]; if (!c || c.absent || !c.net) return;
-    const e = { k: m.k, g, it: typeof m.it === 'string' ? m.it.slice(0, 12) : '', id: clamp(m.id | 0, 0, 1 << 20), i: clamp(m.i | 0, 0, 255), how: ['banana', 'proj', 'wave', 'squash', 'bolt', 'block', 'pop', 'coupe', 'fumee', 'herbe', 'tornade', 'geyser', 'caisse', 'rebond', 'blinde'].includes(m.how) ? m.how : 'block' };
+    const e = { k: m.k, g, it: typeof m.it === 'string' ? m.it.slice(0, 12) : '', id: clamp(m.id | 0, 0, 1 << 20), i: clamp(m.i | 0, 0, 255), to: Number.isInteger(m.to) ? clamp(m.to, -1, 63) : -1, how: typeof m.how === 'string' && Object.prototype.hasOwnProperty.call(FUN_HURT, m.how) ? m.how : 'block' };
     if (P) {          // un invité
       if (g !== P.g || (e.k === 'u' && (e.id >> 12) !== g)) return; const t = netNow(); P.fxN = Math.max(0, (P.fxN || 0) - (t - (P.fxT || t)) * 15) + 1; P.fxT = t; if (P.fxN > 30) return;
       this.fxAll(Object.assign({ t: 'fx' }, e), P);

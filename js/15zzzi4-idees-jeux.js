@@ -15,9 +15,10 @@
   const _f = {}, _t = { x: 0, z: 0, vx: 0, vz: 0 }, dit = (c, t, v) => { if (moi(c)) Game.detail(T(t, v), 1400); }, son = (c, ...L) => { if (moi(c)) L.forEach((f, i) => Sound.beep(f, 0.08 + 0.06 * i, 0.18)); };
   const la = (s, lat) => { Track.frame(Track.wrap(s), _f); _t.x = _f.x + _f.lx * lat; _t.z = _f.z + _f.lz * lat; return _t; };
   const COUL = [0x2f8bff, 0xff4d5e, 0xffc629, 0x35c47c, 0xb45cff, 0xff8a3d, 0x38d6ff, 0xff7ad1, 0x9bd33a, 0xe6ecff, 0xa9744a, 0x12a594], coul = (i) => COUL[(i - Game.player.idx + 48) % 12], hex = (n) => '#' + n.toString(16).padStart(6, '0');          // le joueur est toujours bleu
+  const ciel = (s) => [0, 1, 2, 3].every((i) => Plafonds.libre(Track.wrap(s + i)) > 60);          // rien au-dessus de la route (hauteur vraie : Plafonds.at, adoucie pour la caméra, baisse à plus d'un kilomètre d'un portique)
   /* morceaux assez droits (rayon > r), hors du départ : { s, len }, les plus longs d'abord */
   function droits(min, r, marge) {
-    const out = [], ds = 4, m = marge || 70, n = Math.floor(Track.total / ds); let a = -1; for (let i = 0; i <= n; i++) { const s = i * ds, ok = i < n && cv(s) < 1 / (r || 400) && ligne(s) > m && Plafonds.at(Track.wrap(s)) > 60; if (ok && a < 0) a = s; if (!ok && a >= 0) { if (s - a >= min) out.push({ s: a, len: s - a }); a = -1; } }
+    const out = [], ds = 4, m = marge || 70, n = Math.floor(Track.total / ds); let a = -1; for (let i = 0; i <= n; i++) { const s = i * ds, ok = i < n && cv(s) < 1 / (r || 400) && ligne(s) > m && ciel(s); if (ok && a < 0) a = s; if (!ok && a >= 0) { if (s - a >= min) out.push({ s: a, len: s - a }); a = -1; } }
     return out.sort((x, y) => y.len - x.len || x.s - y.s);
   }
   /* ---------- où vont les adversaires (sur circuit : un côté de la piste) ---------- */
@@ -111,7 +112,7 @@
   const hPont = (q, u) => { if (u < 0 || u > q.len) return -1; const k = q.n * CH, m = MONTE * q.n; return u < m ? k * smooth01(u / m) : k + (u > q.len - 9 ? 1.3 * Math.pow((u - q.len + 9) / 9, 1.6) : 0); };
   J.fesp = {
     plan(L) {
-      ponts = []; let sg = 1; for (const z of droits(105, 500).slice(0, 5)) { const w = HW() * 0.92, n = z.len > 260 && ponts.length < 2 ? 2 : 1, len = Math.min(z.len - 45, n > 1 ? 210 : 130); if (len < 62) continue; ponts.push({ s: z.s + 6, len, lat: sg * (HW() - w / 2 - 0.2), w, n }); sg = -sg; }
+      ponts = []; let sg = 1; for (const z of [500, 280, 170].flatMap((r) => droits(105, r))) { if (ponts.length > 4 || ponts.some((q) => { const u = D(z.s, q.s); return u > -z.len - 60 && u < q.len + 60; })) continue; const w = HW() * 0.92, n = z.len > 260 && ponts.length < 2 ? 2 : 1, len = Math.min(z.len - 45, n > 1 ? 210 : 130); if (len < 62) continue; ponts.push({ s: z.s + 6, len, lat: sg * (HW() - w / 2 - 0.2), w, n }); sg = -sg; }
       for (const q of ponts) for (const k of [-0.28, 0.28]) { L.boxes.push({ s: Track.wrap(q.s + MONTE * q.n + (q.len - MONTE * q.n) * 0.35), lat: q.lat + k * q.w, c: k > 0 ? 1 : 3, h: q.n * CH }); }
     },
     tapis(P) { for (const q of ponts) for (const u of [0.15, 0.62]) P.push({ s: Track.wrap(q.s + MONTE * q.n + (q.len - MONTE * q.n) * u), lat: q.lat, h: q.n * CH }); },
@@ -152,7 +153,7 @@
   /* ---------- Formule électrique : les arcs ---------- fi1 batterie · fi2 repos entre deux arcs */
   let arcs = [];
   J.fe = {
-    plan() { arcs = []; const n = clamp(Math.round(Track.total / 260), 4, 12); for (let i = 0; i < n; i++) { const s = Track.total * (i + 0.7) / n; for (let d = 0; d < 90; d += 6) if (cv(s + d) < 1 / 150 && Plafonds.at(Track.wrap(s + d)) > 8) { arcs.push({ s: Track.wrap(s + d), lat: (i % 2 ? 1 : -1) * (HW() - 2.9) }); break; } } },
+    plan() { arcs = []; const n = clamp(Math.round(Track.total / 260), 4, 12); for (let i = 0; i < n; i++) { const s = Track.total * (i + 0.7) / n; for (let d = 0; d < 90; d += 6) if (cv(s + d) < 1 / 150 && ciel(s + d)) { arcs.push({ s: Track.wrap(s + d), lat: (i % 2 ? 1 : -1) * (HW() - 2.9) }); break; } } },
     decor(p) { const K = FunSol(), g = K.geo(), A = K.C(0x1676ff), B2 = K.C(0x4df0ff); for (const a of arcs) for (let i = 0; i < 5; i++) bande(K, g, a.s - 22 + i * 4.4, 2.2, a.lat, 3.6, 0.05, i % 2 ? A : B2); K.mesh(p, g, MAT()); },
     start() { for (const c of Game.cars) c.fi1 = 0.8; },
     car(c, dt, human) {

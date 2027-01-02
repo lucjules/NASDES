@@ -11,10 +11,10 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | Classe | Puits |
 |---|---:|
 | echappe | 20 |
-| interne | 59 |
-| relu | 18 |
-| statique | 120 |
-| **total** | **217** |
+| interne | 58 |
+| relu | 19 |
+| statique | 121 |
+| **total** | **218** |
 
 ## Puits « relu » (à relire à chaque changement)
 
@@ -38,6 +38,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzy-qualifs.js:577` | gommes : énumération interne (nom, lettre, couleur du jeu) |
 | `js/15zzzc-intersaison.js:54` | noms échappés dans le constructeur appelé (standRows : escH sur chaque nom) |
 | `js/15zzze-trophees.js:329` | relu à la main |
+| `js/15zzzi1-moteur-fun.js:557` | relu à la main |
 
 ## Par fichier
 
@@ -93,7 +94,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzzg-defi.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15zzzh-modes4.js` | 0 | 1 | 1 | 0 | 0 |
 | `js/15zzzi-kartfun.js` | 0 | 1 | 0 | 1 | 0 |
-| `js/15zzzi1-moteur-fun.js` | 0 | 2 | 0 | 1 | 0 |
+| `js/15zzzi1-moteur-fun.js` | 0 | 3 | 0 | 0 | 1 |
 | `js/15zzzi4-idees-jeux.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15zzzj-direction.js` | 0 | 0 | 0 | 3 | 0 |
 | `js/15zzzk-soiree.js` | 0 | 1 | 0 | 0 | 0 |

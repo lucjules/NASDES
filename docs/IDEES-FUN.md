@@ -49,7 +49,7 @@ Changer une règle : sa ligne dans `J`. Le haut du fichier liste tout ce qu'une 
 - Jamais de `Math.random` dans une règle (sauf la fumée) : `hash2`.
 - Les 24 heures durent 8 minutes ; 24 minutes au choix (réglage `flong`).
 - Les idées aux points passent par le déroulement du derby : `Game.derby.fun = 2`.
-- Version en ligne : `NET_VER` 16 (les pouvoirs ont changé).
+- Version en ligne : `NET_VER` 17 (les pouvoirs ont changé).
 
 ## Banc
 
