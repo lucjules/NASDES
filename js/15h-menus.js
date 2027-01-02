@@ -20,7 +20,7 @@ const CREDITS = [
 const TRACK_SVG = (() => {
   const out = {};
   try {
-    for (const id of Object.keys(TRACKS)) {
+    for (const id of Object.keys(TRACKS).concat(FOUS)) {
       const P = Track.sketch(TRACKS[id], 180);
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }

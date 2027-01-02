@@ -170,7 +170,7 @@ Object.assign(Game, {
   /* ---------- 3. le circuit ---------- */
   qkTrack(q) {
     const id = QMem.trackKey(q), d = TRACKS[id] || TRACKS[q.track], b = QMem.of(q, this.qTab === 'party' ? 2 : this.qTab === 'fun' ? 1 : 0), V = this.qVariants(q);
-    return '<div class="qmain"><div class="qtracks">' + this.qTracks(q) + '</div></div><div class="qside">' + '<div class="qprev">' + trackSvg(id, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[q.track].name)) + '</div><div class="qpsub">' + (d.len ? fmtKm(d.len) : '') + (d.user ? ' · ' + T('dessiné par toi') : '') + '</div>' + (this.qTab === 'tt' ? this.qMedals(q) : '') + V +
+    return '<div class="qmain"><div class="qtracks">' + this.qTracks(q) + '</div></div><div class="qside">' + '<div class="qprev">' + trackSvg(id, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[q.track].name)) + '</div><div class="qpsub">' + (d.len ? fmtKm(d.len) : '') + (d.user ? ' · ' + T('dessiné par toi') : '') + '</div>' + (d.fou ? '<div class="qnote">' + escH(T(d.fou.dit)) + '</div>' : '') + (this.qTab === 'tt' ? this.qMedals(q) : '') + V +
       '<div class="qrecs">' + (b ? '<div><small>' + T('Meilleure place') + '</small><b>' + (b[2] ? ord(b[2]) : '—') + '</b></div><div><small>' + T('Meilleur tour') + '</small><b>' + (b[3] ? fmtTime(b[3]) : '—') + '</b></div>' : '<div class="qnote">' + T('Jamais couru avec cette voiture.') + '</div>') + '</div>' +
       (this.qTab === 'hall' ? '' : '<div class="qmore" data-q="editor" role="button">' + T('Dessiner mon circuit') + ' ▸</div>') + '<div class="qnxt"><div class="btn alt" data-q="go" role="button">' + T('PARTIR TOUT DE SUITE') + '</div>' + this.qBtn('next', T('OPTIONS')) + '</div></div>';
   },
@@ -255,7 +255,7 @@ Object.assign(Game, {
     this.qTrackFix(q);
   },
   qTrackFix(q) {
-    const D = DISC[CAT[q.cat].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; if (this.qTab === 'hall' && !TRACKS[q.track].salle) q.track = SALLES[0];
+    const D = DISC[CAT[q.cat].disc]; if (!this.qTrks(q).includes(q.track)) q.track = D.tracks[0]; if (this.qTab === 'hall' && !TRACKS[q.track].salle) q.track = SALLES[0];
     if (typeof Versions === 'undefined') return;          // un sens, un tracé ou une surface que ce circuit n'a pas : le normal
     for (const [k, L] of [['trace', Versions.traces && Versions.traces(q.track, q.cat)], ['ver', Versions.list && Versions.list(q.track, q.cat, q.trace)], ['surf', Versions.surfaces && Versions.surfaces(q.track, q.cat)]]) if (q[k] && !(L || []).some((x) => x.id === q[k] && !x.locked)) q[k] = '';
   }

@@ -69,7 +69,7 @@ const PitLayout = (() => {
     let eq = K.eq, bld = K.bld;
     if (boxOut + 0.3 + eq + bld + 4 > lim) bld = 0;
     if (boxOut + 0.3 + eq + 3 > lim) eq = Math.max(1.2, lim - boxOut - 3.3);
-    const none = boxOut + 2 > lim;
+    const none = boxOut + 2 > lim || !!d.fou;
     const eqIn = boxOut + 0.3, eqOut = eqIn + eq, bldOut = eqOut + (bld ? bld + 0.6 : 0);
     // en longueur : la voie commence dans le virage s'il est assez large de ce côté, sinon à la fin du virage
     const rIn = Track.cornerRadius(-h - 4, laneOut + 2), rOut = Track.cornerRadius(h + 4, laneOut + 2);

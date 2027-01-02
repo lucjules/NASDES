@@ -232,7 +232,7 @@ const Game = {
     this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
     this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
     this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)
-    if (this.mode === 'quick' && !this.trackOverride) { const t = Save.quick.last.track; if (TRACKS[t] && TRACKS[t].user) this.trackOverride = t; }
+    if (this.mode === 'quick' && !this.trackOverride) { const t = Save.quick.last.track; if (TRACKS[t] && (TRACKS[t].user || TRACKS[t].fou && Fun.active())) this.trackOverride = t; }
     Eng.raceStart(this);          // R3 : ancienne surcouche de 15zs-ingenieur.js (réglage mémorisé en carrière, clé de course)
     if (this.careerSide && this.careerSide.disc && this.special) this.raceDiscId = this.careerSide.disc;          // R5 : ancienne surcouche de 15k-careerlife.js (épreuves annexes et coupe : discipline de la catégorie de la carrière)
     Incidents.clear(this); Cones.restore(); this.catLivery();          // R4 : anciennes surcouches de 15z-incidents.js (cônes relevés) et 15q-custom.js (livrée de la catégorie)
@@ -380,7 +380,7 @@ const Game = {
     const W = PitLayout.want, fun = Fun.active(), pk = W.disc + '|' + id + '|' + W.n + (fun ? '|fun' : '');
     if (!TRACKS[id] || (this.trackId === id && this.worldLevel === this.sceneryLevel() && this.pitKey === pk)) return false;        // le décor est reconstruit si le circuit, le niveau de détail ou les stands (catégorie, plateau) changent
     if (this.trackId !== id) { Track.configure(TRACKS[id]); AI.sync(); this.trackId = id; } else PitLayout.apply(W.disc, W.n);
-    this.pitKey = pk; KartFun.on = fun; Vif.stop();
+    this.pitKey = pk; KartFun.on = fun; Vif.stop(); Fou.pose(this.scene);
     if (this._fond) { this.worldLevel = null; Barriers.build(PitLayout.want.disc); Cones.reset(); MiniMap.init(); this.applyScene(Salles.sky(this.raceSky())); return true; }          // derrière un menu : le décor sera construit au lancement ; les murs tout de suite, un tour simulé (qualifications de la carrière) roule contre eux
     this.fond = false;
     this.scene.remove(this.envGroup);
@@ -489,7 +489,7 @@ const Game = {
     if (R.state !== 'menu') { Weather.update(dt, R.redGrid ? R.wxT : R.state === 'green' || R.state === 'finished' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : R.state === 'qualy' ? R.t : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); 
       if (R.state === 'green' && !R.redGrid && !this.derby && !Salles.on()) { const p = this.player, n = Weather.annonce(this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime), p.lastLap > 0 && p.lastLap < 1e5 ? p.lastLap : lapRace(Track.def, this.curDisc)); if (n) { this.toast(Ambiances.neige ? T('La neige arrive') : n < 2 ? T('La pluie arrive dans un tour') : T('La pluie arrive dans {n} tours', { n }), 4200); Chatter.pluie(); } } }
     for (const c of this.cars) { c.scrapeSpd = 0; c.scrapeSoft = false; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
-    if (Fun.active()) Fun.step(this, dt); Vif.tick(this, dt);
+    if (Fun.active()) { Fou.pas(this); Fun.step(this, dt); } Vif.tick(this, dt);
     Impacts.length = 0;
     const n = Math.max(1, Math.ceil(dt * PH.hz)), h = dt / n;
     for (let i = 0; i < n; i++) { for (const c of this.cars) if (!c.gone) stepCar(c, h); collideCars(this.cars); }
@@ -529,7 +529,7 @@ const Game = {
   },
   /* ce qui suit la caméra ou les voitures : ombres, lumière (tunnel), phares, pluie. Aussi pendant un replay, un ralenti ou un flashback
      (avant : les phares, les ombres et la pluie y restaient à l'endroit où la course s'était arrêtée) */
-  followView(dt) { Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Ambiances.neige ? 0 : Weather.rain, dt); LigneSol.update(this); },
+  followView(dt) { if (Fou.on() && Paquets.pret('fous')) LieuxFous.anime(this, dt); Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Ambiances.neige ? 0 : Weather.rain, dt); LigneSol.update(this); },
   /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
      on est coincé, IA du drift), y compris pendant un replay comme avant */
   tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); this.qmTick(dt); Tele.tick(this, dt); Moments.tick(this, dt); Moments.askTick(this, dt); },          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)          // R8 : avant-course, habillage et caméra télé

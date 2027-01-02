@@ -151,10 +151,12 @@ Object.assign(Game, {
   qChips(k, list, cur) { return '<div class="qchips">' + list.map(([v, n]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-q="' + k + ':' + v + '" role="button">' + n + '</div>').join('') + '</div>'; },
   /* la liste courte des catégories (championnat), par famille */
   qCats(q) { return catGroups((k) => this.qmCat(k)).map(([f, L]) => L.map((k) => '<div class="qcat' + (q.cat === k.id ? ' on' : '') + '" style="--fc:' + f[2] + '" data-q="cat:' + k.id + '" role="button" title="' + escH(T(k.desc)) + '">' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</div>').join('')).join(''); },
+  /* les circuits proposés : ceux de la catégorie ; en salle, les salles ; dans les courses fun, les circuits du fun d'abord (05sg-circuits-fous.js) */
+  qTrks(q, fiche) { const L = DISC[CAT[q.cat].disc].tracks, t = this.qTab; return fiche ? L : t === 'hall' ? L.filter((id) => TRACKS[id].salle) : t === 'fun' || t === 'party' ? FOUS.concat(L) : L; },
   /* la grille des circuits : tracé, longueur, et ce que tu y as déjà fait avec cette voiture */
   qTracks(q) {
     const fun = this.qTab === 'fun' && this.qView !== 'fiche';
-    return DISC[CAT[q.cat].disc].tracks.filter((id) => this.qTab !== 'hall' || this.qView === 'fiche' || TRACKS[id].salle).map((id) => {
+    return this.qTrks(q, this.qView === 'fiche').map((id) => {
       const c = Object.assign({}, q, { track: id }), b = Save.quick.best[QMem.key(c, fun)], r = Save.quick.tt[this.qKey(c)], t = Math.min((b && b[3]) || Infinity, r ? r.t : Infinity), m = this.root.meta.medals[ttKey(this.qKey(c))] || 0;
       return '<div class="qtrk' + (q.track === id ? ' on' : '') + '" data-q="track:' + id + '" role="button"' + (q.track === id && this.qView === 'trk' ? ' data-nav="first"' : '') + '>' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + (TRACKS[id].len ? ' <small>' + fmtKm(TRACKS[id].len) + '</small>' : '') + '</span>' + (b || isFinite(t) ? '<em class="qtb">' + (b && b[2] ? '<b>' + ord(b[2]) + '</b>' : '') + (isFinite(t) ? fmtTime(t) : '') + '</em>' : '') + (m ? '<i class="qtm m' + m + '"></i>' : '') + '</div>';
     }).join('');
@@ -271,7 +273,7 @@ Object.assign(Game, {
     if (k === 'duquit') { this.duelQuit(); return; }
     if (k === 'view') { if (v === 'fun' || v === 'envie' || v === 'cats') this._qFiche = false; this.qView = this.qView === v || !v ? (this.qView === 'era' ? 'cat' : this.qView) : v; this.renderQuick(); return; }
     if (k === 'catm') { const L = [].concat(...catGroups((x) => this.qmCat(x)).map((g) => g[1])), i = L.findIndex((x) => x.id === q.cat); return this.quickAct('cat:' + L[(i + (+v) + L.length) % L.length].id, el); }
-    if (k === 'trkm') { const L = DISC[CAT[q.cat].disc].tracks.filter((id) => this.qTab !== 'hall' || TRACKS[id].salle), i = L.indexOf(q.track); return this.quickAct('track:' + L[(i + (+v) + L.length) % L.length], el); }
+    if (k === 'trkm') { const L = this.qTrks(q), i = L.indexOf(q.track); return this.quickAct('track:' + L[(i + (+v) + L.length) % L.length], el); }
     if (k === 'mdl') { const b = DISC[CAT[q.cat].disc].body || 'stock', v1 = +v; Modeles.step(this, b, v1); return redraw(); }
     if (k === 'go') { this.quickGo(); return; }
     if (k === 'opg') { this.qOpg = v; this.renderQuick(); return; }

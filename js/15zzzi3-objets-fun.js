@@ -26,7 +26,9 @@ const FUN_HURT = {
   ink: { soft: 1, big: 1, why: 'De l\'encre plein l\'écran !', wound: (c) => { c.fnk = 6; } },
   slow: { soft: 1, big: 1, why: 'Temps ralenti !', wound: (c, V) => { c.fsl = 3.2 * V; } },
   magnet: { soft: 1, big: 1, why: 'Un aimant te retient !', wound: (c) => { c.fmz = 2.4; } },
-  steal: { soft: 1, big: 1, why: 'Un fantôme a volé ton objet !', wound: (c) => { c.fit = ''; c.fic = 0; } }
+  steal: { soft: 1, big: 1, why: 'Un fantôme a volé ton objet !', wound: (c) => { c.fit = ''; c.fic = 0; } },
+  /* les pièges des circuits du fun (05sg) : une toupie, et ce que le piège dit */
+  ...Object.fromEntries(Object.keys(FOU_DIT).map((k) => [k, { why: FOU_DIT[k], wound: (c, V) => { c.fsT = c.fsD = 1.2 * V; c.fim = c.fsT + 1.6; } }]))
 };
 
 const FUN_THINGS = (() => {
@@ -119,7 +121,7 @@ Object.assign(Fun, {
   },
   swapStep() {
     const S = Fun.swaps; for (let i = S.length - 1; i >= 0; i--) {
-      const a = Game.cars[S[i][0]], b = Game.cars[S[i][1]]; if (!a || !b) { S.splice(i, 1); continue; } if (a.fsw > 0) continue; S.splice(i, 1); if (!Fun.alive(a) || !Fun.alive(b) || a.finished || b.finished) continue;
+      const a = Game.cars[S[i][0]], b = Game.cars[S[i][1]]; if (!a || !b) { S.splice(i, 1); continue; } if (a.fsw > 0) continue; S.splice(i, 1); if (!Fun.alive(a) || !Fun.alive(b) || a.finished || b.finished || a.fpg || b.fpg || a.fxt > 0 || b.fxt > 0) continue;          // ni dans un passage secret, ni dans le vide
       const P = [a, b].map((c) => ({ x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, s: c.pj.s }));
       [a, b].forEach((c, k) => { if (!Fun.mine(c)) { c.fsw = -1; return; } const q = P[1 - k], v = Math.max(Math.hypot(q.vx, q.vz), 0.8 * Math.hypot(P[k].vx, P[k].vz)); c.x = q.x; c.z = q.z; c.th = q.th; c.vx = Math.sin(q.th) * v; c.vz = Math.cos(q.th) * v; c.w = 0; c.fdir = c.fvs = c.fch = 0; c.fim = Math.max(c.fim, 1); Track.project(c.x, c.z, c.pj, q.s); });
     }
