@@ -21,6 +21,23 @@ Records, fantômes et meilleurs temps sont séparés pour chaque version. Les cl
   Ovales identiques dans les deux sens : `short inter super roval dirt eight fnight dirtlong giant paper oldcon interc lawn bowl brique derbyarena stadium derbyneige dirt3 dirt4`.
 - Les circuits créés dans l'éditeur n'ont pas de versions.
 
+## Les tracés
+
+| Tracé | Ce qui change | Circuits |
+|---|---|---|
+| Petit | on coupe à travers, ou droites d'ovale plus courtes | 50 |
+| Grand | un détour de plus, ou droites d'ovale plus longues | 55 |
+| Avec chicane | une chicane dans la plus longue droite (pas celle des stands) | 56 |
+| Sans chicane | un passage tortueux remplacé par une route presque droite | 44 |
+
+74 circuits ont au moins un tracé de plus. Chacun se court aussi à l'envers et en miroir, avec ses propres records.
+
+**Pas de tracé de plus, 13 circuits :**
+- les 6 salles de kart (`halle cinema parking usine serre hangar`) : le bâtiment entoure la piste, il n'y a pas la place ;
+- les arènes et le pré (`derbyarena derbyneige stadium lawn`) : on y tourne dans une enceinte fermée ;
+- `eight` : le croisement est tout le circuit, et il est au milieu ;
+- `rx2` et `rx5` : tour joker, saut et zones de terre prennent tout le tour.
+
 ## Comment c'est fait
 
 - `TRACKS.road_inv`, `road_mir`, `road_invmir` : vraies définitions, calculées à la demande, non énumérables (aucune liste ne s'allonge). `def.lieuId` ou `Track.lieuId` donne le circuit d'origine : **tout code qui teste un lieu par son nom lit `Track.lieuId`, jamais `Track.def.id`**.
@@ -29,4 +46,8 @@ Records, fantômes et meilleurs temps sont séparés pour chaque version. Les cl
 - **Nouveau panneau, écran ou numéro dessiné sur une toile** : `Miroir.face(toile)`, ou `Miroir.suivi(toile, texture)` si elle sert à plusieurs courses, sinon son texte est à l'envers.
 - **Nouveau repère de décor** en segments : `Versions.S(segment, part)` ; en mètres : `Versions.pt(x, z)`.
 - Rétroviseur : les textes y sont à l'envers, comme dans un vrai.
+- **Tracés** : `js/05sd-traces.js`, écrit par `node tools/audit/traces.js --ecrire` (ne pas le corriger à la main). L'outil cherche une liaison « virage, droite, virage » entre deux droites, loin des stands, des tunnels, des ponts, de l'eau et des villes ; `--svg=fichier.html` dessine tout.
+- Un circuit modifié ou ajouté : relancer l'outil, puis `node tools/harness/versions.js`.
 - Sauts (`Track.sauts`) : l'IA sait qu'on ne freine pas en l'air et freine avant la bosse, dans les deux sens.
+- Décor rangé par numéro de segment (`Track.segRange`, `rails.zones`) : `Versions.seg` donne le bon numéro dans une version, sinon le décor tombe au mauvais virage.
+- Contrôle des décors sur tous les tracés : `node tools/harness/route.js --circuits=traces` (et `--sens=inv`).
