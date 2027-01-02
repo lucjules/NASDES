@@ -295,5 +295,7 @@ const Locaux = (() => {
     if (lv <= 2 && o.off) for (const x of [-1, 1]) for (const z of [-0.95, 1.0]) { const S = 0.33; K.box(0.16, S, 0.16, x * 0.5, S / 2, z, RED); }
     K = E = null; return L;
   }
-  return { fill, plan, van, SUITE, NOMS: { bureau: 'Bureau', etudes: 'Bureau d\'études', pieces: 'Salle de pièces', camion: 'Camion', soufflerie: 'Soufflerie', simulateur: 'Simulateur', vitrine: 'Vitrine', hall: 'Hall', musee: 'Musée', terrasse: 'Terrasse' } };
+  /* quelques meubles pour un autre décor (06m-paddock.js) */
+  const meubles = (k, e) => { K = k; E = e; return { coupe, plante, canape }; };
+  return { fill, plan, van, meubles, SUITE, NOMS: { bureau: 'Bureau', etudes: 'Bureau d\'études', pieces: 'Salle de pièces', camion: 'Camion', soufflerie: 'Soufflerie', simulateur: 'Simulateur', vitrine: 'Vitrine', hall: 'Hall', musee: 'Musée', terrasse: 'Terrasse' } };
 })();

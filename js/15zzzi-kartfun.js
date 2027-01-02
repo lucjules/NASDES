@@ -153,7 +153,7 @@ const KartFun = (() => {
   const has = (kind, i) => meta().st >= FUN[kind][i][1];
   const fkSan = (v) => { const a = String(v || '').split(','), n = (g, x) => { const i = +x; return Number.isInteger(i) && i >= 0 && i < FUN[g].length ? i : 0; }; return n('karts', a[0]) + ',' + n('suits', a[1]); };          // reçu d'un autre joueur
   const own = () => { const m = meta(); return (has('karts', m.k) ? m.k : 0) + ',' + (has('suits', m.s) ? m.s : 0); };
-  const mine = () => (active() ? own() : Game.quickOpen && Game.qTab === 'fun' ? (Game.funSee || own()) : '');          // au menu : aussi ceux qu'on regarde sans les avoir
+  const mine = () => (active() ? own() : Game.quickOpen && Game.qTab === 'fun' || Garage.on(Game) && Garage.V.show === 'fun' ? (Game.funSee || own()) : '');          // au menu : aussi ceux qu'on regarde sans les avoir
   const look = (c) => (active() ? Math.floor(hash2(c.id, 5) * FUN.karts.length) + ',' + Math.floor(hash2(c.id, 9) * FUN.suits.length) : '');          // un adversaire garde toujours son style
   /* le prochain lot à gagner : [genre, rang, étoiles] */
   const next = (st) => ['karts', 'suits'].flatMap((g) => FUN[g].map((x, i) => [g, i, x[1]])).filter((x) => x[2] > st).sort((a, b) => a[2] - b[2])[0] || null;

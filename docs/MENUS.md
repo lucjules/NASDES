@@ -29,6 +29,23 @@ ce qui change des réglages d'origine) ; `best` par voiture et circuit : courses
 
 Bancs : `nav.js` (clavier, retours), `modes.js` (téléphone et ordinateur).
 
+## Accueil : le paddock (janvier 2027)
+
+Le garage (ou le local de l'écurie, à son niveau) est au milieu d'un paddock. Autour, un lieu par entrée du menu : le motorhome (Carrière), la grille de départ (Course), la fête foraine (FUN), la scène au grand écran (En ligne).
+
+- La caméra glisse vers l'entrée montrée à la souris, au clavier ou à la manette. Au doigt, elle glisse quand l'écran s'ouvre : Course, FUN et En ligne gardent leur lieu en fond. Les boutons, eux, ne bougent jamais.
+- Code : `js/06m-paddock.js` (`lieu` : où l'on est ; `vues` : les caméras ; `build` : le décor ; `garer` : les voitures, une par une quand la caméra est posée). Appelé par `Showroom.render`.
+- Le décor tient dans deux maillages ; hors de ces écrans il est caché. « Mouvements réduits » : la caméra saute au lieu de glisser.
+- Nouvelle entrée du menu : une ligne dans `VERS`, une vue dans `vues`, une place dans `plan`.
+- Banc : `tools/harness/paddock.js`.
+
+## Le garage unique, les éditions, les réglages, un nouveau joueur (janvier 2027)
+
+- **Mes voitures** (premier onglet du garage, `js/15zzj1-mesvoitures.js`) : ta livrée de course rapide, tes voitures de carrière, ton kart fun et sa tenue, les éditions à gagner. « Voir » la montre en 3D (`Garage.V.show`).
+- **Éditions** : une par catégorie, gagnée avec trois victoires en course rapide (`Editions`, gardée dans `meta.kit.ed_<catégorie>`). C'est un habillage complet, jamais plus rapide. Rien d'autre n'est fermé en course rapide. Nouvelle catégorie : une ligne dans `Editions.L`.
+- **Réglages** : six réglages au plus en haut d'une page, le reste sous « Avancé » (`SET_REGROUP`, `SET_FOLDS`).
+- **Premier lancement** : créer son pilote et son écurie, puis quelques tours en kart seul en piste (`Tuto.start(G, true)`), puis la carrière. On peut passer, ou seulement apprendre.
+
 Ce qui suit est l'histoire des refontes précédentes : pour Course rapide, le tableau ci-dessus fait foi.
 
 Maquette retenue : « Autour de la voiture ». La refonte avance écran par écran.
