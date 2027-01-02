@@ -587,7 +587,7 @@ const AI = (() => {
     const wGeo = Math.max(0.3, v) * Math.tan(PH.maxSteer) / (car.wb || CFG.car.wheelbase);
     const x = clamp(wD / Math.min(wCap, wGeo), -1, 1);
     car.steer = clamp(Math.sign(x) * Math.pow(Math.abs(x), 1 / 1.25) * (ai.lockT > 0 ? 0.35 : 1) - (car.pull || 0), -1, 1);          // R13 : roues bloquées, la voiture tire tout droit ; audit 8 (lot E) : direction faussée par un choc, on tient le volant contre (avant : la voiture tournait à 65-75 % de ce que l'IA croyait, d'un côté)
-    if (ai.rj && latV(car) * Math.sign(pj.lat) < -0.15 && Math.abs(pj.lat) < Math.abs(ai.rjL) + 0.4) { car.thr = 0; car.brk = 1; }          // audit 8 : reprise prudente, arrivée au bord et encore tournée vers le milieu : elle s'arrête le temps qu'on passe
+    if (ai.rj && v < 10 && latV(car) * Math.sign(pj.lat) < -0.15 && Math.abs(pj.lat) < Math.abs(ai.rjL) + 0.4) { car.thr = 0; car.brk = 1; }          // audit 8 : reprise prudente, arrivée au bord et encore tournée vers le milieu : elle s'arrête le temps qu'on passe (au pas seulement : lancée, elle longe le bord sans piler ; refonte 2027, tout un peloton s'arrêtait derrière elle)
 
     // ---- 5. remise en piste (voiture en travers / à l'envers) : demi-tour en trois temps, marche arrière puis avant,
     //         avec un sens de rotation choisi UNE fois à l'entrée (face à la mauvaise direction, le signe de l'erreur oscille autour de ±π)

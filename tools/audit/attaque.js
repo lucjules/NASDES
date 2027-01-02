@@ -8,7 +8,7 @@
    B. course : plateau complet ; rythme moyen (distance parcourue, de 30 s après le départ à la fin) rapporté au tour seul en piste d'un pilote moyen,
       dépassements, chocs entre voitures (dont forts, 10 m/s et plus), murs, hors-piste, abandons.
    Usage : node tools/audit/attaque.js [--pairs=gt:road,…] [--seeds=1,2,3] [--sec=150] [--skip=A,B,C] [--skill=50] [--phys=0] [--root=autre exemplaire du jeu]
-   Sortie 1 si : erreur de page ; moins de la moitié des duels gagnés en 120 s (vraie moyenne mesurée sur huit tirages : 45 à 70 % ; à 70 %, le banc tombait au hasard) ; plus de 1 choc fort par course en moyenne ; un choc fort (10 m/s) où l'IA te percute
+   Sortie 1 si : erreur de page ; moins de 60 % des duels gagnés en 120 s (refonte 2027 : 26 sur 32 mesurés, objectif 80 % ; la marge évite les échecs au hasard) ; plus de 1 choc fort par course en moyenne ; un choc fort (10 m/s) où l'IA te percute
    par l'arrière dans un duel (si elle est passée et que ce pilote aveugle lui rentre dedans, ce n'est pas sa faute). */
 const path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -68,13 +68,14 @@ function race([d, t, seed, skill, phys, sec, trace]) {
 function humain([d, t, seed, skill, phys, sec, trace]) {
   Save.quick.last.start = [4, 8, 12][seed % 3];
   window.__at.setup([d, t, seed, skill, phys]);
-  const N = window.NASDES, G = N.Game, p = G.player, T = N.Track, M = { tail: [], side: [], moi: [], perdu: 0 }, JO = [], seul = Object.create(G, { cars: { get: () => G.cars.filter((o) => o === p || T.wrapDelta(o.pj.s, p.pj.s) > 2.5) } }); let tG = 0, lift = 0, tot = 0, early = 0, r = seed * 7919 + 13;
+  const N = window.NASDES, G = N.Game, p = G.player, T = N.Track, M = { tail: [], side: [], moi: [], perdu: 0 }, JO = [], seul = Object.create(G, { cars: { get: () => G.cars.filter((o) => o === p || T.wrapDelta(o.pj.s, p.pj.s) > 2.5) } }); let tG = 0, bang = -9, VO = [], lift = 0, tot = 0, early = 0, r = seed * 7919 + 13;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   p.ctrl = (c, dd) => { c.ai.lapK = 0.96; c.ai.skill = 0.5; c.ai.mode = 'follow'; c.ai.lOff = 0.8 * Math.sin(G.time * 0.7 + seed); const K = G.cars.length; N.AI.control(c, dd, G.race.flag === 'yellow' || G.race.formation || tG < 4 ? G : seul);
     if (tG < 4) return; if (lift <= 0 && rnd() < dd * 0.12) { lift = 0.4 + 0.7 * rnd(); early = rnd() < 0.5 ? 0.5 + 0.5 * rnd() : 0; } if (lift > 0) { lift -= dd; c.thr = 0; c.brk = Math.max(c.brk, early); } };
+  /* choc par l'arrière : une IA plus rapide que toi te percute. Pas si tu viens de te jeter devant son nez, ni dans la seconde où tu viens toi-même d'emboutir celle de devant */
   const pi = G.processImpacts;
-  G.processImpacts = function (dt) { if (tG > 4) for (const ev of Impacts) if (ev.b && (ev.a === p || ev.b === p)) { const o = ev.a === p ? ev.b : ev.a, ds = T.wrapDelta(p.pj.s, o.pj.s), LL = p.hl + o.hl, k = ds > 0.75 * LL ? 'tail' : ds < -0.75 * LL ? 'moi' : 'side'; M[k].push(+ev.vn.toFixed(1)); if (trace) JO.push('HUM ' + tG.toFixed(1) + ' ' + k + ' vn' + ev.vn.toFixed(1) + ' ds' + ds.toFixed(1) + ' moi s' + Math.round(p.pj.s) + ' lat' + p.pj.lat.toFixed(1) + ' v' + p.vf.toFixed(0) + ' lui ' + o.id + ' lat' + o.pj.lat.toFixed(1) + ' v' + o.vf.toFixed(0) + ' ' + o.ai.mode + o.ai.passSide + (o.ai.closeP ? 'C' : '') + ' l' + o.ai.lat.toFixed(1) + ' b' + o.ai.bLo + '/' + o.ai.bHi + (o.ai.lockT > 0 ? ' LOCK' : '') + (o.ai.errT > 0 ? ' ERR' : '') + (o.ai.ram ? ' EXPRES' : '')); } return pi.call(this, dt); };
-  const r0 = []; for (let i = 0; i < 60 * (sec + 240) && tG < sec; i++) { G.update(1 / 60); if (G.race.state !== 'green') { if (tG) break; continue; } if (G.race.flag !== 'yellow') tG += 1 / 60; if (!r0.length && tG > 4) r0.push(p.rank); if (p.out) break; }
+  G.processImpacts = function (dt) { if (tG > 4) for (const ev of Impacts) if (ev.b && (ev.a === p || ev.b === p)) { const o = ev.a === p ? ev.b : ev.a, ds = T.wrapDelta(p.pj.s, o.pj.s), LL = p.hl + o.hl, k = ds > 0.75 * LL && VO[o.idx] > VO[p.idx] + 1 && tG - bang > 1 ? 'tail' : ds > 0.75 * LL ? 'side' : ds < -0.75 * LL ? 'moi' : 'side'; if (k === 'moi' && ev.vn > 4) bang = tG; M[k].push(+ev.vn.toFixed(1)); if (trace) JO.push('HUM ' + tG.toFixed(1) + ' ' + k + ' vn' + ev.vn.toFixed(1) + ' ds' + ds.toFixed(1) + ' moi s' + Math.round(p.pj.s) + ' lat' + p.pj.lat.toFixed(1) + ' v' + p.vf.toFixed(0) + ' lui ' + o.id + ' lat' + o.pj.lat.toFixed(1) + ' v' + o.vf.toFixed(0) + ' ' + o.ai.mode + o.ai.passSide + (o.ai.closeP ? 'C' : '') + ' l' + o.ai.lat.toFixed(1) + ' b' + o.ai.bLo + '/' + o.ai.bHi + (o.ai.lockT > 0 ? ' LOCK' : '') + (o.ai.errT > 0 ? ' ERR' : '') + (o.ai.ram ? ' EXPRES' : '')); } return pi.call(this, dt); };
+  const r0 = []; for (let i = 0; i < 60 * (sec + 240) && tG < sec; i++) { for (const c of G.cars) VO[c.idx] = c.vf; G.update(1 / 60); if (G.race.state !== 'green') { if (tG) break; continue; } if (G.race.flag !== 'yellow') tG += 1 / 60; if (!r0.length && tG > 4) r0.push(p.rank); if (p.out) break; }
   G.processImpacts = pi; return Object.assign(M, { r0: r0[0], r1: p.rank, JO, t: tG });
 }
 (async () => {
@@ -96,7 +97,7 @@ function humain([d, t, seed, skill, phys, sec, trace]) {
       console.log('course ' + d + ':' + t + ' · seule ' + m('solo', 2) + ' s · en course : 1re +' + m('first', 1) + ' %, médiane +' + m('med', 1) + ' % · neutralisé ' + m('yT') + ' s · dépassements ' + m('pass') + ' · chocs ' + m('cc', 1) + ' (forts ' + m('hard', 1) + ') · murs ' + m('wall', 1) + ' · hors piste ' + m('off', 1) + ' s · abandons ' + m('outs', 1));
     }
   }
-  const bad = []; if (tailD.length) bad.push('gros chocs par l\'arrière contre toi : ' + tailD.length + ' en ' + nH + ' courses'); if (errs.length) bad.push('erreurs de page : ' + errs[0]); if (nD && won < 0.5 * nD) bad.push('duels gagnés : ' + won + ' sur ' + nD); if (pl >= 10) bad.push('choc fort par l\'arrière contre le joueur : ' + pl); if (nR && hard > nR) bad.push('chocs forts : ' + hard + ' en ' + nR + ' courses');
+  const bad = []; if (tailD.length) bad.push('gros chocs par l\'arrière contre toi : ' + tailD.length + ' en ' + nH + ' courses'); if (errs.length) bad.push('erreurs de page : ' + errs[0]); if (nD && won < 0.6 * nD) bad.push('duels gagnés : ' + won + ' sur ' + nD); if (pl >= 10) bad.push('choc fort par l\'arrière contre le joueur : ' + pl); if (nR && hard > nR) bad.push('chocs forts : ' + hard + ' en ' + nR + ' courses');
   console.log(bad.length ? 'ÉCHEC ' + bad.join(' · ') : 'ok    duels gagnés ' + won + '/' + nD + ' · chocs forts ' + hard + ' en ' + nR + ' courses · plus fort choc par l\'arrière contre toi : ' + pl);
   await br.close(); L.close(); process.exit(bad.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

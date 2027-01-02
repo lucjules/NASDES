@@ -49,7 +49,7 @@ const G = {
     { n: 'batterie-fe-1', c: H + 'batterie-fe.js --tracks=city,roads', t: 1200, d: 294, r: 2 },          // les adversaires de la Formule électrique finissent aussi
     { n: 'batterie-fe-2', c: H + 'batterie-fe.js --tracks=rovalin,corniche', t: 1200, d: 533, r: 2 },
     { n: 'tenir-tout', c: H + 'tenir.js --tout', t: 3000, d: 1280, r: 2, long: 1 },
-    { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --sec=90', t: 900, d: 208, r: 2 },
+    { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --sec=90', t: 1200, d: 420, r: 2 },
     { n: 'direction', c: A + 'direction.js', t: 900, d: 326, r: 2 },
     { n: 'caracteres', c: A + 'caracteres.js --out=%c', t: 600, d: 61, r: 2 },
     { n: 'reprise', c: A + 'reprise.js', t: 600, d: 173, r: 2 },
