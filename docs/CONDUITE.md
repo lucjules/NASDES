@@ -61,7 +61,7 @@ Vérifier : `node tools/harness/sensations.js`
 
 ## Classements du monde
 
-Le 2 janvier 2027, les classements étaient vides : il n'y avait aucun ancien temps à effacer. `docs/supabase/ovalia-9-nouvelle-conduite.sql` met seulement à jour les temps de référence et les temps impossibles à battre, et garde les anciennes valeurs dans `ovalia_refs_avant_2027`.
+Le 2 janvier 2027, les classements étaient vides : il n'y avait aucun ancien temps à effacer. `docs/supabase/ovalia-9-nouvelle-conduite.sql` met seulement à jour les temps de référence et les temps impossibles à battre, et garde les anciennes valeurs dans `ovalia_refs_avant_2027`. Appliqué et vérifié le 2 janvier 2027.
 
 Revenir en arrière :
 
