@@ -46,7 +46,7 @@ const ChaseCam = {
         kh = Math.max(0, H - 1.1) * 0.9;
       let dist = M.dist * ks + spd * 0.02 + S.nod * 1.15 * ks, hgt = M.h * ks + kh + spd * 0.004; dist *= 1 + 0.08 * U[1]; hgt = Math.max(1.1, hgt + 0.22 * ks * U[2]); if (car.fun) { dist *= 1.14; hgt *= 1.34; } const ahead = M.ahead * ks;
       /* tunnel, pont, portique, toit d'une salle : la caméra passe dessous, et se rapproche d'autant (09c-plafonds.js) */
-      const back = car.pj ? dist * Math.cos(this.heading - car.pj.th) : 0, top = car.pj ? Plafonds.at(car.pj.s - back) : 99;
+      const back = car.pj ? dist * Math.cos(this.heading - car.pj.th) : 0, top = car.pj ? Math.min(Plafonds.at(car.pj.s - back), car.fun ? Idees.toit(car) : 99) : 99;
       if (top < hgt) { dist *= 0.55 + 0.45 * Math.max(0, top / hgt); hgt = top; }
       this.pos.x = car.x - hx * dist; this.pos.z = car.z - hz * dist;
       this.pos.y += (car.y + hgt - S.pente * dist * 0.4 - this.pos.y) * (1 - Math.exp(-dt * 6));
@@ -96,7 +96,7 @@ const ChaseCam = {
     }
     if (U[3]) cam.rotateX(U[3] * 0.021);          // angle choisi par le joueur : 1,2° par cran
     if (pitch) cam.rotateX(pitch); if (tilt) cam.rotateZ(tilt);
-    this.regard(car, cam, mode, dt);
+    this.regard(car, cam, mode, dt); if (car.fun && mode < 4) Idees.camera(car, cam);
     // champ de vision : élargi avec la vitesse, corrigé selon le format (portrait téléphone / paysage)
     /* cockpit : champ plus serré (82° à l'arrêt, 96° au plus vite) ; avant : 96 à 116°, effet « fish-eye » et bords du halo tranchés par le plan de coupe proche */
     const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = 3 * U[0] + (mode >= 3 ? (mode === 4 ? 88 : 82) + fast * (11 + sfxF * 0.75) : (mode === 2 ? 94 : 82) + fast * (17 + sfxF) + (car.fbT > 0 && !calm ? sfxF + (car.fun ? 3 : 0) : 0)) + (car.fun && mode < 2 ? 5 : 0);          // modes fun : plus haute, plus large, et elle s'ouvre d'un coup au turbo

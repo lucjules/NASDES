@@ -10,6 +10,7 @@
    G. Course fun (party) : un camion et un kart dans la même course avec objets, mêmes règles pour tous, aucun dégât, trois vitesses ;
    H. arène (arene) : ballons à crever, éliminés, classement ;
    I. Course fun en ligne (à la suite de net) : objets, pouvoirs et chocs vus chez l'autre ;
+   K. idées (idees) : le jeu propre à chaque voiture ;
    D. les réglages de Course rapide reviennent intacts. Sortie 1 si un contrôle échoue. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -228,9 +229,34 @@ async function net(br) {
   for (const X of [A, B]) { ok(!X.errs.length, 'en ligne : aucune erreur de page' + (X.errs[0] ? ' : ' + X.errs[0] : '')); await X.ctx.close(); }
 }
 
+/* K. une idée par voiture (js/15zzzi3-idees.js, 15zzzi4-idees-jeux.js) : chacune part, sa règle agit, personne ne reste coincé, puis une course normale est propre.
+   Quelques-unes seulement : --only=idees --voiture=gp,rx */
+const AGIT = { freg: 'c.fi3 > 1', fesp: 'c.ffl > 4', gp: 'Math.abs(c.fro) > 1.5', fe: 'c.fi2 > 0', indy: 'c.fi1 > 6', tour: 'c.fpt > 10', gt: 'c.fi1 > 1', proto: 'c.feu < 0.8', hyper: 'c.fi2 > 0', stock: 'c.fi1 > 2', truck: 'c.fi1 > 1', late: 'c.fpt > 1', retro: 'c.fi1 > 0', legends: 'c.fi1 > 0.4', smod: 'c.fi2 > 0',
+  dirt: 'c.fpt > 50', sprint: 'c.fpt > 5', midget: 'c.fi2 > 0', rx: 'c.fi2 > 0', drift: 'c.fpt > 50', heavy: 'c.fpt > 5', derby: 'c.fpt > 1', mower: 'c.fpt > 50', monster: 'c.fpt > 5' };
+async function idees(br) {
+  const a = await L.open(br, Q, { storage: SAVE(0), init: L.CLOCK }), p = a.page, une = arg('voiture', '');
+  let r = await p.evaluate(() => { const D = CATEGORIES.map((k) => k.disc), I = D.map((d) => FUN_IDEES[d]), P = D.map((d) => FUN_POWER_OF[d]); return { n: D.length, i: new Set(I.map((x) => x && x.n)).size, d: new Set(I.map((x) => x && x.d)).size, p: new Set(P.filter((k) => FUN_POWERS[k])).size, j: D.filter((d) => d !== 'kart' && !Idees.J[d]), t: D.flatMap((d) => (FUN_IDEES[d].t || []).filter((t) => !TRACKS[t])) }; });
+  ok(r.i === r.n && r.d === r.n && r.p === r.n && !r.j.length && !r.t.length, r.n + ' voitures : autant d\'idées et de pouvoirs, tous différents' + (r.j.length ? ', sans règle : ' + r.j : '') + (r.t.length ? ', circuit inconnu : ' + r.t : ''));
+  for (const cat of await p.evaluate((une) => CATEGORIES.filter((k) => k.disc !== 'kart' && (!une || une.split(',').includes(k.id))).map((k) => k.id), une)) {
+    await p.evaluate((cat) => { const G = Game; G.showQuick('party', 'idees'); G.ideeGo(Save.quick.last, cat); G.quickAct('go'); }, cat); for (let i = 0; i < 60 && !(await p.evaluate((cat) => Idees.id === CAT[cat].disc && Idees.E.t < 1, cat)); i++) await p.waitForTimeout(100); await green(p);
+    await p.evaluate((A) => { const f = {}; for (const d in A) f[d] = new Function('c', 'return ' + A[d]); window.__id = { vu: 0, arret: {}, pire: 0, nan: 0 }; if (!window.__idS) { window.__idS = Idees.step; Idees.step = function (G, dt) { window.__idS.apply(this, arguments); const W = window.__id, t = f[Idees.id]; for (const c of G.cars) { if (c.absent || !t) continue; if (t(c)) W.vu++; if (!isFinite(c.x + c.z + c.fh + c.fpt + c.fi1 + c.fi2 + c.vx + c.vz)) W.nan++; const k = W.arret[c.idx] = Math.abs(c.vf) < 1.2 && G.race.state === 'green' ? (W.arret[c.idx] || 0) + dt : 0; if (k > W.pire) W.pire = k; } }; } }, AGIT);
+    let n = 0; for (; n < 6; n++) { await sim(p, 10, { auto: 1 }); if (n > 2 && (await p.evaluate(() => window.__id.vu)) > 0) break; }
+    if (out) { await p.evaluate(() => NASDES.Game.render()); await shot(p, 'idee-' + cat); }
+    r = await p.evaluate((cat) => { const G = NASDES.Game; Idees.repeint(); return { id: Idees.id === CAT[cat].disc && Fun.powerOf(G.player) === FUN_POWER_OF[Idees.id], vu: window.__id.vu, nan: window.__id.nan, pire: window.__id.pire, d: Math.round(Math.max(...G.cars.map((c) => c.dist || 0))), hud: document.getElementById('ideeHud').className.includes('on'), w: Fun.powerOf(G.player) }; }, cat);
+    if (cat === 'fesp') { const n = await p.evaluate(() => Fun.layout().boxes.filter((b) => b.h > 0).length / 2); ok(n > 2, 'fesp : ' + n + ' ponts sur le circuit'); }          // un portique de départ les chassait à plus d'un kilomètre
+    ok(r.id && r.vu > 0 && !r.nan && r.hud && r.pire < 12, cat + ' : la règle agit (' + r.vu + ' fois), pouvoir ' + r.w + ', plus long arrêt ' + r.pire.toFixed(1) + ' s' + (r.nan ? ', nombres cassés : ' + r.nan : '') + (r.hud ? '' : ', panneau absent'));
+  }
+  if (!une || une.split(',').includes('late')) {          // une partie aux points va jusqu'au classement, et la course suivante n'en garde rien
+    await p.evaluate(() => { const G = Game; G.showQuick('party', 'idees'); G.ideeGo(Save.quick.last, 'late'); G.quickAct('go'); }); await p.waitForTimeout(500); await green(p); for (let i = 0; i < 14 && (await p.evaluate(() => NASDES.Game.race.state)) !== 'finished'; i++) await sim(p, 10, { auto: 1 });
+    r = await p.evaluate(() => { const G = NASDES.Game, L = G.cars.filter((c) => !c.absent).sort((a, b) => a.finishPos - b.finishPos); return { s: G.race.state, ord: L.every((c, i) => c.finishPos === i + 1 && (!i || Math.round(L[i - 1].fpt) >= Math.round(c.fpt))), m: L[0].fpt }; }); ok(r.s === 'finished' && r.ord && r.m > 3, 'couronne : deux minutes, classement aux points (meilleur : ' + Math.round(r.m) + ' s)');
+    await go(p, 'race', { cat: 'gt', track: 'road' }); await green(p); r = await p.evaluate(() => { const G = NASDES.Game; return { id: Idees.id, d: !!G.derby, f: G.cars.some((c) => c.fun) }; }); ok(!r.id && !r.d && !r.f, 'course normale ensuite : plus rien de l\'idée');
+  }
+  ok(!a.errs.length, 'idées : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
+}
+
 (async () => {
   const br = await L.browser();
-  const P = { menu, fun, objets, elim, duels, party, arene, net }, only = arg('only', '');
+  const P = { menu, fun, objets, elim, duels, party, arene, idees, net }, only = arg('only', '');
   const run = (k) => P[k](br).catch((e) => ok(false, e.stack.split('\n').slice(0, 3).join(' | '))), ks = Object.keys(P).filter((k) => (only ? k === only : k !== 'net'));
   /* machine lente (GitHub) : l'une après l'autre ; à trois pages qui dessinent ensemble, une quatrième ne s'ouvrait plus en 90 s */
   if (L.lente) for (const k of ks) await run(k); else await Promise.all(ks.map(run));

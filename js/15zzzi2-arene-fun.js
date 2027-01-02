@@ -9,7 +9,7 @@
    ===================================================================== */
 const Arene = (() => {
   const N = 3, TIME = 120, LIEUX = ['derbyarena', 'stadium', 'lawn', 'dirt3', 'derbyneige'];          // petites arènes : on se croise tout le temps
-  const on = () => !!(Game.derby && Game.derby.fun);
+  const on = () => !!(Game.derby && Game.derby.fun === 1);
   const lieu = () => { const L = LIEUX.filter((t) => TRACKS[t]), q = Save.quick.last.track; return L[Math.floor(Math.random() * L.length)] || q; };
   let grp = null, sets = new Map(), geo = null;
   const COL = [0xff4d6d, 0xffd23f, 0x38d6ff];

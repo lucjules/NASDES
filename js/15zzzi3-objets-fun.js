@@ -26,7 +26,17 @@ const FUN_HURT = {
   ink: { soft: 1, big: 1, why: 'De l\'encre plein l\'écran !', wound: (c) => { c.fnk = 6; } },
   slow: { soft: 1, big: 1, why: 'Temps ralenti !', wound: (c, V) => { c.fsl = 3.2 * V; } },
   magnet: { soft: 1, big: 1, why: 'Un aimant te retient !', wound: (c) => { c.fmz = 2.4; } },
-  steal: { soft: 1, big: 1, why: 'Un fantôme a volé ton objet !', wound: (c) => { c.fit = ''; c.fic = 0; } }
+  steal: { soft: 1, big: 1, why: 'Un fantôme a volé ton objet !', wound: (c) => { c.fit = ''; c.fic = 0; } },
+  /* pouvoirs des voitures (FUN_POWERS). une : respecte le répit après un choc · haut : attrape aussi ceux qui sautent */
+  coupe: { soft: 1, big: 1, une: 1, why: 'Moteur coupé !', wound: (c, V) => { c.fcu = 2.6 * V; c.fim = c.fcu + 1; } },
+  fumee: { soft: 1, big: 1, une: 1, why: 'De la fumée plein les yeux !', wound: (c) => { c.frl = 1.4; c.fec = 2.8; c.fek = 1; c.fim = 0.6; } },
+  herbe: { soft: 1, big: 1, une: 1, why: 'De l\'herbe plein l\'écran !', wound: (c) => { c.frl = 1.4; c.fec = 2.8; c.fek = 2; c.fim = 0.6; } },
+  tornade: { haut: 1, why: 'Emporté par la tornade !', wound: (c, V, F) => { F.hop(c, 7.5); c.vx *= 0.6; c.vz *= 0.6; c.fsT = c.fsD = 1.2; c.fim = 2.6; } },
+  geyser: { why: 'Un geyser de boue !', wound: (c, V, F) => { F.hop(c, 8.5); c.vx *= 0.6; c.vz *= 0.6; c.fec = 2; c.fek = 3; c.fim = 2.6; } },
+  caisse: { def: 1, why: 'Une caisse ! Tu pars en toupie', wound: (c, V) => { c.fsT = c.fsD = 0.95 * V; c.fim = c.fsT + 1.6; } },
+  rebond: { why: 'Le sol a tremblé !', wound: (c, V) => { c.fsT = c.fsD = 1.2 * V; c.fim = c.fsT + 1.6; } },
+  blinde: { why: 'Blindé ! Tu rebondis dessus', wound: (c, V) => { c.fsT = c.fsD = 1.2 * V; c.fim = c.fsT + 1.6; } },
+  epave: { why: 'Aïe !', wound: (c, V) => { c.fsT = c.fsD = 1.2 * V; c.fim = c.fsT + 1.6; } }
 };
 
 const FUN_THINGS = (() => {
@@ -85,6 +95,14 @@ const FUN_THINGS = (() => {
       step(F, w, g, dt) { w.s = Track.wrap(w.s + w.v * dt); w.lat = clamp(w.lat + Math.cos(w.t * 1.7) * 4 * dt, -Track.HW + 1.6, Track.HW - 1.6); return false; },
       make() { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 1), new THREE.MeshLambertMaterial({ color: 0xff7ad1, emissive: 0x401030, flatShading: true })); m.rotation.order = 'YXZ'; return own(m); },
       pose(m, w, f, dt) { m.rotation.y = f.th; m.rotation.x += w.v * dt / 2.1; }
+    },
+    /* choses laissées par les pouvoirs des voitures : caisses du pick-up, fumée noire, tornade */
+    caisse: { y: 0.55, rs: 0.7, rl: 0.55, how: 'caisse', stop: 1, make: () => own(new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.1, 1.15), lam(0xb9834a, 0x2a1a0a))), pose() {} },
+    nuage: { y: 0, rs: 2.5, rl: 2.35, how: 'fumee', keep: 1, make: () => new THREE.Group(), pose(m, w, f, dt) { const p = m.position; if (Math.random() < dt * 14) FX.smoke(p.x + (Math.random() - 0.5) * 4, p.y + 0.6, p.z + (Math.random() - 0.5) * 4, 0, 1.2, 0, 1.6, 1.5, 0.05, 0.05, 0.06, 0.8); } },
+    tornade: {
+      y: 0, rs: 2.6, rl: 2.45, how: 'tornade', keep: 1,
+      step(F, w, g, dt) { w.s = Track.wrap(w.s + w.v * dt); w.lat = clamp(w.lat + Math.sin(w.t * 5) * 5 * dt, -Track.HW, Track.HW); return false; },
+      make: () => own(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 0.5, 7, 12, 6, true).translate(0, 3.5, 0), new THREE.MeshBasicMaterial({ color: 0xe9d8f5, transparent: true, opacity: 0.5, wireframe: true }))), pose(m, w) { m.rotation.y = w.t * 11; }
     },
     shield: { y: 0.5, rs: 0, rl: 0, make: () => own(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.12, 6).rotateX(Math.PI / 2), lam(0x38d6ff, 0x0c4a60))), pose: spin }          // seulement tenu derrière soi
   };

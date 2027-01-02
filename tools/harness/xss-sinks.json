@@ -1004,13 +1004,18 @@
  },
  {
   "f": "js/15zzzi1-moteur-fun.js",
-  "h": "2d4ea0ae243a",
+  "h": "33a65d1f4b2b",
   "c": "relu",
   "r": "relu à la main"
  },
  {
   "f": "js/15zzzi1-moteur-fun.js",
   "h": "f24fdcee3eb7",
+  "c": "statique"
+ },
+ {
+  "f": "js/15zzzi4-idees-jeux.js",
+  "h": "da7836ff5d5a",
   "c": "statique"
  },
  {

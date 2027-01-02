@@ -261,7 +261,7 @@ const Save = (() => {
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1); if (d.brakeA == null && o.assist >= 0) o.brakeA = o.assist;          // B26 : idem en course rapide
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.ttLaps = [3, 5, 10, 15, 25].includes(d.ttLaps) ? d.ttLaps : 5; o.duoN = int(d.duoN, 2, 4, 2); { const n = int(d.elN, 0, 30, 0); if (n) o.elN = n; } { const e = Epoques.keep(Epoques.catOf(d.era), d.era); if (e) o.era = e; }          // voitures en Élimination, seulement si choisi (les anciennes sauvegardes ne changent pas)
-    if (d.fspd === 0 || d.fspd === 2) o.fspd = d.fspd; if (d.fgrav === 1) o.fgrav = 1; if (d.fmix === 0) o.fmix = 0; if (d.fjeu === 1) o.fjeu = 1;          // modes fun (Fun.conf) : vitesse, gravité réduite, même catégorie, ballons ; seulement si choisi
+    if (d.fspd === 0 || d.fspd === 2) o.fspd = d.fspd; if (d.fgrav === 1) o.fgrav = 1; if (d.fmix === 0) o.fmix = 0; if (d.fjeu === 1 || d.fjeu === 2) o.fjeu = d.fjeu; if (d.flong === 1) o.flong = 1;          // modes fun (Fun.conf) : vitesse, gravité réduite, même catégorie, ballons ; seulement si choisi
     o.wear = int(d.wear, 0, 3, 0);          // A25 : mode durées réelles (anciennes sauvegardes inchangées)
     o.mstop = int(d.mstop, 0, 1, 1); if (d.mstopV !== 1 && d.mstop == null) o.mstop = 1; o.mstopV = 1;          // un « non » explicite survit à la migration (N-C11)
     o.cu = int(d.cu, 0, 1, 0);          // arrêt obligatoire par défaut en course rapide, une fois (le menu peut le retirer)
