@@ -207,7 +207,7 @@ Object.assign(Game, {
     return this.qSection(T('Météo'), (S && !S.ouvert ? (S.verre ? this.qChips('weather', W.slice(0, 3), Math.min(2, q.weather)) : '') : this.qChips('weather', W, q.weather)) + (x ? '<div class="qnote">' + x + '</div>' : ''));
   },
   qRow: (lab, body, small) => '<div class="srow"><div class="sl"><b>' + lab + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</div>' + body + '</div>',
-  qSky(q) { return this.qRow(T('Heure'), this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)); },
+  qSky(q) { const S = TRACKS[q.track].salle; return this.qRow(T('Heure'), this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)) + (S || this.qTab === 'tt' ? '' : this.qRow(T('L\'heure avance'), this.qChips('heure', [[1, T('Longues courses')], [2, T('Toujours')], [0, T('Jamais')]], q.heure == null ? 1 : q.heure), T('Le ciel change pendant la course, à partir de 4 minutes'))); },
   qDmg(q) { return this.qRow(T('Dégâts'), this.qChips('dmg', SETTINGS.find((s) => s.key === 'dmg').opts.map((o, i) => [i, T(o)]), q.dmg)); },
   /* ce que montre le 4e écran selon le mode : sub (une ligne), note, opts (l'essentiel), adv (le reste), more (classements), go (le bouton) */
   qMode(q) {
