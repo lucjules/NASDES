@@ -137,6 +137,7 @@ Object.assign(Game, {
     return '<div class="qstg"></div>' + this.qPick(q, 1) + '<div class="qside fch"><div class="fcf"><i></i>' + T(f[1]) + '</div><p class="fcd">' + escH(T(k.desc)) + '</p>' + this.qFeel(k.disc) +
       '<div class="fcb">' + B.map(([a, n, i, e], j) => '<div class="evb" style="--ec:' + col(e) + '" data-q="' + a + '" role="button"' + (j ? '' : ' data-nav="first"') + '>' + tic(i) + '<span><b>' + T(n) + '</b></span></div>').join('') + '</div>' +
       this.qSection(T('Tes résultats'), t.n ? '<div class="fcr"><div><b>' + t.n + '</b><small>' + T('courses') + '</small></div><div><b>' + t.w + '</b><small>' + T('victoires') + '</small></div><div><b>' + (t.p ? ord(t.p) : '—') + '</b><small>' + T('meilleure place') + '</small></div></div>' : '<div class="qnote">' + T('Pas encore de course avec elle. Tes places et tes temps s\'écriront ici.') + '</div>') +
+      (Editions.L[k.id] ? this.qSection(T('À gagner ici'), '<div class="fce"><i style="background:linear-gradient(135deg,' + hex6(Editions.L[k.id][1]) + ' 55%,' + hex6(Editions.L[k.id][2]) + ' 55%)"></i><span><b>' + escH(Editions.name(k.id)) + '</b><small>' + (Editions.has(k.id) ? T('Elle est à toi : tu la portes depuis le garage.') : T('Encore {n} victoire(s) en course rapide : un habillage complet, jamais plus rapide.', { n: Editions.WIN - Editions.wins(k.id) })) + '</small></span></div>') : '') +
       (nM > 1 ? this.qSection(T('Ses voitures'), '<div class="fcv">' + Array.from({ length: nM }, (_, i) => { const m = Modeles.get(kind, i); return '<div class="' + (i === own ? 'on' : '') + '" data-q="mset:' + i + '" role="button"><b>' + escH(m.name) + '</b><small>' + escH(T(m.desc)) + '</small></div>'; }).join('') + '</div>') : '') +
       (Epoques.has(k.id) ? this.qSection(T(Epoques.kinds(k.id) ? 'Ses karts' : 'Ses époques'), Epoques.cards(k.id, q.era, 'era')) : '') +
       this.qSection(T('Ses circuits'), '<div class="qtracks">' + this.qTracks(q) + '</div>') + '</div>';
@@ -174,7 +175,8 @@ Object.assign(Game, {
     if (typeof Versions === 'undefined') return '';
     return [['ver', 'Sens', 'list', [q.track, q.cat, q.trace]], ['trace', 'Tracé', 'traces', [q.track, q.cat]], ['surf', 'Surface', 'surfaces', [q.track, q.cat]]].map(([k, n, fn, a]) => {
       const L = Versions[fn] ? Versions[fn](...a) : []; if (!L || L.length < 2) return ''; const c = L.find((x) => x.id === (q[k] || '')) || L[0];
-      return this.qSection(T(n), '<div class="qchips">' + L.map((x) => '<div class="chip' + (x === c ? ' on' : '') + (x.locked ? ' off' : '') + '" data-q="' + k + ':' + x.id + '" role="button" title="' + escH(x.why ? T(x.why) : T(x.name)) + '">' + (x.locked ? ICON.lock : '') + escH(T(x.short || x.name)) + '</div>').join('') + '</div>' + (L.some((x) => x.locked) ? '<div class="qnote">' + escH(T(L.find((x) => x.locked).name) + ' : ' + T(L.find((x) => x.locked).why).toLowerCase()) + '</div>' : ''));
+      const f = L.find((x) => x.locked);          // une version fermée dit comment l'ouvrir
+      return this.qSection(T(n) + (f ? '<small>' + escH(T(f.name) + ' : ' + T(f.why).toLowerCase()) + '</small>' : ''), '<div class="qchips qvar v-' + k + '">' + L.map((x) => '<div class="chip' + (x === c ? ' on' : '') + (x.locked ? ' off' : '') + '" data-q="' + k + ':' + x.id + '" role="button" title="' + escH(x.why ? T(x.why) : T(x.name)) + '">' + (x.locked ? ICON.lock : '') + escH(T(x.short || x.name)) + '</div>').join('') + '</div>');
     }).join('');
   },
   qMedals(q) {

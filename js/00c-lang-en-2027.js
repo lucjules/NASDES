@@ -1900,5 +1900,13 @@ Object.assign(I18N.en, {          /* volet A v6 : écran partagé */
 "miroir": "mirror",
 "à l'envers, miroir": "reverse, mirror",
 "Les deux": "Both",
-"Gagne une course ici pour l'ouvrir": "Win a race here to unlock it"
+"Gagne une course ici pour l'ouvrir": "Win a race here to unlock it",
+"Petit tracé": "Short layout",
+"Grand tracé": "Long layout",
+"Avec chicane": "With chicane",
+"Sans chicane": "Without chicane",
+"petit tracé": "short layout",
+"grand tracé": "long layout",
+"avec chicane": "with chicane",
+"sans chicane": "without chicane"
 });

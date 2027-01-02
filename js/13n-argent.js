@@ -149,7 +149,7 @@ const Argent = (() => {
     const q = KIT.find((x) => x.id === id); if (!q || !pilot(c) || hasKit(meta, id)) return null; const p = kitPrice(c, q); if (!canSpend(c) || c.money < p) return null;          // casque personnel : pilote sous contrat, jamais la caisse de l'écurie (N-C9)
     c.money -= p; Inter.book(c, 'kit', p); (meta.kit = meta.kit || {})[id] = 1; return q;
   }
-  const sanKit = (k) => { const o = {}; if (k && typeof k === 'object') { for (const q of KIT) if (k[q.id]) o[q.id] = 1; for (const ev of EPREUVES) if (k[Epreuves.giftId(ev)]) o[Epreuves.giftId(ev)] = 1; } return o; };
+  const sanKit = (k) => { const o = {}; if (k && typeof k === 'object') { for (const q of KIT) if (k[q.id]) o[q.id] = 1; for (const ev of EPREUVES) if (k[Epreuves.giftId(ev)]) o[Epreuves.giftId(ev)] = 1; for (const c in CAT) if (k['ed_' + c]) o['ed_' + c] = 1; } return o; };          // ed_… : éditions gagnées en course rapide (15zzj1-mesvoitures.js)
   /* le grand but : la moins chère des écuries. Le marché ouvre à l'intersaison, dès la deuxième saison */
   function dream(c) {
     if (!pilot(c)) return null; let t = 0; for (let i = 1; i < TEAMS.length; i++) if (Patron.priceOf(c, i) < Patron.priceOf(c, t)) t = i;

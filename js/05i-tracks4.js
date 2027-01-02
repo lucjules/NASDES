@@ -191,7 +191,7 @@ Object.assign(THEMES3, {
   /* Circuit des Peupliers : alignements de peupliers, champs, fermes et bottes de foin, passerelle au-dessus de la piste, grande roue */
   country(c) {
     const { N, LV, MAX, rnd, put, inner, outer, clear, free, BOX, yaw, ds, S } = c, d = Track.def, POP = [rgb(0x3f7a35), rgb(0x4a8a3c), rgb(0x35702f)];
-    const straights = []; d.segs.forEach((q, k) => { if (q[0] === 'S' && q[1] > 150) straights.push(segRange(k, 0.02, 0.98)); });
+    const straights = []; d.segs.forEach((q, k) => { if (q[0] === 'S' && q[1] > 150) straights.push([segS(d, k, 0.02), segS(d, k, 0.98)]); });
     const st = Math.max(1, Math.round([46, 28, 18, 13][LV] / ds));
     for (let i = 0; i < N; i += st) { if (!inSeg(i * ds, straights) || !free(i, 8)) continue;
       for (const side of [0, 1]) { const p = side ? inner(i, 9 + rnd(i, 3) * 2) : outer(i, 11 + rnd(i, 4) * 2); if (!clear(p[0], p[2], 6) || !Tribunes.treeOk(p[0], p[2], 2.5)) continue; const h = 17 + rnd(i, 5 + side) * 8;

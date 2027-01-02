@@ -236,7 +236,7 @@ const Game = {
     const D = this.curDisc = Epoques.disc(career ? catDisc(this.career) : sp && !this.raceDiscId ? DISC.stock : DISC[this.raceDiscId] || DISCIPLINES[this.profile.opt.disc] || DISC.stock);      // carrière : la discipline de sa catégorie
     let tid = career ? this.venue.track : (this.qm && this.qm.trk) || (this.trackOverride || TRACK_ORDER[this.profile.opt.track]);
     if (!career && !(this.qm && this.qm.id === 'inv') && !trackOk(D, tid)) { tid = D.tracks[0]; this.toast(T('{d} : circuit remplacé par {t}', { d: T(D.name), t: T(TRACKS[tid].name) }), 2600); }
-    if (!career && !sp && !this.netRun && !this.champRun && (!this.qm || this.qm.id === 'elim' || this.qm.id === 'fun' || (this.qm.id === 'soir' && !this.qm.car)) && !TRACKS[tid].ver && Save.quick.last.ver) tid = Versions.key({ track: tid, ver: Save.quick.last.ver });          // à l'envers, en miroir (05se-versions.js)
+    if (!career && !sp && !this.netRun && !this.champRun && (!this.qm || this.qm.id === 'elim' || this.qm.id === 'fun' || (this.qm.id === 'soir' && !this.qm.car)) && !TRACKS[tid].lieuId && (Save.quick.last.ver || Save.quick.last.trace)) tid = Versions.key({ track: tid, ver: Save.quick.last.ver, trace: Save.quick.last.trace });          // à l'envers, en miroir (05se-versions.js)
     PitLayout.want = { disc: D.id, n: Rules.fieldSize(this, tid) };                              // stands adaptés à la catégorie et au plateau (03b-pits.js)
     this.setTrack(tid);
     const tdef = Track.def;
@@ -1140,9 +1140,9 @@ const Game = {
   askTuto() {
     const again = this.root.meta.tuto === 2;          // B4 : déjà reporté une fois
     $('stTitle').textContent = T('BIENVENUE');
-    $('stText').textContent = T(again ? 'Tu as fait ta première course : un tutoriel de 2 minutes pour les bases ? Il reste aussi dans Réglages, Partie.' : 'Premier lancement : un tutoriel de 2 minutes pour apprendre les bases ? Tu pourras le retrouver dans Réglages, Partie.');
-    $('stBtns').innerHTML = '<div class="btn" data-ch="go" role="button">' + T('TUTORIEL') + '</div><div class="btn alt" data-ch="no" role="button">' + T(again ? 'NON MERCI' : 'PLUS TARD') + '</div>';
-    $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault(); $('story').classList.remove('on'); this.storyOpen = false; if (c.dataset.ch === 'go') Tuto.start(this); else { this.root.meta.tuto = again ? 1 : 2; this.persist(); if (!again) this.toast(T('Tutoriel reporté : on te le reproposera après ta première course (ou Réglages, Partie).'), 3600); } };
+    $('stText').textContent = T(again ? 'Tu as fait ta première course : un tutoriel de 2 minutes pour les bases ? Il reste aussi dans Réglages, Partie.' : 'Crée ton pilote et ton écurie, puis fais quelques tours en kart pour apprendre à conduire. Tu peux aussi passer : tout est déjà ouvert en course rapide.');
+    $('stBtns').innerHTML = '<div class="btn" data-ch="' + (again ? 'go' : 'new') + '" role="button">' + T(again ? 'TUTORIEL' : 'CRÉER MON PILOTE') + '</div>' + (again ? '' : '<div class="btn alt" data-ch="go" role="button">' + T('JUSTE APPRENDRE') + '</div>') + '<div class="btn alt" data-ch="no" role="button">' + T(again ? 'NON MERCI' : 'PASSER') + '</div>';
+    $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault(); $('story').classList.remove('on'); this.storyOpen = false; if (c.dataset.ch === 'go') Tuto.start(this); else if (c.dataset.ch === 'new') { this.root.meta.tuto = 2; this.persist(); this._debut = true; this.careerAct('new'); } else { this.root.meta.tuto = again ? 1 : 2; this.persist(); if (!again) this.toast(T('Tutoriel reporté : on te le reproposera après ta première course (ou Réglages, Partie).'), 3600); } };
     this.storyOpen = true; $('story').classList.add('on');
   },
   hideTitle() { this.titleOpen = false; $('title').classList.remove('on'); this.syncMenu(); },

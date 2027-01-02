@@ -63,7 +63,7 @@ const Garage = (() => {
     return { body, acc, notes, team: !!team, weak };
   }
   /* ---------- garage 3D : vue et commandes ---------- */
-  const V = { yaw: 0, pitch: 0.18, zoom: 1, view: 'all', touched: -99, drag: null, kind: null };          // kind : silhouette montrée (null : celle de la catégorie en cours)
+  const V = { yaw: 0, pitch: 0.18, zoom: 1, view: 'all', touched: -99, drag: null, kind: null, show: '' };          // kind : silhouette montrée (null : celle de la catégorie en cours)
   const VIEWS = { all: { y: 0.7, d: 1, h: 0.2, tz: 0 }, helmet: { y: 1.05, d: 0.5, h: 0.12, tz: -0.04 }, wheel: { y: 0.35, d: 0.42, h: 0.02, tz: 0.27 } };          // tz : cible le long de la voiture (fraction de sa diagonale ; roue avant)
   function on(G) { return !!(G.panelOpen && G.panelKind === 'paint'); }
   function turn(d) { V.yaw += d; V.touched = performance.now(); }
@@ -80,8 +80,8 @@ const Garage = (() => {
     cam.updateProjectionMatrix();
   }
   /* ---------- onglets : une carte porte dans data-gs le ou les onglets où elle se montre ---------- */
-  const TABS = [['car', 'Voiture'], ['color', 'Couleurs'], ['num', 'Numéro'], ['stick', 'Autocollants'], ['parts', 'Pièces'], ['pilot', 'Pilote'], ['save', 'Mes livrées'], ['coll', 'Collection']];
-  let cur = 'color';
+  const TABS = [['mine', 'Mes voitures'], ['car', 'Modèles'], ['color', 'Couleurs'], ['num', 'Numéro'], ['stick', 'Autocollants'], ['parts', 'Pièces'], ['pilot', 'Pilote'], ['save', 'Mes livrées'], ['coll', 'Collection']];
+  let cur = 'mine';
   function tabs() {
     $('pnTabs').innerHTML = TABS.map(([id, t]) => '<div class="qtab' + (id === cur ? ' on' : '') + '" data-pn="g3.tab:' + id + '" role="tab" aria-selected="' + (id === cur) + '">' + T(t) + '</div>').join('');
     { const t = $('pnTabs'), e = t.querySelector('.on'); if (t.scrollWidth > t.clientWidth) t.scrollLeft = e.offsetLeft - t.offsetLeft - (t.clientWidth - e.offsetWidth) / 2; }          // sur téléphone, les onglets défilent : celui choisi reste en vue
@@ -89,7 +89,7 @@ const Garage = (() => {
   }
   /* ouverture : la voiture entière ; la barre des menus, sauf depuis un salon ou après une course (on y revient par RETOUR) */
   function open(G) {
-    cur = 'color'; V.kind = null; view('all');
+    cur = 'mine'; V.kind = null; V.show = ''; G.funSee = ''; view('all');
     if (G.barAt && !NetRoom.on) { G.barBack = G.barAt; G.menuBar('panel', 'tGar'); }
   }
   /* silhouette de la voiture montrée au garage */
@@ -108,9 +108,9 @@ const Garage = (() => {
   }
   function act(G, a) {
     const i = a.indexOf(':'), op = a.slice(3, i), v = a.slice(i + 1);
-    if (op === 'face') { G.visageGo(); return; } if (op === 'turn') turn(+v * 0.5); else if (op === 'view') { view(v); G.renderPanel(); }
-    else if (op === 'car') { const [b, j] = v.split('='); if (!MODELES[b]) return; V.kind = b; Modeles.pick(G, b, +j); G.applyPaint(); G.persist(); G.renderPanel(); }
-    else if (op === 'tab') { cur = v; view(v === 'pilot' ? 'helmet' : 'all'); G.renderPanel(); $('panel').querySelector('.cols').scrollTop = 0; }
+    if (op === 'face') { G.visageGo(); return; } if (op === 'turn') turn(+v * 0.5); else if (op === 'view') { view(v); G.renderPanel(); } else if (['see', 'drive', 'fun', 'wear'].includes(op)) MesVoitures.act(G, op, v);
+    else if (op === 'car') { const [b, j] = v.split('='); if (!MODELES[b]) return; V.kind = b; V.show = ''; Modeles.pick(G, b, +j); G.applyPaint(); G.persist(); G.renderPanel(); }
+    else if (op === 'tab') { cur = v; if (v !== 'mine') V.show = ''; view(v === 'pilot' ? 'helmet' : 'all'); G.renderPanel(); $('panel').querySelector('.cols').scrollTop = 0; }
   }
   function init(G) {
     const pn = $('panel'); if (!pn) return;

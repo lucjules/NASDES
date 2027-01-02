@@ -173,7 +173,7 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
     troiscroix(c) { sign(c, [0.5, 0.45, 0.55, 0.4], 1, 24, 'PNEUS TORNADE', '#c8102e', '#ffffff'); if (!sign(c, [0.75, 0.25, 0.7, 0.8, 0.2, 0.65, 0.35], -1, 6, 'HUILE ÉCLAIR', '#ffd23f', '#12182a')) sign(c, [0.8, 0.2, 0.75, 0.25], 1, 24, 'HUILE ÉCLAIR', '#ffd23f', '#12182a'); flags(c, [2, 4, 6, 8][c.LV], 6); },
     /* Roval de Bel-Air : piles de pneus à l'extérieur des chicanes, enseigne */
     belair(c) { const d = Track.def, f = {}, { put } = c;
-      for (let k = 0; k < d.segs.length; k++) { const g = d.segs[k]; if (g[0] !== 'A' || g[1] > 0 || Math.abs(g[1]) < 30) continue; const [a, b] = segRange(k, 0, 1), lat = Track.HW + (d.apron || 0) + 1.6;
+      for (let k = 0; k < d.segs.length; k++) { const g = d.segs[k]; if (g[0] !== 'A' || g[1] > 0 || Math.abs(g[1]) < 30) continue; const a = segS(d, k, 0), b = segS(d, k, 1), lat = Track.HW + (d.apron || 0) + 1.6;
         for (let s = a; s <= b; s += 2.2) { Track.frame(s, f); const x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (!c.clear(x, z, 1)) continue; for (let h = 0; h < 3; h++) put(c.CYL, x, 0.15 + h * 0.3, z, 0.84, 0.3, 0.84, 0, h === 1 ? WH : rgb(0x1a1c20)); } }
       sign(c, [0.3, 0.7, 0.2], -1, 6, 'CAFÉ DU ROND-POINT', '#2a9d8f', '#ffffff'); flags(c, [2, 3, 4, 6][c.LV], 6); },
     /* Terre battue des Saules (soir) : arroseuse et tracteur dans la pelouse, projecteurs, bottes de paille */

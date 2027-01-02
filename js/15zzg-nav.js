@@ -54,7 +54,7 @@ const Nav = (() => {
   function focus(e, scroll) {
     if (cur && cur !== e) cur.classList.remove('navf');
     cur = e; if (!e) return;
-    if (shown) e.classList.add('navf');
+    if (shown) { e.classList.add('navf'); Paddock.montre(e); }          // à l'accueil, la caméra glisse vers l'entrée choisie
     if (!e.matches('button,input,select,textarea,a[href],summary') && !e.hasAttribute('tabindex')) e.setAttribute('tabindex', '-1');
     try { e.focus({ preventScroll: true }); } catch (x) {}
     if (scroll !== false) try { e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) {}

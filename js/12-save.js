@@ -246,6 +246,7 @@ const Save = (() => {
   function sanQCfg(d) {
     const o = QUICK_DEF(); if (!d || typeof d !== 'object') return o;
     if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === d.cat)) o.cat = d.cat; if (typeof d.track === 'string' && TRACKS[d.track]) o.track = d.track;
+    if (typeof d.trace === 'string' && Versions.TRA[d.trace]) o.trace = d.trace;
     if (Versions.IDS.includes(d.ver) && d.ver) o.ver = d.ver;          // version du circuit (05se-versions.js), seulement si choisie
     o.laps = int(d.laps, 0, OPT_MAX.laps, 1); o.skill = int(d.skill, 0, 100, 50); o.start = int(d.start, 0, 40, 0); o.field = int(d.field, 0, 40, 0); o.weather = int(d.weather, 0, OPT_MAX.weather, 0);
     o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = physNo(d.phys); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'full';
