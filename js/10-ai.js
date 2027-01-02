@@ -466,7 +466,7 @@ const AI = (() => {
     ai.rj = false;
     if (!pit && !inLaneQ && (R.state === 'green' || R.state === 'qualy') && v < 0.5 * pf.vMax) {          // A5 : dans la voie, pas une sortie de piste
       const alat = Math.abs(pj.lat), sg = Math.sign(pj.lat) || 1, inw = -latV(car) * sg / Math.max(v, 1), eL = T.HW - 1;          // inw : part de la vitesse qui va vers le milieu de la piste
-      if (car.surface >= 2 || alat > T.HW + 1.5 || ai.rec || (alat > LANE_MAX && (v < 4 || (inw > 0.5 && v < 0.25 * pf.vMax)))) ai.inc = true;          // pas une roue sur le vibreur : l'herbe, le gravier, nettement dehors, ou en remise en piste
+      if (car.surface >= 2 || alat > T.HW + 1.5 || ai.rec || (alat > LANE_MAX && ((v < 4 && !(R.state === 'green' && G.time - (R.greenTime || 0) < 15)) || (inw > 0.5 && v < 0.25 * pf.vMax)))) ai.inc = true;          // pas une roue sur le vibreur : l'herbe, le gravier, nettement dehors, ou en remise en piste ; pas une case de grille près du bord (refonte 2027 : au départ arrêté d'un Grand Prix, la moitié du plateau se croyait accidentée et pilait au premier virage)
       if (ai.inc) {
         let edgeBusy = false;
         if ((ai.rjW || 0) < 10) for (const o of G.cars) {
