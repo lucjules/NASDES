@@ -27,7 +27,7 @@ const G = {
     { n: 'rapide', c: H + 'rapide.js', t: 400, d: 117 },          // le mode rapide donne les mêmes courses que le jeu complet
     { n: 'project-check', c: H + 'project-check.js', t: 300, d: 145, r: 2 },
     { n: 'save-migration', c: H + 'save-migration.js', t: 300, d: 41, r: 2 },
-    { n: 'nav', c: H + 'nav.js', t: 400, d: 56, r: 2 },
+    { n: 'nav', c: H + 'nav.js', t: 400, d: 90, r: 2 },
     { n: 'demarrage', c: H + 'demarrage.js', t: 400, d: 90, r: 2 },
     { n: 'effets-reglages', c: H + 'effets-reglages.js', t: 120, d: 16, r: 2 },          // chaque option fait ce que dit sa phrase
     { n: 'reglages', c: H + 'reglages.js', t: 500, d: 34, r: 2 },

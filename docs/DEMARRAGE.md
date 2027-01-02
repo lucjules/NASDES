@@ -61,3 +61,15 @@ La première course se lance en 2 à 3 s (avant : environ 2 s, mais après 4,7 s
 
 - Du code de menu ne doit pas lire la géométrie des voitures ni le décor : au menu, ils n'existent pas. Tester `Game.fond` ou `car.vide`.
 - Une course du menu n'est jamais dessinée : pour montrer la piste, passer par `Game.complete()`.
+
+## Lancer une course
+
+`Track.project` (où suis-je sur la piste ?) repart maintenant du dernier tronçon trouvé quand on ne lui donne pas d'indice.
+Le décor se pose de proche en proche : la recherche est bien plus courte, le résultat est le même au bit près
+(`project-check.js` : 87 circuits, 348 000 points, 0 écart). Premier Grand Prix, qualité 3 : 1,93 s avant, 1,76 s après.
+
+## Clavier, manette et doigt à égalité
+
+Essai de l'accueil jusqu'à la voiture qui roule et tourne (`nav.js --seul=C`), avec les trois.
+Défaut trouvé et réparé : après Entrée (ou A) sur « Course », le choix restait sur la barre des menus et rouvrait le même écran sans fin.
+`Nav.suit` entre maintenant dans l'écran ouvert.

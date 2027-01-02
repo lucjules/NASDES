@@ -353,7 +353,7 @@ const Track = (() => {
       boxes[sg.i * 4] = x0 - m; boxes[sg.i * 4 + 1] = x1 + m; boxes[sg.i * 4 + 2] = z0 - m; boxes[sg.i * 4 + 3] = z1 + m;
     }
   }
-  let _t = 0, _hu = -1;
+  let _t = 0, _hu = -1, _der = 0;
   /* filtre des circuits en 8 / à pont (inchangé) : true si le segment est loin de la branche de l'indice */
   function farFromHint(sg) { let du = _hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - _hu; if (de < 0) de += O.total; return du > sg.len + MARGE && de > sg.len + MARGE; }
   /* distance² exacte du point au segment (mêmes calculs que l'ancienne boucle) ; t dans _t ; pour un arc, le point est dans `e` */
@@ -383,6 +383,7 @@ const Track = (() => {
       if (_hu < 0 || !farFromHint(sg)) { bd = segD2(sg, x, z, be); bt = _t; bi = i; }
     }
     const Q = boxes, n = segs.length;
+    if (!okHint && !etage && _der < n) { bd = segD2(segs[_der], x, z, be); bt = _t; bi = _der; }          // sans indice : le décor se pose de proche en proche, le dernier segment trouvé donne une bonne borne (même résultat)
     for (let i = 0, k = 0; i < n; i++, k += 4) {                 // 2) les autres, en sautant ceux dont la boîte est trop loin
       const x0 = Q[k], x1 = Q[k + 1], dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0; if (dx * dx > bd) continue;
       const z0 = Q[k + 2], z1 = Q[k + 3], dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0; if (dx * dx + dz * dz > bd || i === bi) continue;
@@ -392,7 +393,7 @@ const Track = (() => {
       if (d2 < bd || (d2 === bd && i < bi)) { bd = d2; bt = _t; bi = i; const tmp = be; be = se; se = tmp; }
     }
     if (bi < 0) return project(x, z, o);          // aucune route à cette hauteur : la plus proche vue du dessus
-    const bsg = segs[bi];
+    const bsg = segs[bi]; if (!okHint) _der = bi;
     if (bsg.t === 'S') evalSeg(bsg, bt, be);                    // arc : `be` contient déjà evalSeg(bsg, bt)
     return finish(x, z, o, bsg, bt, be);
   }

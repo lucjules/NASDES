@@ -23,7 +23,7 @@
     };
     go(); setTimeout(go, 60);
   };
-  const activate = (el) => { press(el); refocus(el); };
+  const activate = (el) => { if (typeof Nav !== 'undefined') Nav.suit(el); press(el); refocus(el); };
   const scan = (root) => { if (!root || root.nodeType !== 1 || (root.closest && root.closest(SKIP))) return; const all = root.matches && root.matches(BTN) ? [root] : []; if (root.querySelectorAll) all.push(...root.querySelectorAll(BTN)); for (const el of all) if (!el.hasAttribute('tabindex') && !el.closest(SKIP)) el.setAttribute('tabindex', '0'); };
   scan(document.body);
   if (window.MutationObserver) new MutationObserver((ms) => { for (const mu of ms) for (const n of mu.addedNodes) scan(n); }).observe(document.body, { childList: true, subtree: true });
