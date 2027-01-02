@@ -236,7 +236,7 @@ const Game = {
     const D = this.curDisc = Epoques.disc(career ? catDisc(this.career) : sp && !this.raceDiscId ? DISC.stock : DISC[this.raceDiscId] || DISCIPLINES[this.profile.opt.disc] || DISC.stock);      // carrière : la discipline de sa catégorie
     let tid = career ? this.venue.track : (this.qm && this.qm.trk) || (this.trackOverride || TRACK_ORDER[this.profile.opt.track]);
     if (!career && !(this.qm && this.qm.id === 'inv') && !trackOk(D, tid)) { tid = D.tracks[0]; this.toast(T('{d} : circuit remplacé par {t}', { d: T(D.name), t: T(TRACKS[tid].name) }), 2600); }
-    if (!career && !sp && !this.netRun && !this.champRun && (!this.qm || this.qm.id === 'elim' || this.qm.id === 'fun') && !TRACKS[tid].ver && Save.quick.last.ver) tid = Versions.key({ track: tid, ver: Save.quick.last.ver });          // à l'envers, en miroir (05se-versions.js)
+    if (!career && !sp && !this.netRun && !this.champRun && (!this.qm || this.qm.id === 'elim' || this.qm.id === 'fun' || (this.qm.id === 'soir' && !this.qm.car)) && !TRACKS[tid].ver && Save.quick.last.ver) tid = Versions.key({ track: tid, ver: Save.quick.last.ver });          // à l'envers, en miroir (05se-versions.js)
     PitLayout.want = { disc: D.id, n: Rules.fieldSize(this, tid) };                              // stands adaptés à la catégorie et au plateau (03b-pits.js)
     this.setTrack(tid);
     const tdef = Track.def;
