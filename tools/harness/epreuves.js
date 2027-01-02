@@ -126,7 +126,7 @@ async function course(br, id, cat, log) {
 /* la même saison, deux fois : une fois en disant non, une fois en courant l'épreuve. Tout ce qui suit (courses simulées jusqu'au bilan) doit être pareil,
    sauf ce que l'épreuve donne : l'argent, les supporters (et ce que les sponsors paient pour eux), le contact d'un patron, son palmarès, les compteurs du profil */
 const HASARD = () => { let s = 1; window.graine = (n) => { s = n >>> 0 || 1; }; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const PERMIS = [/^career\.(money|fit$|fans|fansMax|played|inv\.|feed\.\d+\.l$|stats\.earned|fin(\.|$)|finPrev\.|summary\.fin|sponsorOffers\.\d+\.(reward|per$)|parTitles|xoffers\.)/, /^meta\.(cnt|cmd|champ|kit|ach)/];
+const PERMIS = [/^career\.(money|fit$|fans|fansMax|played|inv\.|feed\.\d+\.l$|stats\.earned|fin(\.|$)|finPrev\.|summary\.fin|sponsorOffers\.\d+\.(reward|per$)|parTitles|xoffers\.)/, /^meta\.(cnt|cmd|champ|kit|ach|lv|ct)(\.|$)/];          // lv, ct : l'épreuve conduite compte pour le niveau et les trophées de catégorie ; meta.et interdit, pas d'étoiles en carrière
 async function temoin(br, id) {
   const run = async (yes) => {
     const { page: p, errs, ctx } = await L.open(br, 'fixedres=1&seed=1', { storage: { 'ovalia.save.v3': FIX }, init: HASARD }); await p.evaluate(FN); await L.estimeSolo(p);
