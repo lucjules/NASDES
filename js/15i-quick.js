@@ -335,7 +335,7 @@ Object.assign(Game, {
     if (this.qm && this.qm.id === 'duel') { this.duelSettle(); return; }          // duels : ni victoires ni podiums comptés pour une course à deux
     if (this.qm && this.qm.id === 'inv') { this.invSettle(); return; }          // épreuve sur invitation : réglée dans la carrière
     const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
-    if (!this.netRun && !this.race.cut) QMem.settle(Save.quick.last, rank, p.bestLap, KartFun.active());          // tes places et tes temps, par voiture et par circuit
+    if (!this.netRun && !this.race.cut) { QMem.settle(Save.quick.last, rank, p.bestLap, KartFun.active()); const ed = Editions.check(this, Save.quick.last.cat); if (ed) setTimeout(() => this.toast(T('Livrée gagnée : {n}. Elle t\'attend au garage.', { n: Editions.name(ed) }), 4200), 1500); }          // tes places et tes temps, par voiture et par circuit
     const nul = !!this.race.cut;          // en ligne, l'hôte a tout arrêté avant la mi-course : ni victoire, ni trophée, ni étoiles (avant : un départ de l'hôte au premier virage donnait une victoire)
     const o = this.profile.opt, assisted = CatchUp.peak > 0.004 || (this.flashbacks || 0) >= 3 || (o.assist >= 2 && o.brakeA >= 2) || (Save.quick.last && Save.quick.last.skill < 25);          /* C45 : aides fortes ou adversaires très lents hors carrière = résultat assisté */ this._assistedWhy = assisted;          // volet C : une victoire au rattrapage ne compte pas comme victoire aux compteurs/trophées (la course, elle, est bien gagnée à l'écran)
     if (!nul) { st.races++; if (!assisted) st.passes += this.passes; if (out) st.dnf++; else if (!assisted) { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }

@@ -314,6 +314,8 @@ const Showroom = (() => {
   function build1(G, tag, kind, num, ti, team, spo) { show(G, tag, kind, num, ti.body, ti.acc, Object.assign(G.playerLivery(kind), { mdl: team >= 0 ? Modeles.ofTeam(kind, team) : Modeles.own(G, kind) }), spo || (team >= 0 ? Marques.team(team, kind) : null)); }
   /* la voiture du joueur, telle qu'il la peint (garage) ou telle qu'il a couru avec */
   function syncCar(G) { const p = G.player; if (p && p.group) show(G, 'p' + (p._paintSig || ''), p.kind || 'stock', p.num, p.color, p.accent, Object.assign({}, p.livery, { mdl: p.mdl }), p.spo); }
+  /* garage, onglet « Mes voitures » : une voiture de carrière, ou le kart fun (15zzj1-mesvoitures.js) */
+  function mienne(G, ti) { const v = Garage.V.show, c = v === 'fun' ? null : Save.careers().find((x) => 'c:' + x.id === v); if (c) careerCar(G, c, teamInfo(G, c)); else if (v === 'fun') build1(G, 'f|' + KartFun.mine(), 'kart', G.root.meta.paint.num, ti, -1); else syncCar(G); }
   /* construit la voiture montrée : personne au volant (sauf pour choisir le casque), détail d'au moins « Très haut » (elle est seule à l'image) */
   function show(G, tag, kind, num, col, acc, lv, spo) {
     const pn = Garage.on(G), drv = tag === 'n' && !gensOk && !(G.nc && G.nc.step === 7) || pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' && niv !== 1 ? 2 : -1,          /* sous la tente, pas de chandelles ni de râtelier */ s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
@@ -415,7 +417,7 @@ let stv = null;          // place de la voiture à l'écran Course : centre (x, 
     /* à l'accueil : la voiture de la dernière carrière ; au garage (Personnaliser) : la voiture qu'on modifie */
     const pad = Paddock.lieu(G), cr = ed ? G.career : pad ? latest() : nc || Garage.on(G) || qk || ml ? null : hb || vs ? G.career : latest(), ti = nc && !ed ? ncInfo(G, nc) : qk && !pad ? quickInfo(G) : teamInfo(G, cr);          // pad : le lieu du paddock où la caméra se pose (06m-paddock.js)
     niv = nc && !ed ? 1 : cr ? Local.lv(cr) : 0; cupsL = cr ? Local.cups(cr) : []; const wk = !!cr && !!Local.works(cr); if (wheelM) wheelM.visible = true;
-    if (nc && !ed) ncCar(G, nc, ti); else if (qk && !pad) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else syncCar(G);
+    if (nc && !ed) ncCar(G, nc, ti); else if (qk && !pad) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else if (Garage.on(G) && Garage.V.show) mienne(G, ti); else syncCar(G);
     const ql = Save.quick && Save.quick.last;
     setTier(R, Garage.on(G) ? 'shop' : niv ? (niv === 1 ? 'paddock' : niv < 4 ? 'shop' : 'factory') : tierOf(ql && CAT[ql.cat]), ti, wk); if (vs) expo(G, cr, ti);
     dress(G, cr, ti); wallAds(); poseCrew(G, now / 1000, ti, reduce);

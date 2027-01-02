@@ -1139,9 +1139,9 @@ const Game = {
   askTuto() {
     const again = this.root.meta.tuto === 2;          // B4 : déjà reporté une fois
     $('stTitle').textContent = T('BIENVENUE');
-    $('stText').textContent = T(again ? 'Tu as fait ta première course : un tutoriel de 2 minutes pour les bases ? Il reste aussi dans Réglages, Partie.' : 'Premier lancement : un tutoriel de 2 minutes pour apprendre les bases ? Tu pourras le retrouver dans Réglages, Partie.');
-    $('stBtns').innerHTML = '<div class="btn" data-ch="go" role="button">' + T('TUTORIEL') + '</div><div class="btn alt" data-ch="no" role="button">' + T(again ? 'NON MERCI' : 'PLUS TARD') + '</div>';
-    $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault(); $('story').classList.remove('on'); this.storyOpen = false; if (c.dataset.ch === 'go') Tuto.start(this); else { this.root.meta.tuto = again ? 1 : 2; this.persist(); if (!again) this.toast(T('Tutoriel reporté : on te le reproposera après ta première course (ou Réglages, Partie).'), 3600); } };
+    $('stText').textContent = T(again ? 'Tu as fait ta première course : un tutoriel de 2 minutes pour les bases ? Il reste aussi dans Réglages, Partie.' : 'Crée ton pilote et ton écurie, puis fais quelques tours en kart pour apprendre à conduire. Tu peux aussi passer : tout est déjà ouvert en course rapide.');
+    $('stBtns').innerHTML = '<div class="btn" data-ch="' + (again ? 'go' : 'new') + '" role="button">' + T(again ? 'TUTORIEL' : 'CRÉER MON PILOTE') + '</div>' + (again ? '' : '<div class="btn alt" data-ch="go" role="button">' + T('JUSTE APPRENDRE') + '</div>') + '<div class="btn alt" data-ch="no" role="button">' + T(again ? 'NON MERCI' : 'PASSER') + '</div>';
+    $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault(); $('story').classList.remove('on'); this.storyOpen = false; if (c.dataset.ch === 'go') Tuto.start(this); else if (c.dataset.ch === 'new') { this.root.meta.tuto = 2; this.persist(); this._debut = true; this.careerAct('new'); } else { this.root.meta.tuto = again ? 1 : 2; this.persist(); if (!again) this.toast(T('Tutoriel reporté : on te le reproposera après ta première course (ou Réglages, Partie).'), 3600); } };
     this.storyOpen = true; $('story').classList.add('on');
   },
   hideTitle() { this.titleOpen = false; $('title').classList.remove('on'); this.syncMenu(); },

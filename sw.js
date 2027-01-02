@@ -242,6 +242,7 @@ const FILES = [
   'js/15zzhb-grilles.js',
   'js/15zzi-temps-forts.js',
   'js/15zzj-garage.js',
+  'js/15zzj1-mesvoitures.js',
   'js/15zzk-robustesse.js',
   'js/15zzl-flashback.js',
   'js/15zzm-schema.js',

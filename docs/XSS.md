@@ -29,7 +29,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15e-modes.js:165` | objectif du jour construit par le jeu (m3Goal : nombres et libellés internes) |
 | `js/15e-modes.js:168` | mode spécial interne (nom et objectif du jeu) |
 | `js/15e-modes.js:170` | mode spécial interne (nom et objectif du jeu) |
-| `js/15h-menus.js:235` | énumération interne du jeu, aucune donnée externe |
+| `js/15h-menus.js:237` | énumération interne du jeu, aucune donnée externe |
 | `js/15u-ui3.js:418` | radio générée par le jeu (station et titre internes) |
 | `js/15v-career4.js:133` | énumération interne du jeu, aucune donnée externe |
 | `js/15zq-histoire.js:444` | portrait généré par le jeu (SVG/data-URL interne), nom en textContent à côté |
