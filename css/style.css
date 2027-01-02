@@ -721,7 +721,6 @@ body.cb1 .btn{background:#2f7fd6;color:#fff}
 .qtabs{margin-left:auto;display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--surf);border:1px solid var(--line);flex-wrap:wrap}
 .qtab{font:700 18px var(--fd);padding:9px 14px;border-radius:9px;color:#c9d1e0;cursor:pointer;white-space:nowrap}
 .qtab.on{background:var(--y);color:var(--yInk)}
-#qkBody{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:clamp(14px,2.2vw,28px)}
 .qmain{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:2px 4px 8px 2px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .qside{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:14px;background:var(--surf);border:1px solid var(--line);touch-action:pan-y}
 .qh{font:700 20px var(--fd);margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -754,7 +753,7 @@ body.cb1 .btn{background:#2f7fd6;color:#fff}
 .qadvb{padding:0 18px 12px}
 .qprev{position:relative;height:150px;flex:none;border-radius:10px;background:#0e1427;display:flex;align-items:center;justify-content:center}
 .trk.big{width:72%;max-width:230px;height:auto;max-height:86%}
-.trk.big path{stroke:var(--y);stroke-width:6}
+.trk.big path{stroke:var(--y);stroke-width:6}.trk.big{overflow:visible}.trk.big .fl{fill:#fff;stroke:#0e1427;stroke-width:3}.qchips .chip svg{width:14px;height:14px;margin-right:5px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2.4}
 .qpname{font:800 30px var(--fd);line-height:1}
 .qpsub{font-size:15px;color:var(--mute);margin-top:-2px}
 .qliv{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#0e1427}
@@ -776,10 +775,9 @@ body.cb1 .btn{background:#2f7fd6;color:#fff}
 .qold b{font:700 19px var(--fd);display:block}.qold span{font-size:13.5px;color:var(--mute)}
 @media (max-height:520px){
   .qprev{height:84px}.qpname{font-size:22px}.btn.qgo{min-height:50px}.qtrk .trk{height:40px}.qtab{font-size:16px;padding:7px 10px}
-  .qliv .carimg{width:80px}.qnote{display:none}#qkBody{grid-template-columns:minmax(0,1fr) minmax(0,270px)}
+  .qliv .carimg{width:80px}.qnote{display:none}
 }
 @media (max-width:760px){
-  #qkBody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   .qside{max-height:46vh}.qrow3{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-height:520px){
@@ -790,7 +788,6 @@ body.cb1 .btn{background:#2f7fd6;color:#fff}
 @media (max-width:760px){
   .qprev{display:none}.qside{max-height:none;padding:12px;gap:8px}.qnote{display:none}.qliv .carimg{width:64px}
   .scrhead{flex-wrap:wrap}.qtabs{margin-left:0;width:100%}.qtab{flex:1 1 auto;text-align:center;font-size:16px;padding:8px 6px}
-  #qkBody{grid-template-rows:minmax(0,1fr) auto}
 }
 
 /* =====================================================================
@@ -884,11 +881,6 @@ body.cb1 .btn{background:#2f7fd6;color:#fff}
 #driftHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:800 italic 28px/1 'Barlow Condensed',sans-serif;color:#f15bb5;text-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:none;z-index:5}
 #driftHud.hot{color:#ffd23f}
 body.replay #feHud,body.replay #driftHud,body.photo #feHud,body.photo #driftHud{display:none}
-.qcat.funbtn{border-style:dashed}
-.fundrawer{position:fixed;top:0;right:0;bottom:0;width:min(360px,88vw);background:#0f152a;border-left:1px solid #25304f;box-shadow:-12px 0 30px rgba(0,0,0,.45);padding:calc(18px + env(safe-area-inset-top,0px)) 16px 16px;display:flex;flex-direction:column;gap:10px;transform:translateX(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;z-index:40;overflow-y:auto}      /* fermé : hors de l'écran ET inaccessible au clavier / lecteur d'écran */
-.fundrawer.open{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}.fundrawer .fdh{display:flex;justify-content:space-between;align-items:center}.fundrawer .fdh b{font:800 22px/1 'Barlow Condensed',sans-serif}
-.fundrawer .qcat{display:block;text-align:left;padding:12px}.fundrawer .qcat b{display:block;font-size:16px}.fundrawer .qcat small{display:block;color:#a7b1cc;font-size:13px;margin-top:3px;white-space:normal}
-@media (prefers-reduced-motion:reduce){.fundrawer{transition:none}}
 /* personnalisation (OVALIA 3 · lot 5) */
 .stkedit{border-left:3px solid rgba(255,255,255,.18);padding-left:8px;margin:6px 0}
 .stkdot,.lvdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid rgba(255,255,255,.35)}
@@ -1046,17 +1038,11 @@ body.duo3 .duohud,body.duo4 .duohud{padding:4px 8px}
 .edtools{margin-top:2px}
 .chip.warn{background:var(--bad);color:#fff;border-color:var(--bad)}
 .chip.off{opacity:.45;pointer-events:none}
-#qkBody.ed .qside{overflow-x:hidden}
 .qtrk[data-q^="track:usr"]::after{content:"✎";position:absolute;top:5px;right:8px;font-size:13px;color:var(--y)}
 @media (max-width:760px){
-  #qkBody.ed{grid-template-rows:auto minmax(0,1fr)}
-  #qkBody.ed .qside{order:-1;max-height:42vh}
-  #qkBody.ed .qprev.ed{display:flex;aspect-ratio:auto;height:clamp(96px,17vh,140px)}
-  #qkBody.ed .qpname{font-size:20px}
   .edp>b{flex-basis:100%}.edt{margin-left:0}
 }
 @media (max-height:520px){
-  #qkBody.ed .qprev.ed{display:flex;aspect-ratio:auto;height:96px}
 }
 
 /* bandeau de mise à jour (17-pwa.js) */
@@ -1066,8 +1052,6 @@ body.duo3 .duohud,body.duo4 .duohud{padding:4px 8px}
 #updBar button{font:800 15px var(--fb,sans-serif);min-height:44px;padding:9px 18px;border-radius:999px;border:2px solid #1a1300;cursor:pointer;background:#1a1300;color:var(--y,#ffd23f)}
 #updBar #updLater{background:transparent;color:#1a1300}
 /* Audit joueur (lot 1) : onglets de la course rapide sur leur propre ligne (avant : « Éditeur » passait à la ligne), longueur sous chaque circuit, bouton de départ sur une ligne */
-#quick .scrhead{flex-wrap:wrap}#quick .qtabs{margin-left:0;width:100%;order:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#quick .qtabs::-webkit-scrollbar{display:none}
-#quick .qtab{flex:1 1 auto;text-align:center}
 .qtrk span small{display:block;font-size:11.5px;font-weight:500;opacity:.65;margin-top:2px}
 .btn.qgo{white-space:nowrap}.btn.qgo small{font-size:.6em}
 /* audit joueur, lot 2 : barre d'aide qui s'efface ; bandeau du lancement (pas jaune) */
@@ -1201,11 +1185,6 @@ body.touch #nowPlay{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
 body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.paused #nowPlay,body.paused #banner,body.paused #toast,body.paused #feHud,body.paused #driftHud{display:none!important}          /* refonte R16 : la pastille hybride, de batterie ou de drift touchait le titre PAUSE */
 @media (max-height:520px) and (orientation:landscape){
   /* course rapide sur téléphone : deux colonnes (avant : sous 760 px de large, la carte DÉPART recouvrait presque toutes les options) */
-  #qkBody{grid-template-columns:minmax(0,1fr) minmax(0,236px);grid-template-rows:none}
-  #qkBody .qside{max-height:none}
-  #quick .scrhead{flex-wrap:nowrap}
-  #quick .qtabs{order:0;width:auto;min-width:0;flex:1 1 auto;margin-left:10px}
-  #quick .scrhead h2{white-space:nowrap}
   /* carrières : tout l'écran défile (avant : le panneau des catégories cachait les carrières) */
   #careers .scr{overflow-y:auto}
   #crList{flex:none;overflow:visible}
@@ -1228,8 +1207,6 @@ body.resopen #tBar,body.resopen #radio,body.resopen #cast,body.resopen #nowPlay,
 body.inmenu:not(.layedit) #radio,body.inmenu:not(.layedit) #cast{display:none!important}
 /* Audit 6 : onglets de la course rapide visibles sur téléphone (avant : « Histoire », « Championnat »… sortaient de l'écran, sans barre de défilement) */
 @media (max-width:900px),(max-height:520px) and (orientation:landscape){
-  #quick .qtabs{flex-wrap:wrap;overflow:visible;gap:3px;padding:3px}
-  #quick .qtab{font-size:14px;padding:6px 8px;flex:1 1 auto}
 }
 /* Audit 6 : sur petit écran, les messages passent en bas, entre le volant et les pédales (avant : « Relance : file extérieure » recouvrait le classement et la ligne de pénalité) */
 @media (max-height:460px){
@@ -1760,7 +1737,6 @@ body.tzones #hud *{pointer-events:none!important}
 .m2hint2{color:var(--mute);font-size:14px}
 .btn.m2ok2{margin:0;padding:10px 22px;font-size:20px}
 .m2edit .srow{flex-wrap:wrap}
-#quick.qone .qtabs{display:none}
 @media (max-width:820px){
   .m2two,.m2room,.m2fr2,.m2wel{grid-template-columns:minmax(0,1fr)}
   .m2wel{align-items:start}.m2wl h2{margin-top:10px}.m2wl .logo{font-size:56px}
@@ -1893,40 +1869,18 @@ body.dev-kb #troom,body.dev-pad #troom{padding-bottom:44px}
 .mb b{font:800 clamp(18px,3.6vmin,32px)/1 var(--fd)}
 .mb:hover{color:var(--y)}.mb.on{color:var(--y);border-top-color:var(--y)}
 /* course rapide */
-#quick{flex-direction:column}
-#quick .scr{flex:1 1 auto;height:auto}
-#quick.stage{background:none}
-#quick.stage .scr{position:relative;width:100%;max-width:none;padding:0;gap:0;animation:none}
-#quick.stage .scrhead{position:absolute;z-index:2;left:max(var(--gx),env(safe-area-inset-left));right:calc(var(--qs) + 24px);top:max(clamp(12px,3.4vmin,36px),env(safe-area-inset-top));row-gap:12px}
-#quick.stage .scr::before{content:"";position:absolute;z-index:1;left:0;right:var(--qs);top:0;height:150px;background:linear-gradient(rgba(7,11,22,.88),rgba(7,11,22,0));pointer-events:none}
-#quick.stage .scrhead h2{font-size:clamp(28px,5.6vmin,52px);text-shadow:0 2px 14px rgba(0,0,0,.6)}
-#quick.stage #qkBody{position:absolute;inset:0;display:block}
-#quick.stage .qside{position:absolute;right:0;top:0;bottom:0;width:var(--qs);max-height:none;box-sizing:border-box;border-radius:0;border-width:0 0 0 1px;padding:clamp(14px,3vmin,32px) max(clamp(14px,2vw,30px),env(safe-area-inset-right)) clamp(12px,2.4vmin,24px) clamp(14px,2vw,30px)}
 .qtp{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
-#quick.stage .qprev{flex:1 1 auto;min-width:0;height:clamp(84px,18vmin,170px);background:none}
-#quick.stage .qsb{width:48px;height:48px;border-radius:50%}
 .qsb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .qsb:hover{color:var(--y)}
 .qtn,.qpn{cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:10px}
 .qtn small,.qpn small,.qmore{color:var(--y);font-size:14px;font-weight:700}
 .qtn:hover small,.qpn:hover small,.qmore:hover{text-decoration:underline}
-#quick.stage .qpsub{text-align:center;margin:0}#quick.stage .qver .chip{white-space:nowrap}
-#quick.stage .qside .qchips{flex-wrap:nowrap;gap:8px}#quick.stage .qside .qchips .chip{flex:1 1 0;text-align:center;padding:clamp(8px,1.7vmin,14px) 4px;font-size:clamp(13px,2vmin,16px);white-space:nowrap}
-#quick.stage .qside{gap:clamp(8px,2vmin,18px)}
-#quick.stage .qside .btn.qgo{position:sticky;bottom:0;z-index:2}          /* DÉPART toujours entier, même si le reste défile */
 .qmore{cursor:pointer;padding:8px 0;align-self:flex-start}
-.qpick{position:absolute;bottom:clamp(12px,3vmin,28px);left:calc((100% - var(--qs)) / 2);transform:translateX(-50%);width:min(480px,calc(100% - var(--qs) - 32px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:8px;border-radius:44px;background:rgba(11,16,32,.94)}
 .qpn{flex:1 1 0;min-width:0}
-.qmdl{flex:1 1 100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}.qmdl>span{min-width:min(190px,50%);text-align:center}#quick.stage .qmdl .qsb{width:36px;height:36px}
+.qmdl{flex:1 1 100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}.qmdl>span{min-width:min(190px,50%);text-align:center}
 .qpn b{font:800 clamp(24px,5vmin,42px)/1 var(--fd);white-space:nowrap}
 /* une liste ouverte par-dessus la voiture : 1er bloc les catégories, 2e les circuits, le reste les options */
-#quick.stage .qmain,#quick.stage .qclose{display:none}
-#quick.stage:not([data-view=""]) .qmain{display:flex;position:absolute;z-index:1;left:0;right:var(--qs);top:0;bottom:0;background:var(--bg);padding:calc(max(clamp(12px,3.4vmin,36px),env(safe-area-inset-top)) + clamp(108px,17vmin,140px)) 24px 20px max(var(--gx),env(safe-area-inset-left))}
-#quick.stage:not([data-view=""]) .qpick{display:none}
-#quick.stage:not([data-view=""]) .qclose{display:block;position:absolute;z-index:3;top:max(clamp(12px,3.4vmin,36px),env(safe-area-inset-top));right:calc(var(--qs) + 24px);font-size:16px;padding:10px 18px}
-#quick[data-view="cat"] .qmain>:not(:nth-child(1)),#quick[data-view="trk"] .qmain>:not(:nth-child(2)),#quick[data-view="opt"] .qmain>:nth-child(-n+2){display:none}
 /* époques (05y-epoques.js) : la vue de choix garde la voiture à l'écran, les cartes sont en bas */
-#quick.stage[data-view="era"] .qmain,#quick.stage[data-view="era"] .qclose{display:none}
 .qera{position:absolute;left:0;right:var(--qs);bottom:0;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px 20px max(14px,env(safe-area-inset-bottom)) max(var(--gx),env(safe-area-inset-left));background:rgba(11,16,32,.92)}
 .qeh{display:flex;align-items:center;justify-content:space-between;gap:16px}.qeh>b{font:800 clamp(22px,4.4vmin,38px)/1.05 var(--fd)}.qeh .chip{font-size:16px;padding:10px 22px}
 .qei p{margin:0 0 8px;font-size:16px}.qer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px}.qef{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;color:var(--mute)}.qef b{color:var(--ink)}.qei .qtags{margin:0}
@@ -1945,41 +1899,132 @@ body.dev-kb .qera,body.dev-pad .qera{padding-bottom:46px}
 #title.on~#navHints,#quick.on~#navHints,#hub.on~#navHints,#m2[data-scr=multi].on~#navHints{bottom:calc(clamp(50px,10vmin,88px) + env(safe-area-inset-bottom) + 6px)}
 #settings.on~#navHints,#panel.on~#navHints,#story.on~#navHints,#howto.on~#navHints,#calib.on~#navHints{bottom:max(8px,env(safe-area-inset-bottom))}
 body.touch:not(.dev-kb) :is(#tCont,.qgo,#btnAgain) small{display:none}          /* au doigt, pas de rappel « Entrée » */
-#quick:not(.stage) .btn.qgo{font-size:clamp(20px,3.6vmin,27px)}
 body.dev-kb .thome,body.dev-pad .thome{padding-bottom:46px}
-body.dev-kb .qpick,body.dev-pad .qpick{bottom:46px}
 @media (max-height:520px) and (orientation:landscape){
-  #title,#quick{--qs:clamp(236px,31vw,300px)}
-  #quick.stage .qside{gap:6px}#quick.stage .qprev{display:flex;height:44px}#quick.stage .qsb{width:40px;height:40px}
+  #title{--qs:clamp(236px,31vw,300px)}
   /* écran court (téléphone en paysage) : le bouton DÉPART reste visible en bas de la colonne, les options défilent dessous
      (élimination : la colonne dépassait de 40 à 80 px, départ hors écran) */
-  #quick.stage .qside .btn.qgo{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 18px rgba(7,11,22,.55)}
-  #quick.stage .qpname{font-size:19px}.qtn small,.qpn small,.qmore{font-size:12px}.qtn,.qpn{gap:1px}.qmore{padding:4px 0}
-  #quick.stage .qpsub{font-size:12px}#quick.stage .qside .qh{display:none}#quick.stage .qside .chip{padding-top:7px;padding-bottom:7px;font-size:12.5px}
-  #quick.stage .btn.qgo{min-height:42px}.qpick{padding:4px}
-  #quick.stage:not([data-view=""]) .qmain{padding-top:74px}#quick.stage:not([data-view=""]) .qtabs{display:none}
-  #quick.stage .qrow3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qtn small,.qpn small,.qmore{font-size:12px}.qtn,.qpn{gap:1px}.qmore{padding:4px 0}
   /* téléphone couché : les six onglets sur une ligne (ils passaient à la ligne, jusqu'à trois, par-dessus la voiture) ; l'onglet allumé dit déjà le titre */
-  #quick:not(.qone)[data-view=""] #qkTitle{display:none}#quick .qtabs{flex-wrap:nowrap;overflow-x:auto;gap:0}#quick .qtab{padding:6px clamp(4px,.9vw,10px)}
   .tcar{padding:0 14px}
 }
 @media (max-width:980px){.mb b{font-size:clamp(15px,2.4vw,22px)}.mb{padding-left:6px;padding-right:6px}}
 /* téléphone tenu droit : la voiture en haut, le panneau dessous, la barre sur deux rangées */
 @media (max-width:620px){
-  #title,#quick{--qs:0px}
+  #title{--qs:0px}
   .thome{flex-direction:column;align-items:stretch;gap:14px}.tgo{flex-direction:column-reverse}.tcar{padding:10px 16px}
   #mbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding-top:4px}
   .mb{height:52px;flex-direction:column;gap:3px;justify-content:center;padding:0;border-top-width:3px}.mb i{display:block}.mb b{font-size:15px}
-  #quick.stage .scrhead{right:var(--gx)}#quick.stage .scrhead h2{font-size:26px}
-  #quick.stage #qkBody{display:flex;flex-direction:column;justify-content:flex-end}
-  #quick.stage .qside{position:static;width:100%;flex:none;border-width:1px 0 0;gap:8px;padding:12px 16px}
-  #quick.stage .qprev{display:flex;height:64px}
-  #quick.stage .qside .qh{display:none}
-  .qpick{position:static;transform:none;flex:none;width:auto;margin:0 16px 10px;padding:4px 8px;gap:0 8px}
-  #quick.stage .qpick .qsb{width:40px;height:40px}#quick.stage .qmdl .qsb{width:36px;height:34px}
-  #quick.stage:not([data-view=""]) .qmain{padding:150px 16px 16px}
-  #quick.stage:not([data-view=""]) .qside{display:none}#quick.stage .qrow3{grid-template-columns:minmax(0,1fr)}
   #title.on~#navHints,#quick.on~#navHints{display:none}
+}
+
+/* ---------- Course en quatre écrans, FUN, toutes les catégories, page d'une catégorie (15i1-parcours.js). --fc couleur de la famille, --ec couleur d'une envie ---------- */
+#quick{flex-direction:column;--fc:#ffc629;background:radial-gradient(120% 90% at 85% 0,color-mix(in srgb,var(--fc) 13%,var(--bg)),var(--bg) 62%)}
+#quick .scr{flex:1 1 auto;height:auto;min-height:0;width:100%;max-width:none;box-sizing:border-box;padding:0;gap:0;display:flex;flex-direction:column}
+#quick .scrhead{flex:none;position:relative;z-index:2;display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(8px,1.4vw,18px);padding:max(clamp(8px,2.2vmin,20px),env(safe-area-inset-top)) max(var(--gx),env(safe-area-inset-right)) clamp(8px,1.6vmin,14px) max(var(--gx),env(safe-area-inset-left))}
+#quick .scrhead h2{flex:none;margin:0;font-size:clamp(24px,5vmin,46px);white-space:nowrap}
+#quick.stage{background:none}
+#quick.stage .scrhead{background:linear-gradient(rgba(7,11,22,.94),rgba(7,11,22,.5) 70%,rgba(7,11,22,0))}
+#quick .qtabs{display:flex;flex:1 1 auto;justify-content:flex-end;flex-wrap:nowrap;gap:6px;min-width:0;margin:0;padding:0;background:none;border:0;border-radius:0}
+#quick .qstp{display:flex;align-items:center;gap:9px;min-width:0;padding:6px 14px 6px 8px;border-radius:999px;background:rgba(19,26,44,.9);border:1px solid var(--line);font:800 clamp(15px,2.3vmin,20px)/1 var(--fd);color:var(--ink)}
+.qstp i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surf2);font:800 15px/1 var(--fd)}
+.qstp span{min-width:0}.qstp small{display:block;max-width:150px;margin-top:2px;font:500 12px/1.15 var(--ft);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quick .qstp.on{background:var(--y);border-color:var(--y);color:var(--yInk)}.qstp.on i{background:rgba(0,0,0,.2)}.qstp.on small{color:inherit;opacity:.8}
+#qkBody{flex:1 1 auto;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--qs);gap:0}
+#quick .qmain{padding:clamp(6px,1.4vmin,14px) clamp(14px,2vw,28px) 18px max(var(--gx),env(safe-area-inset-left));gap:clamp(12px,2.4vmin,22px)}
+#quick .qside{border-radius:0;border-width:0 0 0 1px;background:rgba(15,21,40,.96);padding:clamp(10px,2.4vmin,24px) max(clamp(14px,1.8vw,28px),env(safe-area-inset-right)) clamp(10px,2vmin,20px) clamp(14px,1.8vw,28px);gap:clamp(8px,1.8vmin,16px)}
+#quick .btn.qgo{position:sticky;bottom:0;z-index:2;margin-top:auto;min-height:clamp(46px,8.4vmin,68px);font-size:clamp(20px,3.8vmin,31px);white-space:nowrap;box-shadow:0 -12px 18px rgba(15,21,40,.8)}
+#quick .qnxt{position:sticky;bottom:0;z-index:2;margin-top:auto;display:flex;flex-direction:column;gap:8px;background:rgba(15,21,40,.97);padding-top:8px}#quick .qnxt .btn.qgo{position:static;box-shadow:none;margin:0}
+#quick .qnxt .btn.alt{margin:0;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,2.3vmin,19px)}
+#quick .qnote{display:block}.qnote u{cursor:pointer;color:var(--y)}.qside .qpsub{margin:0}
+#quick .qside .qprev{display:flex;height:clamp(64px,19vmin,180px);background:none}
+/* 1. ton envie ; les trois blocs, la reprise au-dessus, les deux portes dessous */
+#quick:is([data-view=envie],[data-view=fun],[data-view=cats]) #qkBody{grid-template-columns:minmax(0,1fr)}
+#quick[data-view=envie].stage #qkBody{background:linear-gradient(rgba(7,11,22,.5),rgba(7,11,22,.78))}
+#quick .evm,#quick .fnm,#quick .ctm{padding-right:max(var(--gx),env(safe-area-inset-right))}
+.evt,.evf{flex:none;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}.evf{margin-top:auto}
+.evr{flex:0 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;box-sizing:border-box;padding:7px 16px;border-radius:12px;background:rgba(19,26,44,.93);border:2px solid var(--line);cursor:pointer;white-space:nowrap}
+.evt .evr{flex:none}.evr small{font-size:12.5px;color:var(--mute)}.evr b{font:800 clamp(16px,2.5vmin,21px)/1.1 var(--fd)}.evr:hover{border-color:var(--y)}.evf .evr{flex:1 1 0}.evf small{overflow:hidden;text-overflow:ellipsis}
+.evr.evgo{flex-direction:row;align-items:center;gap:14px;border-color:var(--y);background:color-mix(in srgb,var(--y) 16%,#10172c)}.evgo .trk{width:58px;height:38px}.evgo .trk path{stroke:var(--y);stroke-width:8}.evgo span{display:flex;flex-direction:column;gap:2px}.evgo small{color:var(--y);font-weight:700}
+.evcs{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,22px)}
+.evc{--ec:#ffc629;display:flex;flex-direction:column;gap:clamp(8px,1.6vmin,16px);min-width:0;padding:clamp(10px,2vmin,20px);border-radius:18px;background:linear-gradient(175deg,color-mix(in srgb,var(--ec) 26%,rgba(12,17,33,.95)),rgba(12,17,33,.95) 58%);border:1px solid color-mix(in srgb,var(--ec) 45%,transparent)}
+.evc h3{margin:0;font:800 italic clamp(26px,6vmin,54px)/.95 var(--fd);color:var(--ec)}.evc p{margin:4px 0 0;font-size:clamp(13px,1.9vmin,16px);color:var(--mute)}
+.evl{flex:1 1 auto;display:grid;gap:8px;grid-auto-rows:minmax(0,1fr);min-height:0}.evl .evb{max-height:150px}.evc.two .evl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.evb{display:flex;align-items:center;gap:12px;min-width:0;min-height:clamp(44px,8vmin,68px);box-sizing:border-box;padding:6px 12px;border-radius:12px;background:rgba(7,11,22,.72);border:2px solid transparent;cursor:pointer}
+.evb:hover{border-color:var(--ec)}.evb svg{flex:none;width:clamp(20px,3.4vmin,30px);height:clamp(20px,3.4vmin,30px);color:var(--ec)}.evb .ti{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.evb span{min-width:0}.evb b{display:block;font:800 clamp(16px,2.6vmin,23px)/1.05 var(--fd)}.evb small{display:block;margin-top:2px;font-size:12.5px;line-height:1.2;color:var(--mute)}
+/* FUN */
+#quick[data-view=fun]{background:radial-gradient(70% 90% at 12% 8%,rgba(255,93,168,.34),transparent),radial-gradient(70% 90% at 92% 92%,rgba(63,184,255,.28),transparent),var(--bg)}
+#quick[data-view=fun] h2{color:var(--fc);font-style:italic}
+.fnp{margin:0;font-size:clamp(14px,2.2vmin,18px);color:var(--mute)}.fng{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 auto;gap:clamp(8px,1.2vw,16px);grid-auto-rows:minmax(clamp(96px,18vmin,170px),1fr)}
+.fnc{position:relative;overflow:hidden;display:flex;align-items:flex-end;min-width:0;padding:clamp(10px,2vmin,20px);border-radius:18px;cursor:pointer;background:linear-gradient(160deg,var(--ec),color-mix(in srgb,var(--ec) 42%,#0b1020));border:3px solid transparent;transition:transform .14s ease}
+.fnc.big{grid-column:span 2}.fnc:hover{transform:translateY(-3px);border-color:#fff}.fnc>svg{position:absolute;right:-6%;top:-10%;width:auto;height:88%;opacity:.3;color:#0b1020}
+.fnc span{position:relative}.fnc b{display:block;font:800 italic clamp(20px,4vmin,38px)/1 var(--fd);color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.45)}.fnc small{display:block;margin-top:5px;font-size:clamp(12.5px,1.9vmin,15.5px);line-height:1.25;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+@media (prefers-reduced-motion:reduce){.fnc{transition:none}.fnc:hover{transform:none}}
+/* toutes les catégories */
+.ctf header{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;padding-left:12px;border-left:5px solid var(--fc)}.ctf h3{margin:0;font:800 clamp(20px,3.6vmin,32px)/1 var(--fd);color:var(--fc)}.ctf p{margin:0;font-size:14px;color:var(--mute)}
+.ctg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.ctc{display:flex;align-items:center;gap:12px;min-width:0;min-height:58px;box-sizing:border-box;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--fc) 9%,var(--surf));border:2px solid var(--line);cursor:pointer}.ctc:hover,.ctc.on{border-color:var(--fc)}
+.ctc span{min-width:0}.ctc b{display:block;font:800 19px/1.05 var(--fd)}.ctc small{font-size:12.5px;color:var(--mute)}
+/* 2. la voiture : la liste par famille, la voiture en 3D, sa fiche */
+#quick:is([data-view=cat],[data-view=era]) #qkBody{grid-template-columns:clamp(200px,20vw,290px) minmax(0,1fr) clamp(240px,24vw,350px)}
+#quick:is([data-view=cat],[data-view=era]) #qkBody:not(:has(.qlist)){grid-template-columns:minmax(0,1fr) clamp(240px,26vw,380px)}
+.qlist{min-height:0;overflow-y:auto;padding:4px 10px 18px max(calc(var(--gx) - 10px),env(safe-area-inset-left));background:rgba(15,21,40,.96);border-right:1px solid var(--line);touch-action:pan-y}
+.qlf{margin-bottom:12px}.qlf h4{position:sticky;top:-4px;z-index:1;margin:0 0 4px;padding:6px 0 4px;background:#0f1528;font:800 15px/1 var(--fd);letter-spacing:.03em;color:var(--fc)}
+.qlc{display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:4px 10px;border-radius:10px;border:2px solid transparent;cursor:pointer}.qlc b{font-size:15px;font-weight:600;line-height:1.15}.qlc:hover{background:var(--surf2)}.qlc.on{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 18%,var(--surf))}
+.qstg{min-width:0;min-height:0;pointer-events:none}
+.qstg+.qpick,.qera{grid-row:1;align-self:end}#quick:has(.qlist) :is(.qstg,.qpick,.qera){grid-column:2}#quick:not(:has(.qlist)) :is(.qstg,.qpick,.qera){grid-column:1}#quick:has(.qstg) :is(.qstg,.qside,.qlist){grid-row:1}#quick:has(.qstg) .qside{grid-column:-2}
+.qpick{justify-self:center;width:min(470px,calc(100% - 24px));box-sizing:border-box;margin-bottom:clamp(10px,2.6vmin,26px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:8px;border-radius:30px;background:rgba(11,16,32,.93)}.qpick.none{display:none}
+.qpick .qsb{width:46px;height:46px;border-radius:50%}.qpick .qmdl .qsb{width:42px;height:42px}
+.qcn{font:800 clamp(26px,5.4vmin,46px)/.95 var(--fd)}.qcf,.fcf{display:flex;align-items:center;gap:8px;font:800 16px/1 var(--fd);color:var(--fc)}.qcf i,.fcf i{width:12px;height:12px;border-radius:3px;background:var(--fc)}
+.fcd{margin:0;font-size:clamp(14px,2vmin,16.5px);line-height:1.4}.fcs{margin:0;font-size:14px;color:var(--mute)}.fcw{display:flex;flex-wrap:wrap;gap:6px}.fcw span{padding:5px 11px;border-radius:999px;background:color-mix(in srgb,var(--fc) 24%,var(--surf));font-size:14px;font-weight:700}
+.fcn{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 16px}.fcn div{display:flex;align-items:center;gap:8px}.fcn small{flex:0 0 66px;font-size:12.5px;color:var(--mute)}.fcn i{flex:1 1 0;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--fc) calc(var(--n)*20%),#26314f 0)}
+/* la page d'une catégorie : la voiture à gauche, tout le reste à droite */
+#quick[data-view=fiche] #qkBody{grid-template-columns:minmax(0,1fr) clamp(330px,46vw,820px)}
+.fcb{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fcb .evb{background:color-mix(in srgb,var(--ec) 15%,#0b1020);min-height:50px}.fcb .evb b{font-size:18px}
+.fcr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fcr div{padding:10px;border-radius:12px;background:#0e1427;text-align:center}.fcr b{display:block;font:800 30px/1 var(--fd)}.fcr small{font-size:13px;color:var(--mute)}
+.fcv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.fcv div{padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surf);cursor:pointer}.fcv div.on{border-color:var(--y)}.fcv b{display:block;font:800 18px/1.1 var(--fd)}.fcv small{font-size:13px;line-height:1.3;color:var(--mute)}
+#quick .fch .qel{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}#quick .fch .qec{min-height:54px}
+/* 3. le circuit */
+#quick .qmain .qtracks{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}.qtrk{padding-bottom:10px}.qtb{font:700 13px/1 var(--ft);font-style:normal;color:var(--y);display:flex;gap:7px}.qtb b{color:var(--ink)}
+.qtm{position:absolute;top:8px;right:8px;width:14px;height:14px;border-radius:50%;background:#c98a4a}.qtm.m2{background:#d3dae6}.qtm.m3{background:var(--y)}.qtm.m4{background:#9ff0ff}.qmed.m4 i{background:#9ff0ff}
+.qrecs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qrecs>div:not(.qnote){padding:8px 12px;border-radius:10px;background:#0e1427}.qrecs>.qnote{grid-column:span 2}.qrecs small{display:block;font-size:12.5px;color:var(--mute)}.qrecs b{font:800 22px/1.1 var(--fd)}
+/* 4. les options */
+.qess{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(12px,2.4vmin,24px) 28px}.qess .qchips{gap:8px}.qess .chip{flex:1 1 auto;text-align:center;padding:clamp(9px,1.8vmin,15px) 10px;font-size:clamp(14px,2.1vmin,17px)}
+.qess .qwide{grid-column:1/-1}.qess .qwide .qchips{flex-wrap:nowrap}.qess .qwide .chip{flex:1 1 0;min-width:0}
+.qess .qh,.qadvh b{font-size:clamp(18px,3vmin,25px)}
+.qrc{display:flex;align-items:center;gap:14px;min-height:52px;box-sizing:border-box;padding:8px 14px;border-radius:12px;background:#0e1427;border:2px solid transparent;cursor:pointer}.qrc:hover{border-color:var(--y)}.qrc .trk{flex:none;width:56px;height:38px}.qrc .trk path{stroke:var(--y);stroke-width:8}.qrc .clogo{flex:none}
+.qrc span{min-width:0}.qrc b{display:block;font:800 clamp(18px,3vmin,25px)/1.05 var(--fd)}.qrc small{font-size:13px;color:var(--mute)}
+body.dev-kb #quick .qmain,body.dev-pad #quick .qmain{padding-bottom:50px}body.dev-kb :is(.qpick,.evf),body.dev-pad :is(.qpick,.evf){margin-bottom:46px}
+@media (max-width:1100px){#quick .qstp small{display:none}}
+/* téléphone couché */
+@media (max-height:520px) and (orientation:landscape){
+  #title,#quick{--qs:clamp(230px,31vw,290px)}#quick{--gx:12px}
+  #quick .scrhead{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:5px}#quick .qstp{padding:0 12px 0 6px;min-height:36px;font-size:15px}.qstp i{width:22px;height:22px;font-size:13px}
+  .evcs{gap:8px}.evc{padding:8px;gap:6px;border-radius:12px}.evc h3{font-size:22px}.evc p,.evb small{display:none}.evl{gap:5px}.evb{min-height:44px;padding:2px 8px;gap:8px}.evb b{font-size:15px}.evb svg{width:19px;height:19px}
+  #quick .evm{gap:7px}.evr{min-height:44px;padding:3px 12px}.evr b{font-size:15px}.evr small{font-size:11.5px}.evf small{display:none}
+  .fng{grid-auto-rows:minmax(112px,auto)}.fnc b{font-size:20px}.fnc small{font-size:12px}.fnc:not(.big) small{display:none}.fng{grid-auto-rows:minmax(100px,auto)}
+  #quick:is([data-view=cat],[data-view=era]) #qkBody{grid-template-columns:178px minmax(0,1fr) 224px}#quick:is([data-view=cat],[data-view=era]) #qkBody:not(:has(.qlist)){grid-template-columns:minmax(0,1fr) 236px}.qlc b{font-size:14px}
+  .qpick{padding:3px 4px;margin-bottom:6px;border-radius:24px}.qpn b{font-size:20px}.qmdl{font-size:14px}.qcn{font-size:24px}.qside .fcd{font-size:13.5px;line-height:1.3}
+  #quick[data-view=trk] .qside .qprev{display:none}#quick[data-view=trk] .qside{gap:6px}#quick[data-view=trk] .qnxt{flex-direction:row;gap:6px}#quick[data-view=trk] .qnxt .btn{flex:1 1 0;min-width:0;padding:6px 4px;font-size:13px;min-height:40px}#quick[data-view=trk] .qnxt small{display:none}
+  #quick .qside .qprev{height:58px}#quick .qside .qpname{font-size:20px}#quick .qmain .qtracks{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+  .qess{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}.qess .qchips{gap:5px}.qess .chip{padding:0 7px;min-height:40px;font-size:13px;display:flex;align-items:center;justify-content:center}.qess .qnote{font-size:12px}
+  .qrc{min-height:44px;padding:4px 10px}.qrc .trk{width:42px;height:28px}
+}
+/* téléphone tenu droit : tout se suit de haut en bas */
+@media (max-width:620px){
+  #quick{--gx:14px}#quick .scrhead{flex-wrap:wrap;gap:6px 10px}#quick .scrhead h2{font-size:25px}#quick .qtabs{flex:1 0 100%;gap:4px}#quick .qstp{flex:1 1 0;justify-content:center;padding:0 4px;gap:5px;min-height:40px;font-size:14px}.qstp i{width:20px;height:20px;font-size:12px}
+  #qkBody,#quick:is([data-view=cat],[data-view=era],[data-view=fiche]) #qkBody,#quick:is([data-view=cat],[data-view=era]) #qkBody:not(:has(.qlist)){grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+  #quick .qside{border-width:1px 0 0;padding:10px 14px}#quick .qmain{padding:6px 14px 14px}#quick .qside .btn.qgo{min-height:50px}
+  .evcs{flex:none;display:flex;flex-direction:column}.evc{padding:12px}.qess .qwide .chip{padding:10px 2px;font-size:12.5px}.evc .evl{grid-template-columns:repeat(2,minmax(0,1fr))}.evb small,.evc p{display:none}.evc h3{font-size:30px}.evf{margin-top:0}.evf small{white-space:normal}
+  .fng{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(128px,auto)}.ctg{grid-template-columns:repeat(2,minmax(0,1fr))}.ctf p{display:none}
+  /* la voiture : la liste en haut, la voiture, la fiche */
+  #quick:is([data-view=cat],[data-view=era]) #qkBody:has(.qlist){grid-template-rows:auto minmax(0,1fr) auto}#quick:has(.qlist) .qlist{grid-row:1;grid-column:1;display:flex;gap:14px;overflow:auto hidden;border-width:0 0 1px;padding:2px 14px 8px;touch-action:pan-x}
+  .qlf{flex:none;margin:0;display:grid;grid-auto-flow:column;grid-template-rows:auto auto;gap:0 4px}.qlf h4{grid-column:1/-1;position:static;background:none}.qlc{padding:4px 12px 4px 6px;white-space:nowrap}
+  #quick:has(.qlist) :is(.qstg,.qpick,.qera){grid-row:2;grid-column:1}#quick:has(.qlist) .qside{grid-row:3;grid-column:1}#quick:has(.qstg):not(:has(.qlist)) .qside{grid-row:2;grid-column:1}.qside .fcn,.qside .fcs{display:none}#quick .fch .fcn{display:grid}
+  #quick[data-view=fiche] #qkBody{grid-template-rows:34vh minmax(0,1fr)}#quick .qside .qprev{display:none}.qpick{margin-bottom:8px}
+  #quick[data-view=opt] .qside{max-height:44vh}#quick[data-view=opt] .qsum{display:none}#quick[data-view=opt] .qside>.qrc{min-height:44px;padding:4px 10px}
+  #quick .qnxt{flex-direction:row}#quick .qnxt .btn{flex:1 1 0;font-size:16px;white-space:normal;line-height:1.05}
 }
 
 /* ---------- refonte des menus, lot 2 : la carrière. Page « Course » (#hub.home) : la voiture au centre, la prochaine étape en bas ; dessous, le menu de la carrière (#cbar), quatre pages et la sortie ---------- */
@@ -2125,7 +2170,7 @@ body.replay #elimHud,body.photo #elimHud,body.paused #elimHud,body.inmenu #elimH
 .dduel .me{color:var(--y)}.dduel .lost{opacity:.5;text-decoration:line-through}.dduel.next{outline:2px solid var(--y)}
 #resGains .dboard{grid-template-columns:minmax(0,1fr);gap:10px}#resGains .dcol h3{font-size:14px;margin:0}#resGains .dduel{grid-template-columns:1fr 1fr}#resGains .dduel span{font-size:13px;padding:5px 8px}#resGains .dduel span+span{border-top:0;border-left:1px solid var(--line)}#resGains .dcol,#resGains .dls{gap:4px}
 @media (max-width:560px){.dboard{gap:8px}.dduel span{font-size:12px;padding:6px}.dcol h3{font-size:14px}#elimHud{padding:5px 10px}#elimHud b{font-size:24px}}
-#quick.stage .qside .qnote.qmrule{display:block}@media (max-height:520px),(max-width:560px){.qnote.qmrule{font-size:13px;line-height:1.3;margin:0}}
+@media (max-height:520px),(max-width:560px){.qnote.qmrule{font-size:13px;line-height:1.3;margin:0}}
 /* finitions, lot 4 : « Mon argent » et le développement de la voiture (15zzzi-argent.js) */
 .purse{font:900 clamp(28px,6vmin,40px) var(--fd);color:#7dff9d;font-variant-numeric:tabular-nums;margin:0 0 6px}
 .moneyrow>div:first-child{flex:1 1 180px;min-width:0}.wkstep.moneyrow>.chip{flex:0 0 auto;min-width:112px;text-align:center;font-variant-numeric:tabular-nums}.wkstep.moneyrow>.chip:not(.off){color:var(--y);border-color:rgba(255,210,63,.55)}
@@ -2142,10 +2187,10 @@ body.replay #funHud,body.photo #funHud,body.paused #funHud,body.inmenu #funHud,b
 #f2Hud[hidden]{display:none}#f2Hud.hot{background:#b3202b;color:#fff}
 body.replay #f2Hud,body.photo #f2Hud,body.paused #f2Hud,body.inmenu #f2Hud,body.podium #f2Hud,body.resopen #f2Hud,body.flashback #f2Hud{display:none}
 @media (max-width:560px){#f2Hud{font-size:13px;bottom:calc(30vh + env(safe-area-inset-bottom,0px))}}          /* au bord bas : il était posé sur la voiture du joueur */
-.qpick.fun{justify-content:center;gap:6px 18px}.funp{display:flex;align-items:center;gap:8px}.funp .qpn{flex:0 0 112px}.funp.lock .qpn b{opacity:.6}.funp .qpn small svg{width:12px;height:12px;vertical-align:-1px;margin-right:4px}.funst{color:var(--y)}
+.funp{display:flex;align-items:center;gap:8px}.funp .qpn{flex:0 0 112px}.funp.lock .qpn b{opacity:.6}.funp .qpn small svg{width:12px;height:12px;vertical-align:-1px;margin-right:4px}.funst{color:var(--y)}
 .ticket{background:#f6f3ea;color:#222;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;padding:14px 16px;border-radius:3px;max-width:340px}.ticket h4{margin:0 0 8px;text-align:center;font-size:16px;border-bottom:1px dashed #888;padding-bottom:8px;color:#222}.ticket div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}.ticket .tot{font-size:17px;border-top:1px dashed #888;margin-top:6px;padding-top:6px}.ticket p{margin:8px 0 0;text-align:center;border-top:1px dashed #888;padding-top:8px}
 .funres{display:flex;align-items:baseline;gap:12px}.funres b{color:var(--y);font-size:30px;letter-spacing:4px}.funwon b{color:var(--y)}
-@media (max-width:560px){.qpick.fun{gap:6px}.funp{gap:2px}.funp .qpn{flex-basis:78px}}
+@media (max-width:560px){.funp{gap:2px}.funp .qpn{flex-basis:78px}}
 
 /* contresens (Rules.wrongWay, js/15c-rules.js) ; épreuves sans stands (05z-sports.js) */
 #wrongWay{display:none;position:fixed;top:21%;left:50%;transform:translateX(-50%);align-items:center;gap:14px;padding:10px 20px 10px 12px;border-radius:14px;background:rgba(150,12,20,.92);color:#fff;z-index:30;pointer-events:none;max-width:88vw}
@@ -2492,7 +2537,7 @@ body.cb1 #btnPit.ctx-game{background:rgba(47,127,214,.95);color:#fff}
 body.touch #tbReport{display:none}          /* sur toute tablette aussi : il touchait l'encart des tours */
 @media (max-height:460px){body.touch #gaps{flex-direction:column;align-items:flex-end;gap:0}}          /* écarts l'un sous l'autre : sur une ligne, l'encart passait sous les boutons du haut */
 @media (max-height:379px){body.touch:not(.lay-hud) :is(#chrono,#minimap){display:none!important}}          /* les plus petits téléphones : ni carte ni chronos, il n'y a pas la place */
-@media (pointer:coarse){.qsb{min-width:44px;min-height:44px}#quick.stage .qpick .qsb,#quick.stage .qmdl .qsb{min-width:44px;min-height:44px}}
+@media (pointer:coarse){.qsb{min-width:44px;min-height:44px}}
 @media (max-width:480px){.chip{max-width:100%}.srow{gap:6px}.sl{min-width:min(180px,55vw)}}
 
 /* B67 daltonisme : les médailles se distinguent aussi par la forme, pas seulement la couleur

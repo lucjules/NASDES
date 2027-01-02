@@ -102,7 +102,7 @@ const diff = (a, b, p, out) => {
     /* 31 déc. 2026 : champs neufs, à leur valeur de départ (réglage de chaque médaille, aide au freinage, tours de contre-la-montre,
        version de l'arrêt obligatoire, cote des fans réunie, crise) ; une autre valeur reste une différence */
     { const neuf = (o, r0, D) => { if (o) for (const [k, d] of Object.entries(D)) if (!(r0 && k in r0) && JSON.stringify(o[k]) === JSON.stringify(d)) delete o[k]; };
-      neuf(strip.meta, ref.meta, { medalCfg: {} }); neuf(strip.quick && strip.quick.last, ref.quick && ref.quick.last, { brakeA: -1, ttLaps: 5, mstopV: 1 });
+      neuf(strip.meta, ref.meta, { medalCfg: {} }); neuf(strip.quick, ref.quick, { cars: {}, rec: [], best: {} }); neuf(strip.quick && strip.quick.last, ref.quick && ref.quick.last, { brakeA: -1, ttLaps: 5, mstopV: 1 });
       for (const f0 of (strip.quick && strip.quick.favs) || []) neuf(f0.cfg, null, { brakeA: -1, ttLaps: 5, mstopV: 1 });
       for (const [i, c] of (strip.careers || []).entries()) { const rc = (ref.careers || [])[i] || {}; neuf(c, rc, { fansV: 2, fanTier: 0, crisis: 0, crisisYears: 0, bankruptions: 0, repPen: { n: 0, last: null }, postHist: [], souvS: 0, souv: '', ageCarry: 0, prepN: null, postLast: null, ballast: {} }); neuf(c && c.aids, rc.aids, { brakeA: -1 }); } }
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */

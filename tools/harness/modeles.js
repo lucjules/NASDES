@@ -55,7 +55,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() 
   for (const [k] of CATS) { const b = B[k]; console.log('  ' + k + ' ' + JSON.stringify(b)); if (b.two || b.same !== 1 || !b.team || !b.own || (k !== 'drift' && b.kinds !== b.count)) fail(k + ' : ' + JSON.stringify(b)); }
 
   console.log('C. Le choix');
-  await page.evaluate(() => { const G = NASDES.Game, q = Save.quick.last; q.cat = 'gt'; q.track = 'road'; G.race.state = 'menu'; G.showQuick('race'); }); await page.waitForTimeout(600); await shot(page, 'course-rapide');
+  await page.evaluate(() => { const G = NASDES.Game, q = Save.quick.last; q.cat = 'gt'; q.track = 'road'; G.race.state = 'menu'; G.showQuick('race', 'cat'); }); await page.waitForTimeout(600); await shot(page, 'course-rapide');
   const C = await page.evaluate(() => {
     const G = NASDES.Game, m = G.root.meta, o = {}, txt = () => document.querySelector('#quick .qmdl span').textContent;
     o.a = txt(); G.quickAct('mdl:1'); o.b = txt(); G.quickAct('mdl:1'); o.c = txt(); o.v = m.mdl.gt;

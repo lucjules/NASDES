@@ -202,7 +202,7 @@ Object.assign(M2S, {
       if (k === 'room') { G.showM2('room'); return; }
       if (k === 'mquick') { if (!NetRoom.on) Lobby.quick(); G.showM2('room'); return; }
       if (k === 'mfriends') { if (!NetRoom.on) NetRoom.create(false); G.showM2('room'); return; }
-      if (k === 'mduo') { G.hideM2(); G.showQuick('duo'); return; }
+      if (k === 'mduo') { G.hideM2(); G.showQuick('duo', 'cat'); return; }
       if (k === 'mallf') { G.showM2('friends', () => G.showM2('multi')); return; }
       if (k === 'mjoin') { const c = roomCodeIn(m2Val('m2Room')); if (!roomCodeOk(c)) { M2.msg = { t: T('Code de salon invalide : 8 lettres ou chiffres (les anciens codes de 6 marchent aussi).'), bad: true }; G.m2Redraw(); return; } G.joinRoom(c); return; }
       if (k === 'join') { G.joinRoom(v); return; }
@@ -409,27 +409,6 @@ Object.assign(M2S, {
     else if (t.id === 'hbFriends') { M2.data.tab = 'list'; G.showM2('friends'); }
     else if (t.id === 'hbMail') G.showM2('friends');
   });
-  /* écrans d'onglets : ceux du jeu seul, sans l'écran partagé ni l'ancien onglet « En ligne » ; « À deux » seul.
-     Le bouton choisi au clavier ou à la manette le reste quand l'écran est redessiné (les flèches ‹ › se tapent plusieurs fois) */
-  const rq = G.renderQuick;
-  G.renderQuick = function () {
-    const keep = QUICK_TABS.slice(), tab = this.qTab, box = $('quick'), f = Nav.cur && box.contains(Nav.cur) && Nav.cur.dataset.q, seen = box.dataset.view;
-    const L = tab === 'duo' ? keep.filter((t) => t[0] === 'duo') : keep.filter((t) => t[0] !== 'duo' && t[0] !== 'online' && t[0] !== (tab === 'week' ? 'daily' : 'week') && t[0] !== (tab === 'duel' ? 'elim' : 'duel') && t[0] !== (tab === 'hall' ? 'fun' : 'hall'));          // un seul onglet « Défis », un seul « Survie et duels », un seul « Kart fun » (avec la soirée en salle)
-    QUICK_TABS.length = 0; QUICK_TABS.push(...L);
-    try { rq.apply(this, arguments); } finally { QUICK_TABS.length = 0; QUICK_TABS.push(...keep); }
-    box.classList.toggle('qone', tab === 'duo'); box.classList.toggle('stage', this.qStage()); box.dataset.view = this.qView;
-    if (f && Nav.dev !== 'mouse' && Nav.dev !== 'touch' && !Nav.cur.isConnected) {
-const see = (q) => [...box.querySelectorAll(q)].find((x) => x.offsetParent);          // la liste refermée reste dans la page, cachée
-      const e = (this.qView && seen !== this.qView && see('.qmain .on[data-q]')) || see('[data-q="' + CSS.escape(f) + '"]') || (seen && see('[data-q="view:' + seen + '"]'));
-      if (e) Nav.focus(e);
-    }
-  };
-  /* l'ancien onglet « En ligne » : le salon ou le menu Multijoueur */
-  const sq = G.showQuick;
-  G.showQuick = function (tab) {
-    if (tab === 'online') { this.hub = 'multi'; this.showM2(NetRoom.on ? 'room' : 'multi'); return; }
-    return sq.apply(this, arguments);
-  };
   /* course en ligne : les écrans du calque se ferment au départ */
   const nb = NetRace.begin;
   NetRace.begin = function (Gm) {

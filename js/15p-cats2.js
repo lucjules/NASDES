@@ -4,7 +4,6 @@
    rallycross : surface mixte, tour joker obligatoire (couloir intérieur plus lent) · formule électrique : batterie, récupération
    au freinage, mode attaque (2 fois, touche X ou bouton) · drift : points de glisse (angle × vitesse × enchaînement), classement aux points ·
    derby : dégâts ×2,2, voiture détruite à 100 %, le dernier qui roule gagne · plateau réduit selon la catégorie ·
-   écran Course rapide : les catégories fun dans un menu coulissant.
    ===================================================================== */
 const DriftScore = { combo: 1, t: 0, calm: 0, pts: 0, tip: false };
 /* refonte R14 · budget d'énergie de la formule électrique. Comme en vrai, la batterie ne suffit pas à faire toute la course à fond :
@@ -193,22 +192,4 @@ Object.assign(Game, {
   const fe = document.createElement('div'); fe.id = 'feHud'; fe.hidden = true; fe.innerHTML = '<span></span><button type="button" data-atk="1">' + T('ATTAQUE') + '</button>'; document.body.appendChild(fe);
   fe.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); Game.attack(); });
   const dh = document.createElement('div'); dh.id = 'driftHud'; dh.hidden = true; document.body.appendChild(dh);
-  /* écran Course rapide : catégories fun dans un menu coulissant */
-  G.qCats = function (q) {
-    const all = this.quickOpen && (this.qmTab() || this.qTab === 'tt') ? CATEGORIES.filter((k) => this.qmCat(k)) : CATEGORIES, fun = all.filter((k) => k.fun);          // élimination, duels : sans derby ni drift
-    let h = all.filter((k) => !k.fun).map((k) => {
-      const ok = true, play = catFree(k), tip = !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
-      return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + catLogo(k.id, 'sm') + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</div>';
-    }).join('');
-    const onFun = fun.some((k) => k.id === q.cat);
-    h += '<div class="qcat funbtn' + (onFun ? ' on' : '') + '" data-q="funmenu:1" role="button" aria-expanded="' + (this.funOpen ? 'true' : 'false') + '">' + T('Catégories fun') + ' ▸</div>';
-    h += '<div class="fundrawer' + (this.funOpen ? ' open' : '') + '" aria-hidden="' + (this.funOpen ? 'false' : 'true') + '"><div class="fdh"><b>' + T('Catégories fun') + '</b><span class="chip" data-q="funmenu:0" role="button">' + T('Fermer') + '</span></div>' +
-      fun.map((k) => '<div class="qcat' + (q.cat === k.id ? ' on' : '') + '" data-q="cat:' + k.id + '" role="button"><b>' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</b><small>' + escH(T(k.desc)) + '</small></div>').join('') + '</div>';
-    return h;
-  };
-  const qa = G.quickAct; G.quickAct = function (a, el) {
-    if (a === 'funmenu:1' || a === 'funmenu:0') { this.funOpen = a.endsWith('1'); this.renderQuick(); return; }
-    if (/^cat:/.test(a) && this.funOpen) this.funOpen = false;
-    return qa.call(this, a, el);
-  };
 }

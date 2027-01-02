@@ -112,7 +112,7 @@ const Game = {
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
     tap('tCont', () => this.titleEnter()); tap('tStory', () => this.showCareers()); tap('crBack', () => { this.hideCareers(); this.showTitle(); });
     /* la barre des menus (#mbar) : les mêmes six entrées sur l'accueil et sur Course rapide */
-    for (const id of ['tHome', 'tQuick', 'tMulti', 'tEditor', 'tGar', 'tSettings']) tap(id, () => this.menuGo(id));
+    for (const id of ['tHome', 'tQuick', 'tFun', 'tMulti', 'tGar', 'tSettings']) tap(id, () => this.menuGo(id));
     $('crList').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-cr]') : null; if (!c) return; e.preventDefault(); e.stopPropagation(); this.careerAct(c.dataset.cr, c.dataset.id, c); });
     tap('qkBack', () => this.quickBack());
     $('quick').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-q]') : null; if (!c) return; e.preventDefault(); this.quickAct(c.dataset.q, c); });
@@ -1426,7 +1426,7 @@ const Game = {
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
     if (this.newcOpen) { this.ncNext(); return; }
     if (this.seasonOpen) { this.seasonNext(); return; }
-    if (this.quickOpen) { this.quickGo(); return; }
+    if (this.quickOpen) { this.quickEnter(); return; }
     if (this.titleOpen) { this.titleEnter(); return; }
     if (this.careersOpen) { this.titleEnter(); return; }
     if (this.hubOpen) { this.hubEnter(); return; }
@@ -1803,7 +1803,7 @@ const Game = {
     this.toast(T('Rétroviseur : {n}', { n: T(['Auto', 'Oui', 'Non'][o.mirror]) }), 1200);
   },
   render() {
-    if (this.careersOpen || this.settingsOpen || (this.quickOpen && ((this.qView && this.qView !== 'era') || !this.qStage()))) return;           // écrans opaques : inutile de dessiner la scène en dessous
+    if (this.careersOpen || this.settingsOpen || (this.quickOpen && !this.qStage())) return;           // écrans opaques : inutile de dessiner la scène en dessous
     const cam = this.camera, p = this.player; Miroir.regle(!!Track.def.flip && !Showroom.montre(this));          // version en miroir : l'image est retournée (02c-miroir.js)
     if (Podium.scene) Podium.frame(cam); else if (Photo.on) Photo.apply(cam); else Vues.frame();
     this.sky.position.copy(cam.position);

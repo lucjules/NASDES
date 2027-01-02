@@ -391,7 +391,7 @@ Object.assign(HIST_END, {
 Object.assign(HIST_MAIL, {
   a1: ['Marcel Aubry', HT('Ovales courts', 'Short ovals'), HT('Une saison en Legends sur les ovales courts. Rendez-vous au garage à sept heures. Apporte des gants.', 'A season in Legends on short ovals. Garage at seven. Bring gloves.')],
   a2: ['Claire Dumas', HT('Late models', 'Late models'), HT('Des ovales plus grands, des voitures plus lourdes. Les relances se gagnent au pare-chocs.', 'Bigger ovals, heavier cars. Restarts are won with the bumper.')],
-  a4: ['Sam', HT('Camions', 'Trucks'), HT('De grands ovales. Une tonne et demie : freine tôt, sors fort, et reste dans l\'aspiration.', 'Big ovals. A tonne and a half: brake early, exit hard, stay in the draft.')],
+  a4: ['Sam', HT('Pick-up', 'Pickups'), HT('De grands ovales. Une tonne et demie : freine tôt, sors fort, et reste dans l\'aspiration.', 'Big ovals. A tonne and a half: brake early, exit hard, stay in the draft.')],
   a5r: ['Claire Dumas', HT('Stock-car · Régionale', 'Stock car · Regional'), HT('Des courses en manches avec points. Les premiers montent en Nationale.', 'Stage racing with points. The top finishers move up to National.')],
   a5n: ['Claire Dumas', HT('Stock-car · Nationale', 'Stock car · National'), HT('Les premiers montent en Élite. Les sponsors regardent.', 'The top finishers move up to the Elite. Sponsors are watching.')],
   a5e: ['Claire Dumas', HT('Stock-car · Élite', 'Stock car · Elite'), HT('Une phase finale en fin de saison : huit pilotes, mille points chacun, dix de plus par victoire.', 'Playoffs late in the season: eight drivers, a thousand points each, ten more per win.')]
