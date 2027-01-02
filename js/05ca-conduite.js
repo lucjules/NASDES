@@ -58,6 +58,7 @@ const Conduite = (() => {
   return { apply, fiche };
 })();
 Object.assign(I18N.en, {
+  'Tu tiens bien la voiture. Envie d\'essayer la boîte manuelle ? Réglages, Pilotage.': 'You handle the car well. Want to try the manual gearbox? Settings, Driving.',
   'très vif': 'very lively', 'direct': 'direct', 'sans suspension': 'no suspension', 'Il répond au quart de seconde et sent chaque bosse. Garde de la vitesse, il repart doucement.': 'It answers in a split second and feels every bump. Keep your speed up: it picks up slowly.',
   'légère': 'light', 'précise': 'precise', 'peu de puissance': 'low power', 'Une petite monoplace d\'école : elle se place au centimètre, et chaque freinage raté se voit.': 'A small school single-seater: you place it to the inch, and every missed braking point shows.',
   'rapide': 'fast', 'collée en courbe': 'glued in fast corners', 'nerveuse en sortie': 'twitchy on exit', 'Presque une Grand Prix : beaucoup d\'appui dans les grandes courbes, peu de marge dans les épingles.': 'Almost a Grand Prix car: lots of downforce in fast corners, little margin in hairpins.',

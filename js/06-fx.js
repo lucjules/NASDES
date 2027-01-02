@@ -283,7 +283,11 @@ const CarFx = (() => {
     const dn = FX.dens * (dc > 80 ? 0.45 : dc > 40 ? 0.7 : 1), n = flow(c, '_fxS', w * (6 + 40 * v) * sm * own * dt * dn), far = dc > 60 ? 1.4 : 1;
     for (let i = 0; i < n; i++) {
       const sd = rnd() < 0.5 ? 1 : -1, q = at(c, sd * W.rx * (0.35 + rnd() * 0.85), W.rz - 0.5 - rnd(), sn, cs), g = rnd() * 0.06, u = rnd() * dt;
-      FX.smoke(q[0] - c.vx * u, c.y + 0.3 + rnd() * 0.3, q[1] - c.vz * u, c.vx * 0.62 + (rnd() - 0.5) * 2.2, 1.1 + (1.4 + 3.2 * rnd()) * v, c.vz * 0.62 + (rnd() - 0.5) * 2.2, (0.5 + 0.5 * v) * sm * far * (0.8 + rnd() * 0.5), 0.8 + rnd() * 0.8, 0.9 + g, 0.93 + g, 0.95 + g * 0.8, (0.18 + 0.22 * v) * (0.5 + 0.5 * w), K.MIST);
+      FX.smoke(q[0] - c.vx * u, c.y + 0.3 + rnd() * 0.3, q[1] - c.vz * u, c.vx * 0.62 + (rnd() - 0.5) * 2.2, 1.1 + (1.4 + 3.2 * rnd()) * v, c.vz * 0.62 + (rnd() - 0.5) * 2.2, (0.5 + 0.5 * v) * sm * far * (0.8 + rnd() * 0.5), 0.8 + rnd() * 0.8, 0.9 + g, 0.93 + g, 0.95 + g * 0.8, (0.18 + 0.22 * v) * (0.5 + 0.5 * w) * (c === Game.player ? 1 : 1.45), K.MIST);
+    }
+    if (c.fq > 0.25 && spd > 12 && dc < 70) {          // flaque : deux gerbes d'eau de chaque côté
+      const ne = flow(c, '_fxQ', 130 * c.fq * (0.4 + v) * sm * dt * dn);
+      for (let i = 0; i < ne; i++) { const sd = rnd() < 0.5 ? 1 : -1, q = at(c, sd * W.rx, rnd() < 0.5 ? W.fz : W.rz, sn, cs), o = sd * (2.5 + rnd() * 5); FX.smoke(q[0], c.y + 0.15, q[1], c.vx * 0.5 + cs * o, 1.8 + rnd() * 3.2, c.vz * 0.5 - sn * o, 0.2 + rnd() * 0.35, 0.7, 0.86, 0.9, 0.95, 0.5, K.MIST); }
     }
     if (dc > 45) return;
     const nd = flow(c, '_fxR', w * (8 + 44 * v) * sm * dt * dn);

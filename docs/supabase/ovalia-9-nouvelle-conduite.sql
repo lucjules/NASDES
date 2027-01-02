@@ -1,16 +1,14 @@
 -- OVALIA · 9 · nouvelle conduite (grande refonte 1.1, janvier 2027, docs/CONDUITE.md)
--- Les voitures roulent à leur vraie vitesse : les temps d'avant, plus rapides, seraient imbattables.
--- 1. les anciens temps sont COPIÉS dans ovalia_times_avant_2027, puis les classements repartent de zéro ;
--- 2. temps de référence, temps le plus court possible, pointe et longueur sont remesurés (tools/harness/planchers.js).
--- Peut être relancé sans risque : la copie et la remise à zéro ne se font qu'une fois.
--- Revenir en arrière : insert into public.ovalia_times select * from public.ovalia_times_avant_2027 on conflict do nothing;
+-- Les voitures roulent à leur vraie vitesse : temps de référence, temps le plus court possible, pointe et longueur sont remesurés
+-- (tools/harness/planchers.js). Aucun temps de joueur n'est touché : les classements étaient vides le 2 janvier 2027.
+-- Les anciennes valeurs sont gardées dans ovalia_refs_avant_2027. Revenir en arrière : docs/CONDUITE.md, « Classements du monde ».
+-- Peut être relancé sans risque.
 begin;
 do $$ begin
-  if to_regclass('public.ovalia_times_avant_2027') is null then
-    create table public.ovalia_times_avant_2027 as table public.ovalia_times;
-    alter table public.ovalia_times_avant_2027 enable row level security;
-    revoke all on public.ovalia_times_avant_2027 from anon, authenticated;
-    delete from public.ovalia_times where board like 'tt:%' or board like 'wk:%';
+  if to_regclass('public.ovalia_refs_avant_2027') is null then
+    create table public.ovalia_refs_avant_2027 as table public.ovalia_refs;
+    alter table public.ovalia_refs_avant_2027 enable row level security;
+    revoke all on public.ovalia_refs_avant_2027 from anon, authenticated;
   end if;
 end $$;
 -- tableau, temps au tour réel (ms), plancher (ms), pointe la plus favorable (m/s), longueur (m)

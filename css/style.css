@@ -2327,6 +2327,7 @@ body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:min(var(--msg,100
 :is(#toast,#warn,#cash,#enduClock):not(.lfree){white-space:normal;text-align:center}
 #banner{left:50%;right:auto;width:max-content;transform:translateX(-50%)}#banner.long{left:50%;right:auto}
 #toast{width:max-content;border-radius:16px}
+@media (max-height:400px){body:is(.txt1,.txt2).touch #toast:not(.lfree){padding:4px 10px;line-height:1.15;letter-spacing:0;font-size:12.5px}}          /* petit téléphone et grand texte : le message restait caché, faute de place (4 lignes, 120 px) ; 12,5 px × 1,3 = 16 px à l'écran */
 /* menus, carrière et résultats : le message passe devant la page ouverte (avant : « Pas assez d'argent », « Replay gardé » ou « Les autres roulent encore : si tu pars… » restaient cachés derrière) */
 :is(body.inmenu,body.resopen) #toast{z-index:16;top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;background:#1a2238;border:1px solid rgba(255,255,255,.22);box-shadow:0 6px 24px rgba(0,0,0,.55)}
 @media (max-height:460px){#mirror:not(.lfree){width:min(24vw,250px)}body.duo.touch #tvFlag{font-size:11px;padding-left:8px;padding-right:8px}#lights{gap:4px}#lights b{font-size:11px;line-height:1.15}#lights i::before,#lights i::after{width:15px;height:15px}#tuto{padding:7px 12px;gap:3px;width:min(430px,92vw)}#tuto span{font-size:14px;line-height:1.2}#banner.long{font-size:26px}}
