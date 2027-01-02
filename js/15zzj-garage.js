@@ -12,7 +12,7 @@
    ===================================================================== */
 const Garage = (() => {
   const FIELD = { c: 'Peinture', a: 'Accent', pat: 'Motif', bc: 'Couleurs libres', ac: 'Couleurs libres', font: 'Police', wing: 'Aileron', hpat: 'Décor du casque', rimSt: 'Modèle de jantes', gst: 'Gants' };
-  const achName = (id) => { if (id.startsWith('kit_ep_')) return needText(id); if (id.startsWith('kit_')) return 'à acheter en carrière (Mon argent)'; const a = typeof ACH !== 'undefined' ? ACH.find((q) => q.id === id) : null; return a ? a.name : id; };
+  const achName = (id) => { if (/^(kit_ep|niv)_/.test(id)) return needText(id); if (id.startsWith('kit_')) return T('à acheter en carrière (Mon argent)'); const a = typeof ACH !== 'undefined' ? ACH.find((q) => q.id === id) : null; return a ? T(a.name) : id; };          // déjà traduit
   const fieldName = (k) => FIELD[k] || k;
   /* ---------- collection ---------- */
   function collection(meta) {
@@ -32,7 +32,7 @@ const Garage = (() => {
     let h = '<div class="pcard coll" data-gs="coll"><h3>' + T('COLLECTION') + ' · ' + got + '/' + all + '</h3><div class="collbar"><i style="width:' + Math.round(got / all * 100) + '%"></i></div>';
     for (const g of C) {
       const n = g.items.filter((x) => x.ok).length, lock = g.items.filter((x) => !x.ok);
-      h += '<div class="collrow"><b>' + T(g.name) + '</b><em>' + n + '/' + g.items.length + '</em>' + (lock.length ? '<span>' + lock.map((x) => '🔒 ' + escH(T(x.name)) + ' <small>' + escH(T(achName(x.need))) + '</small>').join(' · ') + '</span>' : '<span class="all">' + T('tout gagné') + '</span>') + '</div>';
+      h += '<div class="collrow"><b>' + T(g.name) + '</b><em>' + n + '/' + g.items.length + '</em>' + (lock.length ? '<span>' + lock.map((x) => '🔒 ' + escH(T(x.name)) + ' <small>' + escH(achName(x.need)) + '</small>').join(' · ') + '</span>' : '<span class="all">' + T('tout gagné') + '</span>') + '</div>';
     }
     h += '<div class="note">' + T('Presque tout se gagne en course : victoires, titres, défis et licences. Seuls quatre casques s\'achètent, avec l\'argent d\'une carrière. Aucune livrée ne change les performances.') + '</div></div>';
     const R = rules(G, null, null, null, true);
@@ -108,7 +108,7 @@ const Garage = (() => {
   }
   function act(G, a) {
     const i = a.indexOf(':'), op = a.slice(3, i), v = a.slice(i + 1);
-    if (op === 'face') { G.visageGo(); return; } if (op === 'turn') turn(+v * 0.5); else if (op === 'view') { view(v); G.renderPanel(); } else if (['see', 'drive', 'fun', 'wear'].includes(op)) MesVoitures.act(G, op, v);
+    if (op === 'face') { G.visageGo(); return; } if (op === 'turn') turn(+v * 0.5); else if (op === 'view') { view(v); G.renderPanel(); } else if (['see', 'drive', 'fun', 'wear', 'buy', 'edbuy'].includes(op)) MesVoitures.act(G, op, v);
     else if (op === 'car') { const [b, j] = v.split('='); if (!MODELES[b]) return; V.kind = b; V.show = ''; Modeles.pick(G, b, +j); G.applyPaint(); G.persist(); G.renderPanel(); }
     else if (op === 'tab') { cur = v; if (v !== 'mine') V.show = ''; view(v === 'pilot' ? 'helmet' : 'all'); G.renderPanel(); $('panel').querySelector('.cols').scrollTop = 0; }
   }

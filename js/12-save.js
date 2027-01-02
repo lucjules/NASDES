@@ -58,8 +58,10 @@ const Save = (() => {
        programmes d'essais faits, statistiques par saison, et `legacy` : ce qu'était la carrière avant la refonte
        (propriétaire d'écurie, mode manager, saison d'histoire), pour la conversion du lot R5.
      - box.garage (garage, lot R11) : éléments cosmétiques possédés, équipés, codes de livrée enregistrés.
+     v7 (docs/SAUVEGARDE.md) : carrière.rt (nouvelle carrière, 13u-palmares.js), box.hall (palmarès des carrières arrêtées), meta.lv, meta.et, meta.ct
+     (niveau de joueur, étoiles, comptes par catégorie : 13t-niveau.js).
      Une sauvegarde v3 est convertie à la lecture ; sa copie brute est gardée une fois pour toutes sous KEY + '.v3'. */
-  const SAVE_V = 6, GARAGE_SLOTS = ['livery', 'rims', 'helmet', 'suit', 'gloves', 'number', 'font'];
+  const SAVE_V = 7, GARAGE_SLOTS = ['livery', 'rims', 'helmet', 'suit', 'gloves', 'number', 'font'];
   function sanDc(c, o) {
     const NT = typeof TEAMS !== 'undefined' ? TEAMS.length : 10, d = c && c.dc && typeof c.dc === 'object' ? c.dc : null;
     if (!d) {                          // v3 -> v4 : déduit de la carrière existante
@@ -158,6 +160,7 @@ const Save = (() => {
     o.t = Temps.san(c.t, o); o.perso = Argent.sanPerso(c.perso); if (!c.t) Argent.onePurse(o, c.rd);          // le jour de la saison (13o-temps.js) ; ce que le pilote s'est offert ; carrières d'avant la monnaie unique
     o.ballast = {}; if (c.ballast && typeof c.ballast === 'object') for (const id of Object.keys(c.ballast).slice(0, 40)) { const kg = int(c.ballast[id], 0, 60, 0); if (kg && /^\d+$/.test(id)) o.ballast[id] = kg; }          // volet D : lest de succès tourisme de la manche suivante
     o.rr = Array.isArray(c.rr) ? c.rr.slice(0, 60).map((x) => [int(Array.isArray(x) ? x[0] : 0, 0, 99, 0), int(Array.isArray(x) ? x[1] : 0, 0, 9999, 0)]) : [];          // refonte R7 : résultat (place, points) de chaque manche de la saison
+    if (typeof Route !== 'undefined') { const rt = Route.san(c.rt); if (rt) o.rt = rt; }          // v7 : route, étapes, époque et lignée de la nouvelle carrière ; absent : carrière d'avant
     return o;
   }
   function sanMetaCareer(c, o) {       // pilotes, écuries, histoire, palmarès, développement : tout est borné
@@ -207,6 +210,7 @@ const Save = (() => {
     if (m.cups && typeof m.cups === 'object') { o.cups = {}; for (const d of DISCIPLINES) { const c = m.cups[d.id]; if (c && typeof c === 'object') { const pts = {}; if (c.pts && typeof c.pts === 'object') for (const id of Object.keys(c.pts).slice(0, 40)) pts[int(+id, 0, 99, 0)] = int(c.pts[id], 0, 99999, 0); o.cups[d.id] = { r: int(c.r, 0, 5, 0), pts, best: int(c.best, 0, 3, 0) }; } } }
     if (m.daily && typeof m.daily === 'object') o.daily = { d: int(m.daily.d, 0, 99999999, 0), best: int(m.daily.best, 0, 3, 0), n: int(m.daily.n, 0, 9999, 0) };
     if (!Ach.paintOk(o, o.paint.c)) o.paint.c = 0; if (o.paint.bc >= 0 && !Ach.freeColOk(o, o.paint.bc)) o.paint.bc = -1; if (o.paint.ac >= 0 && !Ach.freeColOk(o, o.paint.ac)) o.paint.ac = -1;          // accent libre contrôlé comme la carrosserie (N-C22)
+    if (typeof Progres !== 'undefined') Progres.san(m, o);          // niveau de joueur, étoiles, comptes par catégorie (13t-niveau.js)
     if (!Ach.classOk(o, o.klass)) o.klass = 0;          // jamais une classe non débloquée (était avalé par le commentaire ci-dessus)          // volet C : la couleur libre ne reproduit plus une peinture verrouillée      // jamais une peinture ou une classe non débloquée
     return o;
   }
@@ -334,8 +338,8 @@ const Save = (() => {
     ownKeys() { return Reflect.ownKeys(box.opt); },
     getOwnPropertyDescriptor(_, k) { return k in box.opt ? { value: this.get(_, k), enumerable: true, configurable: true, writable: true } : undefined; }
   });
-  const emptyBox = () => ({ v: SAVE_V, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '', stories: [], garage: sanGarage4(null) });
-  const known = (d) => !!(d && typeof d === 'object' && (d.v === 3 || d.v === 4 || d.v === 5 || d.v === SAVE_V));          // v3, v4 : converties à la lecture
+  const emptyBox = () => ({ v: SAVE_V, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '', stories: [], garage: sanGarage4(null), hall: [] });
+  const known = (d) => !!(d && typeof d === 'object' && (Number.isInteger(d.v) && d.v >= 3 && d.v <= SAVE_V));          // v3 à v6 : converties à la lecture
   function sanBox(d) {
     const b = emptyBox(); if (!known(d)) return b;
     b.opt = sanOpt(d.opt); b.keys = sanKeys(d.keys); b.pad = sanPad(d.pad); b.meta = sanMeta(d.meta); b.quick = sanQuick(d.quick);
@@ -344,6 +348,7 @@ const Save = (() => {
     if (Array.isArray(d.careers)) for (const c of d.careers.slice(0, MAX_CAREERS)) { const o = sanCareer(c); if (!o.started) continue; if (!o.id || seen[o.id]) o.id = newId(); seen[o.id] = 1; b.careers.push(o); }
     b.cur = b.careers.some((c) => c.id === d.cur) ? d.cur : '';
     b.stories = typeof histSan === 'function' ? histSan(d.stories) : [];          // emplacements d'histoire (lot 6, 15zq-histoire.js)
+    if (typeof Palmares !== 'undefined') b.hall = Palmares.san(d.hall);          // v7 : palmarès des carrières arrêtées
     b.garage = sanGarage4(d.garage);                                              // refonte R0 : garage (v4)
     if ((d.v | 0) < 5 && typeof Pilote !== 'undefined') for (const o of b.careers) b.garage.credits += Pilote.migrate(o);          // refonte R5 : carrières de pilote ; l'argent devient réputation et crédits cosmétiques
     /* refonte R6 : plus de mode Histoire à part. Chaque histoire devient une carrière de pilote (sa saison en cours, ou une carrière
@@ -371,13 +376,17 @@ const Save = (() => {
       if (df === 0 && c.aids.assist === 2) c.aids.assist = -1;
       if (df === 2) { if (c.aids.assist === 0) c.aids.assist = -1; if (c.aids.hint === 0) c.aids.hint = -1; }
     }
+    if ((d.v | 0) < 7 && typeof Progres !== 'undefined') {          // v7 : ce qui a déjà été joué donne un niveau, des étoiles et des trophées de catégorie ; et la fin des carrières d'aujourd'hui est annoncée dans leur boîte
+      Progres.migrate(b.meta, b.quick);
+      for (const c of b.careers) if (c.inbox) Career2.mail(c, 'OVALIA', 'Une nouvelle carrière se prépare', 'Elle arrivera dans une prochaine grande mise à jour. Ce jour-là, cette carrière s\'arrêtera : profites-en ! Ton palmarès, tes trophées, tes records et tes livrées resteront.');
+    }
     return b;
   }
   const newId = () => 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   /* lecture au lancement (audit 6) : une sauvegarde valide est d'abord copiée en secours ; une sauvegarde abîmée ou d'une ancienne version
      n'est plus effacée en silence : elle est gardée à part, la copie de secours est rechargée si elle existe, et un message le dit (note) */
   let note = '';
-  const BAK = KEY + '.secours', BROKEN = KEY + '.abimee', OLD = KEY + '.ancienne', V3 = KEY + '.v3', SUM = KEY + '.sum';
+  const BAK = KEY + '.secours', BROKEN = KEY + '.abimee', OLD = KEY + '.ancienne', SUM = KEY + '.sum';
   /* somme de contrôle (FNV-1a) de la sauvegarde locale et des exports : détecte une copie tronquée ou abîmée
      avant de l'adopter. Les anciennes sauvegardes sans somme restent acceptées (compatibilité). */
   const checksum = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
@@ -388,7 +397,7 @@ const Save = (() => {
     /* somme présente mais fausse : le fichier est abîmé même s'il se lit ; on repart de la copie de secours si elle est saine */
     if (known(d)) { const sum = LS.getItem(SUM); if (sum && sum !== checksum(raw)) { let b = null; try { const r2 = LS.getItem(BAK), d2 = r2 && JSON.parse(r2); if (known(d2)) b = sanBox(d2); } catch (e) { b = null; } if (b) { try { LS.setItem(BROKEN, raw); } catch (e) { /* stockage plein */ } note = 'brokenBak'; return b; } } }
     if (known(d)) {
-      if (d.v === 3 || d.v === 4 || d.v === 5) { const K = d.v === 3 ? V3 : KEY + '.v' + d.v; try { if (LS.getItem(K) == null) LS.setItem(K, raw); } catch (e) { /* stockage plein */ } }          // copie brute de l'ancienne version (v3 : R0, v4 : R5), jamais écrasée          // refonte R0 : copie brute de la v3, jamais écrasée
+      if (d.v < SAVE_V) { const K = KEY + '.v' + d.v; try { if (LS.getItem(K) == null) LS.setItem(K, raw); } catch (e) { /* stockage plein */ } }          // copie brute de l'ancienne version (v3 : R0, v4 : R5), jamais écrasée          // refonte R0 : copie brute de la v3, jamais écrasée
       try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ }
       if ((d.opt && d.opt.formV !== 1 && d.opt.formation == null) || (d.quick && d.quick.last && d.quick.last.mstopV !== 1 && d.quick.last.mstop == null)) note = 'mig';          // N-B8 : tour de formation / arrêt obligatoire activés par migration, on le dit une fois
       return sanBox(d);
@@ -417,13 +426,17 @@ const Save = (() => {
     c.id = newId(); c.created = c.played = Date.now(); box.careers.unshift(c); if (box.careers.length > MAX_CAREERS) { truncated += box.careers.length - MAX_CAREERS; box.careers.length = MAX_CAREERS; } box.cur = c.id; draft = null;
   }
   let bakAt = 0;
+  /* plus de place : les copies des très anciennes versions s'en vont d'abord, une par une ; la partie passe avant */
+  function put(LS, raw) {
+    for (const v of [3, 4, 5, 6, 0]) { try { LS.setItem(KEY, raw); return; } catch (e) { const k = KEY + '.v' + v; if (!v) throw e; LS.removeItem(k); } }
+  }
   function write() {
     try {
       const LS = window.localStorage, raw = JSON.stringify(box), prev = LS.getItem(KEY);
       /* copie de secours tournante pendant la session (au plus toutes les 10 s, et seulement si l'ancienne
          version est lisible) : une corruption en cours de partie ne coûte plus toute la session */
       if (prev && prev !== raw && Date.now() - bakAt > 10000) { try { if (known(JSON.parse(prev))) { LS.setItem(BAK, prev); bakAt = Date.now(); } } catch (e) { /* ancienne copie illisible : on garde le secours actuel */ } }
-      LS.setItem(KEY, raw); try { LS.setItem(SUM, checksum(raw)); } catch (e) { /* la sauvegarde passe avant sa somme */ }
+      put(LS, raw); try { LS.setItem(SUM, checksum(raw)); } catch (e) { /* la sauvegarde passe avant sa somme */ }
       ok = true;
     } catch (e) { ok = false; }
     return ok;
@@ -437,9 +450,14 @@ const Save = (() => {
   const careers = () => box.careers.slice().sort((a, b) => b.played - a.played);
   function selectCareer(id) { const c = box.careers.find((x) => x.id === id); if (!c) return null; box.cur = id; draft = null; c.played = Date.now(); write(); return c; }
   function newDraft(cat) { box.cur = ''; draft = careerDefaults(); draft.cat = cat || 'stock'; return draft; }
-  function deleteCareer(id) { const i = box.careers.findIndex((x) => x.id === id); if (i < 0) return false; box.careers.splice(i, 1); if (box.cur === id) { box.cur = ''; draft = null; } write(); return true; }
+  /* le palmarès d'une carrière qui s'arrête reste dans la salle des trophées (13u-palmares.js) */
+  function archive(c, why) { if (!Palmares.worth(c)) return; const p = Palmares.of(c, why); if (p) box.hall = [p].concat(box.hall.filter((x) => x.id !== p.id)).slice(0, Palmares.MAX); }
+  function forgetHall(id) { const n = box.hall.length; box.hall = box.hall.filter((x) => x.id !== id); return n !== box.hall.length && write(); }
+  /* phase 3, quand la nouvelle carrière sera là : les carrières d'avant s'arrêtent, leur palmarès reste. Rien ne l'appelle encore */
+  function retireOld() { const L = box.careers.filter(Route.old); for (const c of L) { archive(c, 'new'); box.careers.splice(box.careers.indexOf(c), 1); if (box.cur === c.id) { box.cur = ''; draft = null; } } if (L.length) write(); return L.length; }
+  function deleteCareer(id) { const i = box.careers.findIndex((x) => x.id === id); if (i < 0) return false; archive(box.careers[i]); box.careers.splice(i, 1); if (box.cur === id) { box.cur = ''; draft = null; } write(); return true; }
   /* B16 : annuler une suppression (la copie vient de la liste, elle est déjà bornée par sanCareer) */
-  function restoreCareer(c) { if (!c || typeof c !== 'object' || !/^[a-z0-9]{4,24}$/.test(c.id || '') || box.careers.length >= MAX_CAREERS || box.careers.some((x) => x.id === c.id)) return false; box.careers.unshift(JSON.parse(JSON.stringify(c))); write(); return true; }
+  function restoreCareer(c) { if (!c || typeof c !== 'object' || !/^[a-z0-9]{4,24}$/.test(c.id || '') || box.careers.length >= MAX_CAREERS || box.careers.some((x) => x.id === c.id)) return false; box.careers.unshift(JSON.parse(JSON.stringify(c))); box.hall = box.hall.filter((x) => x.id !== c.id); write(); return true; }
   /* « tout effacer » local : toutes les clés du jeu (partie, secours, anciennes versions, jeton de session,
      invité, bienvenue, file d'envoi, défi, bloqués, signalements…), pas seulement la partie. Le compte et la
      sauvegarde EN LIGNE ne sont pas touchés ici : c'est Mon compte → Supprimer mon compte. */
@@ -521,7 +539,7 @@ const Save = (() => {
   const raceOpt = (G) => (G && (G.netRun || G.special) ? (box.opt.drs === 1 ? COMMON_AUTO : COMMON) : (G && G.profile && G.profile.opt) || box.opt);
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
-  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: (k) => { if (k) delete over[k]; else over = {}; }, setUser, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, restoreCareer, unlocked, unlockCat, exportText, importText, importInfo, peekImport, avantImportInfo, restoreAvantImport, get truncated() { return truncated; }, clearTruncated: () => { truncated = 0; }, checksum, sanitize, sanOpt, careerDefaults, raceOpt, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
+  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: (k) => { if (k) delete over[k]; else over = {}; }, setUser, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, restoreCareer, forgetHall, retireOld, get hall() { return box.hall; }, unlocked, unlockCat, exportText, importText, importInfo, peekImport, avantImportInfo, restoreAvantImport, get truncated() { return truncated; }, clearTruncated: () => { truncated = 0; }, checksum, sanitize, sanOpt, careerDefaults, raceOpt, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
     get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box && box.careers ? box.careers.length : 0; }, writeBox: write };
 })();
 

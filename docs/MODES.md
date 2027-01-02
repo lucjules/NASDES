@@ -15,7 +15,7 @@ Inspiré des jeux de kart de Roblox. Le karting de carrière n'en change pas.
 - **Tapis de turbo** : jusqu'à 5 par tour, plus un dans chaque raccourci.
 - **Raccourcis** : jusqu'à 3 par tour. La ligne de pneus s'écarte à l'intérieur du virage, le sol est en terre, un panneau jaune l'annonce. Gain mesuré : 0,1 à 0,35 s chacun.
 - **Adversaires** : ils dérapent aussi ; les plus forts ont plus souvent le turbo. Sans déraper, on perd environ 3 s par tour sur un joueur qui dérape bien.
-- **Étoiles** : 3 pour la victoire, 2 sur le podium, 1 sinon, 0 en cas d'abandon. Elles débloquent 5 karts et 5 tenues (paliers dans `FUN`). Aucun kart ne va plus vite.
+- **Étoiles** : 3 pour la victoire, 2 sur le podium, 1 sinon, 0 en cas d'abandon. Elles vont dans la bourse commune du jeu et achètent 5 karts et 5 tenues (prix dans `FUN`). Aucun kart ne va plus vite.
 
 Pièges :
 
@@ -27,7 +27,7 @@ Pièges :
 
 ### En ligne
 
-- L'hôte ouvre « Modifier la course » et choisit le mode « Kart fun » : la catégorie, la durée, les dégâts et la conduite sont alors fixés. Le championnat en 3 ou 5 manches marche aussi. Les étoiles comptent comme hors ligne.
+- L'hôte ouvre « Modifier la course » et choisit le mode « Kart fun » : la catégorie, la durée, les dégâts et la conduite sont alors fixés. Le championnat en 3 ou 5 manches marche aussi. Les étoiles comptent comme hors ligne ([`ETOILES-ET-NIVEAU.md`](ETOILES-ET-NIVEAU.md)).
 - `NetRoom.cfg.fun` porte le choix, `Game.netFun` le garde pendant la course (`Game.qm` reste vide), et `KartFun.active()` répond pour les deux.
 - Chaque position envoyée dit aussi si le kart dérape et s'il a le turbo (trois drapeaux de `NetCodec`) ; le kart et la tenue voyagent avec la peinture (`fk`). `NET_VER` est passé à 5.
 - Anti-triche : l'arbitre permet la pointe du turbo seulement quand le turbo est annoncé, et 2,5 s après. Mesuré avec un pilote qui dérape partout et coupe par les raccourcis : jamais signalé ; pointe +30 %, téléportation et jeu accéléré : disqualifiés.

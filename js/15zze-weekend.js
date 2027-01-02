@@ -638,7 +638,7 @@ Object.assign(Game, {
       this.player.dmg = rr.dmg; this.passes = rr.passes; this.raceSpent = rr.spent;
     }
     this.updateRanking();
-    this.settleRace();          // points course + freestyle (afterRecord), argent, fans, manche avancée
+    const was = Progres.before(this); this.settleRace(); Progres.settle(this, was);          // points course + freestyle (afterRecord), argent, fans, manche avancée
     return true;
   },
   resTour() {          // appelé par Game.drawResults

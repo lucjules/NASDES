@@ -58,7 +58,8 @@ appareils, modes mélangés sauf tableaux par mode.
 
 ### Sur ton appareil
 
-Partie, réglages, touches, replays, pseudo d'invité, jeton de session si tu
+Partie (avec le palmarès des carrières effacées, à retirer dans la salle
+des trophées), réglages, touches, replays, pseudo d'invité, jeton de session si tu
 es connecté, liste de joueurs bloqués, signalements faits depuis cet
 appareil, et un petit journal des dernières erreurs du jeu (jamais envoyé ;
 copiable depuis Réglages → Partie si tu signales un bug). « Tout effacer » (Réglages → Partie) efface ces données locales
