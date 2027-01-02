@@ -44,7 +44,7 @@ const ChaseCam = {
          stock-car et GT presque inchangés. Avant : les mêmes pour un kart de 1,9 m et un camion monstre de 3,2 m de haut */
       const L = 2 * (car.hl || 2.4), H = car.head ? car.head[1] : 1.1, ks = clamp(0.45 + 0.55 * L / 4.8, 0.62, 1.3) * (car.kind === 'kart' ? 0.76 : 1),          // kart : plus près encore, on voit le pilote travailler
         kh = Math.max(0, H - 1.1) * 0.9;
-      let dist = M.dist * ks + spd * 0.025 + S.nod * 0.7 * ks, hgt = M.h * ks + kh + spd * 0.012; dist *= 1 + 0.08 * U[1]; hgt = Math.max(1.1, hgt + 0.22 * ks * U[2]); const ahead = M.ahead * ks;
+      let dist = M.dist * ks + spd * 0.025 + S.nod * 0.7 * ks, hgt = M.h * ks + kh + spd * 0.012; dist *= 1 + 0.08 * U[1]; hgt = Math.max(1.1, hgt + 0.22 * ks * U[2]); if (car.fun) { dist *= 1.14; hgt *= 1.34; } const ahead = M.ahead * ks;
       /* tunnel, pont, portique, toit d'une salle : la caméra passe dessous, et se rapproche d'autant (09c-plafonds.js) */
       const back = car.pj ? dist * Math.cos(this.heading - car.pj.th) : 0, top = car.pj ? Plafonds.at(car.pj.s - back) : 99;
       if (top < hgt) { dist *= 0.55 + 0.45 * Math.max(0, top / hgt); hgt = top; }
@@ -99,7 +99,7 @@ const ChaseCam = {
     this.regard(car, cam, mode, dt);
     // champ de vision : élargi avec la vitesse, corrigé selon le format (portrait téléphone / paysage)
     /* cockpit : champ plus serré (82° à l'arrêt, 96° au plus vite) ; avant : 96 à 116°, effet « fish-eye » et bords du halo tranchés par le plan de coupe proche */
-    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = 3 * U[0] + (mode >= 3 ? (mode === 4 ? 88 : 82) + fast * (8 + sfxF * 0.75) : (mode === 2 ? 96 : 84) + fast * (12 + sfxF) + (car.fbT > 0 && !calm ? sfxF : 0));
+    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = 3 * U[0] + (mode >= 3 ? (mode === 4 ? 88 : 82) + fast * (8 + sfxF * 0.75) : (mode === 2 ? 96 : 84) + fast * (12 + sfxF) + (car.fbT > 0 && !calm ? sfxF + (car.fun ? 3 : 0) : 0)) + (car.fun && mode < 2 ? 5 : 0);          // modes fun : plus haute, plus large, et elle s'ouvre d'un coup au turbo
     const asp = cam.aspect, vfov = clamp(2 * Math.atan(Math.tan(hfov * Math.PI / 360) / asp) * 180 / Math.PI, U[0] < 0 ? 40 : 52, 105);
     this.fovSm += (vfov - this.fovSm) * (1 - Math.exp(-dt * 5));
     /* nez, embarquées : la carrosserie est à quelques centimètres de l'objectif */

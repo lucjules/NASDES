@@ -284,6 +284,8 @@ const FILES = [
   'js/15zzzh-modes4.js',
   'js/15zzzi-argent.js',
   'js/15zzzi-kartfun.js',
+  'js/15zzzi1-moteur-fun.js',
+  'js/15zzzi2-arene-fun.js',
   'js/15zzzj-direction.js',
   'js/15zzzk-place.js',
   'js/15zzzk-soiree.js',

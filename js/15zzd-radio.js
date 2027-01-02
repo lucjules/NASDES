@@ -82,7 +82,7 @@ const Radio = (() => {
     if (!k && S.said && S.kT >= 0.5 && clearH(G)) { Chatter.radio('spotClear', null, 3, { ttl: 1.5, still: () => sideK(G) === '' && clearH(G), fact: { side: '' } }); S.said = ''; }
     // voiture arrêtée devant (après le départ : sur la grille, tout le monde est à l'arrêt)
     const R = G.race;
-    if (go && G.time - R.greenTime > 15) {
+    if (go && !p.fun && G.time - R.greenTime > 15) {
       for (const c of G.cars) {
         if (c === p || !live(c) || !slow(c)) continue;
         const ds = aheadBy(G, c); if (ds < 30 || ds > 350 || S.t - (S.wreck.get(c) || -99) < 30) continue;

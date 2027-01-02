@@ -31,7 +31,7 @@ const Progres = (() => {
 
   /* ---------- trophées de catégorie ---------- */
   const keys = () => CATEGORIES.map((k) => k.id).concat('fun');          // 'fun' : le mode Kart fun
-  const keyName = (k) => (k === 'fun' ? T('Kart fun') : T(CAT[k].name));
+  const keyName = (k) => (k === 'fun' ? T('Modes fun') : T(CAT[k].name));
   function tier(m, k) { const c = (m.ct && m.ct[k]) || [0, 0]; let n = 0; for (const t of TIERS) if (c[t[2]] >= t[3]) n++; return n; }
   const total = (m) => keys().reduce((a, k) => a + tier(m, k), 0);
   const famKeys = (f) => catGroups().filter((g) => g[0] === f).flatMap((g) => g[1].map((k) => k.id)).concat(f[0] === 'glisse' ? ['fun'] : []);
@@ -51,7 +51,7 @@ const Progres = (() => {
   function migrate(m, q) {
     const c = m.cnt || {}, B = (q && q.best) || {}; let w = 0; m.ct = {};
     const add = (k, n, v) => { if (!(n > 0) || (k !== 'fun' && !CAT[k])) return; const t = m.ct[k] || (m.ct[k] = [0, 0]); t[0] += n; t[1] += Math.min(n, v || 0); };
-    for (const k in B) { const ck = k.split(':')[0], [n, v, best] = B[k]; if (ck !== 'fun') w += v; if (best > 0) add(ck === 'fun' ? 'fun' : Epoques.catOf(ck), n, v); }          // places retenues par voiture et circuit : au moins une arrivée
+    for (const k in B) { const c0 = k.split(':')[0], ck = QMem.fun(c0) ? 'fun' : c0, [n, v, best] = B[k]; if (ck !== 'fun') w += v; if (best > 0) add(ck === 'fun' ? 'fun' : Epoques.catOf(ck), n, v); }          // places retenues par voiture et circuit : au moins une arrivée
     for (const k in m.cs || {}) add(k, m.cs[k].races, m.cs[k].wins);          // carrières
     m.lv = Math.round((c.races || 0) * 40 + (c.wins || 0) * 30 + Object.keys(m.ach).length * 25 + medals(m) * 15);
     m.et = { t: ((m.fun && m.fun.st) || 0) + medals(m) + Math.min(200, w), d: 0 };
@@ -64,7 +64,7 @@ const Progres = (() => {
   const gained = (a, b) => Math.max(0, b.med - a.med) + Math.max(0, b.db - (b.day === a.day ? a.db : 0)) + Math.max(0, b.wm - (b.wk === a.wk ? a.wm : 0));
   /* la catégorie courue */
   function catNow(G) {
-    if (KartFun.active()) return 'fun'; if (G.mode === 'career' && !G.special && G.career) return G.career.cat;
+    if (Fun.active()) return 'fun'; if (G.mode === 'career' && !G.special && G.career) return G.career.cat;
     if (!G.special && !G.netRun && Save.quick.last && CAT[Save.quick.last.cat]) return Save.quick.last.cat;
     const d = G.curDisc && G.curDisc.id, k = CATEGORIES.find((c) => c.disc === d); return k ? k.id : '';
   }

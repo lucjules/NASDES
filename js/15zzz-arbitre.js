@@ -71,18 +71,19 @@ const Arbitre = (() => {
     [Game, 'frameStep'], [Game, 'step'], [Game, 'loadFrame'], [Game, 'racePre'], [Game, 'racePost'], [Game, 'tickSystems'], [Game, 'onPlayerLap'], [Game, 'olRecord'], [Game, 'olWeek'], [Game, 'settleSpecial'], [Game, 'setPause'],
     [typeof Boards !== 'undefined' ? Boards : null, 'queueTime'], [typeof Boards !== 'undefined' ? Boards : null, 'queueWeek'], [typeof Boards !== 'undefined' ? Boards : null, 'flush'], [Online, 'rpc'], [Online, 'push'], [NetRoom, 'create'], [NetRoom, 'join'],
     [Track, 'project'], [Track, 'surfaceAt'], [Track, 'wrapDelta'], [Track, 'wrap'], [Track, 'slopeAt'], [Track, 'inPit'], [Track, 'gravelAt'],
-    [Conduite, 'apply'], [PU, 'perf'], [Mech, 'perf'], [Mech, 'step'], [Pieces, 'perf'], [Gearbox, 'step'], [AI, 'control'], [CatchUp, 'update'],
+    [Conduite, 'apply'], [Fun, 'perf'], [Fun, 'step'], [Fun, 'fit'], [PU, 'perf'], [Mech, 'perf'], [Mech, 'step'], [Pieces, 'perf'], [Gearbox, 'step'], [AI, 'control'], [CatchUp, 'update'],
     [NetRace, 'pre'], [NetRace, 'post'], [NetRace, 'onState'], [NetRace, 'onFin'], [NetRace, 'onEnd'], [NetRace, 'hostEnd'], [NetCodec, 'encode'], [NetCodec, 'decode'],
     [KartFun, 'perf'], [KartFun, 'step'], [KartFun, 'boost'], [KartFun, 'lane'], [NetPeer.prototype, 'send'], [NetPeer.prototype, 'sendState'], [NetTrack.prototype, 'push'], [NetTrack.prototype, 'at'], [typeof RTCDataChannel !== 'undefined' ? RTCDataChannel.prototype : null, 'send'], [JSON, 'stringify'],
     [performance, 'now'], [Date, 'now'], [window, 'requestAnimationFrame'], [Math, 'min'], [Math, 'max'], [Math, 'sqrt'], [Math, 'hypot'], [Math, 'exp'], [Math, 'pow']
   ].filter(([o, k]) => o && typeof o[k] === 'function');
   const V = { hits: 0, what: '', fns: [], sig: '', data: null, phys: null, wall: 0, sim: 0, fast: 0, mono: null, warnT: -99 };
   /* les voitures relevées au départ (une voiture reprise par l'IA en cours de course n'en fait pas partie) */
-  const sigOf = (cars) => JSON.stringify([cars.map((c) => [c.P, c.mass, c.inertia, c.hl, c.hw, c.wb, c.revMax]), CFG.phys, CFG.car, CFG.tire, COMP, PU.ENG, PU.MIX, Cond.grip, Track.gripK]);
+  const dims = (c) => (c.fB ? [c.fB[2], c.fB[3], c.fB[0], c.fB[1], c.wb] : [c.mass, c.inertia, c.hl, c.hw, c.wb]);          // mode fun : la taille du départ ; un géant ou un minuscule en cours de course n'est pas une triche
+  const sigOf = (cars) => JSON.stringify([cars.map((c) => [c.P, ...dims(c), c.revMax]), CFG.phys, CFG.car, CFG.tire, COMP, PU.ENG, PU.MIX, Cond.grip, Track.gripK]);
   function lock(G) {
     V.fns = FNS().map(([o, k]) => [o, k, o[k]]);
     const cars = G.cars.filter((c) => !c.net && !c.absent);
-    V.data = { cars: cars.map((c) => [c, copy(c.P), c.mass, c.inertia, c.hl, c.hw, c.wb, c.revMax]), ph: copy(CFG.phys), car: copy(CFG.car), tire: copy(CFG.tire), comp: copy(COMP), pu: copy([PU.ENG, PU.MIX]), cond: Cond.grip, gk: Track.gripK };
+    V.data = { cars: cars.map((c) => [c, copy(c.P), ...dims(c), c.revMax]), ph: copy(CFG.phys), car: copy(CFG.car), tire: copy(CFG.tire), comp: copy(COMP), pu: copy([PU.ENG, PU.MIX]), cond: Cond.grip, gk: Track.gripK };
     V.sig = sigOf(cars); V.phys = copy(Phys);
     V.wall = clk(); V.sim = 0; V.fast = 0; V.debt = 0.5;
     const p = G.player; V.mono = { dmg: p.dmg, fuel: p.fuel, tire: p.tire };
@@ -102,7 +103,7 @@ const Arbitre = (() => {
     if (!full) return;
     const D = V.data, cars = D.cars.map((x) => x[0]);
     if (sigOf(cars) !== V.sig) {
-      for (const [c, P, m, i, hl, hw, wb, rv] of D.cars) { if (!c.P || typeof c.P !== 'object') c.P = {}; put(c.P, P); c.mass = m; c.inertia = i; c.hl = hl; c.hw = hw; c.wb = wb; c.revMax = rv; }
+      for (const [c, P, m, i, hl, hw, wb, rv] of D.cars) { if (!c.P || typeof c.P !== 'object') c.P = {}; put(c.P, P); c.mass = m; c.inertia = i; c.hl = hl; c.hw = hw; c.wb = wb; c.revMax = rv; if (c.fB) { c.fB = [hl, hw, m, i, wb]; Fun.size(c); } }
       put(CFG.phys, D.ph); put(CFG.car, D.car); put(CFG.tire, D.tire); put(COMP, D.comp); put(PU.ENG, D.pu[0]); put(PU.MIX, D.pu[1]); Cond.grip = D.cond; Track.gripK = D.gk;
       V.sig = sigOf(cars); tamper(G, 'cfg');
     }
@@ -135,7 +136,7 @@ const Arbitre = (() => {
   const S_V = Object.assign(setupDefaults(), { df: -5, press: 5 }), S_G = Object.assign(setupDefaults(), { df: 5, press: -5 }), S_0 = setupDefaults();
   function caps(w, c, th, vf, out) {
     const pr = w.pr || (w.pr = Object.create(c));
-    pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.tireF = pr.tireR = pr.ttF = pr.ttR = null; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.fbT = w.tb > 0 ? 1 : 0; pr.fdir = c.fun ? 1 : 0; pr.grain = 0; pr.gd = pr.sf = 0; pr.sideD = 0; pr.vl = 0;
+    pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.tireF = pr.tireR = pr.ttF = pr.ttR = null; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.fbT = w.tb > 0 ? 1 : 0; pr.fdir = c.fun ? 1 : 0; pr.fgT = c.fun ? 1 : 0; pr.fmT = pr.fsT = pr.fqT = pr.fh = 0; pr.grain = 0; pr.gd = pr.sf = 0; pr.sideD = 0; pr.vl = 0;
     pr.eng = 2; pr.mix = 2; if (c.ers != null) { pr.ers = 100; pr.ersMode = 2; } pr.attackT = c.energy != null ? 1 : 0; if (pr.P.pushV) pr.p2pT = 1;          // bouton de puissance de l'époque
     pr.push = w.pu > 0.01 ? 1 : 0; pr.tail = w.ta > 0.01 ? 1 : 0;
     pr.pj = w.pj; pr.wetRef = true; pr.vf = vf; pr.th = th; pr.surface = 0;

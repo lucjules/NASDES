@@ -75,7 +75,7 @@ const Flashback = (() => {
   const skipOf = (o) => (o === G ? GAME_SKIP : o instanceof Car ? CAR_SKIP : null);
   const isStop = (v) => v instanceof Car || stopSet.has(v);
   /* modules à fermeture : fbState() donne leurs données (copiées comme le reste), fbSet() reprend les variables simples */
-  const MODS = () => [Parts, Incidents, PaceCar, Cones, Moments, Tele, CarMap, Chatter, Radio, Vif];
+  const MODS = () => [Parts, Incidents, PaceCar, Cones, Moments, Tele, CarMap, Chatter, Radio, Vif, Fun];
   const DATA = () => [Weather, Caution, Rules, Qualy, PitPlay, PitGame, CatchUp, typeof Endu !== 'undefined' ? Endu.on : null, typeof Chatter !== 'undefined' ? Chatter.state : null];
 
   function buildStops() {
@@ -127,13 +127,13 @@ const Flashback = (() => {
      Le replay ne rejoue que la position des voitures. Débris, pièces tombées, cônes, voiture de sécurité, traces de pneus, pneu crevé,
      tôle et chaleur des freins viennent de la copie la plus proche (avant : ils restaient ceux de la fin, on voyait l'épave et ses
      débris rouler avant l'accident). */
-  const VIS = ['flat', 'heat', 'comp', 'roof', 'dents', '_whOff', '_bmpOffF', '_bmpOffR'], VMOD = [Parts, PaceCar, Cones, Vif];
-  function visSnap() { const w = VMOD.map((m) => m.fbState()); return { w, rec: Snap.take([...w, ...G.cars.map((c) => c.dz)], isStop, skipOf), fx: FX.fbSnap(), heat: Amb.heatSnap(), body: G.cars.map(bodyOf), fw: G.cars.map((c) => c._flatW), pose: G.cars.map((c) => [c.group.position.clone(), c.group.rotation.clone(), c.pivot.position.clone(), c.pivot.rotation.clone()]) }; }
-  function visMods(w) { VMOD.forEach((m, i) => { m.fbSet(w[i]); if (m === PaceCar) m.update(0, G); }); }
+  const VIS = ['flat', 'heat', 'comp', 'roof', 'dents', '_whOff', '_bmpOffF', '_bmpOffR'], VMOD = () => [Parts, PaceCar, Cones, Vif, Fun];
+  function visSnap() { const w = VMOD().map((m) => m.fbState()); return { w, rec: Snap.take([...w, ...G.cars.map((c) => c.dz)], isStop, skipOf), fx: FX.fbSnap(), heat: Amb.heatSnap(), body: G.cars.map(bodyOf), fw: G.cars.map((c) => c._flatW), pose: G.cars.map((c) => [c.group.position.clone(), c.group.rotation.clone(), c.pivot.position.clone(), c.pivot.rotation.clone()]) }; }
+  function visMods(w) { VMOD().forEach((m, i) => { m.fbSet(w[i]); if (m === PaceCar) m.update(0, G); }); }
   function show(k) {
     if (F.shown === k) return; F.shown = k; const cp = F.list[k], all = MODS();
     const part = new Map(); for (const o of F.vis.rec.keys()) { const c = cp.rec.get(o); if (c) part.set(o, c); }
-    Snap.put(part, isStop, skipOf); visMods(VMOD.map((m) => cp.wrap[all.indexOf(m)]));
+    Snap.put(part, isStop, skipOf); visMods(VMOD().map((m) => cp.wrap[all.indexOf(m)]));
     for (const c of G.cars) { const o = cp.rec.get(c); if (o) for (const f of VIS) c[f] = o[f]; }
     FX.fbLoad(cp.fx); Skid.fbShow(cp.skid);
   }

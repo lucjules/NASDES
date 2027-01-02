@@ -14,9 +14,9 @@ const ok = (c, m) => { if (M) return; console.log((c ? 'ok   ' : 'ÉCHEC') + ' '
 const store = (opt) => ({ 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 4, qualy: 0, tvintro: 0, lang: 1 }, opt || {}), meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
 const RACES = [['gp', 'road', 5], ['stock', 'short', 7], ['gt', 'vallon', 9]];
 
-async function camera(br, opt) {
+async function camera(br, opt, sansVibreur) {
   const o = await L.open(br, 'menu=0&fixedres=1&seed=5', { storage: store(opt), init: L.CLOCK });
-  const r = await o.page.evaluate(() => {
+  const r = await o.page.evaluate((sans) => {
     const K = window.__horloge; K.start(); const G = NASDES.Game, dt = 1 / 60, cam = G.camera, pad = [];
     navigator.getGamepads = () => [{ vibrationActuator: { playEffect(k, e) { pad.push(e); return Promise.resolve(); } }, connected: true, buttons: [], axes: [0, 0, 0, 0] }];
     G.setMode('quick'); Save.quick.last.field = 6; G.raceDiscId = 'gp'; G.trackOverride = 'road'; G.startRace(5);
@@ -39,12 +39,12 @@ async function camera(br, opt) {
     Track.kerbAt = () => false;
     for (const [n, mode] of [['cockpit', 3], ['poursuite', 0]]) {
       fast(); const calm = run(mode, 60);
-      fast(); Track.kerbAt = () => true; pad.length = 0; const kerb = run(mode, 60); const hap = pad.reduce((s, e) => s + e.duration * Math.max(e.strongMagnitude, e.weakMagnitude), 0) / 1333; Track.kerbAt = () => false;
+      fast(); Track.kerbAt = () => !sans; pad.length = 0; const kerb = run(mode, 60); const hap = pad.reduce((s, e) => s + e.duration * Math.max(e.strongMagnitude, e.weakMagnitude), 0) / 1333; Track.kerbAt = () => false;
       fast(); const hit = run(mode, 60, (k) => { if (k === 25) ChaseCam.shake = 1.3; });
       out[n] = { calm, kerb, hit, manette: +hap.toFixed(2) };
     }
     Track.kerbAt = kerb0; K.stop(); return out;
-  });
+  }, !!sansVibreur);
   r.errs = o.errs.slice(); await o.ctx.close(); return r;
 }
 
@@ -72,12 +72,14 @@ async function messages(br, opt, J) {
   if (!skip.includes('A')) {
     const n = await camera(br, {}); errs.push(...n.errs); console.log('caméra ' + JSON.stringify(n));
     const c = await camera(br, { motion: 1 }); errs.push(...c.errs); console.log('mouvements réduits ' + JSON.stringify(c));
+    /* le tronçon du vibreur est un virage : la référence est ce même virage sans vibreur, pas la ligne droite */
+    const c0 = await camera(br, { motion: 1 }, true); errs.push(...c0.errs);
     ok(n.cockpit.calm.mm < 1.5 && n.cockpit.calm.deg100 < 3, 'cockpit à pleine vitesse : presque immobile');
     ok(n.cockpit.kerb.deg100 > 3 * n.cockpit.calm.deg100 && n.cockpit.kerb.deg100 > 4, 'cockpit : le vibreur se voit');
     ok(n.poursuite.kerb.mm + n.poursuite.kerb.deg100 > 2 * (n.poursuite.calm.mm + n.poursuite.calm.deg100), 'poursuite : le vibreur se voit');
     ok(n.cockpit.kerb.mm < 12 && n.cockpit.hit.max < 60, 'cockpit : ni le vibreur ni un gros choc ne rendent la vue illisible');
     ok(n.cockpit.manette > 0.25, 'manette : le vibreur se sent (réglage léger, celui de départ)');
-    ok(c.cockpit.kerb.deg100 < 1.3 * c.cockpit.calm.deg100 + 0.5 && c.cockpit.hit.max < 5, '« Réduire les mouvements » : aucune secousse');
+    ok(c.cockpit.kerb.deg100 < 1.3 * c0.cockpit.kerb.deg100 + 0.5 && c.cockpit.hit.max < 5, '« Réduire les mouvements » : aucune secousse');
   }
   if (!skip.includes('B')) {
     let A = 0, B = 0;

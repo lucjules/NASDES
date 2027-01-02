@@ -196,19 +196,19 @@ const Mech = (() => {
   const sim = () => Phys.sim;
   let failOn = true;                     // pannes (crevaisons, casse moteur, surchauffe) : désactivables en course rapide
   function puncture(car, why) {
-    if (!failOn || car.flat || car.gone || car.out) return false;
+    if (!failOn || car.fun || car.flat || car.gone || car.out) return false;
     car.flat = 1; car.pull = clamp(car.pull + (rnd() < 0.5 ? -1 : 1) * 0.12, -0.25, 0.25); car.failMsg = why || 'flat';
     if (typeof Game !== 'undefined' && Game.onMech) Game.onMech(car, 'flat');
     return true;
   }
   function blowEngine(car) {
-    if (!failOn || car.blown || car.gone) return;
+    if (!failOn || car.fun || car.blown || car.gone) return;
     car.blown = true; car.out = true; car.failMsg = 'engine';
     if (typeof Game !== 'undefined' && Game.onMech) Game.onMech(car, 'engine');
   }
   /* un choc : crevaison possible, pièces arrachées, tonneau sur les très gros chocs */
   function impact(car, ev, amount, zone) {
-    if (car.gone) return;
+    if (car.gone || car.fun) return;          // modes fun : rien ne casse
     const vn = ev.vn, v = Math.hypot(car.vx, car.vz);
     if (vn > (sim() ? 11 : 15) && (zone === 'l' || zone === 'rt') && rnd() < (sim() ? 0.25 : 0.12)) puncture(car, 'hit');
     if (amount >= 11 && zone === 'r' && rnd() < 0.6) detach(car, PART.wing);
@@ -223,7 +223,7 @@ const Mech = (() => {
   const human = (car) => car === Game.player || (typeof Duo !== 'undefined' && Duo.has(car));
   const limp = (car) => human(car) && Diff.dmg < CFG.dmgLevels[2] && !KO.has(car.kind) && !(Game.derby && Game.derby.on), KO = new Set(['derby']);
   function runOver(car, piece) {
-    if (car.flip) return;
+    if (car.flip || car.fun) return;
     car.dz.f = Math.min(100, car.dz.f + 1.5); car.dmg = Math.min(100, car.dz.f + car.dz.r + car.dz.l + car.dz.rt);
     if (rnd() < (sim() ? 0.3 : 0.12)) puncture(car, 'debris');
     car.grille = Math.min(1, (car.grille || 0) + 0.3 + 0.3 * rnd()); Pieces.debris(car);

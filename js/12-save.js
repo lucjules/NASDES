@@ -34,7 +34,7 @@ const Save = (() => {
   const metaDefaults = () => ({ mdl: {}, sec: {}, kit: {}, cs: {}, ach: {}, medals: {}, medalCfg: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
     unlock: { cats: (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []).filter((k) => k.open).map((k) => k.id) } });
   /* course rapide : sa propre configuration (catégorie, circuit, durée, niveau des IA, règles, aides pour la course), ses favoris, ses records */
-  const QTABS = ['race', 'duo', 'tt', 'elim', 'duel', 'fun', 'hall'];          // modes qu'on peut reprendre ou garder en favori
+  const QTABS = ['race', 'duo', 'tt', 'elim', 'duel', 'fun', 'party', 'hall'];          // modes qu'on peut reprendre ou garder en favori
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 1, sky: 'day', dmg: 1, phys: 0, rules: 'full',          // B28 : nouveau profil = Complet, comme les qualifications des Réglages
@@ -261,6 +261,7 @@ const Save = (() => {
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1); if (d.brakeA == null && o.assist >= 0) o.brakeA = o.assist;          // B26 : idem en course rapide
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.ttLaps = [3, 5, 10, 15, 25].includes(d.ttLaps) ? d.ttLaps : 5; o.duoN = int(d.duoN, 2, 4, 2); { const n = int(d.elN, 0, 30, 0); if (n) o.elN = n; } { const e = Epoques.keep(Epoques.catOf(d.era), d.era); if (e) o.era = e; }          // voitures en Élimination, seulement si choisi (les anciennes sauvegardes ne changent pas)
+    if (d.fspd === 0 || d.fspd === 2) o.fspd = d.fspd; if (d.fgrav === 1) o.fgrav = 1; if (d.fmix === 0) o.fmix = 0; if (d.fjeu === 1) o.fjeu = 1;          // modes fun (Fun.conf) : vitesse, gravité réduite, même catégorie, ballons ; seulement si choisi
     o.wear = int(d.wear, 0, 3, 0);          // A25 : mode durées réelles (anciennes sauvegardes inchangées)
     o.mstop = int(d.mstop, 0, 1, 1); if (d.mstopV !== 1 && d.mstop == null) o.mstop = 1; o.mstopV = 1;          // un « non » explicite survit à la migration (N-C11)
     o.cu = int(d.cu, 0, 1, 0);          // arrêt obligatoire par défaut en course rapide, une fois (le menu peut le retirer)

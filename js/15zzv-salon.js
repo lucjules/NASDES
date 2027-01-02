@@ -52,26 +52,26 @@ function netApplyPaint(car, p, name) {
   if (!p) return; if (KartFun.active()) car.fk = p.fk;          // Kart fun : son kart et sa tenue
   try { car.color = p.b; car.accent = p.a; car.num = p.num; car.fxPal = null; car._paintSig = null; rebuildCar(car, car.kind || 'stock', Object.assign({}, p.lv, { mdl: (p.mdl || {})[car.kind || 'stock'] | 0 })); } catch (e) { console.warn('[en ligne] peinture', e); }
 }
-const netCatName = (k, fun, era) => T(fun && k === 'kart' ? 'Kart fun' : CAT[k].name) + (era && Epoques.has(k) ? ' · ' + T(Epoques.get(k, era).name) : '');          // catégorie écrite dans les salons
+const netCatName = (k, fun, era) => (fun === 2 ? T('Course fun') + ' · ' : '') + T(fun === 1 && k === 'kart' ? 'Kart fun' : CAT[k].name) + (era && Epoques.has(k) ? ' · ' + T(Epoques.get(k, era).name) : '');          // catégorie écrite dans les salons
 const netNameSan = (n) => { const s = Online.cleanName(n); return s || T('Pilote'); };
 
 /* ---------- le salon ---------- */
 const NetRoom = {
   on: false, host: false, code: '', self: '', sig: null, hostId: '', hostPeer: null, peers: new Map(),
   st: 'idle', cfg: null, champ: null, pub: false, ready: false, list: [], busy: '', draft: '', joinT: 0,
-  defCfg() { const q = quickCfg(), k = CAT[q.cat] && catFree(CAT[q.cat]) ? q.cat : 'stock'; return { cat: k, track: netAllTracks(k).includes(q.track) ? q.track : netTracks(k)[0], laps: Math.min(q.laps | 0, 5), skill: q.skill | 0, ai: 7, weather: q.weather | 0, sky: q.sky || 'day', dmg: q.dmg | 0, phys: q.phys | 0, rounds: 1, fun: 0, grid: 0, start: 0, yellow: 0, qualy: 0, feAtk: Save.opt.feAtk | 0,          // volet E : grille au classement, départ lancé sur ovale, neutralisations en salon privé, mode attaque FE (champs optionnels : les anciens clients les ignorent)
+  defCfg() { const q = quickCfg(), k = CAT[q.cat] && catFree(CAT[q.cat]) ? q.cat : 'stock'; return { cat: k, track: netAllTracks(k).includes(q.track) ? q.track : netTracks(k)[0], laps: Math.min(q.laps | 0, 5), skill: q.skill | 0, ai: 7, weather: q.weather | 0, sky: q.sky || 'day', dmg: q.dmg | 0, phys: q.phys | 0, rounds: 1, fun: 0, fspd: 1, fgrav: 0, fmix: 1, fjeu: 0, grid: 0, start: 0, yellow: 0, qualy: 0, feAtk: Save.opt.feAtk | 0,          // volet E : grille au classement, départ lancé sur ovale, neutralisations en salon privé, mode attaque FE (champs optionnels : les anciens clients les ignorent)
       era: Epoques.has(k) ? Epoques.clean(k, q.era) : '' }; },
   cfgSan(c, fromNet) {
     const d = this.defCfg(); if (!c || typeof c !== 'object') return d;
     const k = CAT[c.cat] && catFree(CAT[c.cat]) ? c.cat : d.cat, W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg');
-    const TL = netTracks(k), fun = k === 'kart' && c.fun ? 1 : 0;          // Kart fun : sans dégâts, sa conduite à lui, comme en course rapide
+    const TL = netTracks(k), fun = c.fun === 2 ? 2 : k === 'kart' && c.fun ? 1 : 0, F = Fun.san({ spd: c.fspd, grav: c.fgrav, mix: c.fmix, jeu: c.fjeu });          // 1 Kart fun, 2 Course fun : sans dégâts, leur conduite à eux, comme en course rapide
     let track = TL.includes(c.track) ? c.track : TL[0], uc = '';
     if (fromNet && c.uc) { if (netGuestCirc(c.uc)) { track = 'usrnet'; uc = c.uc; } }          // circuit de l'hôte, inscrit temporairement
     else if (!fromNet && netUserTracks(k).includes(c.track)) { const own = netOwnCirc().find((x) => x.id === c.track); if (own) { track = c.track; try { uc = CircShare.encode(own); } catch (e) { uc = ''; } if (!uc) track = TL[0]; } }
     return { cat: k, track, uc, laps: clamp(c.laps | 0, 0, 5), grid: clamp(c.grid | 0, 0, 1), start: clamp(c.start | 0, 0, 1), yellow: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).yellow ? 0 : clamp(c.yellow | 0, 0, 1),          // pas de neutralisation dans les sports sans drapeau jaune (drift, derby, monster), comme les qualifs
       qualy: (this.host && this.pub) || fun || !Sport.of(CAT[k].disc).quali ? 0 : clamp(c.qualy | 0, 0, 2), feAtk: clamp(c.feAtk == null ? Save.opt.feAtk | 0 : c.feAtk | 0, 0, 3),          // durée jusqu'à 25 % ; neutralisations seulement en salon privé
       skill: clamp(c.skill | 0, 0, 100), ai: clamp(c.ai | 0, 0, 39), weather: clamp(c.weather | 0, 0, W.opts.length - 1),
-      sky: QUICK_SKIES.some((s) => s[0] === c.sky) ? c.sky : 'day', dmg: fun ? 0 : clamp(c.dmg | 0, 0, DM.opts.length - 1), phys: fun ? 0 : clamp(c.phys | 0, 0, PHYS_MODES.length - 1), rounds: NET_ROUNDS.some((r) => r[0] === c.rounds) ? c.rounds : 1, fun, era: Epoques.has(k) ? Epoques.clean(k, c.era) : '' };
+      sky: QUICK_SKIES.some((s) => s[0] === c.sky) ? c.sky : 'day', dmg: fun ? 0 : clamp(c.dmg | 0, 0, DM.opts.length - 1), phys: fun ? 0 : clamp(c.phys | 0, 0, PHYS_MODES.length - 1), rounds: NET_ROUNDS.some((r) => r[0] === c.rounds) ? c.rounds : 1, fun, fspd: F.spd, fgrav: F.grav, fmix: F.mix, fjeu: 0, era: Epoques.has(k) ? Epoques.clean(k, c.era) : '' };
   },
   /* une course est lancée (dès le clic de l'hôte, jusqu'à la fin pour tous) : plus personne ne peut se dire prêt */
   locked() { return this.st === 'race' && !(this.host && NetRace.ended); },
@@ -154,6 +154,7 @@ const NetRoom = {
     if (m.t === 'cs' && isFinite(m.a)) { P.p.send({ t: 'cs', a: +m.a, h: netNow() }); return; }          // mesure d'horloge de l'invité
     if (m.t === 'ld') { P.loaded = true; NetRace.checkGo(); return; }
     if (m.t === 'me') { if (NetRace.live && P.g > 0 && !P.me && m.ft > 0) P.me = { ft: +m.ft, pts: Math.max(0, m.pts | 0) }; return; }          // son arrivée, à sa propre montre
+    if (m.t === 'fx') { NetRace.onFx(P, m); return; }          // objet, pouvoir ou choc d'un mode fun
     if (m.t === 'quit') { NetRace.humanLeft(P); return; }
     if (m.t === 'qlap') { NetRace.qReport(P, m); return; }          // meilleur tour déclaré en qualifications : l'hôte le recoupe avec les positions reçues
     if (m.t === 'inc') {          // accident signalé par un invité : l'hôte arbitre la neutralisation (salon privé, option activée)
@@ -237,6 +238,7 @@ const NetRoom = {
       NetRace.begin(G, m); return;
     }
     if (m.t === 'go') { NetRace.go(Game, m); return; }
+    if (m.t === 'fx') { NetRace.onFx(null, m); return; }
     if (m.t === 'fin') { NetRace.onFin(Game, m); return; }
     if (m.t === 'end') { NetRace.onEnd(Game, m); return; }
     if (m.t === 'cau') { if (NetRace.live && NetRace.cfg && NetRace.cfg.yellow) { NetRace._fromHost = true; Rules.caution(Game, m.why === 'stage' ? 'stage' : 'crash'); NetRace._fromHost = false; } return; }
@@ -514,6 +516,22 @@ const NetRace = {
     for (const c of G.cars) if (!c.absent && !c.finished && c.lapIdx >= 0) { c.lapStart -= d; c.secStart -= d; }
   },
   /* positions reçues */
+  /* modes fun : ce que fait une voiture (objet lancé, pouvoir, boîte prise, choc reçu) part à tous, avec son numéro global. L'hôte relaie, et n'accepte
+     d'un invité que ce qui concerne sa propre voiture, quinze fois par seconde au plus ; seuls des mots connus et des nombres passent */
+  fx(e) {
+    if (!this.live || !this.released) return; const m = { t: 'fx', k: e.k, g: this.glob(e.c.idx) }; for (const k of ['it', 'id', 'i', 'how']) if (e[k] != null) m[k] = e[k];
+    if (NetRoom.host) this.fxAll(m, null); else if (NetRoom.hostPeer && NetRoom.hostPeer.open) NetRoom.hostPeer.send(m);
+  },
+  fxAll(m, but) { for (const P of NetRoom.peers.values()) if (P !== but && P.g > 0 && P.p.open) P.p.send(m); },
+  onFx(P, m) {
+    if (!this.live || !Fun.active() || !['u', 'p', 'b', 'x', 'h'].includes(m.k)) return; const g = m.g | 0, c = Game.cars[this.loc(g)]; if (!c || c.absent || !c.net) return;
+    const e = { k: m.k, g, it: typeof m.it === 'string' ? m.it.slice(0, 12) : '', id: clamp(m.id | 0, 0, 1 << 20), i: clamp(m.i | 0, 0, 255), how: ['banana', 'proj', 'wave', 'squash', 'bolt', 'block', 'pop'].includes(m.how) ? m.how : 'block' };
+    if (P) {          // un invité
+      if (g !== P.g || (e.k === 'u' && (e.id >> 12) !== g)) return; const t = netNow(); P.fxN = Math.max(0, (P.fxN || 0) - (t - (P.fxT || t)) * 15) + 1; P.fxT = t; if (P.fxN > 30) return;
+      this.fxAll(Object.assign({ t: 'fx' }, e), P);
+    }
+    Fun.hear(Object.assign(e, { c }));
+  },
   onState(P, buf) {
     if (!this.live) return;
     const d = NetCodec.decode(buf); if (!d) return;
