@@ -381,7 +381,7 @@ const Game = {
     if (!TRACKS[id] || (this.trackId === id && this.worldLevel === this.sceneryLevel() && this.pitKey === pk)) return false;        // le décor est reconstruit si le circuit, le niveau de détail ou les stands (catégorie, plateau) changent
     if (this.trackId !== id) { Track.configure(TRACKS[id]); AI.sync(); this.trackId = id; } else PitLayout.apply(W.disc, W.n);
     this.pitKey = pk; KartFun.on = fun; Vif.stop();
-    if (this._fond) { this.worldLevel = null; MiniMap.init(); this.applyScene(Salles.sky(this.raceSky())); return true; }          // derrière un menu : le décor sera construit au lancement
+    if (this._fond) { this.worldLevel = null; Barriers.build(PitLayout.want.disc); Cones.reset(); MiniMap.init(); this.applyScene(Salles.sky(this.raceSky())); return true; }          // derrière un menu : le décor sera construit au lancement ; les murs tout de suite, un tour simulé (qualifications de la carrière) roule contre eux
     this.fond = false;
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
