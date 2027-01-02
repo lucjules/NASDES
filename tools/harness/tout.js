@@ -163,6 +163,7 @@ const G = {
     { n: 'tribunes', c: A + 'tribunes.js', t: 720, d: 300, r: 1 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600, d: 438 },
     { n: 'mecanos', c: H + 'mecanos.js', t: 600, d: 360, r: 1 },
+    { n: 'paddock', c: H + 'paddock.js', t: 240, d: 60, r: 1 },
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
     { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
@@ -261,6 +262,7 @@ const TABLE = [
   [/public|tribunes|pitlife|figures|proches|07-pit|03b-pits/, ['public']],
   [/06[ghij]-|^perso|tools.perso/, ['perso']], [/06[ghijk]-|^perso|tools.perso|05[tuvx]|05va|05c-bodies|05s-modeles|05ze|15q-custom|15l-ambiance/, ['pilotes']],
   [/06[cefghijl]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
+  [/06[flm]-|accueil|quick|parcours|15h-menus/, ['paddock']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/04g-barriers|03-track|05h-tracks3/, ['effets', 'chevauchements']],          // dégagements : le bac à gravier doit rester là où le banc des effets le cherche
   [/sound|audio|moteurs|05s-modeles/, ['son']],

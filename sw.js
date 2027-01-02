@@ -95,6 +95,7 @@ const FILES = [
   'js/06e-mecanos.js',
   'js/06f-garage.js',
   'js/06l-locaux.js',
+  'js/06m-paddock.js',
   'js/06g-perso.js',
   'js/06h-gestes.js',
   'js/06i-tenues.js',
