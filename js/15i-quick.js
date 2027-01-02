@@ -267,6 +267,7 @@ Object.assign(Game, {
     if (k === 'mset') { Modeles.step(this, DISC[CAT[q.cat].disc].body || 'stock', +v - this.qModelAt(q)); return redraw(); }
     if (k === 'ver' || k === 'trace' || k === 'surf') { q[k] = v; this.qTrackFix(q); return redraw(); }
     if (k === 'karts' || k === 'suits') { this.funPick(k, +v); return redraw(); }
+    if (k === 'funbuy') { const [g, i] = v.split('='); this.funBuy(g, +i); return redraw(); }
     if (k === 'duquit') { this.duelQuit(); return; }
     if (k === 'view') { if (v === 'fun' || v === 'envie' || v === 'cats') this._qFiche = false; this.qView = this.qView === v || !v ? (this.qView === 'era' ? 'cat' : this.qView) : v; this.renderQuick(); return; }
     if (k === 'catm') { const L = [].concat(...catGroups((x) => this.qmCat(x)).map((g) => g[1])), i = L.findIndex((x) => x.id === q.cat); return this.quickAct('cat:' + L[(i + (+v) + L.length) % L.length].id, el); }

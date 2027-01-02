@@ -4,15 +4,15 @@
    - Dérapage : frein + volant ; il charge en trois paliers (bleu, orange, violet), et relâcher le frein donne un turbo.
    - Pistes : tapis de turbo, et raccourcis de terre à l'intérieur de quelques virages (la ligne de pneus s'y écarte, 04g-barriers.js).
    - Courses d'environ 3 minutes à 12. Les adversaires dérapent et prennent les tapis aussi.
-   - Des étoiles à chaque arrivée : elles débloquent des karts et des tenues (dessinés par 05t-kart.js). Aucun ne va plus vite.
+   - Des karts et des tenues s'achètent avec les étoiles du jeu (13t-niveau.js ; dessins : 05t-kart.js). Aucun ne va plus vite.
    Le mode court comme Élimination et Duels : Game.qm = { id: 'fun' } (15zzzh-modes4.js). Le karting de carrière n'en lit rien.
    Tout dépend de l'état de la course (jamais de Math.random dans la conduite) : même graine, même course, flashback compris.
    ===================================================================== */
 const FUN = {
   sec: 180, pace: 0.85, field: 12, start: 8,          // pace : un tour dure 85 % de celui du karting de carrière (turbos, raccourcis)
   chg: [0.5, 1.1, 1.8], turbo: [0.7, 1.15, 1.7], pad: 0.8,          // secondes de dérapage pour chaque palier ; durée du turbo de chaque palier et d'un tapis
-  col: [0x4db8ff, 0xffa02e, 0xc05cff], stars: [3, 2, 2],          // étoiles : 3 pour la victoire, 2 sur le podium, 1 sinon
-  karts: [['Classique', 0], ['Requin', 2], ['Fusée', 8], ['Rétro', 18], ['Taureau', 32], ['Dragon', 50]],          // nom, étoiles nécessaires
+  col: [0x4db8ff, 0xffa02e, 0xc05cff],
+  karts: [['Classique', 0], ['Requin', 2], ['Fusée', 8], ['Rétro', 18], ['Taureau', 32], ['Dragon', 50]],          // nom, prix en étoiles
   suits: [['Casque', 0], ['Crête', 4], ['Renard', 12], ['Couronne', 24], ['Viking', 40], ['Hélice', 60]]
 };
 
@@ -149,41 +149,50 @@ const KartFun = (() => {
   }
 
   /* ---------- karts et tenues ---------- */
-  const meta = () => Game.root.meta.fun || { st: 0, n: 0, k: 0, s: 0 };
-  const has = (kind, i) => meta().st >= FUN[kind][i][1];
+  const meta = () => Game.root.meta.fun || (Game.root.meta.fun = { st: 0, n: 0, k: 0, s: 0, ow: [1, 1] });          // ow : ce qu'on possède, un bit par kart et par tenue
+  const has = (kind, i) => !!(meta().ow[kind === 'karts' ? 0 : 1] >> i & 1);
+  /* acheter avec la bourse commune ; rend false s'il manque des étoiles */
+  function buy(kind, i) { const x = FUN[kind][i]; if (!x || has(kind, i) || !Progres.pay(Game.root.meta, x[1])) return false; meta().ow[kind === 'karts' ? 0 : 1] |= 1 << i; meta()[kind === 'karts' ? 'k' : 's'] = i; return true; }
   const fkSan = (v) => { const a = String(v || '').split(','), n = (g, x) => { const i = +x; return Number.isInteger(i) && i >= 0 && i < FUN[g].length ? i : 0; }; return n('karts', a[0]) + ',' + n('suits', a[1]); };          // reçu d'un autre joueur
   const own = () => { const m = meta(); return (has('karts', m.k) ? m.k : 0) + ',' + (has('suits', m.s) ? m.s : 0); };
   const mine = () => (active() ? own() : Game.quickOpen && Game.qTab === 'fun' || Garage.on(Game) && Garage.V.show === 'fun' ? (Game.funSee || own()) : '');          // au menu : aussi ceux qu'on regarde sans les avoir
   const look = (c) => (active() ? Math.floor(hash2(c.id, 5) * FUN.karts.length) + ',' + Math.floor(hash2(c.id, 9) * FUN.suits.length) : '');          // un adversaire garde toujours son style
-  /* le prochain lot à gagner : [genre, rang, étoiles] */
-  const next = (st) => ['karts', 'suits'].flatMap((g) => FUN[g].map((x, i) => [g, i, x[1]])).filter((x) => x[2] > st).sort((a, b) => a[2] - b[2])[0] || null;
+  /* le moins cher de ce qui reste : [genre, rang, étoiles] */
+  const next = () => ['karts', 'suits'].flatMap((g) => FUN[g].map((x, i) => [g, i, x[1]])).filter((x) => !has(x[0], x[1])).sort((a, b) => a[2] - b[2])[0] || null;
+  /* ce qu'on peut dire du prochain achat (déjà échappé), ou « tout est à toi » */
+  const nextText = () => { const nx = next(), n = Progres.stars(Game.root.meta); return !nx ? T('Tout est débloqué !') : T(nx[2] <= n ? '{n} est à toi pour {s} étoiles' : '{n} à {s} étoiles', { n: escH(label(nx[0], nx[1])), s: nx[2] }); };
   const label = (g, i) => T(g === 'karts' ? 'Kart {n}' : 'Tenue {n}', { n: T(FUN[g][i][0]) });
 
-  return { active, run, fkSan, get on() { return on; }, set on(v) { on = v; }, layout, widen, lane, decor, clear, level, boost, perf, step, meta, has, own, mine, look, next, label };
+  return { active, run, fkSan, get on() { return on; }, set on(v) { on = v; }, layout, widen, lane, decor, clear, level, boost, perf, step, meta, has, buy, own, mine, look, next, nextText, label };
 })();
 
-/* sauvegarde (appelé par 12-save.js) : étoiles, courses, kart et tenue choisis */
+/* sauvegarde (appelé par 12-save.js) : courses, ce qui est acheté, kart et tenue choisis. st : étoiles d'avant la bourse commune ; elles ouvraient
+   karts et tenues toutes seules, et ce qu'elles avaient ouvert reste à toi */
 function funSan(m, o) {
-  const F = m.fun; if (!F || typeof F !== 'object') return; const st = m3i(F.st, 0, 99999, 0), ok = (g, v) => { const i = m3i(v, 0, FUN[g].length - 1, 0); return FUN[g][i][1] <= st ? i : 0; };
-  o.fun = { st, n: m3i(F.n, 0, 99999, 0), k: ok('karts', F.k), s: ok('suits', F.s) };
+  const F = m.fun; if (!F || typeof F !== 'object') return; const st = m3i(F.st, 0, 99999, 0), G = ['karts', 'suits'], all = (g) => (1 << FUN[g].length) - 1;
+  const ow = G.map((g, j) => (Array.isArray(F.ow) ? m3i(F.ow[j], 0, 65535, 1) & all(g) : FUN[g].reduce((a, x, i) => (x[1] <= st ? a | 1 << i : a), 0)) | 1), pick = (j, v) => { const i = m3i(v, 0, FUN[G[j]].length - 1, 0); return ow[j] >> i & 1 ? i : 0; };
+  o.fun = { st, n: m3i(F.n, 0, 99999, 0), k: pick(0, F.k), s: pick(1, F.s), ow };
 }
 
 Object.assign(Game, {
   funSee: '',
-  /* flèches sous la voiture : kart ou tenue ; ceux qui restent à gagner se regardent, mais ne se choisissent pas */
+  /* flèches sous la voiture : kart ou tenue ; ceux qui ne sont pas à toi se regardent, et s'achètent d'un appui sur leur nom */
   funPick(g, d) {
-    const m = this.root.meta.fun || (this.root.meta.fun = { st: 0, n: 0, k: 0, s: 0 }), v = (this.funSee || KartFun.own()).split(',').map(Number), j = g === 'karts' ? 0 : 1, n = FUN[g].length;
+    const m = KartFun.meta(), v = (this.funSee || KartFun.own()).split(',').map(Number), j = g === 'karts' ? 0 : 1, n = FUN[g].length;
     v[j] = (v[j] + d + n) % n; this.funSee = v.join(','); if (KartFun.has(g, v[j])) m[j ? 's' : 'k'] = v[j];
+  },
+  funBuy(g, i) {
+    if (!FUN[g] || !FUN[g][i] || KartFun.has(g, i)) return; const ok = KartFun.buy(g, i);
+    if (ok) { Sound.chime(); this.persist(); } this.toast(ok ? T('{n} : c\'est à toi !', { n: KartFun.label(g, i) }) : T('Il te manque {n} étoiles. Elles se gagnent dans toutes les courses, sauf en carrière.', { n: FUN[g][i][1] - Progres.stars(this.root.meta) }), 2600);
   },
   funPickHtml() {
     const v = (this.funSee || KartFun.own()).split(',').map(Number);
-    const row = (g, i) => { const need = FUN[g][i][1], ok = KartFun.has(g, i); return '<div class="funp' + (ok ? '' : ' lock') + '"><div class="qsb" data-q="' + g + ':-1" role="button" aria-label="' + T(g === 'karts' ? 'Kart précédent' : 'Tenue précédente') + '">' + QARR[0] + '</div><div class="qpn"><b>' + escH(T(FUN[g][i][0])) + '</b><small>' + (ok ? T(g === 'karts' ? 'Kart' : 'Tenue') : ICON.lock + T('{n} étoiles', { n: need })) + '</small></div><div class="qsb" data-q="' + g + ':1" role="button" aria-label="' + T(g === 'karts' ? 'Kart suivant' : 'Tenue suivante') + '">' + QARR[1] + '</div></div>'; };
+    const row = (g, i) => { const need = FUN[g][i][1], ok = KartFun.has(g, i); return '<div class="funp' + (ok ? '' : ' lock') + '"><div class="qsb" data-q="' + g + ':-1" role="button" aria-label="' + T(g === 'karts' ? 'Kart précédent' : 'Tenue précédente') + '">' + QARR[0] + '</div><div class="qpn"><b>' + escH(T(FUN[g][i][0])) + '</b>' + (ok ? '<small>' + T(g === 'karts' ? 'Kart' : 'Tenue') + '</small>' : '<div class="chip fbuy' + (Progres.stars(this.root.meta) >= need ? ' on' : '') + '" data-q="funbuy:' + g + '=' + i + '" role="button">' + T('Acheter') + ' ★ ' + need + '</div>') + '</div><div class="qsb" data-q="' + g + ':1" role="button" aria-label="' + T(g === 'karts' ? 'Kart suivant' : 'Tenue suivante') + '">' + QARR[1] + '</div></div>'; };
     return '<div class="qpick fun">' + row('karts', v[0]) + row('suits', v[1]) + '</div>';
   },
   /* règle du Kart fun, tes étoiles et le prochain cadeau */
   funNote() {
-    const m = KartFun.meta(), nx = KartFun.next(m.st);
-    return '<div class="qnote qmrule"><span class="qmlong">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '<br></span><b class="funst">★ ' + m.st + '</b> ' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) : T('Tout est débloqué !')) + '</div>';
+    return '<div class="qnote qmrule"><span class="qmlong">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '<br></span><b class="funst">★ ' + Progres.stars(this.root.meta) + '</b> ' + KartFun.nextText() + '</div>';
   },
   funGo() {
     const q = this.qmCopy(); this.funSee = ''; q.cat = 'kart'; q.field = FUN.field; q.start = FUN.start; q.same = 1; q.dmg = 0; q.phys = 0; q.tm = 0;
@@ -199,15 +208,11 @@ Object.assign(Game, {
     const k = on ? (p.fbT > 0 && !p.fdir ? 't' : l + '|' + Math.round(p.fch / FUN.chg[2] * 40)) : ''; if (el._k === k) return; el._k = k;
     el.className = on ? 'on l' + l + (p.fbT > 0 && !p.fdir ? ' go' : '') : ''; if (on) el.innerHTML = p.fbT > 0 && !p.fdir ? '<b>' + T('TURBO') + '</b>' : '<i style="width:' + Math.min(100, Math.round(p.fch / FUN.chg[2] * 100)) + '%"></i>';
   },
-  /* fin de course : étoiles, et ce qu'elles débloquent (Game.settleQuick) */
-  funSettle() {
-    const m = this.root.meta.fun || (this.root.meta.fun = { st: 0, n: 0, k: 0, s: 0 }), r = this.report, a = m.st, w = r.out || this.player.dsq ? 0 : FUN.stars[r.rank - 1] || 1; m.n++; m.st += w;
-    r.fun = { stars: w, st: m.st, won: ['karts', 'suits'].flatMap((g) => FUN[g].map((x, i) => [g, i, x[1]])).filter((x) => x[2] > a && x[2] <= m.st).map((x) => [x[0], x[1]]), drifts: KartFun.run.drifts, pads: KartFun.run.pads }; this.persist();
-  },
+  /* fin de course (Game.settleQuick) ; les étoiles sont comptées pour tous les modes par Progres.settle (13t-niveau.js) */
+  funSettle() { KartFun.meta().n++; this.report.fun = { drifts: KartFun.run.drifts, pads: KartFun.run.pads }; this.persist(); },
   funResults() {
-    const F = this.report.fun, rg = $('resGains'), nx = KartFun.next(F.st); if (!this.netRun) $('btnGarage').textContent = T('KART FUN');
-    const h = '<h3>' + T('ÉTOILES') + '</h3><div class="funres"><b>' + ('★'.repeat(F.stars) || '–') + '</b><span>' + T('{n} en tout', { n: F.st }) + '</span></div>' + F.won.map(([g, i]) => '<div class="note funwon"><b>' + T('Débloqué : {n}', { n: escH(KartFun.label(g, i)) }) + '</b></div>').join('') +
-      '<div class="note">' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) + ' · ' : '') + T('{n} turbos de dérapage', { n: F.drifts }) + '</div>';
+    const F = this.report.fun, N = this.report.niv, st = N && N.st || 0, rg = $('resGains'); if (!this.netRun) $('btnGarage').textContent = T('KART FUN');
+    const h = '<h3>' + T('ÉTOILES') + '</h3><div class="funres"><b>' + ('★'.repeat(Math.min(8, st)) || '–') + '</b><span>' + T('{n} en poche', { n: Progres.stars(this.root.meta) }) + '</span></div><div class="note">' + KartFun.nextText() + ' · ' + T('{n} turbos de dérapage', { n: F.drifts }) + '</div>';
     if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   }
 });

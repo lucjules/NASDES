@@ -277,7 +277,7 @@ const Kart = (() => {
     extras();
     HEAD_LOG = HEAD.map((v) => v * (type && type.k || 1)); if (CarLOD.park) helm([0.07, 0.215, -0.2], 0); else pilot();
     function pilot() {
-      const X = 0.07, suit = cust ? suitCol(body) : body, dark = suit.map((v) => v * 0.72), trim = Math.abs(lumOf(acc) - lumOf(suit)) > 0.12 ? acc : WHITE, boot = PLAS, gs = cust ? cust.gst | 0 : 0, glove = gs === 2 ? GOLD : cust && cust.glv >= 0 ? rgb(cust.glv) : BLACK, cuff = gs === 1 ? (cust.hc2 >= 0 ? rgb(cust.hc2) : WHITE) : trim;
+      const X = 0.07, suit = cust ? suitCol(body) : body, dark = suit.map((v) => v * 0.72), trim = Math.abs(lumOf(acc) - lumOf(suit)) > 0.12 ? acc : WHITE, boot = PLAS, gs = cust ? cust.gst | 0 : 0, glove = gs === 2 ? GOLD : gs === 3 ? [0.8, 0.84, 0.9] : gs === 4 ? [0.2, 1, 0.35] : cust && cust.glv >= 0 ? rgb(cust.glv) : BLACK, cuff = gs === 4 ? [1, 0.2, 0.7] : gs === 1 ? (cust.hc2 >= 0 ? rgb(cust.hc2) : WHITE) : trim;
       B.arms = true;
       if (Pilotes.prend(L, Object.assign((lv.mdl | 0) === 2 ? { hip: [X, 0.235, -0.197], wheel: [0.05, 0.472, 0.18, 0.148, 0.84], feet: [0.21, 0.16, 0.57] } : { hip: [X, 0.198, -0.197], wheel: [0.05, 0.472, 0.18, 0.148, 0.84], feet: [0.2, 0.13, 0.6] }, { head: HEAD, suit, trim, glove }))) { helm(HEAD, 1); return; }          // le vrai corps ; mini-kart (modèle 2) : assis plus haut, sinon les jambes traversaient sa petite coque (06k-pilotes.js)
       /* buste : anneaux ovales le long du dos, du bassin au cou */

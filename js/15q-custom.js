@@ -11,17 +11,17 @@ const CUSTOM = {
   TYRE: ['Pneus noirs', 'Lettres blanches', 'Lettres jaunes', 'Flanc blanc'],
   NEON: [0x22e5ff, 0xff2bd6, 0x39ff6a, 0xff8a1a, 0x9b5cff, 0xff2a2a, 0x2a6bff, 0xffffff],
   LAMP: [{ name: 'Blanc', c: null }, { name: 'Halogène jaune', c: 0xffd27a }, { name: 'Xénon bleuté', c: 0xc9dcff }, { name: 'LED', c: 0xf0f6ff }, { name: 'Ambre rétro', c: 0xffad42 }, { name: 'Couleur libre', c: -1 }],
-  HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag', 'Flammes', 'Éclair', 'Étoiles', 'Chrome', 'Cristal de glace', 'Braises', 'Gazon', 'Sommets', 'Quatre as', 'Deux étages'],
-  GST: ['Gants unis', 'Gants bicolores', 'Gants dorés'],
+  HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag', 'Flammes', 'Éclair', 'Étoiles', 'Chrome', 'Cristal de glace', 'Braises', 'Gazon', 'Sommets', 'Quatre as', 'Deux étages', 'Torsade', 'Grande vague', 'Pixels', 'Galaxie'],
+  GST: ['Gants unis', 'Gants bicolores', 'Gants dorés', 'Gants argentés', 'Gants néon'],
   /* R11 : la collection. Ce qui se gagne en carrière (victoires, titres, défis, licences) ; kit_… : les casques de créateur, achetés avec l'argent du pilote (13n-argent.js) */
-  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome', 'kit_ep_glaces', 'kit_ep_terre', 'kit_ep_tondeuses', 'kit_ep_belvedere', 'kit_ep_as', 'kit_ep_etages'], gst: [null, 'podium10', 'div3'] },
+  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome', 'kit_ep_glaces', 'kit_ep_terre', 'kit_ep_tondeuses', 'kit_ep_belvedere', 'kit_ep_as', 'kit_ep_etages', 'niv_6', 'niv_10', 'niv_20', 'niv_40'], gst: [null, 'podium10', 'div3', 'niv_2', 'niv_16'] },          // niv_… : niveau de joueur (13t-niveau.js)
   NPOS: ['Portières et toit', 'Portières', 'Toit'],
   NOUT: ['Contour fin', 'Contour épais', 'Sans contour'],
   SND: ['Standard', 'Grave', 'Rageur'],
   STK: ['Étoile', 'Rond', 'Éclair', 'Flamme', 'Cœur', 'Damier', 'Couronne', 'Ailes'],
   ZONES: ['Capot', 'Portières', 'Toit', 'Arrière'],
   SIZES: [0.2, 0.28, 0.38, 0.5, 0.64],
-  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 16], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 2] },
+  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 20], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 4] },
   KEYS: ['c', 'a', 'pat', 'bc', 'ac', 'font', 'ncol', 'rim', 'wing', 'logo', 'z3', 'rimSt', 'tyre', 'neon', 'lamp', 'lampC', 'hc1', 'hc2', 'hpat', 'suit', 'glv', 'gst', 'npos', 'nout', 'nsh', 'snd', 'stk'],
   SLOTS: 5, MAXSTK: 6
 };
@@ -119,8 +119,8 @@ function readLiveryCode(txt, meta) {
     const suit = rgb(L.suit >= 0 ? L.suit : L._body != null ? L._body : 0x333a44);
     const S = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y - 0.24 * s, z - 0.02 * s));
     B.addGeo(new THREE.BoxGeometry(0.44, 0.22, 0.26), S, () => suit, 0);
-    /* R11 : gants, les mains sur le volant (unis, bicolores, dorés) */
-    const gs = L.gst | 0, g1 = gs === 2 ? [0.92, 0.72, 0.18] : L.glv >= 0 ? rgb(L.glv) : suit, g2 = gs === 1 ? (L.hc2 >= 0 ? rgb(L.hc2) : [0.95, 0.96, 0.97]) : g1;
+    /* R11 : gants, les mains sur le volant (unis, bicolores, dorés, argentés, néon) */
+    const gs = L.gst | 0, g1 = gs === 2 ? [0.92, 0.72, 0.18] : gs === 3 ? [0.8, 0.84, 0.9] : gs === 4 ? [0.2, 1, 0.35] : L.glv >= 0 ? rgb(L.glv) : suit, g2 = gs === 4 ? [1, 0.2, 0.7] : gs === 1 ? (L.hc2 >= 0 ? rgb(L.hc2) : [0.95, 0.96, 0.97]) : g1;
     for (const sx of [-1, 1]) {
       const H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x + sx * 0.15 * s, y - 0.27 * s, z + 0.3 * s));
       B.addGeo(new THREE.BoxGeometry(0.085, 0.075, 0.11), H, (cx, cy, cz) => ((cz - z) / s > 0.31 ? g2 : g1), 0);
@@ -290,7 +290,7 @@ function tintLamps(car, hex) {
       const sw = (on, pn, bg, t) => '<div class="sw' + (on ? ' on' : '') + '" style="background:' + bg + '" data-pn="' + pn + '" role="button" aria-label="' + escH(t) + '"></div>';
       const pick = (f, v, t) => '<label class="colpick">' + t + ' <input type="color" data-col="' + f + '" value="' + hex6(v) + '"></label>';
       const card = (h, b) => '<div class="pcard" data-gs="' + SEC[h] + '"><h3>' + T(h) + '</h3>' + b + '</div>', note = (t) => '<div class="note">' + t + '</div>';
-      const lk = (f, i, html) => { const nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][i]; return !nd || liveryOk(m, nd) ? html : html.replace('class="chip', 'class="chip lock').replace('role="button"', 'role="button" title="' + escH(T('Débloqué par : {a}', { a: T(Garage.achName(nd)) })) + '"'); };          // R11 : élément de la collection pas encore gagné
+      const lk = (f, i, html) => { const nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][i]; return !nd || liveryOk(m, nd) ? html : html.replace('class="chip', 'class="chip lock').replace('role="button"', 'role="button" title="' + escH(T('Débloqué par : {a}', { a: Garage.achName(nd) })) + '"'); };          // R11 : élément de la collection pas encore gagné
       const SEC = { 'ZONES ET DÉGRADÉS': 'color', AUTOCOLLANTS: 'stick', 'MODÈLE DE JANTES ET PNEUS': 'parts', 'NÉONS': 'parts', PHARES: 'parts', 'TON PILOTE': 'pilot', 'CASQUE ET COMBINAISON': 'pilot', 'NUMÉRO : POSITION ET STYLE': 'num', 'SON DU MOTEUR': 'parts', 'LIVRÉES ENREGISTRÉES': 'save', 'CODE DE PARTAGE': 'save' };          // l'onglet du garage de chaque carte
       const body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a];
       let h = Garage.bar() + MesVoitures.html(this) + Garage.cars(this) + Garage.card(this) + card('ZONES ET DÉGRADÉS', '<div class="chips">' + pick('z3', P.z3 >= 0 ? P.z3 : 0x333a44, T('Zone 3 (bas de caisse)')) + chip(P.z3 < 0, 'cu.auto:z3', T('Auto')) + '</div>' + note(T('Motifs « Trois zones », « Dégradé vertical » et « Dégradé diagonal » : carrosserie en haut, accent au milieu, zone 3 en bas.')));
@@ -328,7 +328,7 @@ function tintLamps(car, hex) {
     const S = P.stk, sel = clamp(this.stkSel | 0, 0, Math.max(0, S.length - 1)), s = S[sel], L = custLivs(m), slot = (x) => (x === 'cat' ? null : clamp(+x | 0, 0, CUSTOM.SLOTS - 1));
     switch (op) {
       case 'set': { const [f, x] = v.split('='), F = CUSTOM.FIELDS[f]; if (!F) break; const k = clamp(+x | 0, F[0], F[1]), nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][k];
-        if (nd && !liveryOk(m, nd)) { this.toast(T('Pas encore débloqué : {a}', { a: T(Garage.achName(nd)) }), 1800); return; } P[f] = k; if (f === 'snd') { const c = CATEGORIES.find((q) => q.id === this.custCat()), D = DISC[c ? c.disc : this.custCat()]; const kd = D ? D.body : 'stock'; Sound.rev(Modeles.key(kd, Modeles.own(this, kd)), k); } break; }          // audit 8 (lot H) : on l'entend tout de suite
+        if (nd && !liveryOk(m, nd)) { this.toast(T('Pas encore débloqué : {a}', { a: Garage.achName(nd) }), 1800); return; } P[f] = k; if (f === 'snd') { const c = CATEGORIES.find((q) => q.id === this.custCat()), D = DISC[c ? c.disc : this.custCat()]; const kd = D ? D.body : 'stock'; Sound.rev(Modeles.key(kd, Modeles.own(this, kd)), k); } break; }          // audit 8 (lot H) : on l'entend tout de suite
       case 'auto': if (v === 'helmet') { P.hc1 = -1; P.hc2 = -1; P.suit = -1; } else if (v === 'z3') P.z3 = -1; break;
       case 'stkadd': if (S.length < CUSTOM.MAXSTK) { S.push({ s: clamp(+v | 0, 0, CUSTOM.STK.length - 1), c: 0xffffff, z: 0, u: 0, v: 0, r: 2, a: 0 }); this.stkSel = S.length - 1; } break;
       case 'stksel': this.stkSel = clamp(+v | 0, 0, S.length - 1); break;

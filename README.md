@@ -108,7 +108,7 @@ Les flèches commandent le menu rapide par défaut ; « conduire avec les flèch
 - **Long terme** : **prendre ta retraite** et entrer au **Hall of Fame**. Toujours : divisions, récit, pilotes à personnalité qui vieillissent, écuries et contrats, palmarès, trophées.
 
 ### Salle des trophées
-- Une pièce en 3D qui expose le palmarès, ouverte par la **pastille coupe en haut de l'accueil** ou par **QG › Statistiques › Vitrine** (`js/15zzze-trophees.js`). Trois murs : **Coupes** (saisons finies sur le podium du championnat, séries parallèles, coupes de discipline, victoires en carrière par catégorie, titres des carrières effacées), **Trophées** (tous ceux du jeu par famille ; la forme et le métal disent la rareté, ceux qui manquent restent en ombre), **Records** (compteurs du pilote, contre-la-montre, records de piste battus en carrière).
+- Une pièce en 3D qui expose le palmarès, ouverte par la **pastille coupe en haut de l'accueil** ou par **QG › Statistiques › Vitrine** (`js/15zzze-trophees.js`). Elle s'ouvre sur l'écran **Tout** : niveau de joueur, étoiles, une carte par catégorie ([`docs/ETOILES-ET-NIVEAU.md`](docs/ETOILES-ET-NIVEAU.md)). Derrière, trois murs : **Coupes** (saisons finies sur le podium du championnat, séries parallèles, coupes de discipline, victoires en carrière par catégorie, titres des carrières effacées), **Trophées** (tous ceux du jeu par famille ; la forme et le métal disent la rareté, ceux qui manquent restent en ombre), **Records** (compteurs du pilote, contre-la-montre, records de piste battus en carrière).
 - Toucher un objet s'en approche et affiche sa carte ; glisser longe le mur ou tourne autour de l'objet ; `‹ ›` passe au suivant, au clavier et à la manette aussi. Rien n'est enregistré : tout est relu dans la sauvegarde à l'ouverture.
 
 ### Course rapide
@@ -150,6 +150,8 @@ Les flèches commandent le menu rapide par défaut ; « conduire avec les flèch
 - **Voix enregistrées** : Sam, ton ingénieur, à la radio, et deux **commentateurs**, Marc et Julie, qui nomment les pilotes (docs/VOIX.md) ; débit et volume réglables.
 
 ### Sauvegardes
+Format actuel : version 7, qui relit les versions 3 à 6 ([`docs/SAUVEGARDE.md`](docs/SAUVEGARDE.md)). Une carrière effacée laisse son palmarès dans la salle des trophées.
+
 Un seul joueur, **60 carrières au plus** (liste avec la catégorie, la saison, la manche et le classement). Réglages, trophées, livrée et **catégories débloquées** sont communs à toutes les carrières. Export / import (texte) dans **Réglages → Partie** (avec restauration de la copie gardée avant le dernier import), tolérance aux données corrompues et au stockage bloqué. Les sauvegardes de la première version d'OVALIA ne sont pas reprises.
 
 ## Paramètres d'URL (utiles pour tester)
@@ -224,6 +226,7 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15zzj-garage.js` | refonte R11 · garage 3D, collection, codes de livrée `OVL2`, règlement des livrées |
 | `js/15zzk-robustesse.js` | refonte R15 · perte du contexte WebGL (pause, message, textures refaites), temps GPU en développement, pièces des voitures lointaines aux niveaux bas |
 | `js/15zzl-flashback.js` | **flashbacks** : instantanés de la course toutes les 0,25 s (15 s gardées), écran de rembobinage, reprise à l'instant choisi |
+| `js/13t-niveau.js`, `js/13u-palmares.js` | étoiles, niveau de joueur, trophées de catégorie ; format de la nouvelle carrière, palmarès des carrières arrêtées |
 | `js/15zzs-enligne.js` | **en ligne** · pilote (pseudo, code personnel), appels à la base, sauvegarde en ligne (l'ancien onglet « En ligne » mène maintenant au menu Multijoueur) |
 | `js/15zzt-classements.js` | en ligne · classements du monde (contre-la-montre, défis de la semaine), fantômes partagés, envois mis en file sans connexion |
 | `js/15zzu-reseau.js` | en ligne · mise en relation (Supabase Realtime ou onglets locaux), liaisons directes WebRTC, codage des positions, interpolation |

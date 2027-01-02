@@ -1027,7 +1027,7 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() { Humeur.save(this); if (this.dirtSettle() || this.duelEnd() || this.prefinalEnd() || this.heatEnd() || this.lcqEnd() || this.monsterHoldEnd() || this.freestyleEnd()) return;          /* volet B v6 : repêchage conduit, freestyle monster d'après-course */ this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
+  settle() { const was = Progres.before(this); Humeur.save(this); if (this.dirtSettle() || this.duelEnd() || this.prefinalEnd() || this.heatEnd() || this.lcqEnd() || this.monsterHoldEnd() || this.freestyleEnd()) return;          /* volet B v6 : repêchage conduit, freestyle monster d'après-course */ this.champSnap(); this.settleRace(); this.aiAdapt(); Progres.settle(this, was); },          // puis le niveau de joueur et les étoiles (13t-niveau.js)          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
   settleRace() {
     if (this.report) return;
     if (this.special) { this.settleSpecial(); return; }
@@ -1699,8 +1699,10 @@ const Game = {
     }
     /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
     this.resQuick(); this.resQm(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resTour(); this.resEndu();
-    this.resDod(); this.resCoach(); this.resHl(); this.resSteward(); this.resJournal(); this.resDefi();
+    this.resDod(); this.resCoach(); this.resHl(); this.resSteward(); this.resJournal(); this.resDefi(); this.resNiv();
   },
+  /* une ligne discrète sous le titre : étoiles gagnées, niveau de joueur, ce qui vient d'être débloqué */
+  resNiv() { const e = $('resNiv'), h = Progres.line(this.report); if (e._h === h) return; e._h = h; e.innerHTML = h; },
   /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
      et en carrière les points de la manche et la place au championnat avec sa flèche */
   resTable() {

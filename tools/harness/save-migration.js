@@ -108,6 +108,11 @@ const diff = (a, b, p, out) => {
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
     /* refonte 1.3 : la pluie « variable » devient le réglage d'origine, une seule fois (docs/CIEL.md) */
     if (strip.quick && ref.quick && ref.quick.wxV == null) { if (strip.quick.wxV !== 1 || strip.quick.last.weather !== (ref.quick.last.weather || 1)) pb.push('météo d\'origine pas passée à Variable'); delete strip.quick.wxV; ref.quick.last.weather = strip.quick.last.weather; }
+    /* v7 (docs/SAUVEGARDE.md) : palmarès des carrières arrêtées (vide), niveau de joueur, étoiles et comptes par catégorie, calculés sur ce qui a été joué ;
+       et l'avis « une nouvelle carrière se prépare » en tête de la boîte de chaque carrière */
+    { const m = strip.meta, c = m.cnt, w = Object.values(m.medals || {}).reduce((a, b) => a + b, 0); if (!Array.isArray(strip.hall) || strip.hall.length) pb.push('palmarès pas vide'); delete strip.hall;
+      if (m.lv !== Math.round(c.races * 40 + c.wins * 30 + Object.keys(m.ach).length * 25 + w * 15)) pb.push('niveau de joueur faux : ' + m.lv); if (!m.et || m.et.d !== 0 || m.et.t < w) pb.push('étoiles fausses'); for (const k in m.cs) if (m.cs[k].races && !(m.ct[k] && m.ct[k][0] >= m.cs[k].races && m.ct[k][1] >= m.cs[k].wins)) pb.push('comptes de ' + k + ' faux'); delete m.lv; delete m.et; delete m.ct;
+      for (const [i, q] of strip.careers.entries()) { if (q.rt) pb.push('ancienne carrière avec une route'); const b = (ref.careers || [])[i] || {}; if (q.inbox && q.inbox[0] && q.inbox[0].subj === 'Une nouvelle carrière se prépare') { q.inbox.shift(); if (b.inbox && b.inbox.length === 40) b.inbox.pop(); } else if (q.inbox) pb.push('fin des carrières pas annoncée'); } }
     pb.push(...diff(strip, ref, 'sans perte', []));
     for (const [i, c] of r.ex.careers.entries()) {
       const dc = c.dc, o = (v3ref.careers || [])[i] || c; if (!dc) { pb.push('carrière sans dc'); continue; }
