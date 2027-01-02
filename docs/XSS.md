@@ -13,8 +13,8 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | echappe | 20 |
 | interne | 58 |
 | relu | 19 |
-| statique | 120 |
-| **total** | **217** |
+| statique | 121 |
+| **total** | **218** |
 
 ## Puits « relu » (à relire à chaque changement)
 
@@ -106,3 +106,4 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzzo-creation.js` | 0 | 0 | 0 | 2 | 0 |
 | `js/15zzzo-replays.js` | 0 | 0 | 1 | 1 | 0 |
 | `js/15zzzs-fun2.js` | 0 | 1 | 0 | 0 | 0 |
+| `js/15zzzs0-drift-jeu.js` | 0 | 1 | 0 | 0 | 0 |

@@ -65,6 +65,7 @@ const G = {
     { n: 'conduite-2', c: H + 'conduite.js --only=C --part=2/4', t: 900, d: 240, r: 2 },
     { n: 'conduite-3', c: H + 'conduite.js --only=C --part=3/4', t: 900, d: 240, r: 2 },
     { n: 'conduite-4', c: H + 'conduite.js --only=C --part=4/4', t: 900, d: 240, r: 2 },
+    { n: 'drift', c: H + 'drift.js', t: 300, d: 60, r: 2 },
     { n: 'glisse', c: H + 'glisse.js', t: 300, d: 25, r: 2 },
     { n: 'coach', c: H + 'coach.js --out=%c', t: 900, d: 230, r: 1 },
     { n: 'fluidite', c: H + 'fluidite.js --out=%c', t: 600, d: 338 },
@@ -241,6 +242,8 @@ const TABLE = [
   [/00a-paquets|00-i18n|00b-|00c-|15-game|16-main|15zk-finitions|05c-bodies|05s-modeles|05[tuvwx]a?-|15zf[a-g]|zzhb-grilles|06[nop]-|scenes3d|index\.html/, ['demarrage']],          // rien de trop au menu, chaque paquet se suffit
   [/05pa-arbres|05pb-decors/, ['image', 'plafonds']],          // aucun arbre sur la piste, aucun ne tourne
   [/15zh-details|05p-paysage|05-car|05t-stock|05d-livery|05db-logos|04a-marques|15q-custom|15x-editor|15ze-editor2|harness\/image/, ['image']],
+  [/05cb-drift|15zzzs0|05-car|08-input/, ['drift']],
+  [/05cb-drift|15zzzs0/, ['glisse', 'weekend-simule', 'modes', 'arrivees-en-ligne', 'categories']],
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],

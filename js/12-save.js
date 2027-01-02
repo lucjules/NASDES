@@ -16,7 +16,7 @@ const Save = (() => {
     assist: 2, brakeA: 2, abs: 1, tc: 2, rline: 2, esp: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 4, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
     lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: TRACK_ORDER.length - 1, weather: 3, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 3, chrono: 1, drs: 2, p2p: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vvent: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1, msgs: 1, press: 2,
     ffb: 5, ffbv: 3, ffbi: 1, vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, startV: 1, formV: 1, scHold: 1, galaQ: 1, prep: 1, tvintro: 2, tvgfx: 1, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
-  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'look', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost', 'report', 'horn', 'mUp', 'mDown', 'mLeft', 'mRight', 'mOk'];       // touches remappables
+  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'hand', 'pit', 'cam', 'look', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost', 'report', 'horn', 'mUp', 'mDown', 'mLeft', 'mRight', 'mOk'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const sysMotion = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0; } catch (e) { return 0; } };          // B68
   const optDefaults = () => ({ views: [], aidHint: 0, manHint: 0, laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, hudv: 2, ckhud: 0, draw: 2, fpsCap: coarse() ? 1 : 2, formation: 1, formV: 1, qdur: 0, practice: 0, pracV: 1, feAtk: 0, relay: 1,          // tactile : 60 i/s par défaut (batterie) ; réglable dans Graphismes
@@ -188,7 +188,7 @@ const Save = (() => {
   function sanMeta(m) {                // commun à tout le jeu : trophées, médailles, compteurs, livrée, catégories débloquées
     const o = metaDefaults(); if (!m || typeof m !== 'object') return o;
     if (m.ach && typeof m.ach === 'object') for (const a of ACH) if (m.ach[a.id]) o.ach[a.id] = 1;
-    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k)) o.medals[k] = int(m.medals[k], 1, k.startsWith('ta:') ? 4 : 3, 1);
+    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k)) o.medals[k] = int(m.medals[k], 1, k.startsWith('ta:') || k.startsWith('dr:') ? 4 : 3, 1);
     if (m.medalCfg && typeof m.medalCfg === 'object') for (const k of Object.keys(m.medalCfg).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k) && typeof m.medalCfg[k] === 'string' && /^[a-z0-9 ]{1,40}$/.test(m.medalCfg[k])) o.medalCfg[k] = m.medalCfg[k];          /* C26 v3 : réglages de la médaille gardée */          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24);
@@ -202,6 +202,7 @@ const Save = (() => {
     if (typeof modes4San === 'function') { modes4San(m, o); funSan(m, o); Soiree.san(m, o); }          // élimination et duels (15zzzh-modes4.js)
     if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
+    if (typeof DriftJeu !== 'undefined') DriftJeu.san(m, o);          // drift : leçon, meilleures notes (15zzzs0-drift-jeu.js)
     if (typeof Ecuries !== 'undefined') o.teams = Ecuries.san(m.teams);          // audit 8 (lot G) : écuries renommées et repeintes
     if (m.mir && typeof m.mir === 'object') { o.mir = {}; for (const k in m.mir) if (/^[a-z0-9]{2,20}$/.test(k) && TRACKS[k]) o.mir[k] = 1; }          // miroirs gagnés, circuit par circuit (05se-versions.js)
     o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = int(m.tuto, 0, 2, 0); if (m.cmd) o.cmd = int(m.cmd, 1, 2, 1);
@@ -261,6 +262,7 @@ const Save = (() => {
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1); if (d.brakeA == null && o.assist >= 0) o.brakeA = o.assist;          // B26 : idem en course rapide
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.ttLaps = [3, 5, 10, 15, 25].includes(d.ttLaps) ? d.ttLaps : 5; o.duoN = int(d.duoN, 2, 4, 2); { const n = int(d.elN, 0, 30, 0); if (n) o.elN = n; } { const e = Epoques.keep(Epoques.catOf(d.era), d.era); if (e) o.era = e; }          // voitures en Élimination, seulement si choisi (les anciennes sauvegardes ne changent pas)
+    if (int(d.drf, 0, 4, 0)) o.drf = d.drf;          // drift : le format, seulement s'il n'est pas « solo »
     if (d.fspd === 0 || d.fspd === 2) o.fspd = d.fspd; if (d.fgrav === 1) o.fgrav = 1; if (d.fmix === 0) o.fmix = 0; if (d.fjeu === 1) o.fjeu = 1;          // modes fun (Fun.conf) : vitesse, gravité réduite, même catégorie, ballons ; seulement si choisi
     o.wear = int(d.wear, 0, 3, 0);          // A25 : mode durées réelles (anciennes sauvegardes inchangées)
     o.mstop = int(d.mstop, 0, 1, 1); if (d.mstopV !== 1 && d.mstop == null) o.mstop = 1; o.mstopV = 1;          // un « non » explicite survit à la migration (N-C11)

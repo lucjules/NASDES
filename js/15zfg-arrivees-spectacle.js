@@ -6,7 +6,7 @@
 /* la coupe du rallycross, posée sur son rocher ; le jambon de la kermesse */
 Fete.COUPES.rocher = (K, { rank, m, anses }) => { K.rocher(0.17, 0, 0.12, 0, [1.15, 0.72, 1], rank, rank + 1); K.sign(0.13, 0.08, 0, 0.13, 0.186, 0, { bg: 0xe9b43a, fg: 0x2a1d08, txt: String(rank + 1), font: '900 ' }); K.lathe([[0, 0.2], [0.06, 0.2], [0.022, 0.25], [0.019, 0.33], [0.045, 0.35], [0.1, 0.42], [0.125, 0.54], [0.117, 0.54], [0.09, 0.425], [0, 0.37]], m); anses(0.46, 0.115, 0.05); return { h: 0.2, l: 0.16 }; };
 /* drift : la note du vainqueur sur 100, celle du tableau des résultats (sans note mesurée, en ligne : une belle note) */
-const noteD = (C) => Fun2.noteCar(C.top && C.top[0]) || 95;
+const noteD = (C) => (C.top && C.top[0] && Drift.note(C.top[0])) || 95;
 Object.assign(Fete.CHOSES, {
   /* la pancarte d'un juge, tournée vers ceux qui regardent (geste « tend ») */
   pancarte(K, o) { K.base = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)); K.box(0.03, 0.34, 0.015, 0, 0.02, 0, 0xc9a66a); K.box(0.4, 0.4, 0.015, 0, 0.36, 0, 0xff3ea5); K.sign(0.36, 0.36, 0, 0.36, 0.01, 0, { bg: 0xf5f5f0, fg: 0x15171c, txt: o.txt || '9', font: '900 ', k: 0.9 }); K.base = null; },

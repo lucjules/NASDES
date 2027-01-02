@@ -158,12 +158,13 @@ const Rules = {
     const sp = G.special, len = G.cars.length; if (sp && sp.id === 'rejeu') return clamp(sp.n | 0, 1, len);          // replay gardé : les stands de la course filmée
     let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && (Save.quick.last.field || gridAuto(G.curDisc || DISC.stock, tid))) || (G.curDisc && G.curDisc.fieldDef) || FIELD[Versions.base(tid)] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
     const D = G.curDisc; if (D && D.field && (!sp || sp.id !== 'duo')) n = Math.min(n, D.field);
-    if (sp && sp.id === 'ta') n = 1;
+    if (sp && sp.id === 'ta') n = 1; if (!sp && D && D.scoring === 'drift' && G.mode === 'quick' && !G.qm && !G.netRun) n = Drift.fiche(G).cars;          // drift : le format choisi
     return Math.max(1, n);
   },
   laps(G, career) {
     if (G.qm || Fun.active()) return G.qmLaps();
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
+    if (!career && Drift.isOn(G) && !G.netRun && !G.special) return Drift.laps(G, tdef);          // drift : un passage d'une bonne minute
     if (career) { const w = G.wkRun; return w && w.dist ? Math.max(3, Math.round(G.venue.laps * w.dist)) : G.venue.laps; }          // carrière : tours de la manche ; R4 : course sprint plus courte (distance du format de la série)
     if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.lieuId] || 200) * (Track.def.trace ? (TRACKS[Track.lieuId].len || Track.total) / Track.total : 1) * D.pct / 100));
     return lapsForMin(D.min, tdef, G.curDisc);

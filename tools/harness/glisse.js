@@ -37,7 +37,7 @@ const L = require('./lib.js');
     else ok(o.virage >= 12 && o.virage <= 45 && Math.abs(o.droit) <= 1, 'B. ' + o.id + ' · ' + m + ' : ' + o.virage + '° en virage, ' + o.droit + '° en ligne droite');
   }
   const race = await page.evaluate(() => {
-    const G = Game; G.raceDiscId = 'drift'; G.trackOverride = 'roads'; G.startRace(3); AI.make(G.player, G.rng, 0, false); G.player.ctrl = (c, dt) => AI.control(c, dt, G);
+    const G = Game; Save.quick.last.drf = 1; G.raceDiscId = 'drift'; G.trackOverride = 'roads'; G.startRace(3); AI.make(G.player, G.rng, 0, false); G.player.ctrl = (c, dt) => AI.control(c, dt, G);
     let m = 0; const c = G.cars.find((x) => x !== G.player && !x.absent); for (let i = 0; i < 60 * 60; i++) { G.update(1 / 60); if (Math.hypot(c.vx, c.vz) > 14) m = Math.max(m, Math.abs(normAngle(Math.atan2(c.vx, c.vz) - c.th)) * 57.3); } return { m: Math.round(m), pts: c.driftPts, moi: G.player.driftPts };
   });
   ok(race.m >= 25 && race.pts > 100 && race.moi > 100, 'C. drift en course : adversaire ' + race.m + '° au plus, ' + race.pts + ' points (toi en pilote automatique : ' + race.moi + ')');

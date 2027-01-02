@@ -504,7 +504,7 @@ Object.assign(Game, {
     const s = this.wkRun, cr = this.career; if (this.mode !== 'career' || this.special || !s || s.k !== 'duels' || !Weekend.on(cr)) return false;
     if (this.report) return true; if (this._tour) return false;
     this.updateRanking();
-    const p = this.player, D = Weekend.duel(cr), foe = Weekend.foe(cr), r = D.r, run = this._driftRun || (typeof Fun2 !== 'undefined' && Fun2.finish ? Fun2.finish(this) : null);
+    const p = this.player, D = Weekend.duel(cr), foe = Weekend.foe(cr), r = D.r, run = this._driftRun || (DriftJeu.finish(this), this._driftRun || null);
     const me = run ? run.me : 0, fo = run ? run.foe : 0;          // sans notes mesurées : double zéro, le run se refait (avant : 70/40 inventés)
     if (run && run.spec && D.pend && D.specQ) return this.specDuelEnd(D, run);          // v7 : run spectateur d'un autre duel du tableau
     D.sc = D.sc || [0, 0]; D.prox = D.prox || [0, 0];
@@ -564,7 +564,7 @@ Object.assign(Game, {
     const cr = this.career; if (!cr || !Weekend.on(cr)) return false;
     const D = Weekend.duel(cr); if (!D.pend || !D.specQ || !D.specQ[D.specI]) return false;
     const e = D.specQ[D.specI], sk = (id) => clamp(0.15 + Weekend.level(cr, id) * 0.75, 0.1, 0.95);
-    Fun2.spectate({ a: e[0], z: e[1], leg: e[2] === 3 ? 2 : e[2], nameA: this.cars[e[0]].name, nameB: this.cars[e[1]].name, skillA: sk(e[0]), skillB: sk(e[1]) });
+    DriftJeu.spectate({ a: e[0], z: e[1], leg: e[2] === 3 ? 2 : e[2], nameA: this.cars[e[0]].name, nameB: this.cars[e[1]].name, skillA: sk(e[0]), skillB: sk(e[1]) });
     $('results').classList.remove('on'); this.hideHub(); this.startRace(this.raceSeed()); this.race.state = 'menu'; this._specLaunch = true; try { this.beginRace(); } finally { this._specLaunch = false; } return true;
   },
   prefinalEnd() {

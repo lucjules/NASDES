@@ -23,7 +23,7 @@ avec la mention « avec l'ancienne conduite » ; un nouveau compte commence, sin
 - **Les vibreurs** font sauter les roues : plus la suspension est dure, plus on perd d'adhérence (`P.kerb`).
 - **L'herbe** freine fort quand on arrive vite, peu quand on repart.
 - **Frotter** une portière ne fait plus partir les deux voitures dans le mur ; un gros choc, si.
-- **Drift** : volant relâché, la voiture se remet droite toute seule.
+- **Drift** : volant relâché, la voiture se remet droite toute seule. Tout le reste est dans `docs/DRIFT.md`.
 
 ## La fiche des 25 catégories
 

@@ -3,8 +3,8 @@
    6. CONTRÔLES : clavier + tactile (volant virtuel, flèches ou inclinaison du téléphone, gaz, frein), détection automatique, calibrage (sensibilité, zone morte, retour au centre)
    ===================================================================== */
 const Input = (() => {
-  const keys = { up: false, down: false, left: false, right: false };
-  const st = { throttle: 0, brake: 0, steer: 0, touch: false, pad: false, padName: '', tilt: 'off' };
+  const keys = { hand: false, up: false, down: false, left: false, right: false };
+  const st = { throttle: 0, brake: 0, hand: 0, steer: 0, touch: false, pad: false, padName: '', tilt: 'off' };
   /* calibrage (réglé par Game.applyOptions) : sens = amplitude de la direction · dead = zone morte autour du centre · ret = vitesse de retour au centre du clavier
      curve = finesse du clavier autour du centre (1 = linéaire) · speedK = le clavier devient plus progressif à haute vitesse */
   const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.52, tiltInv: false, wheelMax: 1.75 };          // wheelMax : rotation du volant tactile pour braquer à fond (rad)
@@ -12,11 +12,11 @@ const Input = (() => {
      On conduit avec ZQSD ; les flèches ouvrent le menu rapide (15zzc-mfd.js) et y circulent. Une touche choisie par le joueur remplace celles de l'action, et passe avant les touches
      d'origine des autres : qui conduit aux flèches navigue dans le menu avec I K J L (ALT).
      Replacer la voiture est loin de la main qui conduit (avant : R, entre E et la direction, un doigt qui glisse perdait la course). */
-  const DEFAULT_KEYS = { left: ['KeyA', 'KeyQ'], right: ['KeyD'], gas: ['KeyW', 'KeyZ'], brake: ['KeyS', 'Space'],
+  const DEFAULT_KEYS = { left: ['KeyA', 'KeyQ'], right: ['KeyD'], gas: ['KeyW', 'KeyZ'], brake: ['KeyS'], hand: ['Space'],
     pit: ['KeyE', 'KeyU'], cam: ['KeyC'], reset: ['Backspace'], pause: ['KeyP', 'Escape'], mirror: ['KeyO', 'KeyM', 'Semicolon'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'], look: ['KeyR'], report: ['F9'], horn: ['KeyH'],
     mUp: ['ArrowUp'], mDown: ['ArrowDown'], mLeft: ['ArrowLeft'], mRight: ['ArrowRight'], mOk: ['Enter'] };          // m… : menu rapide · boost (audit 8, lot D) : DRS, mode attaque, push-to-pass
   const ALT = { mUp: 'KeyI', mDown: 'KeyK', mLeft: 'KeyJ', mRight: 'KeyL', mOk: 'NumpadEnter' };
-  const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down', look: 'look' };      // action tenue -> champ de `keys`
+  const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down', hand: 'hand', look: 'look' };      // action tenue -> champ de `keys`
   const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost', report: 'report', horn: 'horn', mUp: 'menuUp', mDown: 'menuDown', mLeft: 'menuLeft', mRight: 'menuRight', mOk: 'menuOk' };      // action ponctuelle -> nom du gestionnaire
   let MAP = {}, CODES = {};          // code -> action · action -> ses codes, le premier est celui qu'on montre
   function buildMap(custom) {
@@ -127,7 +127,7 @@ const Input = (() => {
   /* axes appris pour un volant : { steer: {i, inv}, gas: {i, rest, full}, brake: {i, rest, full} } (sauvegardés dans les touches) */
   const padMap = {};
   function pedal(g, m) { if (!m) return 0; const v = ax(g, m.i), span = m.full - m.rest; return span === 0 ? 0 : clamp((v - m.rest) / span, 0, 1); }
-  const padOut = { steer: 0, fin: 0, gas: 0, brake: 0, any: false };
+  const padOut = { steer: 0, fin: 0, gas: 0, brake: 0, hand: 0, any: false };
   /* croix : menu rapide · LB / RB : rapports · Y : caméra (dans la voie des stands : limiteur, mécanos) */
   /* report : aucun bouton par défaut (-1) : L3 (10) ouvre déjà le menu rapide / classement ; le report se remappe ou passe par le menu pause (v7-E) */
   const BTN = { gas: [0, 7], brake: [1, 6], padY: 3, pause: 9, mirror: 8, gearUp: 5, gearDown: 4, boost: 2, report: -1, mUp: 12, mDown: 13, mLeft: 14, mRight: 15 }, PAD_ONCE = Object.assign({ padY: 'padY' }, ONCE), MENU_BTN = ['mUp', 'mDown', 'mLeft', 'mRight'];
@@ -138,7 +138,7 @@ const Input = (() => {
   const captures = [];          // refonte R2 : bouton pris par le menu rapide quand il est ouvert (Y) ; R7 : et par la navigation des menus. capture(i) → vrai
   const free = (g, i) => pressed(g, i) && !captures.some((c) => c(i));
   function pollPad() {
-    const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = padOut.lookX = 0; padOut.back = false; padOut.any = false;
+    const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = padOut.hand = padOut.lookX = 0; padOut.back = false; padOut.any = false;
     if (!g) { if (st.pad) st.pad = false; return padOut; }
     if (!st.pad) { st.pad = true; st.padName = g.id; }
     const wheelDev = isWheel(g) || padMap.steer;
@@ -146,15 +146,16 @@ const Input = (() => {
       const sm = padMap.steer; let s = sm ? ax(g, sm.i) * (sm.inv ? -1 : 1) : ax(g, 0);
       padOut.steer = feel(-dz(s, 0.02 + cfg.dead), cfg.padK);                       // volant à droite (axe +) => steer négatif
       if (padMap.gas) padOut.gas = pedal(g, padMap.gas); else padOut.gas = pressed(g, 7) || pressed(g, 0) ? 1 : 0;
-      if (padMap.brake) padOut.brake = pedal(g, padMap.brake); else padOut.brake = pressed(g, 6) || pressed(g, 1) ? 1 : 0;
+      if (padMap.brake) padOut.brake = pedal(g, padMap.brake); else padOut.brake = pressed(g, 6) ? 1 : 0;
     } else {
       padOut.steer = feel(-dz(ax(g, 0), 0.12 + cfg.dead), cfg.padK);
       const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
-      padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = Math.max(lt, pressed(g, 1) ? 1 : 0);
+      padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = lt;
     }
+    padOut.hand = pressed(g, 1) ? 1 : 0;          // B (rond) : frein à main en drift, frein ailleurs
     { const std = !wheelDev && g.mapping === 'standard', x = std ? ax(g, 2) : 0, y = std ? ax(g, 3) : 0; padOut.lookX = Math.abs(x) > 0.25 ? x : 0; padOut.back = y > 0.75 && Math.abs(x) < 0.6; }          // stick droit : regarder sur les côtés, ou derrière
     if (padOut.gas < 0.05) padOut.gas = 0; if (padOut.brake < 0.05) padOut.brake = 0;
-    padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0;
+    padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0 || padOut.hand > 0;
     // boutons ponctuels (front montant)
     const swap = wheelDev && /g29|g920|g923|g27/i.test(g.id || '');          // volants Logitech : la palette de droite est le bouton 4
     if (learnBtnCb) { for (let i = 0; i < g.buttons.length; i++) if (pressed(g, i)) { const cb = learnBtnCb; learnBtnCb = null; cb(i); break; } }
@@ -224,6 +225,7 @@ const Input = (() => {
   const setKeys = (custom) => buildMap(custom || null);
   const keyName = (a) => (CODES[a] || DEFAULT_KEYS[a])[0], keyLabel = (a) => label(keyName(a));          // la touche qui fait vraiment l'action, et son nom sur ce clavier
 
+  const frein = () => { const p = typeof Game !== 'undefined' && Game.player; return !!(p && p.P && p.P.drift); };          // la voiture a un frein à main à part
   function update(dt) {
     const tgt = (keys.left || lPtr !== -1 || zone.l ? 1 : 0) - (keys.right || rPtr !== -1 || zone.r ? 1 : 0);
     // le clavier émule un volant analogique : montée progressive, retour au centre rapide ; à haute vitesse la montée est plus lente (micro-corrections plus faciles)
@@ -242,6 +244,7 @@ const Input = (() => {
     st.throttle = keys.up || gasPtr !== -1 || zone.g ? 1 : P.gas;
     st.back = !!keys.look || !!P.back; st.lookX = P.lookX || 0;
     st.brake = keys.down || brkPtr !== -1 || zone.b ? 1 : P.brake;
+    st.hand = keys.hand || P.hand ? 1 : 0; if (!frein()) st.brake = Math.max(st.brake, st.hand);          // frein à main : la voiture de drift seulement ; ailleurs, sa touche freine comme avant
     if (zone.on && zone.auto && !st.brake && !st.throttle) st.throttle = 1;
     if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
   }

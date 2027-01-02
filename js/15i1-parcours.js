@@ -246,7 +246,7 @@ Object.assign(Game, {
       (!Sp.laps || q.cat === 'drift' ? '' : this.qRow(T('Place de départ'), '<div class="qstep"><div class="qsb" data-q="start:-1" role="button" aria-label="' + T('Partir plus loin devant') + '">−</div><b>' + ord(st) + (st === N ? ' · ' + T('dernier') : '') + '</b><div class="qsb" data-q="start:1" role="button" aria-label="' + T('Partir plus loin derrière') + '">+</div></div>', withQ ? T('Avec les qualifications, ta place dépend de ton tour. Si tu les passes, tu pars à cette place.') : '')) + this.qTeam(q);
     return { sub: Sp.laps ? (tot > quickMinutes(q) ? T('{n} voitures · ≈ {m} min en tout', { n: N, m: tot }) : T('{n} voitures · environ {m} min', { n: N, m: quickMinutes(q) })) : T('{n} voitures · 3 min au plus', { n: N }),
       note: Sp.laps ? '<div class="qnote qsum">' + escH(this.qSummary(q, withQ)) + '</div>' : '', sum: T('Règles, départ, écurie, usure, aides…'),
-      opts: (Sp.laps ? this.qSection(T('Durée'), this.qLaps(q)) : this.qSection(T('But'), '<div class="qnote">' + T('Percute les autres : le dernier qui roule gagne.') + '</div>')) + lv + this.qWeather(q) + this.qPhys(q),
+      opts: (DISC[CAT[q.cat].disc].scoring === 'drift' ? DriftJeu.menu(this, q) : Sp.laps ? this.qSection(T('Durée'), this.qLaps(q)) : this.qSection(T('But'), '<div class="qnote">' + T('Percute les autres : le dernier qui roule gagne.') + '</div>')) + lv + this.qWeather(q) + this.qPhys(q),
       adv: this.qPager([['run', 'Course', run]].concat(this.qAdvPages(q))) };
   },
   /* la catégorie change : ses réglages à elle reviennent ; la première fois, ceux d'avant restent, avec un circuit qui existe chez elle */

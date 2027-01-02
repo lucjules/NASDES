@@ -138,13 +138,6 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     for (const c of rows) o.push(c); for (let i = 0; i < o.length; i++) o[i].rank = i + 1;
   };
   /* ================= DRIFT ================= */
-  /* points des adversaires : même barème que le joueur (driftStep, 15p-cats2.js), sur leur vrai angle de caisse (slideStep, 05-car.js) */
-  function driftAI(c, dt) {
-    const v = Math.hypot(c.vx, c.vz), S = c.dS || (c.dS = { pts: 0, combo: 1, t: 0, calm: 0 }), deg = v > 3 ? Math.abs(normAngle(Math.atan2(c.vx, c.vz) - c.th)) * 180 / Math.PI : 0;
-    if (deg > 14 && deg < 110 && v > 14 && !c.out && Math.abs(c.pj.lat) <= Track.HW + 1) { S.t += dt; S.calm = 0; if (S.t > 1.5) { S.t = 0; S.combo = Math.min(5, S.combo + 1); } S.pts += dt * Math.min(deg, 60) * v * 0.06 * S.combo; }
-    else { S.calm += dt; if (S.calm > 0.7) { S.combo = 1; S.t = 0; } }
-    c.driftPts = Math.round(S.pts);
-  }
   const drPts = (g, c) => (c === g.player ? Math.round(DriftScore.pts) : c.driftPts || 0);
   /* ================= branchements communs ================= */
   /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
@@ -153,9 +146,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     for (const c of this.cars) { c.dS = null; c.driftPts = 0; c.elim = 0; c._idle = null; c.derbyOut = false; if (c.ai) c.ai.derby = null; }
     if (this.derby && !this.derby.fun && (this.mode !== 'career' || this.special)) this.raceHint();
   };
-  G.driftTick = function (dt) {
-    if (isDrift(this) && (this.race.state === 'green' || this.race.state === 'finished')) for (const c of this.cars) if ((c.ai || Duo.has(c)) && !c.absent && !c.gone && !c.net && !c.finished && c !== this.player) driftAI(c, dt);          // (à l'arrivée, le score ne bouge plus)
-  };
+  G.driftTick = function (dt) { DriftJeu.pas(this, dt); };
   const gt = G.gapText; G.gapText = function (c) {
     if (this.derby && this.derby.fun) return Arene.gap(c);
     if (this.derby) return c.out || c.derbyOut ? T(c.derbyWhy === 'idle' ? 'IMMOBILE' : c.derbyWhy === 'quit' ? 'ABANDON' : 'DÉTRUITE') : Math.round(c.dmg) + ' %';
@@ -172,20 +163,20 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     const D = this.curDisc, R = this.race;
     if (!D || D.scoring !== 'drift' || this._driftDone) return pf.call(this);
     if (net(this)) {          // en ligne : ton score est fait, l'autre finit son passage ; l'hôte classe à la fin
-      this._driftDone = this._driftSkip = true; this.player.driftPts = Math.round(DriftScore.pts); this.toast(T('Score de drift : {p} points', { p: fmtInt(this.player.driftPts) }), 3000);
-      try { return pf.call(this); } finally { this._driftSkip = false; }
+      this._driftDone = true; this.player.driftPts = Math.round(DriftScore.pts); this.toast(T('Score de drift : {p} points', { p: fmtInt(this.player.driftPts) }), 3000);
+      return pf.call(this);
     }
     this._driftDone = true; const full = R.laps * Track.total;
     const rows = this.cars.filter((c) => !c.absent && !c.gone).map((c) => ({ c, pts: c === this.player ? Math.round(DriftScore.pts) : Math.round((c.driftPts || 0) * (c.finished ? 1 : clamp(full / Math.max(Track.total * 0.5, c.dist || 0), 1, 3))) }));
-    rows.sort((a, b) => b.pts - a.pts); R.finishCount = 0;
+    DriftJeu.ordre(this, rows); R.finishCount = 0;
     rows.forEach((o, i) => { o.c.driftPts = o.pts; o.c.finished = true; o.c.finishPos = i + 1; o.c.finishTime = this.time - R.greenTime; R.finishCount++; });
     this.player.driftPts = rows.find((o) => o.c === this.player).pts;
-    const me = rows.findIndex((o) => o.c === this.player) + 1; this.toast(T('Score de drift : {p} points, {r}', { p: fmtInt(this.player.driftPts), r: ord(me) }), 3600);
-    this._driftSkip = true;          // l'ancien calcul (points tirés au hasard) est sauté ; avant : la table des disciplines était modifiée le temps
-    try { return pf.call(this); } finally { this._driftSkip = false; }          // de l'appel, et le gardien anti-triche (envoi du résultat) y voyait une retouche
+    const me = rows.findIndex((o) => o.c === this.player) + 1; if (rows.length > 1) this.toast(T('Score de drift : {p} points, {r}', { p: fmtInt(this.player.driftPts), r: ord(me) }), 3600);
+    return pf.call(this);
   };
   /* derby : l'affichage montre les survivants et le temps restant à la place des tours */
   G.scoreHud = function () {          // refonte R14 : appelé à la fin de Game.updateHud (ancienne surcouche)
+    if (isDrift(this)) DriftJeu.compteur(this);
     const Dz = this.derby, R = this.race, dr = isDrift(this);
     const set = (id, v) => { const el = $(id); if (el && el._v !== v) { el._v = v; el.textContent = v; } };
     if (Dz || dr) {          // pas d'écarts en secondes : en drift, l'écart en points ; en derby, rien (le classement montre les dégâts)
@@ -211,7 +202,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     if (this.derby) { const ti = $('resTitle'); if (ti) ti.textContent = T(p.rank === 1 ? 'VICTOIRE !' : Dz.fun ? 'FIN DE LA PARTIE' : 'FIN DU DERBY'); }
     const sub = $('resSub'); if (!sub) return;
     if (Dz && Dz.fun) { sub.textContent = T('Tu termines {r} sur {n}', { r: ord(p.rank), n: o.length }) + ' · ' + T('{n} ballon(s) gardé(s), {k} crevé(s)', { n: p.fbl, k: p.fkl }); return; }
-    sub.textContent = dr ? T('Tu termines {r} sur {n} · {p} points', { r: ord(p.rank), n: o.length, p: fmtInt(drPts(this, p)) })
+    sub.textContent = dr && o.filter((c) => !c.absent && !c.gone).length < 2 ? T('{p} points', { p: fmtInt(drPts(this, p)) }) : dr ? T('Tu termines {r} sur {n} · {p} points', { r: ord(p.rank), n: o.length, p: fmtInt(drPts(this, p)) })
       : T('Tu termines {r} sur {n}', { r: ord(p.rank), n: o.length }) + ' · ' + T(p.derbyOut ? (p.derbyWhy === 'idle' ? 'éliminé : immobile' : p.derbyWhy === 'quit' ? 'abandon' : 'éliminé : voiture détruite') : 'encore en piste à la fin') + (p.derbyOut && Dz.left > 1 ? ' · ' + T('{n} voitures roulaient encore, classées selon leurs dégâts', { n: Dz.left }) : '');
   };
   /* derby : le commentateur ne parle pas de drapeau jaune à chaque choc */

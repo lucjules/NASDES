@@ -5,7 +5,7 @@
    au freinage, mode attaque (2 fois, touche X ou bouton) · drift : points de glisse (angle × vitesse × enchaînement), classement aux points ·
    derby : dégâts ×2,2, voiture détruite à 100 %, le dernier qui roule gagne · plateau réduit selon la catégorie ·
    ===================================================================== */
-const DriftScore = { combo: 1, t: 0, calm: 0, pts: 0, tip: false };
+const DriftScore = { pts: 0 };          // les points de drift du joueur (barème : 05cb-drift.js)
 /* refonte R14 · budget d'énergie de la formule électrique. Comme en vrai, la batterie ne suffit pas à faire toute la course à fond :
    en conduite Réaliste, il manque 5 % (lever de pied avant les freinages, comme les pilotes de la série) ; en Facile, il en
    reste 3 %. La consommation d'un tour à fond est calculée sur le profil de vitesse de la ligne (Line.lapTime) : plein gaz en
@@ -129,17 +129,6 @@ Object.assign(Game, {
     if (!this.atkZone(p)) { this.toast(T('Mode attaque : passe hors trajectoire dans la zone d\'activation, à mi-circuit'), 2800); return; }
     p.attacks--; p.attackT = p.atkDur || 45; this.flagBanner = { txt: T('MODE ATTAQUE'), cls: 'blue', until: this.time + 1.6 }; this.toast(p.attacks > 0 ? T('Mode attaque {s} s · encore {a} activation(s) obligatoire(s)', { s: p.atkDur || 45, a: p.attacks }) : T('Mode attaque {s} s · activations terminées', { s: p.atkDur || 45 }), 3000);
   },
-  /* ---------- points de drift ---------- */
-  driftStep(dt) {
-    const D = this.curDisc, R = this.race, p = this.player; if (!D || D.scoring !== 'drift' || R.state !== 'green' || p.out || p.finished) return;
-    const v = Math.hypot(p.vx, p.vz), ang = v > 3 ? Math.abs(normAngle(Math.atan2(p.vx, p.vz) - p.th)) : 0, deg = ang * 180 / Math.PI, S = DriftScore;
-    const off = Math.abs(p.pj.lat) > Track.HW + 1 || p.impact > 2;
-    if (deg > 14 && deg < 110 && v > 14 && !off) { S.t += dt; S.calm = 0; if (S.t > 1.5) { S.t = 0; S.combo = Math.min(5, S.combo + 1); } S.pts += dt * Math.min(deg, 60) * v * 0.06 * S.combo; }
-    else { S.calm += dt; if (S.calm > 0.7 || off) { S.combo = 1; S.t = 0; } }
-    if (p.sd) S.tip = true; else if (!S.tip && !p.ai && this.time - R.greenTime > 9) { S.tip = true; this.toast(T('Drift : volant + frein pour partir en travers, puis gaz. Contre-braque pour changer de côté'), 4200); }          // une seule fois, et seulement si le joueur n'a pas encore dérapé
-    p.driftPts = Math.round(S.pts);
-    const el = $('driftHud'); if (el) { const txt = T('DRIFT {p}', { p: fmtInt(p.driftPts) }) + (S.combo > 1 ? ' ×' + S.combo : ''); if (el._t !== txt) { el._t = txt; el.textContent = txt; } el.classList.toggle('hot', deg > 14 && v > 14 && !off); }
-  },
   /* ---------- derby : voitures détruites, le dernier qui roule gagne ---------- */
   derbyStep() {
     const D = this.curDisc, R = this.race; if (!D || D.id !== 'derby' || R.state !== 'green') return;          // (dmgK seul ne suffit pas : les karts ont aussi des dégâts réduits)
@@ -164,7 +153,7 @@ Object.assign(Game, {
       c.attackLap = Math.max(2, Math.round(R.laps * (0.25 + 0.35 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }
-    Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0, tip: false });
+    DriftScore.pts = 0;
     if (D.scoring === 'drift') { let k = 0; for (const c of this.cars) { if (!c.absent || k >= 14) continue; c.gone = true; c.group.visible = true; c.place(-30 - 9 * k, (k % 2 ? 1 : -1) * (Track.HW + 7)); c.vx = c.vz = 0; k++; } }          // drift : le tableau attend en file, on n'est plus seuls au monde
     const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !hasErs(D); fe.classList.toggle('hyb', !D.energy || D.atk === false); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
     if (D.joker && (this.mode !== 'career' || this.special)) this.raceHint();          // en carrière, au départ de la course (Game.beginRace) : ici, c'est aussi l'arrivée au QG
@@ -174,20 +163,9 @@ Object.assign(Game, {
     if (this.curDisc.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
     else if (this.curDisc.id === 'derby') this.toast(T('Derby : percute les autres ! Le dernier qui roule gagne (3 min au plus)'), 3800);
   };
-  G.catsStep = function (dt) { this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };          // refonte R14 : appelé par Game.step (ancienne surcouche)
+  G.catsStep = function (dt) { this.jokerStep(dt); this.energyStep(dt); this.derbyStep(); };          // refonte R14 : appelé par Game.step (ancienne surcouche)
   /* mode attaque : un peu plus de puissance pendant 45 s */
   const cp = carPerf; carPerf = function (car, out) { const o = cp(car, out); if (car.attackT > 0) { o.vMax *= 1.06; o.accel *= 1.08; } if (Track.def && Track.def.mixed && car.pj && Track.dirtAt(car.pj.s)) { o.grip *= 0.76 * ((Game.curDisc && Game.curDisc.k.dirt) || 1); o.brake *= 0.85; } return o; };
-  /* drift : classement aux points quand tu passes la ligne d'arrivée */
-  const pf = G.onPlayerFinish; G.onPlayerFinish = function () {
-    const D = this.curDisc, R = this.race;
-    if (D && D.scoring === 'drift' && !this._driftSkip) {          // _driftSkip : nouveau calcul fait (15zd-modes.js)
-      const rng = mulberry32((this.seed || 1) ^ 0xd21f7), rows = this.cars.filter((c) => !c.absent && !c.gone).map((c) => ({ c, pts: c === this.player ? (c.driftPts || 0) : Math.round(R.laps * Track.total * (0.35 + 0.5 * (c.ai ? c.ai.skill : 0.6)) * (0.75 + 0.5 * rng()) * 0.55) }));
-      rows.sort((a, b) => b.pts - a.pts); R.finishCount = 0;
-      rows.forEach((o, i) => { o.c.driftPts = o.pts; o.c.finished = true; o.c.finishPos = i + 1; o.c.finishTime = this.time - R.greenTime; R.finishCount++; });
-      const me = rows.findIndex((o) => o.c === this.player) + 1; this.toast(T('Score de drift : {p} points, {r}', { p: fmtInt(this.player.driftPts), r: ord(me) }), 3600);
-    }
-    return pf.call(this);
-  };
   /* mode attaque : touche « boost » (X par défaut, réassignable, bouton X de la manette : Game.boost, 15n-race.js ; audit 8, lot D) */
   const fe = document.createElement('div'); fe.id = 'feHud'; fe.hidden = true; fe.innerHTML = '<span></span><button type="button" data-atk="1">' + T('ATTAQUE') + '</button>'; document.body.appendChild(fe);
   fe.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); Game.attack(); });

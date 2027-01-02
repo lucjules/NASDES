@@ -617,7 +617,7 @@ const NetRace = {
       const c = P.me && P.g > 0 ? G.cars[this.loc(P.g)] : null; if (!c || !c.finished || c.dsq || c._meOk) continue;
       c._meOk = true; any = true; const seen = c.finishTime;
       c.finishTime = clamp(P.me.ft, seen - NET_DELAY - 0.4 - (P.ping | 0) / 1000, seen + 0.5);
-      c.driftPts = Math.min(P.me.pts, Math.round(18 * Math.max(0, c.dist)));          // 18 points par mètre : le plus qu'un dérapage parfait peut donner (driftStep)
+      c.driftPts = Math.min(P.me.pts, Math.round(60 * Math.max(0, c.dist)));          // 60 points par mètre : le plus qu'un dérapage parfait peut donner (Drift.tally)
     }
     if (any && !G.derby) G.cars.filter((c) => c.finished && !c.absent).sort((a, b) => a.finishTime - b.finishTime).forEach((c, i) => { c.finishPos = i + 1; });
   },
