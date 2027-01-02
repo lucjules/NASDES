@@ -79,6 +79,12 @@ const Tuto = (() => {
     { t: 'Colle-toi derrière la voiture devant : l\'aspiration te rend plus rapide.', ok: (G, p, s, dt) => (s.d = (s.d || 0) + (p.draft > 0.35 ? dt : 0)) > 2, enter: lead },
     { t: 'Dernière étape : ouvre le menu rapide avec {mDown} (croix à la manette) et choisis « S\'arrêter ce tour ».', tt: 'Dernière étape : touche MENU, puis « S\'arrêter ce tour ».', ok: (G, p) => G.pitReq || !!p.pit }
   ];
+  /* premiers tours d'un nouveau joueur, dans son kart, seul en piste : accélérer, tourner, freiner, puis un tour complet */
+  const DEBUT = [
+    Object.assign({}, STEPS[0], { ok: (G, p) => Math.hypot(p.vx, p.vz) > 14 }), STEPS[1], Object.assign({}, STEPS[2], { ok: (G, p) => p.brk > 0.5 && Math.hypot(p.vx, p.vz) > 9 }),
+    { t: 'Maintenant, un tour complet. Freine en ligne droite, tourne, puis accélère à la sortie.', enter: (G, s) => { s.d0 = G.player.dist; }, ok: (G, p, s) => p.dist - s.d0 > Track.total }
+  ];
+  let L = STEPS, debut = false;
   /* étape aspiration : la voiture d'entraînement réapparaît juste devant, un peu moins vite que toi */
   function lead(G) {
     const p = G.player, o = G.cars[1]; if (!o || o === p) return;
@@ -88,8 +94,13 @@ const Tuto = (() => {
     if (o.ai) { o.ai.baseLat = o.ai.lat = o.pj.lat; o.ai.wob = 0; o.ai.aggr = 0; o.ai.mode = 'follow'; o.ai.noLine = true; o.ai.lw = 0; }      // ligne stable, facile à suivre (sans ligne de course : elle reste dans son couloir)
   }
   let on = false, k = 0, st = {}, wait = 0;
-  function start(G) {
-    on = true; k = 0; st = {}; wait = 0;
+  /* deb : tout nouveau joueur, juste après la création de son écurie ; on finit dans sa carrière et non à l'accueil */
+  function start(G, deb) {
+    on = true; k = 0; st = {}; wait = 0; debut = !!deb; L = debut ? DEBUT : STEPS;
+    if (debut) {
+      G.endSpecial(); G.special = { id: 'tuto', track: 'kart2', disc: 'kart', era: 'kart' }; G.setMode('quick'); G.trackOverride = 'kart2'; G.raceDiscId = 'kart'; G.hideTitle(); G.startRace();
+      for (const c of G.cars) if (c !== G.player) { c.gone = c.out = c.absent = true; c.group.visible = false; } G.fieldN = 1; G.updateRanking(); G.player.place(10, 0); G.race.laps = 99; G.race.state = 'grid'; G.race.t = 0; $('tuto').classList.add('on'); render(); return;
+    }
     G.endSpecial(); G.special = { id: 'tuto', track: 'inter' }; G.setMode('quick'); G.trackOverride = 'inter'; G.hideTitle();
     G.startRace(); for (const c of G.cars) if (c !== G.player && c.idx !== 1) { c.gone = true; c.out = true; c.group.visible = false; }
     const o = G.cars[1]; o.place(40, 0); if (o.ai) o.ai.skill = 0.55; G.player.place(10, 0); G.race.laps = 99; G.race.state = 'grid'; G.race.t = 0;
@@ -98,13 +109,14 @@ const Tuto = (() => {
   function stop(G, done) {
     if (!on) return; on = false; $('tuto').classList.remove('on'); G.root.meta.tuto = 1; G.persist();
     if (done) G.toast('Tutoriel terminé : à toi de jouer !', 2600);
+    if (debut) { debut = false; G.endSpecial(); G.raceDiscId = null; G.setMode('career'); G.linkCareer(); G.enterHub(); return; }
     G.endSpecial(); G.startRace(); G.race.state = 'menu'; G.showTitle();
   }
-  function render() { $('tuStep').textContent = T('Étape {a}/{b}', { a: Math.min(k + 1, STEPS.length), b: STEPS.length }); const S = STEPS[Math.min(k, STEPS.length - 1)]; $('tuTxt').textContent = T(S.ti && Input.state.tilt === 'ok' ? S.ti : S.tt && Input.state.touch ? S.tt : S.t, Object.fromEntries(['gas', 'brake', 'left', 'right', 'mDown'].map((a) => [a, Input.keyLabel(a)]))); }
+  function render() { $('tuStep').textContent = T('Étape {a}/{b}', { a: Math.min(k + 1, L.length), b: L.length }); const S = L[Math.min(k, L.length - 1)]; $('tuTxt').textContent = T(S.ti && Input.state.tilt === 'ok' ? S.ti : S.tt && Input.state.touch ? S.tt : S.t, Object.fromEntries(['gas', 'brake', 'left', 'right', 'mDown'].map((a) => [a, Input.keyLabel(a)]))); }
   function update(G, dt) {
     if (!on || G.race.state !== 'green') return;
-    if (wait > 0) { wait -= dt; if (wait <= 0) { k++; st = {}; if (k >= STEPS.length) { stop(G, true); return; } if (STEPS[k].enter) STEPS[k].enter(G); render(); } return; }
-    if (STEPS[k].ok(G, G.player, st, dt)) { wait = 1.2; $('tuTxt').textContent = '✓ ' + T('Bien joué !'); Sound.chime && Sound.chime(); }
+    if (wait > 0) { wait -= dt; if (wait <= 0) { k++; st = {}; if (k >= L.length) { stop(G, true); return; } if (L[k].enter) L[k].enter(G, st); render(); } return; }
+    if (L[k].ok(G, G.player, st, dt)) { wait = 1.2; $('tuTxt').textContent = '✓ ' + T('Bien joué !'); Sound.chime && Sound.chime(); }
   }
   return { start, stop, update, get on() { return on; } };
 })();

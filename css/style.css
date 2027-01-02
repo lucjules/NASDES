@@ -2027,6 +2027,14 @@ body.dev-kb #quick .qmain,body.dev-pad #quick .qmain{padding-bottom:50px}body.de
   #quick .qnxt{flex-direction:row}#quick .qnxt .btn{flex:1 1 0;font-size:16px;white-space:normal;line-height:1.05}
 }
 
+#settings .sadv{margin:22px 0 6px;font:800 17px/1 var(--fd);color:var(--mute)}
+/* garage : « Mes voitures » */
+.mvl{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.mvl:first-of-type{border-top:0}
+.mvl .tsw,.fce>i{flex:none;width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.18);margin:0}
+.mvl>span:not(.chips){flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.mvl b,.fce b{font:800 17px/1.15 var(--fd)}.mvl small,.fce small{font-size:14px;color:var(--mute)}
+.mvl .chips{flex:none;margin:0;flex-wrap:nowrap}.mvl em{flex:none;font:800 17px/1 var(--fd);font-style:normal;color:var(--mute)}.mvl.on b{color:var(--y)}
+.mvs{margin:8px 0 2px;font-size:14px;color:var(--mute)}
+.fce{display:flex;align-items:center;gap:12px}.fce span{display:flex;flex-direction:column;gap:2px}
 /* ---------- refonte des menus, lot 2 : la carrière. Page « Course » (#hub.home) : la voiture au centre, la prochaine étape en bas ; dessous, le menu de la carrière (#cbar), quatre pages et la sortie ---------- */
 #hub{--gx:clamp(16px,4vw,56px);flex-direction:column}
 #hub .scr{flex:1 1 auto;height:auto;max-width:none;width:100%;box-sizing:border-box;padding-left:max(var(--gx),env(safe-area-inset-left));padding-right:max(var(--gx),env(safe-area-inset-right))}

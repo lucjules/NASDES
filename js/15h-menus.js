@@ -108,9 +108,10 @@ const SET_GROUPS = [
 ];
 /* thèmes repliés de chaque page : [liste de SET_REGROUP, titre, ce qu'on y trouve] */
 const SET_FOLDS = {
-  drive: [['drive2', 'Stands et départ', 'Mini-jeu, embrayage, voiture de sécurité']],
+  game: [['adv', 'Copie hors ligne, crédits, remise à zéro', 'Voix, mises à jour, journal technique, tout effacer']],
+  drive: [['drive3', 'Aides une par une', 'Freinage, ABS, antipatinage, stabilité, gaz automatique'], ['drive2', 'Stands et départ', 'Mini-jeu, embrayage, voiture de sécurité']],
   ctrl: [['vib', 'Vibrations', 'Chocs, vibreurs, sauts, rapports, alertes']],
-  race: [['rules', 'Direction de course', 'Drapeau rouge, limites de piste'], ['drs', 'DRS et puissance', 'À la touche ou automatique, push-to-pass'], ['carr', 'Carrière', 'Ordres d\'équipe, lest, grille inversée, interviews']],
+  race: [['start', 'Départ et qualifications', 'Procédure de départ, essais, relais'], ['rules', 'Direction de course', 'Drapeau rouge, limites de piste'], ['drs', 'DRS et puissance', 'À la touche ou automatique, push-to-pass'], ['carr', 'Carrière', 'Ordres d\'équipe, lest, grille inversée, interviews']],
   hud: [['hudc', 'Classement et écarts', 'Tour de classement, écarts, secteurs, delta'], ['hudv', 'Ma voiture', 'Pneus, schéma des dégâts, observateur'], ['tv', 'Retransmission télé', 'Avant-course, bandeaux, ralentis']],
   gfx: [['gfx2', 'Fluidité et batterie', 'Images par seconde, distance, test'], ['post', 'Effets d\'image', 'Vitesse, flou, halo, couleurs']],
   snd: [['voix', 'Radio et commentateurs', 'Ingénieur, bavardage, voix'], ['mus', 'Musique', 'Station, course, menus']]
@@ -123,7 +124,8 @@ const SET_REGROUP = {
   foes: ['chaos', 'aiAdapt', 'coach'],
   carr: ['teamOrders', 'ballast', 'revgrid', 'press'],
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg'],          // choisis en course rapide et en carrière : pas ici
-  drive: ['assist', 'brakeA', 'abs', 'tc', 'esp', 'rline', 'hint', 'gearbox', 'autogas', 'flash', 'cam', 'mirror'],
+  drive: ['assist', 'rline', 'gearbox', 'cam', 'flash', 'hint'],          // six réglages au plus par page : le reste va dans un thème replié
+  drive3: ['brakeA', 'abs', 'tc', 'esp', 'autogas', 'mirror'],
   drive2: ['pitmode', 'pitgame', 'clutch', 'scHold'],
   gfx: ['quality'],
   gfx2: ['fpsCap', 'draw', 'battery', 'showFps'],
@@ -244,15 +246,15 @@ Object.assign(Game, {
     $('setNav').innerHTML = SET_GROUPS.map((g) => '<div class="sgrp' + (g.id === this.setGroup ? ' on' : '') + '" data-g="' + g.id + '" role="button"><b>' + T(g.name) + '</b><span>' + T(g.desc) + '</span></div>').join('');
     const row = (t, sub, chips) => '<div class="srow"><div class="sl"><b>' + T(t) + '</b>' + (sub ? '<small>' + T(sub) + '</small>' : '') + '</div><div class="chips">' + chips + '</div></div>';
     const chip = (a, t, cls) => '<div class="chip' + (cls ? ' ' + cls : '') + '" data-sa="' + a + '" role="button">' + T(t) + '</div>';
-    const g = this.setGroup, race = this.paused && this.race.state !== 'menu'; let h = '';
+    const g = this.setGroup, race = this.paused && this.race.state !== 'menu'; let h = '', adv = '';
     if (g === 'game') {
       h = this.optRows(['game']) +
         row('Comment jouer', 'Commandes, règles de course, stands, carrière, en ligne et tes données', chip('how', 'Ouvrir ▸') + chip('tuto', 'Tutoriel ▸')) +
         row('Sauvegarde', 'Exporter ta partie (carrières, réglages, trophées, circuits créés ; ni le compte en ligne, ni les replays) ou importer une copie : confirmation demandée avant tout remplacement.', chip('export', 'Exporter') + chip('import', 'Importer')) +
         '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
         (Save.ok ? '' : row('Sauvegarde indisponible', 'Le navigateur refuse d\'écrire : la progression sera perdue à la fermeture. Exporte ta partie maintenant pour garder une copie.', chip('export', 'Exporter maintenant', 'danger'))) +
-        (Save.avantImportInfo && Save.avantImportInfo() ? row('Copie d\'avant import', 'La partie gardée avant le dernier import ou remplacement. La restaurer échange les deux parties : rien n\'est perdu.', chip('restoreimp', 'Restaurer')) : '') +
-        row('Hors ligne et voix', 'État de la copie hors ligne et des voix enregistrées sur cet appareil. Les voix se téléchargent à la demande (environ 8 Mo par langue) ; sans elles, la synthèse du navigateur prend le relais.', chip('voixdl', 'Télécharger les voix') + chip('voixpurge', 'Effacer les voix téléchargées') + chip('majcheck', 'Vérifier les mises à jour')) +
+        (Save.avantImportInfo && Save.avantImportInfo() ? row('Copie d\'avant import', 'La partie gardée avant le dernier import ou remplacement. La restaurer échange les deux parties : rien n\'est perdu.', chip('restoreimp', 'Restaurer')) : '');
+      adv = row('Hors ligne et voix', 'État de la copie hors ligne et des voix enregistrées sur cet appareil. Les voix se téléchargent à la demande (environ 8 Mo par langue) ; sans elles, la synthèse du navigateur prend le relais.', chip('voixdl', 'Télécharger les voix') + chip('voixpurge', 'Effacer les voix téléchargées') + chip('majcheck', 'Vérifier les mises à jour')) +
         '<div class="note" id="pwaEtat"></div>' +
         row('Journal technique', 'Les dernières erreurs vues par le jeu sur cet appareil (jamais envoyées). À copier si tu signales un bug.', chip('journal', 'Copier')) +
         row('Tout effacer', 'Efface sur cet appareil : carrières, trophées, livrée, réglages, replays, pseudo d\'invité, session connectée, copie hors ligne et voix téléchargées. Ton compte et ta sauvegarde en ligne ne sont pas effacés (Mon compte → Supprimer mon compte).', chip('wipe', 'Effacer', 'danger')) +
@@ -272,8 +274,9 @@ Object.assign(Game, {
     else if (g === 'race') h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>' + this.optRows(['dur']) + '<div class="note">' + T('La durée ci-dessus est celle de la course rapide ; en carrière, elle se choisit à la création et dans le QG.') + '</div>' + this.optRows(['start']) + this.optRows(['foes']);
     else if (g === 'gfx') h = this.optRows(['gfx']) + (document.fullscreenEnabled || document.webkitFullscreenEnabled ? row('Plein écran', '', chip('fs', 'Basculer')) : '') + (race ? row('Photo de la course', 'Tourne autour de la voiture et enregistre l\'image', chip('photo', 'Ouvrir ▸')) : '');
     else h = this.optRows([g]) + (g === 'hud' ? '<div class="note">' + T('Affichage en course : taille × texte = ×{n} (plafond ×1,35 pour ne pas couvrir la piste).', { n: dec(hudScale(this.profile.opt), 2) }) + '</div>' : '') + (g !== 'drive' ? '' : race && !Duo.on ? row('Régler les vues', 'Champ, distance, hauteur, angle et secousses de chaque caméra, avec le résultat sous les yeux', chip('views', 'Ouvrir ▸')) : row('Régler les vues', 'Champ, distance, hauteur, angle et secousses : ouvre ce réglage en pause, pendant une course, pour voir le résultat', ''));
+    if (SET_FOLDS[g]) h += '<h3 class="sadv">' + T('Avancé') + '</h3>';
     for (const [id, t, d] of SET_FOLDS[g] || []) {
-      let b = this.optRows([id]); if (id === 'gfx2') b += this.benchRow();
+      let b = id === 'adv' ? adv : this.optRows([id]); if (id === 'gfx2') b += this.benchRow();
       if (id === 'post' && Gfx.conf(this.profile.opt).look < 3) b += '<div class="note">' + T('Effets d\'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.') + '</div>';
       if (!b) continue; const on = this.setFold === id;
       h += '<div class="sfold' + (on ? ' on' : '') + '"><div class="sfh" data-sf="' + id + '" role="button" aria-expanded="' + on + '"><div><b>' + T(t) + '</b><small>' + T(d) + '</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div><div class="sfb"' + (on ? '' : ' hidden') + '>' + b + '</div></div>';

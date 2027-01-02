@@ -55,7 +55,7 @@ async function partA(br) {
       for (const id of ids) { G.panelAct(id); C().forEach((e, i) => { if (e.offsetHeight) seen.add(i); }); if (!C().some((e) => e.offsetHeight)) empty.push(id); const t = document.querySelector('#pnTabs .on').getBoundingClientRect(); if (t.left < 0 || t.right > innerWidth) out.push(id); }
       const n = C().length; G.panelAct(ids[0]); return { tabs: ids.length, n, seen: seen.size, empty, out, bar: document.getElementById('mbar').parentElement.id };
     });
-    if (tb.tabs !== 8 || tb.n !== tb.seen || tb.empty.length || tb.out.length || tb.bar !== 'panel') fail('A' + vp.tag + ' : onglets du garage ' + JSON.stringify(tb));
+    if (tb.tabs !== 9 || tb.n !== tb.seen || tb.empty.length || tb.out.length || tb.bar !== 'panel') fail('A' + vp.tag + ' : onglets du garage ' + JSON.stringify(tb));
     const y0 = await page.evaluate(() => Garage.V.yaw); await tap(page, '[data-pn="g3.turn:1"]'); const y1 = await page.evaluate(() => Garage.V.yaw);
     if (!(Math.abs(y1 - y0 - 0.5) < 0.05)) fail('A' + vp.tag + ' : ⟳ ne tourne pas la voiture (' + y0 + ' → ' + y1 + ')');
     await tap(page, '[data-pn="g3.view:helmet"]'); await page.waitForTimeout(300); await shot(page, 'garage-casque' + vp.tag);
@@ -132,7 +132,7 @@ async function partC(br) {
     const toasts = []; const t0 = G.toast; G.toast = function (s) { toasts.push(String(s)); return t0.apply(this, arguments); };
     const before = m.paint.hpat; G.panelAct('cu.set:hpat=4'); const refused = m.paint.hpat === before;
     const lock = document.querySelectorAll('#pnR .chip.lock').length;
-    for (const x of ACH) m.ach[x.id] = 1; m.kit = Object.fromEntries(Argent.KIT.map((q) => q.id).concat(EPREUVES.filter((e) => e.gift).map(Epreuves.giftId)).map((id) => [id, 1])) /* casques achetés en carrière, casques et livrées gagnés sur invitation */; G.renderPanel(); const b = count();
+    for (const x of ACH) m.ach[x.id] = 1; m.kit = Object.fromEntries(Argent.KIT.map((q) => q.id).concat(EPREUVES.filter((e) => e.gift).map(Epreuves.giftId)).map((id) => [id, 1])) /* casques achetés en carrière, casques et livrées gagnés sur invitation */; m.fun = Object.assign({ n: 0, k: 0, s: 0 }, m.fun, { st: 9999 }) /* karts et tenues fun : les étoiles */; G.renderPanel(); const b = count();
     G.panelAct('cu.set:hpat=4'); const taken = m.paint.hpat === 4; const lock2 = document.querySelectorAll('#pnR .chip.lock').length;
     G.closePanel();
     return { a, b, refused, taken, lock, lock2, toast: toasts[0] || '' };
