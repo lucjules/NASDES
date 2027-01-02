@@ -457,7 +457,7 @@ Object.assign(Game, {
     }
     if (ses && ses.k === 'freestyle') i = Weekend.mainIdx(Weekend.prog(cr));          // simuler le freestyle : course et freestyle simulés ensemble
     Weekend.simUpTo(this, i);
-    this.startRace(this.raceSeed()); this.race.state = 'menu'; cr.inRace = null;          // la grille et la distance de la prochaine course suivent le week-end ; rien ne roule encore
+    this.prepare(this.raceSeed()); cr.inRace = null;          // la grille et la distance de la prochaine course suivent le week-end ; rien ne roule encore
     if (Weekend.isMain(cr, i) && !Weekend.isLast(cr)) { if (Recit.due(cr, 'grid', cr.round + 1).length) { this.hideHub(); this.recitPlayDue('grid', cr.round + 1, () => this.wkSimRace()); } else this.wkSimRace(); return; }          // R6 : les scènes de grille du récit d'abord
     this.persist(); this.renderHub();
   },

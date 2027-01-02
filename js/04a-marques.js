@@ -91,8 +91,10 @@ const Marques = (() => {
   function paint() { const g = cv.getContext('2d'); g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.clearRect(0, 0, W, H); for (let k = 0; k < N; k++) { const x = (k % COL) * CW, y = Math.floor(k / COL) * CH; draw(g, k, x, y, CW, CH, false); draw(g, k, x + 4, y + ROW * CH + 4, CW - 8, CH - 8, true); } }
   function tex() {
     if (tx) return tx; const half = typeof Gfx !== 'undefined' && Gfx.touch && Gfx.touch() ? 0.5 : 1;
-    cv = document.createElement('canvas'); cv.width = W * half; cv.height = H * half; paint(); tx = AnisoTex.add(srgbTex(new THREE.CanvasTexture(cv)));
-    if (document.fonts && document.fonts.load) Promise.all(['italic 900 40px "Barlow Condensed"', '900 40px "Barlow Condensed"', '700 40px Barlow'].map((f) => document.fonts.load(f))).then(() => { ready = 1; paint(); tx.needsUpdate = true; cards.clear(); }).catch(() => {});
+    cv = document.createElement('canvas'); cv.width = W * half; cv.height = H * half; tx = AnisoTex.add(srgbTex(new THREE.CanvasTexture(cv)));
+    /* une seule peinture, avec la bonne police : avant, l'image était dessinée une première fois pendant la lecture du code, puis refaite. Sans réponse en 3 s : la police du système */
+    const secours = setTimeout(() => { if (!ready) { paint(); tx.needsUpdate = true; } }, 3000);
+    if (document.fonts && document.fonts.load) Promise.all(['italic 900 40px "Barlow Condensed"', '900 40px "Barlow Condensed"', '700 40px Barlow'].map((f) => document.fonts.load(f))).then(() => { ready = 1; clearTimeout(secours); paint(); tx.needsUpdate = true; cards.clear(); }).catch(() => {});
     return tx;
   }
   /* case de la marque k dans l'image : [u0, v0, u1, v1] ; cut : l'autocollant détouré */

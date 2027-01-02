@@ -110,7 +110,7 @@ const Tuto = (() => {
     if (!on) return; on = false; $('tuto').classList.remove('on'); G.root.meta.tuto = 1; G.persist();
     if (done) G.toast('Tutoriel terminé : à toi de jouer !', 2600);
     if (debut) { debut = false; G.endSpecial(); G.raceDiscId = null; G.setMode('career'); G.linkCareer(); G.enterHub(); return; }
-    G.endSpecial(); G.startRace(); G.race.state = 'menu'; G.showTitle();
+    G.endSpecial(); G.prepare(); G.showTitle();
   }
   function render() { $('tuStep').textContent = T('Étape {a}/{b}', { a: Math.min(k + 1, L.length), b: L.length }); const S = L[Math.min(k, L.length - 1)]; $('tuTxt').textContent = T(S.ti && Input.state.tilt === 'ok' ? S.ti : S.tt && Input.state.touch ? S.tt : S.t, Object.fromEntries(['gas', 'brake', 'left', 'right', 'mDown'].map((a) => [a, Input.keyLabel(a)]))); }
   function update(G, dt) {

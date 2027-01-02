@@ -2,6 +2,7 @@
 /* Traductions anglaises des textes ajoutés par le plan 2027 (lots 1 et suivants). Même principe que 00b-lang-en.js :
    la clé est le texte français du code. Gardé à part pour ne pas mélanger les deux époques. */
 Object.assign(I18N.en, {
+'Réglage de l\'image pour ton appareil (une seule fois)…': 'Tuning the picture for your device (only once)…',
 /* grande refonte 2027 · adversaires */
 "contact volontaire": "deliberate contact",
 "MONTER": "MOVE UP",

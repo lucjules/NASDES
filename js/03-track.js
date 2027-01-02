@@ -192,6 +192,13 @@ const Track = (() => {
     O.segPos = (i, f) => bOf(aOf(i, f)) - O.halfL;
     O.sOfU = (uu) => { const s = bOf((((uu * Td + h0) % Td) + Td) % Td) - O.halfL; return ((s % O.total) + O.total) % O.total; };
   }
+  /* l'axe seul d'un circuit, en n points, pour les vignettes des menus (15h-menus.js) : ni relief, ni stands, ni tribunes, et le circuit en cours ne change pas.
+     Avant : les 87 circuits étaient construits en entier au démarrage, un quart du temps de lecture du code */
+  O.sketch = (d, n) => {
+    const EZ = easeSegs(d), B = buildSegs(EZ.list), h = EZ.list[0][1] / 2, o = {}, P = []; d.len = B.u;
+    for (let i = 0; i < n; i++) { const u = (B.u * i / n + h) % B.u; let k = B.sg.length - 1; while (k > 0 && B.sg[k].u0 > u) k--; evalSeg(B.sg[k], u - B.sg[k].u0, o); P.push([o.x, o.z]); }
+    return P;
+  };
   function configure(d) {
     def = d; const W = d.width; HW = W / 2; bankMax = d.bankDeg * Math.PI / 180; bankRamp = d.bankRamp;
     // construction des segments à partir de (0,0), cap est ; recentrage ensuite (lot C : depuis la liste avec raccordements)

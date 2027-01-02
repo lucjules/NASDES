@@ -18,12 +18,10 @@ const CREDITS = [
 
 /* ---------- vignettes des circuits : le tracé réel, calculé une fois au chargement ---------- */
 const TRACK_SVG = (() => {
-  const out = {}; Track.sketch = true;
+  const out = {};
   try {
     for (const id of Object.keys(TRACKS)) {
-      Track.configure(TRACKS[id]);
-      const N = 180, o = {}, P = [];
-      for (let i = 0; i < N; i++) { const f = Track.frame(Track.total * i / N, o); P.push([f.x, f.z]); }
+      const P = Track.sketch(TRACKS[id], 180);
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
       const rot = z1 - z0 > x1 - x0, w = rot ? z1 - z0 : x1 - x0, h = rot ? x1 - x0 : z1 - z0, k = Math.min(140 / w, 80 / h);
@@ -31,7 +29,6 @@ const TRACK_SVG = (() => {
       out[id] = 'M' + P.map(([x, z]) => { const u = rot ? z - cz : x - cx, v = rot ? x - cx : z - cz; return (80 + u * k).toFixed(1) + ' ' + (50 + v * k).toFixed(1); }).join('L') + 'Z';
     }
   } catch (e) { /* vignette absente : on affichera un ovale générique */ }
-  Track.sketch = false; Track.configure(TRACKS.inter);
   return out;
 })();
 /* une version d'un circuit (05se-versions.js) garde le dessin de l'original ; retourné si elle est en miroir (à l'envers, le dessin ne change pas) */
@@ -352,10 +349,18 @@ Object.assign(Game, {
   async runBench(say) {
     if (this._benchBusy) return this.benchRes; this._benchBusy = true;
     try {
+      this.complete();          // demandé depuis un menu : la scène mesurée est une vraie course, décor et voitures compris
       const b = this.benchRes = await Gfx.benchAsync(this); Save.opt.autoLv = b.lv; Save.opt.autoTop = b.lv; this.persist(); this.applyOptions();          // autoTop : plafond pour remonter (15m-perf.js)
       if (say) { this.toast(T('Niveau proposé : {l}', { l: T(GFX_NAMES[b.lv]) }), 2200); if (this.settingsOpen) this.renderSettings(); }
       return b;
     } finally { this._benchBusy = false; }
+  },
+  /* premier lancement : le test se fait derrière l'écran de chargement de la première course (15zk-finitions.js), sur cette course. Avant, il se faisait
+     au menu, une seconde après l'ouverture : il fallait donc y construire toute une course. Pas en ligne : le départ est commun */
+  benchDue() { return !Save.opt.autoLv && !this.netRun && !this._benchBusy && !/[?&]fixedres=1/.test(location.search); },
+  async benchFirst() {
+    await this.runBench(false);
+    if (this.worldLevel !== this.sceneryLevel()) { this.setTrack(Track.id); PitPaint.paint(this); Vif.start(this); }          // décor du niveau retenu
   },
   /* état hors ligne / voix, rempli après le rendu (lectures asynchrones du cache) */
   async pwaEtatMaj() {

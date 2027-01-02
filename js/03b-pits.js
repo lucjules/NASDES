@@ -129,10 +129,10 @@ const PitLayout = (() => {
   return { kindFor, apply, innerAt, assign, take, free, key: '', want: { disc: null, n: 22 } };
 })();
 /* chaque changement de circuit recalcule les stands pour la course demandée (catégorie et plateau : PitLayout.want, réglé par startRace).
-   Track.sketch : tracé seul, pour dessiner les vignettes au chargement (15h-menus.js) ; la place des stands se calcule quand on y court */
+   (les vignettes des menus passent par Track.sketch, qui ne calcule ni stands ni décor) */
 {
   const cf = Track.configure;
-  Track.configure = function (d) { const O = cf.apply(this, arguments); if (!Track.sketch) PitLayout.apply(PitLayout.want.disc, PitLayout.want.n); O.pit = CFG.pit; return O; };
+  Track.configure = function (d) { const O = cf.apply(this, arguments); PitLayout.apply(PitLayout.want.disc, PitLayout.want.n); O.pit = CFG.pit; return O; };
   PitLayout.apply(null, 22);
 }
 
