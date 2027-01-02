@@ -192,10 +192,13 @@ const Track = (() => {
     O.segPos = (i, f) => bOf(aOf(i, f)) - O.halfL;
     O.sOfU = (uu) => { const s = bOf((((uu * Td + h0) % Td) + Td) % Td) - O.halfL; return ((s % O.total) + O.total) % O.total; };
   }
+  /* longueur du tour, notée dans la fiche du circuit. La vignette et la piste la calculent par deux chemins : sur le parking, elles différaient de
+     1e-13 m, et l'anti-triche croyait le jeu modifié dès qu'on y roulait (plus rien n'était envoyé en ligne). On garde la première */
+  const longueur = (d, u) => { if (!(Math.abs(d.len - u) < 1e-6)) d.len = u; };
   /* l'axe seul d'un circuit, en n points, pour les vignettes des menus (15h-menus.js) : ni relief, ni stands, ni tribunes, et le circuit en cours ne change pas.
      Avant : les 87 circuits étaient construits en entier au démarrage, un quart du temps de lecture du code */
   O.sketch = (d, n) => {
-    const EZ = easeSegs(d), B = buildSegs(EZ.list), h = EZ.list[0][1] / 2, o = {}, P = []; d.len = B.u;
+    const EZ = easeSegs(d), B = buildSegs(EZ.list), h = EZ.list[0][1] / 2, o = {}, P = []; longueur(d, B.u);
     for (let i = 0; i < n; i++) { const u = (B.u * i / n + h) % B.u; let k = B.sg.length - 1; while (k > 0 && B.sg[k].u0 > u) k--; evalSeg(B.sg[k], u - B.sg[k].u0, o); P.push([o.x, o.z]); }
     return P;
   };
@@ -247,7 +250,7 @@ const Track = (() => {
     }
     /* le lieu (02b-lieux.js) décide du recul du public, du nombre de rangs et de la longueur de la tribune principale */
     O.lieu = Lieux.fiche(d, u); O.standGap = O.lieu.recul; O.standLat = O.wallLat - 0.5 - O.standGap; O.stands = d.salle ? [] : Lieux.tribunes(O.lieu, O.stands, O.halfL);          // en salle, le public est derrière la vitre du salon (05sb-salles.js)
-    O.pit = makePit(O.L, R1); d.len = u;
+    O.pit = makePit(O.L, R1); longueur(d, u);
     O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null; O.bridge = null;
     if (d.cross || d.bridge) {                                                       // croisement : abscisses des deux passages au même point
       const a = {}, b = {}, n = Math.ceil(u / 3); let best = null;          // (j < i + n - 30 : la fin du tour n'est pas un croisement avec son début)

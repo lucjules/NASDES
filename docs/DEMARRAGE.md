@@ -73,3 +73,8 @@ Le décor se pose de proche en proche : la recherche est bien plus courte, le r�
 Essai de l'accueil jusqu'à la voiture qui roule et tourne (`nav.js --seul=C`), avec les trois.
 Défaut trouvé et réparé : après Entrée (ou A) sur « Course », le choix restait sur la barre des menus et rouvrait le même écran sans fin.
 `Nav.suit` entre maintenant dans l'écran ouvert.
+
+## Défaut trouvé au passage
+
+Rouler sur le circuit « parking » faisait croire à l'anti-triche que le jeu était modifié (longueur du tour recalculée à 1e-13 m près) :
+plus rien n'était envoyé en ligne jusqu'au rechargement. Réparé dans `js/03-track.js` (`longueur`).
