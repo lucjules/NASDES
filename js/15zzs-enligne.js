@@ -131,7 +131,6 @@ const Online = {
 Online.load();
 
 /* ---------- onglet « En ligne » de l'écran Course rapide ---------- */
-QUICK_TABS.push(['online', 'En ligne']);
 QUICK_TITLES.online = 'EN LIGNE';
 
 Object.assign(Game, {
@@ -254,16 +253,6 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const rq = G.renderQuick;
-  G.renderQuick = function () {
-    if (this.qTab !== 'online') return rq.call(this);
-    const tab = this.qTab;
-    { const tt = $('qkTitle'); if (tt) tt.textContent = T(QUICK_TITLES[tab]); }
-    $('qkTabs').innerHTML = QUICK_TABS.map(([id, n]) => '<div class="qtab' + (id === tab ? ' on' : '') + '" data-q="tab:' + id + '" role="tab" aria-selected="' + (id === tab) + '">' + T(n) + '</div>').join('');
-    const x = this.quickOnline(), body = $('qkBody'), f = document.activeElement, fid = f && f.id && body.contains(f) ? f.id : '', fv = fid ? f.value : null;
-    body.innerHTML = '<div class="qmain ol">' + x[0] + '</div><div class="qside ol">' + x[1] + '</div>';
-    if (fid) { const e = $(fid); if (e) { if (fv != null && e.value !== fv && Online.busy) e.value = fv; try { e.focus({ preventScroll: true }); } catch (er) {} } }          // le champ où l'on tapait garde la main
-  };
   const qa = G.quickAct;
   G.quickAct = function (a, el) {
     const i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1);
@@ -274,13 +263,6 @@ Object.assign(Game, {
       return;
     }
     return qa.call(this, a, el);
-  };
-  const qg = G.quickGo;
-  G.quickGo = function () {
-    if (this.qTab !== 'online') return qg.call(this);
-    if (!Online.cfg) return;
-    if (!Online.me) { this.olAct('olreg'); return; }
-    for (const p of Online.parts) if (p.go && p.go(this)) return;
   };
   /* Entrée dans un champ de l'onglet : le bouton qui va avec */
   const ENTER = { olName: 'olreg', olCode: 'olrest' };

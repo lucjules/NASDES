@@ -156,8 +156,9 @@ Object.assign(Game, {
     }
   },
   /* la barre des menus passe d'un écran à l'autre (un seul élément, posé en bas de l'écran ouvert) */
-  menuBar(host, on) {
-    const b = $('mbar'); this.barAt = [host, on]; if (b.parentElement !== $(host)) $(host).appendChild(b);
+  menuBar(host, on) { const b = $('mbar'); this.barAt = [host, on]; if (b.parentElement !== $(host)) $(host).appendChild(b); this.barOn(on); },
+  barOn(on) {
+    const b = $('mbar'); if (this.barAt) this.barAt[1] = on;
     for (const e of b.children) { e.classList.toggle('on', e.id === on); if (e.id === on) e.setAttribute('aria-current', 'page'); else e.removeAttribute('aria-current'); }
   },
   menuGo(id) {
@@ -168,11 +169,11 @@ Object.assign(Game, {
     if (id === 'tGar') { if (quick) this.quickAct('paint'); else if (multi) { this.hideM2(); this.openPanel('paint', () => this.showM2('multi')); } else this.openPanel('paint'); return; }
     if (id === 'tMulti' && multi) return;
     if (id === 'tHome' && !quick && !multi) return;          // on y est déjà
-    if (id === 'tQuick' && quick) { if (this.qTab === 'duo') { this.hub = null; this.showQuick('race'); } else if (this.qView) this.quickBack(); return; }
+    if (quick && (id === 'tQuick' || id === 'tFun')) { this._qDoor = id === 'tFun' ? 'fun' : ''; this.quickAct(id === 'tFun' ? 'view:fun' : 'view:envie'); return; }
     this.hub = null; if (multi) this.hideM2();
     if (id === 'tHome') { this.hideQuick(); this.showTitle(); }
     else if (id === 'tQuick') this.showQuick();
-    else if (id === 'tEditor') this.showQuick('edit');
+    else if (id === 'tFun') this.showQuick('', 'fun');
     else if (id === 'tMulti') { this.hub = 'multi'; this.showM2('multi'); }
   },
   /* Entrée à l'accueil (et le bouton « Continuer ») : reprend la dernière carrière, sinon une nouvelle */

@@ -288,7 +288,6 @@ ACH.push(
   { id: 'ed_share', name: 'Échange de plans', desc: 'Importer le code d\'un circuit reçu d\'un ami.', ok: () => false }
 );
 Object.assign(ACH_META, { ed_make: ['coll', 2], ed_lap: ['race', 2], ed_share: ['coll', 2] });
-QUICK_TABS.push(['edit', 'Éditeur']);
 
 /* ---------- écran de l'éditeur ---------- */
 const ED_ACTS = new Set(['edsel', 'edpick', 'edadj', 'edadd', 'edmove', 'eddel', 'edflip', 'edw', 'eddec', 'edsurf', 'edbord', 'edrel', 'edseed', 'edtpl', 'edcopy', 'edimp', 'eddup', 'eddelc', 'edundo', 'edrace', 'edchamp']);
@@ -459,44 +458,12 @@ Object.assign(Game, {
 {
   const G = Game;
   const rq = G.renderQuick;
-  /* Cet enveloppeur est le plus extérieur : c'est lui qui garde le défilement. Chaque clic redessine tout l'écran
-     (innerHTML) : sans ça, les deux colonnes remontaient en haut à CHAQUE bouton (bug signalé : « les boutons
-     me replacent au début de la page »). On ne garde la position que si l'on reste sur le même onglet. */
-  G.renderQuick = function () {
-    const body = $('qkBody'), cols = ['.qmain', '.qside'], same = this._qSeen === this.qTab && this.quickOpen;
-    const keep = cols.map((s) => { const e = same && body.querySelector(s); return e ? e.scrollTop : 0; });
-    body.classList.toggle('ed', this.qTab === 'edit');
-    if (this.qTab !== 'edit') { this.edState.on = false; rq.call(this); }
-    else {
-      const E = this.edState, tab = this.qTab;
-      if (!this.edCur()) { const L = this.edList(); E.id = L.length ? L[0].id : ''; }
-      $('qkTabs').innerHTML = QUICK_TABS.map(([id, n]) => '<div class="qtab' + (id === tab ? ' on' : '') + '" data-q="tab:' + id + '" role="tab" aria-selected="' + (id === tab) + '">' + T(n) + '</div>').join('');
-      const x = this.quickEdit(); body.innerHTML = '<div class="qmain">' + x[0] + '</div><div class="qside">' + x[1] + '</div>';
-      E.on = true;
-    }
-    cols.forEach((s, i) => { const e = keep[i] && body.querySelector(s); if (e) e.scrollTop = keep[i]; });
-    this._qSeen = this.qTab;
-  };
   const qa = G.quickAct;
   G.quickAct = function (a, el) {
     const p = a.split(':'), k = p[0];
     if (k === 'tab') { this.edState.ask = ''; if (p[1] !== 'edit') this._edBack = false; }
     if (ED_ACTS.has(k)) return this.edAct(k, p.slice(1), el);
     return qa.call(this, a, el);
-  };
-  const qg = G.quickGo;
-  G.quickGo = function () { if (this.qTab === 'edit') { this.edTry(); return; } this._edBack = false; return qg.call(this); };
-  let wired = false;
-  const sq = G.showQuick;
-  G.showQuick = function (tab) {
-    if (!wired) {
-      wired = true;
-      $('quick').addEventListener('input', (e) => { if (e.target.id === 'edName') this.edRename(e.target.value); });          // le nom est gardé à chaque frappe : un clic ailleurs ne le perd pas
-      $('quick').addEventListener('change', (e) => { if (e.target.id === 'edName') { this.edRename(e.target.value, true); this.persist(); this.renderQuick(); } });
-    }
-    if (tab && tab !== 'edit') this._edBack = false;
-    if (!this.quickOpen) this._qSeen = '';        // écran fermé puis rouvert : on repart du haut
-    return sq.call(this, tab);
   };
   /* R9 : le retour à l'éditeur après un essai est dans Game.backEditor (15ze-editor2.js) ; cette surcouche, masquée par celle du nouvel éditeur, est retirée */
   /* R7 : le circuit dessiné imposé en course rapide (il n'est pas dans TRACK_ORDER) et le succès « tour sur un circuit dessiné »

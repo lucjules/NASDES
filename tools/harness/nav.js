@@ -65,7 +65,7 @@ async function partA(br) {
   if (!s.hon || !/kbd/.test(s.hints)) fail('accueil : rappel des commandes au clavier absent');
   say('  accueil : focus sur « Continuer », contour visible, rappel « ' + s.hints.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() + ' »');
   /* accueil : les entrées de la barre des menus (Échap ramène à l'accueil) */
-  const TILES = [['#tQuick', 'quick'], ['#tMulti', 'm2'], ['#tEditor', 'ced'], ['#tGar', 'panel'], ['#tSettings', 'settings']];
+  const TILES = [['#tQuick', 'quick'], ['#tMulti', 'm2'], ['#tFun', 'quick'], ['#tGar', 'panel'], ['#tSettings', 'settings']];
   const got = [];
   const tiles = async (list, home, homeName) => {
     for (const [sel, scr] of list) {
@@ -120,20 +120,19 @@ async function partA(br) {
     const g = await page.evaluate(() => { Game.menuGo('tQuick'); const r = Game.quickOpen && !Game.panelOpen && !document.body.classList.contains('garage3d') && document.getElementById('mbar').parentElement.id === 'quick'; Game.menuGo('tHome'); return r && Game.titleOpen; }); if (!g) fail('garage : la barre ne mène pas à Course rapide'); }
   /* course rapide : lancer, pause, abandon, retour */
   await reach(page, '#tQuick', key); await key('Enter'); await until(page, () => Game.quickOpen);
-  for (let i = 0; i < 8 && (await page.evaluate(() => Game.qTab)) !== 'race'; i++) { await key('KeyE'); await page.waitForTimeout(150); }          // l'onglet Course (le contre-la-montre a pu rester choisi)
-  if ((await page.evaluate(() => Game.qTab)) !== 'race') fail('course rapide : onglet Course jamais atteint avec Q / E');
-  /* la barre reste là ; les flèches ‹ › gardent le focus d'un appui à l'autre ; une liste s'ouvre, Échap la referme sans quitter l'écran */
-  if (!(await page.evaluate(() => document.querySelector('#quick #mbar .on').id === 'tQuick'))) fail('course rapide : barre des menus absente ou mauvaise entrée allumée');
-  for (const [a, k] of [['catm:1', 'cat'], ['trkm:1', 'track']]) {
-    if (!(await reach(page, '[data-q="' + a + '"]', key))) { fail('course rapide : flèche ' + a + ' jamais atteinte'); continue; }
-    const v = [await page.evaluate((k) => Save.quick.last[k], k)]; for (let i = 0; i < 2; i++) { await key('Enter'); await page.waitForTimeout(150); v.push(await page.evaluate((k) => Save.quick.last[k], k)); }
-    if (new Set(v).size !== 3) fail('course rapide : deux appuis sur ' + a + ' → ' + v.join(', ')); else say('  course rapide : flèche ' + a + ' deux fois : ' + v.join(' → '));
+  /* les quatre écrans : envie → voiture → circuit → options ; Échap revient d'un écran ; Q / E passent de l'un à l'autre ; un second Entrée sur le choix fait avancer */
+  if (!(await page.evaluate(() => document.querySelector('#quick #mbar .on').id === 'tQuick' && Game.qView === 'envie'))) fail('course : barre des menus absente, mauvaise entrée allumée ou mauvais premier écran');
+  const view = (v) => until(page, new Function('return Game.qView === "' + v + '"'), 3000);
+  if (!(await reach(page, '[data-q="mode:race"]', key))) fail('course : « Course » jamais atteint'); await key('Enter'); if (!(await view('cat'))) fail('course : « Course » n\'ouvre pas le choix de la voiture');
+  await page.waitForTimeout(120);
+  for (const [w, k, q] of [['cat', 'cat', '.qlc:not(.on)'], ['trk', 'track', '.qtrk:not(.on)']]) {
+    const a = await page.evaluate((k) => Save.quick.last[k], k), id = await page.evaluate((q) => document.querySelector('#qkBody ' + q).dataset.q, q);
+    if (!(await reach(page, '[data-q="' + id + '"]', key))) { fail('course : ' + id + ' jamais atteint'); continue; }
+    await key('Enter'); await page.waitForTimeout(150); const b = await page.evaluate((k) => [Save.quick.last[k], Game.qView], k); if (b[0] === a || b[1] !== w) fail('course : Entrée sur ' + id + ' → ' + b); else say('  course : ' + k + ' ' + a + ' → ' + b[0]);
+    await key('Enter'); if (!(await view(w === 'cat' ? 'trk' : 'opt'))) fail('course : un second Entrée sur ' + id + ' n\'avance pas'); await page.waitForTimeout(150);
   }
-  for (const w of ['cat', 'trk', 'opt']) {
-    if (!(await reach(page, '[data-q="view:' + w + '"]', key))) { fail('course rapide : liste ' + w + ' jamais atteinte'); continue; }
-    await key('Enter'); const o = await until(page, new Function('return Game.qView === "' + w + '"')); await key('Escape'); const c = await until(page, () => Game.quickOpen && !Game.qView);
-    if (!o || !c) fail('course rapide : liste ' + w + (o ? ' : Échap ne la referme pas' : ' ne s\'ouvre pas'));
-  }
+  for (const v of ['trk', 'cat', 'envie']) { await key('Escape'); if (!(await view(v))) fail('course : Échap ne revient pas à ' + v); await page.waitForTimeout(100); }
+  await page.evaluate(() => Game.quickAct('mode:race')); await page.waitForTimeout(100); for (const v of ['trk', 'opt']) { await key('KeyE'); if (!(await view(v))) fail('course : E ne passe pas à ' + v); await page.waitForTimeout(150); }
   if (!(await reach(page, '#qkBody .qgo', key))) fail('course rapide : bouton de départ jamais atteint');
   else {
     await key('Enter');
@@ -161,7 +160,7 @@ async function partA(br) {
         s = await st(page);
         if (!bk) fail('résultats : Échap ne revient pas aux menus');
         say('  course rapide : lancée à l\'Entrée' + (tv ? ', avant-course passée à l\'Entrée' : '') + ', pause à Échap, Quitter puis Abandonner, résultats, Échap → ' + (s.quick ? 'course rapide' : s.title ? 'accueil' : '?'));
-        if (s.quick) { await key('Escape'); await until(page, () => Game.titleOpen); }
+        if (s.quick) for (let i = 0; i < 6 && !(await page.evaluate(() => Game.titleOpen)); i++) { await key('Escape'); await page.waitForTimeout(150); }
       }
     }
   }

@@ -11,10 +11,10 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | Classe | Puits |
 |---|---:|
 | echappe | 20 |
-| interne | 65 |
+| interne | 57 |
 | relu | 18 |
-| statique | 116 |
-| **total** | **219** |
+| statique | 115 |
+| **total** | **210** |
 
 ## Puits « relu » (à relire à chaque changement)
 
@@ -29,7 +29,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15e-modes.js:165` | objectif du jour construit par le jeu (m3Goal : nombres et libellés internes) |
 | `js/15e-modes.js:168` | mode spécial interne (nom et objectif du jeu) |
 | `js/15e-modes.js:170` | mode spécial interne (nom et objectif du jeu) |
-| `js/15h-menus.js:234` | énumération interne du jeu, aucune donnée externe |
+| `js/15h-menus.js:235` | énumération interne du jeu, aucune donnée externe |
 | `js/15u-ui3.js:418` | radio générée par le jeu (station et titre internes) |
 | `js/15v-career4.js:133` | énumération interne du jeu, aucune donnée externe |
 | `js/15zq-histoire.js:444` | portrait généré par le jeu (SVG/data-URL interne), nom en textContent à côté |
@@ -51,15 +51,15 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15e-modes.js` | 0 | 3 | 0 | 2 | 5 |
 | `js/15g-ui.js` | 0 | 0 | 0 | 1 | 0 |
 | `js/15h-menus.js` | 0 | 2 | 1 | 1 | 1 |
-| `js/15i-quick.js` | 0 | 1 | 0 | 2 | 0 |
+| `js/15i-quick.js` | 0 | 1 | 0 | 0 | 0 |
+| `js/15i1-parcours.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15j-career3.js` | 0 | 5 | 1 | 5 | 0 |
 | `js/15k-careerlife.js` | 0 | 1 | 0 | 1 | 0 |
 | `js/15p-cats2.js` | 0 | 0 | 0 | 1 | 0 |
 | `js/15q-custom.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15u-ui3.js` | 0 | 5 | 0 | 6 | 1 |
 | `js/15v-career4.js` | 0 | 3 | 0 | 0 | 1 |
-| `js/15w-modes3.js` | 0 | 3 | 1 | 2 | 0 |
-| `js/15x-editor.js` | 0 | 0 | 0 | 2 | 0 |
+| `js/15w-modes3.js` | 0 | 2 | 1 | 0 | 0 |
 | `js/15ze-editor2.js` | 0 | 2 | 0 | 0 | 0 |
 | `js/15zfa-podium.js` | 0 | 0 | 1 | 1 | 0 |
 | `js/15zg-phone.js` | 0 | 4 | 0 | 0 | 0 |
@@ -80,8 +80,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzm-schema.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15zzo-zones.js` | 0 | 1 | 0 | 3 | 1 |
 | `js/15zzr-souris.js` | 0 | 1 | 0 | 0 | 0 |
-| `js/15zzs-enligne.js` | 0 | 0 | 0 | 2 | 0 |
-| `js/15zzt-classements.js` | 0 | 2 | 0 | 0 | 0 |
+| `js/15zzt-classements.js` | 0 | 1 | 0 | 0 | 0 |
 | `js/15zzv-salon.js` | 0 | 2 | 0 | 0 | 0 |
 | `js/15zzw-comptes.js` | 0 | 3 | 1 | 0 | 0 |
 | `js/15zzy-qualifs.js` | 0 | 3 | 1 | 0 | 2 |

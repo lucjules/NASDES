@@ -24,11 +24,12 @@ async function menu(br) {
     await p.evaluate(() => NASDES.Game.goHome());
     for (const t of ['fun', 'elim', 'duel', 'week']) {
       const r = await p.evaluate((t) => {
-        const G = NASDES.Game; G.showQuick(t); const b = document.querySelector('#quick .qgo').getBoundingClientRect(), n = document.querySelectorAll('#qkTabs .qtab').length, on = document.querySelectorAll('#qkTabs .qtab.on').length;
+        const G = NASDES.Game; G.showQuick(t, t === 'fun' ? 'cat' : ''); const b = document.querySelector('#quick .qgo').getBoundingClientRect(), n = document.querySelectorAll('#qkTabs .qtab').length, on = document.querySelectorAll('#qkTabs .qtab.on').length;
         const wide = [...document.querySelectorAll('#quick .qside *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length;
-        return { n, on, wide, go: b.height > 20 && b.right <= innerWidth + 1 && (t === 'week' || b.bottom <= innerHeight + 1), rule: t === 'week' || document.querySelector('.qmrule').getBoundingClientRect().height > 10, cats: [...document.querySelectorAll('[data-q^="cat:"]')].map((e) => e.dataset.q), txt: document.getElementById('quick').innerText };
+        const rule = t === 'week' || document.querySelector('.qmrule').getBoundingClientRect().height > 10, txt = document.getElementById('quick').innerText; if (t === 'elim' || t === 'duel') G.quickAct('view:cat');
+        return { n, on, wide, go: b.height > 20 && b.right <= innerWidth + 1 && (t === 'week' || b.bottom <= innerHeight + 1), rule, cats: [...document.querySelectorAll('[data-q^="cat:"]')].map((e) => e.dataset.q), txt };
       }, t);
-      ok(r.n === 6 && r.on === 1 && r.go && r.rule && !r.wide, nm + ', ' + t + ' : six onglets, un choisi, règle et départ visibles');
+      ok(r.n === (t === 'week' ? 2 : 4) && r.on === 1 && r.go && r.rule && !r.wide, nm + ', ' + t + ' : le fil des écrans, un allumé, règle et départ visibles');
       if (t === 'fun') ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#quick .funp .qsb')], q = document.querySelector('#quick .qside').getBoundingClientRect(); return b.length === 4 && b.every((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }) && q.width > 0; }), nm + ', fun : choix du kart et de la tenue visibles');
       else if (t !== 'week') ok(r.cats.length > 15 && !r.cats.includes('cat:derby') && !r.cats.includes('cat:drift'), nm + ', ' + t + ' : sans derby ni drift');
       if (lang) ok(!/Freine|étoiles|Requin|dernier|pilotes|Gagne|Voitures|semaine\b/.test(r.txt), 'anglais, ' + t + ' : traduit');
@@ -41,7 +42,7 @@ async function menu(br) {
 async function fun(br) {
   const a = await L.open(br, Q, { storage: SAVE(0), init: L.CLOCK }), p = a.page;
   await p.evaluate(() => { const q = Save.quick.last; q.cat = 'gp'; q.field = 16; NASDES.Game.showQuick('race'); }); const before = await p.evaluate(() => JSON.stringify(Save.quick.last));
-  await p.evaluate(() => { const G = NASDES.Game; G.showQuick('fun'); G.quickAct('karts:1'); }); ok(await p.evaluate(() => NASDES.Game.funSee === '1,0' && KartFun.own() === '0,0' && document.querySelectorAll('#quick .funp.lock').length === 1), 'kart pas encore gagné : on le regarde, on ne le prend pas');
+  await p.evaluate(() => { const G = NASDES.Game; G.showQuick('fun', 'cat'); G.quickAct('karts:1'); }); ok(await p.evaluate(() => NASDES.Game.funSee === '1,0' && KartFun.own() === '0,0' && document.querySelectorAll('#quick .funp.lock').length === 1), 'kart pas encore gagné : on le regarde, on ne le prend pas');
   await go(p, 'fun', { track: 'kart3' });
   /* tracé : raccourcis et tapis sur les sept kartodromes, hors des murs */
   let r = await p.evaluate(() => { const L = KartFun.layout(), c = L.cuts[0], G = NASDES.Game; return { n: L.cuts.length, pads: L.pads.length, open: Math.abs(c.side > 0 ? Barriers.inner(c.s) : Barriers.outer(c.s)) - Track.HW, field: G.fieldN, laps: G.race.laps * lapRef(Track.def, G.curDisc) * FUN.pace, fk: G.cars.filter((x) => !x.absent && x !== G.player && x.fk).length }; });

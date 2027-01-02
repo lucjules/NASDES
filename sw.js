@@ -173,6 +173,7 @@ const FILES = [
   'js/15g-ui.js',
   'js/15h-menus.js',
   'js/15i-quick.js',
+  'js/15i1-parcours.js',
   'js/15j-career3.js',
   'js/15k-careerlife.js',
   'js/15l-ambiance.js',
