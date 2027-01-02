@@ -28,6 +28,10 @@ Object.assign(CFG.career.skies, {
   fouVase: { bg: 0x0c120e, hemi: 1.0, sun: 0.35, sol: 0x6a9a50, sunCol: 0xe8ffd0, tint: 0x0c120e, el: 70, az: 20, nt: 0, cov: 0 },
   fouJungle: { bg: 0xd8eec0, hemi: 0.95, sun: 0.75, sol: 0x6a9a50, sunCol: 0xfff0c0, tint: 0xd8eec0, el: 58, az: 60, nt: 0, cov: 0 },
   fouCiel: { bg: 0xbfe0ff, hemi: 1.05, sun: 0.65, sol: 0xe0ecff, sunCol: 0xfff3d8, tint: 0xbfe0ff, el: 48, az: 30, nt: 0, cov: 0 },
+  fouGivre: { bg: 0xeaf5fb, hemi: 1.05, sun: 0.55, sol: 0xcfe6f2, sunCol: 0xfffbe6, tint: 0xeaf5fb, el: 80, az: 20, nt: 0, cov: 0 },
+  fouNuit: { bg: 0x2a2038, hemi: 0.95, sun: 0.55, sol: 0x8a6a50, sunCol: 0xffe0b0, tint: 0x2a2038, el: 55, az: 200, nt: 0, cov: 0 },
+  fouLaiton: { bg: 0x4a3324, hemi: 1.0, sun: 0.65, sol: 0xa87c4a, sunCol: 0xffe2a8, tint: 0x4a3324, el: 60, az: 190, nt: 0, cov: 0 },
+  fouNeon: { bg: 0x1a0f3c, hemi: 1.0, sun: 0.5, sol: 0x7a5ad0, sunCol: 0xffc8f0, tint: 0x1a0f3c, el: 50, az: 180, nt: 0, cov: 0 },
   fouJour: { bg: 0xcfe3f2, hemi: 1.05, sun: 0.62, sol: 0xc9b79a, sunCol: 0xfff0d2, tint: 0xcfe3f2, el: 62, az: 35, nt: 0, cov: 1 }
 });
 const FOUS = [];
@@ -61,7 +65,7 @@ const FOUS = [];
     plan: [[-230, -90, 28], [80, -90, 28], [140, -40, 24], [215, -40, 24], [215, 40, 24], [170, 90, 26], [-180, 90, 28], [-230, 40, 24]],
     fou: { dit: 'Presque pas de gravité, des sauts au-dessus du vide, et un anneau qui te fait rouler la tête en bas.', lune: 1,
       plis: [{ seg: 10, t: 'rouli', H: 11, tours: [[0.04, 0], [0.26, 180], [0.74, 180], [0.96, 360]] }],
-      trous: [{ seg: 0, f: 0.78, l: 24 }, { seg: 14, f: 0.5, l: 20 }, { seg: 6, f: 0.35, l: 12, cote: -1 }],
+      trous: [{ seg: 0, f: 0.78, l: 24 }, { seg: 14, f: 0.5, l: 20 }, { seg: 6, f: 0.4, l: 12, cote: 1 }],
       sauts: [{ seg: 0, f: 0.73, l: 34 }, { seg: 14, f: 0.38, l: 30 }],
       pieges: [{ k: 'va', forme: 'meteore', how: 'meteore', r: [2, 2], seg: 2, f: 0.5, A: 11, per: 5 }],
       passages: [{ de: [4, 0.5, 1], a: [8, 0.5, 1], l: 10 }] } });
@@ -102,7 +106,7 @@ const FOUS = [];
     plan: [[-220, -90, 28], [120, -90, 28], [200, -25, 26], [200, 50, 24], [130, 98, 26], [-150, 98, 26], [-220, 35, 26]],
     fou: { dit: 'Un toboggan de glace qui te colle d\'un mur à l\'autre, puis la banquise qui se casse sous tes roues.',
       plis: [{ seg: 8, t: 'rouli', H: 13, r: 22, tours: [[0.1, 0], [0.24, 62], [0.4, -62], [0.56, 62], [0.72, -62], [0.9, 0]], monts: [[0.02, 0], [0.13, 15], [0.9, 1], [0.97, 0]] }],
-      trous: [{ seg: 0, f: 0.76, l: 24 }, { seg: 12, f: 0.3, l: 26, cote: 1, tour: 2 }, { seg: 12, f: 0.64, l: 22, cote: -1, tour: 3 }, { seg: 4, f: 0.45, l: 20, cote: 1, tour: 3 }], sauts: [{ seg: 0, f: 0.71, l: 35 }],
+      trous: [{ seg: 0, f: 0.76, l: 24 }, { seg: 12, f: 0.1, l: 16, cote: 1, tour: 2 }, { seg: 12, f: 0.68, l: 16, cote: -1, tour: 3 }, { seg: 4, f: 0.45, l: 20, cote: 1, tour: 3 }], sauts: [{ seg: 0, f: 0.71, l: 35 }],
       pieges: [{ k: 'va', forme: 'manchot', how: 'manchot', r: [1.3, 1.1], seg: 2, f: 0.35, A: 11, per: 4.6 }, { k: 'va', forme: 'manchot', how: 'manchot', r: [1.3, 1.1], seg: 2, f: 0.6, A: 11, per: 5.4, ph: 0.4 }, { k: 'va', forme: 'manchot', how: 'manchot', r: [1.3, 1.1], seg: 10, f: 0.5, A: 11, per: 5, ph: 0.2 }],
       passages: [{ de: [2, 0.8, 1], a: [6, 0.5, 1], l: 10 }] } });
   /* de toit en toit : la rue est soixante-dix mètres plus bas */
@@ -137,6 +141,37 @@ const FOUS = [];
       trous: [{ seg: 0, f: 0.76, l: 26 }, { seg: 10, f: 0.5, l: 26 }], sauts: [{ seg: 0, f: 0.71, l: 37 }, { seg: 10, f: 0.385, l: 37 }],
       pieges: [{ k: 'va', forme: 'orage', how: 'orage', r: [1.5, 1.5], seg: 2, f: 0.5, A: 6, per: 5 }, { k: 'va', forme: 'orage', how: 'orage', r: [1.5, 1.5], seg: 6, f: 0.5, A: 6, per: 4.4, ph: 0.4 }],
       passages: [{ de: [2, 0.8, 1], a: [6, 0.2, 1], l: 10 }] } });
+  /* un gruyère à traverser de part en part ; les œufs ont quitté leur boîte */
+  fou('frigo', { name: 'Le Grand Frigo', width: 13, lapEst: 34, speedGoal: 44, asph: [0x9fc6d6, 0x93bccd], salle: { ciel: 'fouGivre' },
+    plan: [[-200, -98, 26], [60, -98, 24], [110, -40, 22], [205, -40, 22], [205, 98, 26], [-70, 98, 22], [-120, 40, 22], [-200, 40, 26]],
+    fou: { dit: 'La piste traverse un gruyère grand comme un immeuble. Évite les œufs qui roulent, et glisse sur le beurre.',
+      tapis: [{ seg: 0, f: 0.68, l: 44, v: 9 }], trous: [{ seg: 14, f: 0.55, l: 20 }], sauts: [{ seg: 14, f: 0.38, l: 31 }],
+      pieges: [{ k: 'va', forme: 'oeuf', how: 'oeuf', r: [1.6, 1.9], seg: 2, f: 0.5, A: 7, per: 4.6 }, { k: 'va', forme: 'oeuf', how: 'oeuf', r: [1.6, 1.9], seg: 6, f: 0.75, A: 7, per: 4, ph: 0.3 }, { k: 'va', forme: 'oeuf', how: 'oeuf', r: [1.6, 1.9], seg: 10, f: 0.5, A: 7, per: 5, ph: 0.6 }],
+      passages: [{ de: [4, 0.5, 1], a: [6, 0.35, 1], l: 10 }] } });
+  /* la route quitte le sol et roule sur le dos des livres, à la verticale */
+  fou('biblio', { name: 'La Bibliothèque de Minuit', width: 13, lapEst: 37, speedGoal: 44, asph: [0x7c2f3c, 0x732a37], salle: { ciel: 'fouNuit' },
+    plan: [[-215, -95, 28], [215, -95, 26], [215, -10, 24], [120, -10, 24], [120, 95, 26], [-215, 95, 28]],
+    fou: { dit: 'La piste monte sur les rayonnages et roule sur le dos des livres, à la verticale.',
+      plis: [{ seg: 8, t: 'rouli', H: 20, tours: [[0.05, 0], [0.26, 90], [0.74, 90], [0.95, 0]] }, { seg: 10, t: 'rouli', monts: [[0.05, 0], [0.28, 6], [0.5, 1], [0.72, 6], [0.95, 0]] }],
+      trous: [{ seg: 0, f: 0.7, l: 24 }], sauts: [{ seg: 0, f: 0.665, l: 35 }],
+      pieges: [{ k: 'presse', forme: 'livre', how: 'livre', seg: 0, f: 0.86, lat: 3.1, per: 2.8 }, { k: 'presse', forme: 'livre', how: 'livre', seg: 0, f: 0.93, lat: -3.1, per: 2.8, ph: 0.5 }, { k: 'presse', forme: 'livre', how: 'livre', seg: 6, f: 0.5, lat: 3.1, per: 3, ph: 0.3 }],
+      passages: [{ de: [2, 0.2, 1], a: [4, 0.45, 1], l: 9 }] } });
+  /* le balancier passe au ras du sol, la route se vrille au milieu d'une roue dentée */
+  fou('horloge', { name: 'Le Cœur de l\'Horloge', width: 13, lapEst: 40, speedGoal: 44, asph: [0x8a6a42, 0x80623c], salle: { ciel: 'fouLaiton' },
+    plan: [[-190, -95, 26], [190, -95, 26], [190, 95, 26], [70, 95, 24], [70, 10, 22], [-70, 10, 22], [-70, 95, 24], [-190, 95, 26]],
+    fou: { dit: 'Un balancier géant passe au ras de la piste, et la route se vrille dans une roue dentée.',
+      plis: [{ seg: 14, t: 'rouli', H: 9, tours: [[0.1, 0], [0.9, 360]] }],
+      tapis: [{ seg: 4, f: 0.25, l: 34, x: 5 }, { seg: 12, f: 0.25, l: 34, x: -5 }], trous: [{ seg: 2, f: 0.5, l: 24 }], sauts: [{ seg: 2, f: 0.39, l: 35 }],
+      pieges: [{ k: 'pendule', forme: 'balancier', r: [2.6, 1.4], seg: 0, f: 0.82, A: 8.5, per: 5 }, { k: 'presse', forme: 'pilon', seg: 8, f: 0.3, lat: 3.1, per: 2.4 }, { k: 'presse', forme: 'pilon', seg: 8, f: 0.55, lat: -3.1, per: 2.4, ph: 0.5 }, { k: 'presse', forme: 'pilon', seg: 8, f: 0.8, lat: 3.1, per: 2.4 }],
+      passages: [{ de: [6, 0.35, -1], a: [10, 0.65, -1], l: 9 }] } });
+  /* les dalles clignotent : toujours un côté solide, jamais le même */
+  fou('arcade', { name: 'Pixel Panique', width: 14, lapEst: 37, speedGoal: 44, asph: [0x352a78, 0x2d2368], salle: { ciel: 'fouNeon' },
+    plan: [[-210, -100, 26], [120, -100, 22], [120, -40, 22], [210, -40, 22], [210, 100, 26], [-40, 100, 22], [-40, 35, 22], [-210, 35, 24]],
+    fou: { dit: 'Les dalles de la piste s\'allument et s\'éteignent. Un côté est toujours solide, mais jamais longtemps.',
+      plis: [{ seg: 14, t: 'rouli', monts: [[0.06, 0], [0.16, 4], [0.28, 4], [0.38, 8], [0.52, 8], [0.72, 2], [0.8, 2], [0.94, 0]] }],
+      trous: [{ seg: 8, f: 0.16, l: 24, cote: 1, per: 6 }, { seg: 8, f: 0.42, l: 24, cote: -1, per: 6, ph: 0.5 }, { seg: 8, f: 0.68, l: 24, cote: 1, per: 6 }, { seg: 12, f: 0.2, l: 20, cote: -1, per: 5 }, { seg: 12, f: 0.62, l: 20, cote: 1, per: 5, ph: 0.5 }, { seg: 0, f: 0.76, l: 22 }], sauts: [{ seg: 0, f: 0.71, l: 33 }],
+      pieges: [{ k: 'va', forme: 'pixel', how: 'pixel', r: [2, 1], seg: 4, f: 0.5, A: 5, per: 4.4 }, { k: 'va', forme: 'pixel', how: 'pixel', r: [2, 1], seg: 0, f: 0.92, A: 5, per: 5, ph: 0.4 }, { k: 'presse', forme: 'bloc', seg: 6, f: 0.72, lat: 3, per: 2.8 }],
+      passages: [{ de: [4, 0.6, 1], a: [6, 0.35, 1], l: 10 }] } });
 }
 
 /* ce qui bouge sur la piste. où(q, t, o) : place au temps t, en mètres → o.lat, o.h (hauteur), o.s (décalage le long de la route), o.on (il touche) ;
@@ -287,7 +322,7 @@ const Fou = (() => {
     if (!on()) return false; let vu = false; const HW = Track.HW;
     const serre = (lo, hi) => { if (HW - hi > lo + HW) B.lo = Math.max(B.lo, Math.min(hi + 1.4, HW - 1.3)); else B.hi = Math.min(B.hi, Math.max(lo - 1.4, 1.3 - HW)); vu = true; };
     let pr = null, pd = 1e9;          // le vide le plus proche seulement : deux vides de côtés opposés ne laisseraient aucune place
-    for (const h of H) { if (h.lo < -50 && h.hi > 50) continue; const d = Track.wrapDelta(h.s0, s); if (d >= pd || d > 3 * v + 15 || d < -h.len - 3 || !ouvert(h, Game.time + Math.max(0, d) / Math.max(8, v))) continue; pr = h; pd = d; }
+    for (const h of H) { if (h.lo < -50 && h.hi > 50) continue; const d = Track.wrapDelta(h.s0, s); if (d >= pd || d > 3 * v + 15 || d < -h.len - 3 || ![0, h.len].some((e) => ouvert(h, Game.time + Math.max(0, d + e) / Math.max(8, v)))) continue; pr = h; pd = d; }
     if (pr) serre(Math.max(-HW, pr.lo) - (pr.lo > -50 ? 1.4 : 0), Math.min(HW, pr.hi) + (pr.hi < 50 ? 1.4 : 0));
     for (const b of OB) { const d = Track.wrapDelta(b.s, s); const L = (b.q.L || 0) / 2; if (d < -3 - L || d > 2.2 * v + 8 + L) continue; const qd = b.q.L ? 0 : Math.max(0, d) / Math.max(8, v); b.k.ou(b.q, Game.time + qd, o); if (L && (d + o.s < -3 || d + o.s > 3 * v + 8)) continue; if (b.r[0] < HW * 0.8 && (o.on || b.k.large)) serre(o.lat - b.r[0], o.lat + b.r[0]); }
     return vu;
@@ -302,6 +337,7 @@ const Fou = (() => {
 
 Object.assign(I18N.en, {
   'Foudroyé par un nuage !': 'Zapped by a cloud!', 'La Banquise Folle': 'The Crazy Ice Floe', 'Un toboggan de glace qui te colle d\'un mur à l\'autre, puis la banquise qui se casse sous tes roues.': 'An ice chute that throws you from wall to wall, then the floe breaks up under your wheels.', 'Les Toits de Hauteville': 'The Hauteville Rooftops', 'On saute d\'immeuble en immeuble, avec la rue soixante-dix mètres plus bas. Prends de l\'élan.': 'Jump from building to building, with the street seventy metres below. Take a run-up.', 'Les Égouts Radieux': 'The Glowing Sewers', 'Le grand tuyau se parcourt sur les parois : à gauche, à droite, et un tour complet.': 'Drive the big pipe on its walls: left, right, and one full turn.', 'Le Temple de Zamoa': 'The Temple of Zamoa', 'Dans le couloir du temple, de grosses boules de pierre roulent droit sur toi.': 'In the temple corridor, huge stone balls roll straight at you.', 'L\'Arc-en-Ciel': 'The Rainbow', 'Une route en arc-en-ciel, des sauts de nuage en nuage et un looping devant le soleil.': 'A rainbow road, jumps from cloud to cloud and a loop in front of the sun.',
+  'Le Grand Frigo': 'The Giant Fridge', 'La piste traverse un gruyère grand comme un immeuble. Évite les œufs qui roulent, et glisse sur le beurre.': 'The track goes through a cheese as big as a building. Dodge the rolling eggs and slide on the butter.', 'La Bibliothèque de Minuit': 'The Midnight Library', 'La piste monte sur les rayonnages et roule sur le dos des livres, à la verticale.': 'The track climbs the bookshelves and runs sideways along the spines of the books.', 'Le Cœur de l\'Horloge': 'The Heart of the Clock', 'Un balancier géant passe au ras de la piste, et la route se vrille dans une roue dentée.': 'A giant pendulum sweeps across the track, and the road twists inside a cogwheel.', 'Pixel Panique': 'Pixel Panic', 'Les dalles de la piste s\'allument et s\'éteignent. Un côté est toujours solide, mais jamais longtemps.': 'The track tiles switch on and off. One side is always solid, but never for long.',
   'La Chambre Géante': 'The Giant Bedroom', 'Tombé ! On te remonte': 'You fell! Lifting you back', 'Passage secret !': 'Secret passage!', 'Un ballon t\'a renversé !': 'A ball knocked you over!',
   'Un looping en plastique, le dessous du lit, et un tube en carton qui ne mène pas n\'importe où.': 'A plastic loop, the underside of the bed, and a cardboard tube that leads somewhere useful.',
   'Un vrai grand huit, avec sa montée, sa chute et sa vrille. Des tasses tournent en pleine route.': 'A real roller coaster, with its climb, its drop and its corkscrew. Teacups spin in the middle of the road.',

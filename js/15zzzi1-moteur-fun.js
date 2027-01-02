@@ -121,12 +121,12 @@ const Fun = (() => {
   function layout() {
     const d = Track.def, k = d.id + '|' + Track.total; if (k === key) return L; key = k; L = { boxes: [], ramps: [] };
     const HW = Track.HW, pads = KartFun.layout().pads; let sg = 1;
-    if (!d.jumps && !d.salle) {          // un circuit qui a déjà ses bosses, ou un plafond, garde les siennes
-      const st = []; d.segs.forEach((g, i) => { if (g[0] === 'S' && g[1] >= 70 && i) st.push([i, g[1]]); });
+    if (!d.jumps && !d.fou) {          // un circuit qui a déjà ses bosses garde les siennes ; en salle, des sauts courts
+      const st = []; d.segs.forEach((g, i) => { if (g[0] === 'S' && g[1] >= (d.salle ? 30 : 70) && i) st.push([i, g[1]]); });
       st.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-      for (const [i, len] of st.slice(0, clamp(Math.round(Track.total / 700), 1, 4))) {
+      for (const [i, len] of st.slice(0, d.salle ? 2 : clamp(Math.round(Track.total / 700), 1, 4))) {
         const s = Track.wrap(segS(d, i, 0) + len * 0.22), w = Math.max(3, HW * 0.75), pad = pads.find((p) => Math.abs(Track.wrapDelta(p.s, s)) < 14), side = pad ? -Math.sign(pad.lat) : sg; sg = -sg;
-        if (Math.abs(Track.sSigned(s)) < 60) continue; L.ramps.push({ s, lat: side * (HW - w / 2 - 0.4), w, run: len * 0.78 - 12 });
+        if (Math.abs(Track.sSigned(s)) < (d.salle ? 25 : 60)) continue; L.ramps.push({ s, lat: side * (HW - w / 2 - 0.4), w, run: len * 0.78 - 12 });
       }
     }
     if (d.fou) for (const q of Fou.sauts) L.ramps.push(q);
@@ -140,7 +140,7 @@ const Fun = (() => {
   }
   /* rampes dans le décor (Game.setTrack) */
   function decor(parent) {
-    if (!active() || !layout().ramps.length) return; const K = FunSol(), g = K.geo(), YEL = K.C(0xffd23f), DK = K.C(0x14181f), SIDE = K.C(0xc8452c);
+    if (!active()) return; if (!Track.def.fou) fete(parent); if (!layout().ramps.length) return; const K = FunSol(), g = K.geo(), YEL = K.C(0xffd23f), DK = K.C(0x14181f), SIDE = K.C(0xc8452c);
     for (const r of L.ramps) {
       const a = r.lat - r.w / 2, b = r.lat + r.w / 2, N = 6, y = (u) => RH * Math.pow(u, 1.35) + 0.03;
       for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1) / N, s0 = r.s + RL * u, s1 = r.s + RL * v; K.quad(g, K.pt(s0, a, y(u)), K.pt(s0, b, y(u)), K.pt(s1, b, y(v)), K.pt(s1, a, y(v)), i % 2 ? YEL : DK);
@@ -148,6 +148,23 @@ const Fun = (() => {
       K.quad(g, K.pt(r.s + RL, a, 0), K.pt(r.s + RL, b, 0), K.pt(r.s + RL, b, y(1)), K.pt(r.s + RL, a, y(1)), SIDE);
     }
     K.mesh(parent, g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  }
+
+  /* un circuit normal se déguise : bords de toutes les couleurs, guirlandes de fanions et ballons au-dessus de la piste, pois au sol avant les boîtes */
+  function fete(parent) {
+    const K = FunSol(), T = Track.total, HW = Track.HW, g = K.geo(), h = K.geo(), COL = [0xff4d6d, 0xffd23f, 0x38d6ff, 0x7cfc6a, 0xff8c2e, 0xb06bff].map(K.C), DK = K.C(0x3a3f48), f = {}, o = {}, n = Math.round(T / 5), w = Math.min(0.55, HW * 0.1);
+    for (let i = 0; i < n; i++) for (const e of [-1, 1]) { const a = T * i / n, b = T * (i + 0.94) / n, Q = [K.pt(a, e * (HW - w), 0.03), K.pt(a, e * HW, 0.03), K.pt(b, e * HW, 0.03), K.pt(b, e * (HW - w), 0.03)]; if (e > 0) Q.reverse(); K.quad(g, ...Q, COL[(i + (e > 0 ? 3 : 0)) % 6]); }
+    for (const b of L.boxes) for (let j = 1; j < 4; j++) { const s = b.s - 1.5 - j * 1.6, r = 0.42 - j * 0.07; K.quad(g, K.pt(s - r, b.lat, 0.035), K.pt(s, b.lat - r, 0.035), K.pt(s + r, b.lat, 0.035), K.pt(s, b.lat + r, 0.035), COL[(b.c + j) % 6]); }
+    /* une guirlande seulement là où rien d'autre ne passe : autre morceau de piste, pont, stands, plafond bas */
+    const S0 = Track.def.salle, top = S0 ? Math.min(6, (S0.h || 9) - 2.6) : 8.5, pas = S0 ? 45 : clamp(T / 14, 90, 260), m = Math.floor(T / pas), E = HW + (S0 ? 1.2 : 2.6);
+    const seul = (s) => { Track.frame(s, f); for (const l of [-E - 1, E + 1]) { Track.project(f.x + f.lx * l, f.z + f.lz * l, o); if (Math.abs(Track.wrapDelta(o.s, s)) > 25) return false; } return !(Track.bridge && top > 4 && Math.abs(Track.elevAt(s)) > 1); };
+    for (let k = 0; k < m; k++) {
+      const s = Track.wrap(T * (k + 0.5) / m); if (Math.abs(Track.sSigned(s)) < 30 || !seul(s)) continue; const y = (u) => top - 1.5 * (1 - (2 * u - 1) ** 2), P = (u, d, q) => K.pt(s + (q || 0), -E + 2 * E * u, y(u) + d), N = Math.max(8, Math.round(E * 1.1));
+      for (const e of [-E, E]) for (const [a, b] of [[-0.09, 0.09]]) { K.quad(h, K.pt(s, e + a, 0), K.pt(s, e + b, 0), K.pt(s, e + b, top + 0.2), K.pt(s, e + a, top + 0.2), DK); K.quad(h, K.pt(s + a, e, 0), K.pt(s + b, e, 0), K.pt(s + b, e, top + 0.2), K.pt(s + a, e, top + 0.2), DK); }
+      for (let i = 0; i < N; i++) { const a = (i + 0.08) / N, b = (i + 0.92) / N, c = (a + b) / 2, q = COL[(i + k) % 6]; K.quad(h, P(i / N, 0.04), P((i + 1) / N, 0.04), P((i + 1) / N, -0.04), P(i / N, -0.04), DK); K.quad(h, P(a, 0), P(b, 0), P(c, -0.95), P(c, -0.95), q); }
+      for (const e of [0, 1]) for (let j = 0; j < 3; j++) { const q = COL[(k + j * 2 + e) % 6], l = (e ? E : -E) + (j - 1) * 0.55, v = top + 0.9 + (j === 1 ? 0.6 : 0), r = 0.45, A = [K.pt(s, l - r, v), K.pt(s + r, l, v), K.pt(s, l + r, v), K.pt(s - r, l, v)], U = K.pt(s, l, v + r * 1.15), B = K.pt(s, l, v - r * 1.3); for (let i = 0; i < 4; i++) { K.quad(h, A[i], A[(i + 1) % 4], U, U, i & 1 ? q : q.map((x) => x * 0.8)); K.quad(h, A[i], A[(i + 1) % 4], B, B, q.map((x) => x * (i & 1 ? 0.65 : 0.5))); } }
+    }
+    K.mesh(parent, g, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); K.mesh(parent, h, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   }
 
   /* ---------- objets posés sur la piste : des données (S), et des dessins qui les suivent ---------- */
