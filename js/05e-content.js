@@ -80,7 +80,7 @@ CFG.career.venues.push(
 
 /* ---------- silhouettes : Late model, Sprint car, Monoplace, GT ---------- */
 function contentBody(kind, bodyHex, accentHex, lv) {
-  if (Terre.has(kind)) return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
+  if (Paquets.forme(kind) === 'terre') return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
   lv = lv || {}; return Modeles.build(kind, bodyHex, accentHex, lv) || Monoplace.build(kind, bodyHex, accentHex, lv);          // un autre modèle de la catégorie (05s-modeles.js), sinon la monoplace d'ovale (05u-monoplaces.js)
 }
 const NEW_BODIES = { late: { sx: 0.96, y: 0.48, top: 1.22 }, sprint: { sx: 0.51, y: 0.75, top: 2.24 }, indy: { sx: 0.42, y: 0.42, top: 0.7 }, gt: { sx: 1.01, y: 0.44, top: 1.04, tsc: 0.8, tz: -0.53 } };          // lot F : toit plus court et plus bas

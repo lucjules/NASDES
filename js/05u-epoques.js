@@ -3,7 +3,7 @@
    5u. LES GRAND PRIX DE CHAQUE ÉPOQUE (docs/VOITURES.md, « Les époques du Grand Prix »)
    Une carrosserie par époque, dessinée par Monoplace.build (05u-monoplaces.js) à partir de ses nombres (mêmes tables que SPEC), plus
    `extra` : ce qui n'existe qu'à cette époque (moteur à l'air, arceau, jupes, déflecteurs, cheminées…).
-   Le rang dans ce tableau est le numéro de modèle de la voiture (car.mdl) : 0, la voiture de 2022 à 2025, est dans SPEC.f1. Seul
+   Le rang dans le tableau de la fin (le même que EPOQUES_F1, 05s-modeles.js) est le numéro de modèle de la voiture (car.mdl) : 0, la voiture de 2022 à 2025, est dans SPEC.f1. Seul
    l'identifiant est enregistré (Epoques, 05y-epoques.js). Aucune copie d'une vraie voiture : les formes viennent des règlements et des
    habitudes de chaque période. Les tailles suivent la fiche de l'époque : longueur × largeur, empattement.
    En plus de SPEC : era (1 : années 60, 2 : 70 et 80, 3 : depuis 2000) · grille : radiateur dans le nez · tyre : pneus d'époque ·
@@ -13,7 +13,7 @@
    rim, hub, hub2 : dessin et couleurs des jantes (05u-monoplaces.js) quand le joueur n'en a pas choisi.
    Par voiture : eng (fumée, feu), volant (vue cockpit), decal (numéros).
    ===================================================================== */
-const EPOQUES_F1 = (() => {
+for (const [i, e] of (() => {
   const SG = [1, -1];
   /* ---- pièces communes à plusieurs époques ---- */
   /* arceau derrière la tête : un tube en U et ses jambes de force */
@@ -219,4 +219,4 @@ const EPOQUES_F1 = (() => {
     { id: 'gp18', spec: s19, eng: [0, 0.85, -1.3], volant: 'f1', decal: D(-0.9, 0.74, 0.25, 1.4, 0.57, 0.28, 0.21) },
     { id: 'gp26', spec: s26, eng: [0, 0.85, -1.3], volant: 'f1', decal: D(-0.88, 0.74, 0.26, 1.2, 0.55, 0.28, 0.22) }
   ];
-})();
+})().entries()) Object.assign(EPOQUES_F1[i], e);          // la liste est dans 05s-modeles.js

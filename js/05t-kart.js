@@ -11,10 +11,6 @@
    Tout reste dans la seule géométrie du kart (GeoBuilder) : aucun appel de dessin en plus. Mêmes roues et même taille qu'avant.
    CarLOD.park : kart au garage, sans pilote, le casque posé dans le baquet.
    ===================================================================== */
-/* les karts qui n'ont pas la mécanique du 125 (05y-epoques.js, EPOQUES.kart) : leur rang ici, plus un, est le numéro de modèle de la voiture */
-const KARTS = [{ id: 'kloc', name: 'Location électrique', desc: 'Batteries dans les pontons, pare-chocs tout autour.', el: 1 },
-  { id: 'kmini', name: 'Mini-kart', desc: 'Petit châssis, moteur de tondeuse à lanceur, fanion au bout d\'une tige.', mini: 1, k: 0.84 },          // k : taille du kart entier (car.pivot, 05c-bodies.js)
-  { id: 'kendu', name: 'Kart d\'endurance', desc: 'Deux moteurs quatre temps, carénage tout autour, phares pour la nuit.', endu: 1 }];
 const Kart = (() => {
   const BLACK = [0.03, 0.033, 0.04], CARB = [0.07, 0.08, 0.1], TIRE = [0.05, 0.05, 0.06], FLANK = [0.1, 0.1, 0.12], CHROME = [0.82, 0.84, 0.88], STEEL = [0.72, 0.74, 0.78], GUN = [0.34, 0.34, 0.36], VISOR = [0.06, 0.07, 0.09];
   const PLAS = [0.13, 0.135, 0.15], TANK = [0.86, 0.87, 0.84], BLUE = [0.1, 0.26, 0.62], RED = [0.72, 0.09, 0.12], BRASS = [0.8, 0.62, 0.22], SCREEN = [0.55, 0.78, 0.62], WHITE = [0.94, 0.95, 0.96], GOLD = [0.98, 0.78, 0.16];

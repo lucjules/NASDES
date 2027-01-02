@@ -290,7 +290,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (D.multi && this.startMode !== 'grid' && !this.qm) {          // élimination et duels : tous dans la même classe
 
       const D2 = DISC[D.multi.disc], grid = this.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), n = Math.round(grid.length * D.multi.share);
-      grid.slice(grid.length - n).forEach((c) => { if (c === this.player) return; c.cls = 1; if ((c.kind || 'stock') !== D2.body || c.mdl !== Modeles.forCar(D2.body, c, this) || c.lod !== CarLOD.of(c)) rebuildCar(c, D2.body); reDiscipline(c, D, D2); });
+      grid.slice(grid.length - n).forEach((c) => { if (c === this.player) return; c.cls = 1; if ((c.kind || 'stock') !== D2.body || c.mdl !== Modeles.forCar(D2.body, c, this) || c.lod !== CarLOD.of(c)) this.habille(c, D2.body); reDiscipline(c, D, D2); });
     }
     /* audit 8 (lot D) : DRS selon les réglages (catégories, force), push-to-pass des monoplaces d'ovale (réserve ≈ 12 % de la durée de course, 20 à 200 s) */
     const DC = this._drsC = Drs.cfg(this); this._drsOn = Drs.on(this);

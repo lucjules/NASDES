@@ -170,8 +170,10 @@ const Grille = (() => {
   /* repère d'une scène : a le long, b en travers (+ : intérieur), autour de l'ancre (ta voiture, ou la pole) */
   const lieu = (a, b, h, o) => { const q = Z.ancre; pt(q.s + a, q.lat + b * q.m, o); o.y += h || 0; return o; };
   function pose3(m, a, b, ry, h) { lieu(a, b, h, v1); m.position.set(v1.x, v1.y, v1.z); m.rotation.set(0, v1.th + (ry || 0) * Z.ancre.m, 0); }
+  /* ses fichiers sont chargés (00a-paquets.js ; demandés au départ : finStart, 15zk-finitions.js) */
+  const la = (G) => Paquets.pret('grilles', Paquets.arrivee((G.curDisc && G.curDisc.id) || 'stock'));
   /* la fiche de la scène, sans rien créer */
-  function veut(G) { const f = GRILLES[(G.curDisc && G.curDisc.id) || 'stock']; return !!(f && f.scene && Perso.ok && G.sceneryLevel() >= 0 && ranges(G).length > 1); }
+  function veut(G) { if (!la(G)) return false; const f = GRILLES[(G.curDisc && G.curDisc.id) || 'stock']; return !!(f && f.scene && Perso.ok && G.sceneryLevel() >= 0 && ranges(G).length > 1); }
   /* une étape : une voiture vide, le décor ou une personne (30 à 80 ms) ; faux quand tout est prêt */
   function etape(G) {
     if (!Z) {
@@ -232,7 +234,7 @@ const Grille = (() => {
   function tick(G, dt) {
     const R = G.race; bouton(G); if (mode === '' && fait && !(R.redGrid && R.state === 'grid' && R.t < -3)) return;
     if (Replay.on.v || (typeof Flashback !== 'undefined' && Flashback.on)) { if (mode) vide(); return; }
-    if (R.state === 'grid' && mode === '' && !G.qualy && ranges(G).length > 1 && !(G.special && G.special.id === 'ta')) { fait = true; peuple(G); }
+    if (R.state === 'grid' && mode === '' && !G.qualy && la(G) && ranges(G).length > 1 && !(G.special && G.special.id === 'ta')) { fait = true; peuple(G); }
     if (!mode) return; if (R.state === 'menu' || R.state === 'qualy' || R.state === 'finished') { vide(); return; }
     if (!G.paused) { tq += dt; vus++; } const I = G.intro, attend = I || G.avantOpen;
     if (attend && mode === 'plein' && veut(G) && !pret() && I && I.S.some((x) => x[2] === 'cout' && I.t < x[1]) && performance.now() - dernier > 90) { etape(G); dernier = performance.now(); }          // les personnages de la scène, un à la fois, pendant la météo ou le survol
@@ -245,7 +247,7 @@ const Grille = (() => {
   /* les vrais corps, puis les silhouettes détaillées, vont aux plus proches de la caméra, pas aux premiers venus ; les autres restent simples */
   const NV = 11, TRI = []; function pres(G) { const c = G.camera.position; TRI.length = 0; for (const p of P) { if (p.off || p.cache) continue; p.d2 = (c.x - p.x) ** 2 + (c.z - p.z) ** 2; p.loin = p.simple = true; if (p.d2 < 380) TRI.push(p); } TRI.sort((a, b) => a.d2 - b.d2); for (let i = 0; i < TRI.length && i < NV; i++) { TRI[i].loin = false; TRI[i].fin = i < 4; } for (let i = 0, n = G.sceneryLevel() < 3 ? 9 : NV + 5; i < TRI.length && i < n; i++) TRI[i].simple = false; }
   /* nouvelle course (Game.startRace) */
-  function arme() { vide(); fait = false; if (GRILLES[(Game.curDisc && Game.curDisc.id) || 'stock']) Perso.load(); }
+  function arme() { vide(); fait = false; }
 
   /* ---------- passer le tour de lancement ou de formation ----------
      Le plateau est posé, déjà lancé, juste avant la ligne : drapeau vert deux secondes plus tard. Tour de formation : tout le monde reprend sa place sur la grille */

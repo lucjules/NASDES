@@ -27,7 +27,8 @@ const G = {
     { n: 'rapide', c: H + 'rapide.js', t: 400, d: 117 },          // le mode rapide donne les mêmes courses que le jeu complet
     { n: 'project-check', c: H + 'project-check.js', t: 300, d: 145, r: 2 },
     { n: 'save-migration', c: H + 'save-migration.js', t: 300, d: 41, r: 2 },
-    { n: 'nav', c: H + 'nav.js', t: 400, d: 56, r: 2 },
+    { n: 'nav', c: H + 'nav.js', t: 400, d: 90, r: 2 },
+    { n: 'demarrage', c: H + 'demarrage.js', t: 400, d: 90, r: 2 },
     { n: 'effets-reglages', c: H + 'effets-reglages.js', t: 120, d: 16, r: 2 },          // chaque option fait ce que dit sa phrase
     { n: 'reglages', c: H + 'reglages.js', t: 500, d: 34, r: 2 },
   ],
@@ -236,6 +237,7 @@ function tranche(all, spec) {
 const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workflows\/bancs|^vendor\//;          // sert à tous les bancs : tout est relancé
 const TABLE = [
+  [/00a-paquets|00-i18n|00b-|00c-|15-game|16-main|15zk-finitions|05c-bodies|05s-modeles|05[tuvwx]a?-|15zf[a-g]|zzhb-grilles|06[nop]-|scenes3d|index\.html/, ['demarrage']],          // rien de trop au menu, chaque paquet se suffit
   [/05pa-arbres|05pb-decors/, ['image', 'plafonds']],          // aucun arbre sur la piste, aucun ne tourne
   [/15zh-details|05p-paysage|05-car|05t-stock|05d-livery|05db-logos|04a-marques|15q-custom|15x-editor|15ze-editor2|harness\/image/, ['image']],
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],

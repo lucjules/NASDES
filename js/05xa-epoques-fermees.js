@@ -2,12 +2,11 @@
 /* =====================================================================
    5xa. VOITURES FERMÉES D'ÉPOQUE (docs/VOITURES.md) : stock-cars, prototypes d'endurance et rallycross des générations passées,
    ou à venir, de la liste EPOQUES (05y-epoques.js). Coque creuse commune (05t-stockcar.js) et outils des autres voitures fermées.
-   Une entrée de ERA_BODIES :
-     id    époque · name, desc : la voiture (noms inventés) · S : ses formes (réglages : voir shell, 05t-stockcar.js)
+   Chaque ligne complète celle de même rang dans ERA_BODIES (05s-modeles.js : époque et nom de la voiture) :
+     S : ses formes (réglages : voir shell, 05t-stockcar.js)
      lamp  phares, la nuit · brake : feux stop (05-car.js) · eng : place du moteur (fumée) · decal : place des numéros (05c-bodies.js)
-   Plusieurs entrées par époque : une écurie garde toujours la même (Modeles.ofTeam).
    ===================================================================== */
-const ERA_BODIES = (() => {
+for (const [k, L] of Object.entries((() => {
   const { skin, rect, lens, mouth, almond, roundLamp, splitter, diffuser, swan, seams, vents, rearSkin, pipes, sidePipe, lip, rearDoor, fin, wall, round, bumper, strip, scoop, row, endu, vint, rx, rxCommon, rxWing, valance } = Fermees.T;
   const WARM = [1, 0.95, 0.7], AMBER = [1, 0.55, 0.12], BLUE = [0.2, 0.55, 1], RED = [0.72, 0.09, 0.12];
 
@@ -226,32 +225,29 @@ const ERA_BODIES = (() => {
 
   /* ---------- places des numéros ---------- */
   const nums = (y, z, s, ty, tz, ts) => ({ side: { x: 0.99, y, z, s }, top: { y: ty, z: tz, s: ts, front: 1 } });
-  /* point fort et point faible (05sx-fiche.js) : dans une même époque, l'une rend ce que l'autre prend */
-  const FORT = { 'Halcyon Faucon': 'v-ls', 'Redstone Sultan 500': 'ls-v', 'Ironwood Regent': 'tr-v', 'Redstone Comète': 'v-ls', 'Ironwood Vaillant': 'ls-v', 'Rheinau Zwölf': 'v-ls', 'Valdoro Dodici': 'ls-v', 'Rheinau Komet': 'v-ls', 'Kitano Shinden': 'hs-v', 'Morvane Éclair': 'tr-hs', 'Rheinau Volta': 'hs-tr', 'Halcyon Zéphyr': 'v-tr', 'Morvane Fureur': 'tr-ls', 'Rheinau Sturm': 'ls-tr', 'Kitano Raiden': 'tr-ls', 'Morvane Luciole': 'ls-tr' };
-  const duo = (n) => { const [fort, faible] = (FORT[n] || '').split('-'); return faible ? { fort, faible } : null; };
-  const car = (id, name, desc, S, lamp, brake, o) => Object.assign({ id, name, desc, S, lamp, brake }, duo(name), OLD[id] && { volant: 'stock' }, o), OLD = { sk70: 1, en70: 1, en88: 1, rx86: 1 }, MID = { eng: [0, 0.8, -1.2] };
+  const car = (id, S, lamp, brake, o) => Object.assign({ S, lamp, brake }, OLD[id] && { volant: 'stock' }, o), OLD = { sk70: 1, en70: 1, en88: 1, rx86: 1 }, MID = { eng: [0, 0.8, -1.2] };
   return {
     stock: [
-      car('sk70', 'Halcyon Faucon', 'Nez en pointe et aileron géant : dessinée pour l\'aspiration.', FAUCON, [0.42, 0.62, 2.3], [0.58, 0.645, -2.64, 0.44, 0.12, 0, 0, 0.1]),
-      car('sk70', 'Redstone Sultan 500', 'Le grand coupé fuyant, une prise d\'air sur le capot.', MUSTANG, [0.61, 0.585, 2.55], [0.52, 0.64, -2.56, 0.42, 0.15, 0, 0, 0.07]),
-      car('sk87', 'Ironwood Regent', 'Une vraie brique : trois volumes, lunette droite, jantes en tôle.', REGENT, [0.6, 0.6, 2.52], [0.63, 0.695, -2.52, 0.38, 0.15, 0, 0, 0.07]),
-      car('sk87', 'Halcyon Zéphyr', 'La première dessinée en soufflerie : tout est arrondi.', ZEPHYR, [0.55, 0.6, 2.46], [0.46, 0.68, -2.5, 0.68, 0.1, 0, 0, 0.09]),
-      car('sk03', 'Redstone Comète', 'Lisse comme un galet, le toit file jusqu\'à l\'aileron. Phares en autocollants.', COMETE, [0.57, 0.52, 2.44], [0.6, 0.72, -2.555, 0.36, 0.12, 0, 0, 0.09]),
-      car('sk03', 'Ironwood Vaillant', 'Nez haut et poupe carrée.', VAILLANT, [0.61, 0.62, 2.51], [0.7, 0.75, -2.5, 0.24, 0.14, 0, 0, 0.09])
+      car('sk70', FAUCON, [0.42, 0.62, 2.3], [0.58, 0.645, -2.64, 0.44, 0.12, 0, 0, 0.1]),
+      car('sk70', MUSTANG, [0.61, 0.585, 2.55], [0.52, 0.64, -2.56, 0.42, 0.15, 0, 0, 0.07]),
+      car('sk87', REGENT, [0.6, 0.6, 2.52], [0.63, 0.695, -2.52, 0.38, 0.15, 0, 0, 0.07]),
+      car('sk87', ZEPHYR, [0.55, 0.6, 2.46], [0.46, 0.68, -2.5, 0.68, 0.1, 0, 0, 0.09]),
+      car('sk03', COMETE, [0.57, 0.52, 2.44], [0.6, 0.72, -2.555, 0.36, 0.12, 0, 0, 0.09]),
+      car('sk03', VAILLANT, [0.61, 0.62, 2.51], [0.7, 0.75, -2.5, 0.24, 0.14, 0, 0, 0.09])
     ],
     hyper: [
-      car('en70', 'Rheinau Zwölf', 'Toute ronde, la poupe relevée entre deux dérives, une turbine sur le moteur.', ZWOLF, [0.62, 0.47, 1.8], [0.66, 0.57, -2.085, 0.1, 0.1, [0.58, 0.74], 1], { ...MID, ink: 0x14161a, decal: nums(0.355, -0.1, 0.3, 0.45, 1.24, 0.28) }),
-      car('en70', 'Valdoro Dodici', 'Pas de toit : le pilote et les douze trompettes du moteur à l\'air libre.', DODICI, [0.68, 0.44, 1.8], [0.63, 0.5, -2.085, 0.1, 0.1, [0.56, 0.7], 1], { ...MID, ink: 0x14161a, decal: nums(0.36, -0.02, 0.29, 0.42, 1.14, 0.28) }),
-      car('en88', 'Rheinau Komet', 'Longue et lisse, roues arrière cachées, une queue interminable.', KOMET, [0.64, 0.46, 1.99], [0.62, 0.532, -2.755, 0.34, 0.06, 0, 0, 0.09], { ...MID, decal: nums(0.34, 0.12, 0.36, 0.4, 1.6, 0.28) }),
-      car('en88', 'Kitano Shinden', 'Un coin tout en angles et un aileron à trois étages.', SHINDEN, [0.68, 0.455, 2.07], [0.68, 0.52, -2.55, 0.28, 0.1, 0, 0, 0.08], { ...MID, decal: nums(0.34, 0.12, 0.36, 0.4, 1.62, 0.28) }),
-      car('en14', 'Morvane Éclair', 'Le nez suspendu entre deux ailes séparées, une dérive jusqu\'à l\'aileron.', ECLAIR, [0.72, 0.56, 2.14], [0.8, 0.54, -2.25, 0.05, 0.24, 0, 0, 0.1], { ...MID, decal: nums(0.34, -0.1, 0.34, 0.6, 1.5, 0.28) }),
-      car('en14', 'Rheinau Volta', 'Nez large détaché des ailes, quatre phares carrés, prise d\'air sur le toit.', VOLTA, [0.71, 0.55, 2.16], [0.725, 0.62, -2.255, 0.24, 0.12, 0, 0, 0.08], { ...MID, decal: nums(0.34, -0.1, 0.34, 0.5, 1.6, 0.3) })
+      car('en70', ZWOLF, [0.62, 0.47, 1.8], [0.66, 0.57, -2.085, 0.1, 0.1, [0.58, 0.74], 1], { ...MID, ink: 0x14161a, decal: nums(0.355, -0.1, 0.3, 0.45, 1.24, 0.28) }),
+      car('en70', DODICI, [0.68, 0.44, 1.8], [0.63, 0.5, -2.085, 0.1, 0.1, [0.56, 0.7], 1], { ...MID, ink: 0x14161a, decal: nums(0.36, -0.02, 0.29, 0.42, 1.14, 0.28) }),
+      car('en88', KOMET, [0.64, 0.46, 1.99], [0.62, 0.532, -2.755, 0.34, 0.06, 0, 0, 0.09], { ...MID, decal: nums(0.34, 0.12, 0.36, 0.4, 1.6, 0.28) }),
+      car('en88', SHINDEN, [0.68, 0.455, 2.07], [0.68, 0.52, -2.55, 0.28, 0.1, 0, 0, 0.08], { ...MID, decal: nums(0.34, 0.12, 0.36, 0.4, 1.62, 0.28) }),
+      car('en14', ECLAIR, [0.72, 0.56, 2.14], [0.8, 0.54, -2.25, 0.05, 0.24, 0, 0, 0.1], { ...MID, decal: nums(0.34, -0.1, 0.34, 0.6, 1.5, 0.28) }),
+      car('en14', VOLTA, [0.71, 0.55, 2.16], [0.725, 0.62, -2.255, 0.24, 0.12, 0, 0, 0.08], { ...MID, decal: nums(0.34, -0.1, 0.34, 0.5, 1.6, 0.3) })
     ],
     rx: [
-      car('rx86', 'Morvane Fureur', 'Un moteur central dans une citadine, des ailerons devant et derrière.', FUREUR, [0.57, 0.6, 1.9], [0.6, 0.77, -1.96, 0.16, 0.14], { eng: [0, 0.8, -1.1] }),
-      car('rx86', 'Rheinau Sturm', 'Le coupé carré à la pelle géante.', STURM, [0.55, 0.62, 1.96], [0.58, 0.76, -1.98, 0.32, 0.14]),
-      car('rxe', 'Kitano Raiden', 'Un seul volume, un bandeau de lumière et des roues pleines : tout électrique.', RAIDEN, [0.6, 0.63, 1.98], [0.73, 0.79, -1.975, 0.1, 0.13, 0, 0, 0.1], { eng: [0, 0.7, 1.3] }),
-      car('rxe', 'Morvane Luciole', 'La citadine électrique aux yeux ronds.', LUCIOLE, [0.6, 0.68, 2.07], [0.68, 0.81, -1.955, 0.12, 0.2, 0, 0, 0.13], { eng: [0, 0.7, 1.3] })
+      car('rx86', FUREUR, [0.57, 0.6, 1.9], [0.6, 0.77, -1.96, 0.16, 0.14], { eng: [0, 0.8, -1.1] }),
+      car('rx86', STURM, [0.55, 0.62, 1.96], [0.58, 0.76, -1.98, 0.32, 0.14]),
+      car('rxe', RAIDEN, [0.6, 0.63, 1.98], [0.73, 0.79, -1.975, 0.1, 0.13, 0, 0, 0.1], { eng: [0, 0.7, 1.3] }),
+      car('rxe', LUCIOLE, [0.6, 0.68, 2.07], [0.68, 0.81, -1.955, 0.12, 0.2, 0, 0, 0.13], { eng: [0, 0.7, 1.3] })
     ]
   };
-})();
+})())) L.forEach((e, i) => Object.assign(ERA_BODIES[k][i], e));

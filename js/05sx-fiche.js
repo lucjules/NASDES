@@ -64,3 +64,15 @@ Object.assign(I18N.en, {
   'Pneus': 'Tyres', 'sur l\'usure des pneus': 'on tyre wear', 'Solidité': 'Toughness', 'dans les chocs': 'in contact', 'Forte {a}, faible {b}.': 'Strong {a}, weak {b}.',
   '{n} cylindres en ligne': 'inline-{n}', '5 cylindres': '5-cylinder', 'Voiture secrète': 'Secret car', 'Voiture secrète trouvée : {n}': 'Secret car found: {n}'
 });
+/* voitures de tourisme : modèles, secrètes et époques */
+Object.assign(I18N.en, {
+  'Le grand coupé au nez de requin, un aileron partout où il y avait de la place.': 'The big shark-nosed coupé, with a wing wherever there was room.', 'Petite, légère, toujours sur trois roues dans les virages.': 'Small, light, always on three wheels in corners.',
+  'Basse et lisse, elle garde sa vitesse partout.': 'Low and smooth, it keeps its speed everywhere.', 'Une berline de famille tout en angles, qui bondit hors des virages.': 'A boxy family saloon that leaps out of corners.',
+  'Un break : long toit, poupe droite. Cinq cylindres sous le capot.': 'An estate car: long roof, upright tail, five cylinders up front.', 'Un gros coupé au capot long, V8 à l\'avant.': 'A big long-bonnet coupé, V8 up front.',
+  'La fourgonnette du boulanger. Le pain tient bon.': 'The baker\'s van. The loaf holds on tight.', 'Un taxi tout rond, damier sur les flancs, lanterne allumée.': 'A round old taxi, chequers on its sides, roof light on.',
+  'Le boulanger livre par tous les temps, et jamais une tarte abîmée.': 'The baker delivers in any weather, and never spoils a tart.', 'La nuit, il part du fond de la file et il dépose tout le monde.': 'At night, he starts at the back of the queue and drops everyone off.',
+  'Années 70': '1970s', 'Années 90': '1990s', 'Aujourd\'hui': 'Today', 'Ailes élargies': 'Wide arches', 'Super tourisme': 'Super touring', 'Turbo et slicks': 'Turbo and slicks',
+  'De vraies voitures de route, allégées et élargies. Elles penchent, elles glissent, elles amusent.': 'Real road cars, lightened and widened. They lean, they slide, they are fun.',
+  'Deux litres sans turbo qui hurlent, des berlines au ras du sol : précises et nerveuses.': 'Screaming two-litre engines without a turbo in saloons close to the ground: precise and edgy.',
+  'Un moteur turbo, de gros slicks et un grand aileron : les portières se touchent, tout le monde se suit.': 'A turbo engine, big slicks and a large wing: door to door, nose to tail.'
+});

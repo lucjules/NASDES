@@ -4,7 +4,7 @@
 const L = require('./lib.js'); let bad = 0; const ok = (n, c, d) => { console.log((c ? 'ok   ' : 'RATE ') + n + (d != null ? '  ' + d : '')); if (!c) bad++; };
 (async () => {
   const br = await L.browser(), port = await L.server(), page = await br.newPage(), errs = []; page.on('pageerror', (e) => { if (!/I18N/.test(e.message)) errs.push(e.message); });
-  await page.route('**/perso-banc.html', (r) => r.fulfill({ contentType: 'text/html', body: ['vendor/three.min.js', 'js/02-utils.js', 'js/02c-miroir.js', 'js/04a-marques.js', 'js/06g-perso.js', 'js/06h-gestes.js', 'js/06i-tenues.js', 'js/06j-profils.js'].map((s) => '<script src="/' + s + '"></script>').join('') }));
+  await page.route('**/perso-banc.html', (r) => r.fulfill({ contentType: 'text/html', body: ['vendor/three.min.js', 'js/00-i18n.js', 'js/00a-paquets.js', 'js/02-utils.js', 'js/02c-miroir.js', 'js/04a-marques.js', 'js/06g-perso.js', 'js/06i-tenues.js', 'js/06j-profils.js'].map((s) => '<script src="/' + s + '"></script>').join('') }));
   await page.goto('http://127.0.0.1:' + port + '/perso-banc.html');
   const r = await page.evaluate(async () => {
     const o = { ok: await Perso.load(), sol: [], fin: [], tri: [], tenues: [], coiffes: [], tailles: {} }; if (!o.ok) return o; const v = new THREE.Vector3(), p = Perso.make({}); o.tri = p.skin.userData.lods.map((g, l) => [p.skin, p.cloth, p.hair].reduce((a, m) => a + m.userData.lods[l].index.count / 3, 0));

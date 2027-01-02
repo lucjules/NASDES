@@ -22,6 +22,8 @@ const step = (name, fn) => { const n = bad; const r = fn(); if (bad === n) ok(na
 
 const html = read('index.html');
 const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
+/* chargés à la demande (js/00a-paquets.js), pas par la page : mêmes contrôles */
+const paquets = has('js/00a-paquets.js') ? [.../const LISTE = \{([\s\S]*?)\n  \};/.exec(read('js/00a-paquets.js'))[1].matchAll(/'(\d\d[\w-]*)'/g)].map((m) => 'js/' + m[1] + '.js') : [];
 const jsDir = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f);
 const tools = ['tools', 'tools/harness', 'tools/audit'].filter(has).flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => f.endsWith('.js')).map((f) => d + '/' + f));
 
@@ -40,7 +42,7 @@ step('A. syntaxe', () => {
    navigateur. À chaque refus, le script fautif est signalé puis retiré, et on recommence. Deux fonctions du même nom sont permises par le
    langage (la seconde remplace la première sans rien dire) : elles sont cherchées à part */
 step('B. noms globaux', () => {
-  let list = scripts.filter((s) => s.startsWith('js/') && has(s)).map((f) => ({ f, t: read(f) }));
+  let list = scripts.concat(paquets).filter((s) => s.startsWith('js/') && has(s)).map((f) => ({ f, t: read(f) }));
   for (;;) {
     let line = 1; for (const x of list) { x.a = line; line += x.t.split('\n').length + 1; }
     try { new vm.Script(list.map((x) => x.t).join('\n;\n'), { filename: 'page' }); break; } catch (e) {
@@ -54,8 +56,9 @@ step('B. noms globaux', () => {
 
 step('C. page', () => {
   const refs = [...html.matchAll(/<(?:link|img|script)[^>]*\s(?:src|href)="([^"#]+)"/g)].map((m) => m[1].split('?')[0]).filter((u) => !/^(https?:|data:|\/\/)/.test(u));
+  for (const f of paquets) if (!has(f)) ko('C. paquet absent : ' + f);
   for (const u of refs) if (!has(u)) ko('C. index.html appelle un fichier absent : ' + u);
-  for (const f of jsDir) { const k = scripts.filter((s) => s === f).length; if (k !== 1) ko('C. ' + f + (k ? ' chargé ' + k + ' fois' : ' n\'est pas chargé par index.html')); }
+  for (const f of jsDir) { const k = scripts.concat(paquets).filter((s) => s === f).length; if (k !== 1) ko('C. ' + f + (k ? ' chargé ' + k + ' fois' : ' n\'est chargé ni par index.html ni par js/00a-paquets.js')); }
   const ids = {}; for (const m of html.matchAll(/\sid="([^"]+)"/g)) ids[m[1]] = (ids[m[1]] || 0) + 1;
   if (scripts[scripts.length - 1] !== 'js/16-main.js') ko('C. js/16-main.js doit être le dernier script : il lance le jeu, ce qui viendrait après attendrait son tour');
   for (const k in ids) if (ids[k] > 1) ko('C. id en double dans index.html : ' + k);
@@ -200,7 +203,7 @@ step('H. confiance', () => {
 step('I. i18n', () => {
   const unesc = (s) => s.replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\\\/g, '\\');
   const T = new Set(), EN = new Set(), allow = new Set(['OK', '{n} min', '{t} · P{n}', '{w} V']);
-  for (const f of scripts.filter((s) => s.startsWith('js/') && has(s))) {
+  for (const f of scripts.concat(paquets).filter((s) => s.startsWith('js/') && has(s))) {
     const t = read(f);
     for (const m of t.matchAll(/\bT\('((?:\\.|[^'\\])*)'/g)) T.add(unesc(m[1]));
     for (const m of t.matchAll(/\bT\("((?:\\.|[^"\\])*)"/g)) T.add(unesc(m[1]));

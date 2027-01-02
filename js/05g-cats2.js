@@ -53,7 +53,7 @@ CFG.career.venues.push(
 
 /* ---------- silhouettes ---------- */
 function cats2Body(kind, bodyHex, accentHex, lv) {
-  if (Terre.has(kind)) return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
+  if (Paquets.forme(kind) === 'terre') return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
   lv = lv || {}; const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
   if (kind === 'fe' || kind === 'smod') return Monoplace.build(kind, bodyHex, accentHex, lv);          // 05u-monoplaces.js
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88], skin = [0.93, 0.76, 0.62];

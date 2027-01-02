@@ -318,6 +318,7 @@ const Amb = (() => {
     p.group.visible = vis; WET.uEnv.value = env; if (cg) cg.visible = true; for (const c of hid) c.group.visible = true;
   }
   function envSet(G, on) {
+    if (G.fond) return;          // derrière un menu, aucune carrosserie de course à faire briller
     const pm = Look.paint, env = on && cube && pmRT ? pmRT.texture : Look.envMap(G.renderer);          // reflets préfiltrés du cube (cubePM)
     if (pm && pm.envMap !== env) { pm.envMap = env; pm.needsUpdate = true; }
     if (GLASS_MAT.envMap !== env) { GLASS_MAT.envMap = env; GLASS_MAT.needsUpdate = true; }

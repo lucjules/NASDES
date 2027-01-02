@@ -77,6 +77,44 @@ const MODELES = {
     { name: 'Ironwood Mammouth', fort: 'sol', faible: 'tr', desc: 'Un fourgon sur des roues géantes.', lamp: [0.76, 2.18, 2.34], brake: [0.93, 2.3, -2.355, 0.1, 0.32] }
   ]
 };
+/* Voitures des époques (05y-epoques.js) : leur liste et leurs noms, connus dès le menu. Leurs formes, phares et numéros s'ajoutent à ces mêmes
+   lignes quand leur fichier est chargé (05u-epoques.js, 05t-kart.js, 05xa-epoques-fermees.js ; Paquets, 00a-paquets.js). Noms inventés.
+   Plusieurs lignes par époque : une écurie garde toujours la même (Modeles.ofTeam) */
+const EPOQUES_F1 = ['gp22', 'gp60', 'gp70', 'gp80', 'gp00', 'gp10', 'gp18', 'gp26'].map((id) => ({ id }));
+/* les karts qui n'ont pas la mécanique du 125 : leur rang ici, plus un, est le numéro de modèle de la voiture */
+const KARTS = [{ id: 'kloc', name: 'Location électrique', desc: 'Batteries dans les pontons, pare-chocs tout autour.', el: 1 },
+  { id: 'kmini', name: 'Mini-kart', desc: 'Petit châssis, moteur de tondeuse à lanceur, fanion au bout d\'une tige.', mini: 1, k: 0.84 },          // k : taille du kart entier (car.pivot, 05c-bodies.js)
+  { id: 'kendu', name: 'Kart d\'endurance', desc: 'Deux moteurs quatre temps, carénage tout autour, phares pour la nuit.', endu: 1 }];
+const ERA_BODIES = {
+  stock: [
+    { id: 'sk70', name: 'Halcyon Faucon', fort: 'v', faible: 'ls', desc: 'Nez en pointe et aileron géant : dessinée pour l\'aspiration.' },
+    { id: 'sk70', name: 'Redstone Sultan 500', fort: 'ls', faible: 'v', desc: 'Le grand coupé fuyant, une prise d\'air sur le capot.' },
+    { id: 'sk87', name: 'Ironwood Regent', fort: 'tr', faible: 'v', desc: 'Une vraie brique : trois volumes, lunette droite, jantes en tôle.' },
+    { id: 'sk87', name: 'Halcyon Zéphyr', fort: 'v', faible: 'tr', desc: 'La première dessinée en soufflerie : tout est arrondi.' },
+    { id: 'sk03', name: 'Redstone Comète', fort: 'v', faible: 'ls', desc: 'Lisse comme un galet, le toit file jusqu\'à l\'aileron. Phares en autocollants.' },
+    { id: 'sk03', name: 'Ironwood Vaillant', fort: 'ls', faible: 'v', desc: 'Nez haut et poupe carrée.' }
+  ],
+  hyper: [
+    { id: 'en70', name: 'Rheinau Zwölf', fort: 'v', faible: 'ls', desc: 'Toute ronde, la poupe relevée entre deux dérives, une turbine sur le moteur.' },
+    { id: 'en70', name: 'Valdoro Dodici', fort: 'ls', faible: 'v', desc: 'Pas de toit : le pilote et les douze trompettes du moteur à l\'air libre.' },
+    { id: 'en88', name: 'Rheinau Komet', fort: 'v', faible: 'ls', desc: 'Longue et lisse, roues arrière cachées, une queue interminable.' },
+    { id: 'en88', name: 'Kitano Shinden', fort: 'hs', faible: 'v', desc: 'Un coin tout en angles et un aileron à trois étages.' },
+    { id: 'en14', name: 'Morvane Éclair', fort: 'tr', faible: 'hs', desc: 'Le nez suspendu entre deux ailes séparées, une dérive jusqu\'à l\'aileron.' },
+    { id: 'en14', name: 'Rheinau Volta', fort: 'hs', faible: 'tr', desc: 'Nez large détaché des ailes, quatre phares carrés, prise d\'air sur le toit.' }
+  ],
+  tour: [
+    { id: 'to70', name: 'Rheinau Adler', fort: 'v', faible: 'ls', desc: 'Le grand coupé au nez de requin, un aileron partout où il y avait de la place.' },
+    { id: 'to70', name: 'Valdoro Sprint', fort: 'ls', faible: 'v', desc: 'Petite, légère, toujours sur trois roues dans les virages.' },
+    { id: 'to95', name: 'Kitano Seido', fort: 'hs', faible: 'tr', desc: 'Basse et lisse, elle garde sa vitesse partout.' },
+    { id: 'to95', name: 'Morvane Mistral', fort: 'tr', faible: 'hs', desc: 'Une berline de famille tout en angles, qui bondit hors des virages.' }
+  ],
+  rx: [
+    { id: 'rx86', name: 'Morvane Fureur', fort: 'tr', faible: 'ls', desc: 'Un moteur central dans une citadine, des ailerons devant et derrière.' },
+    { id: 'rx86', name: 'Rheinau Sturm', fort: 'ls', faible: 'tr', desc: 'Le coupé carré à la pelle géante.' },
+    { id: 'rxe', name: 'Kitano Raiden', fort: 'tr', faible: 'ls', desc: 'Un seul volume, un bandeau de lumière et des roues pleines : tout électrique.' },
+    { id: 'rxe', name: 'Morvane Luciole', fort: 'ls', faible: 'tr', desc: 'La citadine électrique aux yeux ronds.' }
+  ]
+};
 const Modeles = (() => {
   /* Époques (05y-epoques.js) : toute la grille roule avec des voitures de la même génération. Le numéro de modèle désigne aussi la carrosserie
      d'époque : au Grand Prix, c'est le rang dans EPOQUES_F1 (05u-epoques.js) ; ailleurs, les carrosseries d'époque suivent les modèles
@@ -145,11 +183,12 @@ const Modeles = (() => {
     };
   }
 
+  const FERMEES = new Set(['fermees', 'endurance', 'rallycross']);
   /* carrosserie du modèle demandé par la livrée (lv.mdl), ou null : la voiture d'origine de la catégorie */
   function build(kind, bodyHex, accentHex, lv) {
     if (kind !== 'f1' && isEra(kind, lv && lv.mdl)) return StockCar.shell(get(kind, lv.mdl).S, bodyHex, accentHex, lv);          // voiture d'époque : 05xa-epoques-fermees.js
-    if (Fermees.has(kind)) return Fermees.build(kind, bodyHex, accentHex, lv);          // voitures à carrosserie creuse : 05u-fermees.js, 05w-endurance.js, 05x-terre-fermees.js
+    if (FERMEES.has(Paquets.forme(kind))) return Fermees.build(kind, bodyHex, accentHex, lv);          // voitures à carrosserie creuse : 05u-fermees.js, 05w-endurance.js, 05x-terre-fermees.js
     return kind === 'heavy' ? Lourds.build(bodyHex, accentHex, lv) : null;          // poids lourds : 05va-lourds.js
   }
-  return { list, count, open, free, options, choices, step, saved, base, isEra, eras, get, fit, any, key, snd, own, ofTeam, forCar, mine, teamOf, pick, san, build, curve };
+  return { list, count, open, free, options, choices, step, saved, base, bodies, isEra, eras, get, fit, any, key, snd, own, ofTeam, forCar, mine, teamOf, pick, san, build, curve };
 })();

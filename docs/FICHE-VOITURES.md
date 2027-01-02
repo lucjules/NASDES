@@ -7,7 +7,7 @@ Toutes les catégories lisent la même fiche. Ajouter une voiture, une époque o
 | Partie | Où | Ce qu'il faut écrire |
 |---|---|---|
 | Modèles (4 ou 5 par catégorie) | `MODELES` dans `js/05s-modeles.js` | nom, description, carrosserie, moteur, `fort`, `faible` |
-| Voitures d'époque | `EPOQUES` (`js/05y-epoques.js`) et `ERA_BODIES` (`js/05xa-…`, `js/05xb-…`) | l'époque, puis ses voitures, avec `fort` et `faible` |
+| Voitures d'époque | `EPOQUES` (`js/05y-epoques.js`) et `ERA_BODIES` (noms et points forts : `js/05s-modeles.js` ; formes : `js/05xa-…`, `js/05xb-…`, chargées à la demande) | l'époque, puis ses voitures, avec `fort` et `faible` |
 | Voitures secrètes | à la fin de `MODELES[catégorie]` | un modèle avec `secret: { id, hint, test }` |
 | Lecture de tout ça | `Fiche` dans `js/05sx-fiche.js` | rien |
 

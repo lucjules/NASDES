@@ -142,8 +142,9 @@ const Showroom = (() => {
   /* les voitures exposées (vitrine de l'usine, musée du siège) : une par sport couru, la plus récente d'abord ; construites une par image, quand on visite */
   function expo(G, c, ti) {
     if (niv < 4 || !loc || !c) return; const P = Locaux.plan(niv), r = P.vitrine || P.musee, L = Local.sports(c).slice(0, 3), i = park.length; if (!r || i >= L.length) return;
-    const kind = (DISC[CAT[L[i]].disc] || DISC.stock).body || 'stock', old = CarLOD.lv; CarLOD.lv = q === 2 ? 2 : 1; CarLOD.park = { off: -1 }; let o = null;
-    try { o = new Car({ num: c.driver && c.driver.num != null ? c.driver.num : 24, color: ti.body, accent: ti.acc }); if (prev && prev.spo) o.spoFix = prev.spo; rebuildCar(o, kind, Object.assign(G.playerLivery(kind), { mdl: Patron.on(c) ? Modeles.own(G, kind) : Modeles.ofTeam(kind, c.team) })); } catch (e) { console.warn('expo', e); park.push(null); return; } finally { CarLOD.lv = old; CarLOD.park = null; }
+    const kind = (DISC[CAT[L[i]].disc] || DISC.stock).body || 'stock', mdl = Patron.on(c) ? Modeles.own(G, kind) : Modeles.ofTeam(kind, c.team), F = Paquets.forme(kind, mdl); if (!Paquets.pret(F)) { Paquets.charge(F); return; }
+    const old = CarLOD.lv; CarLOD.lv = q === 2 ? 2 : 1; CarLOD.park = { off: -1 }; let o = null;
+    try { o = new Car({ num: c.driver && c.driver.num != null ? c.driver.num : 24, color: ti.body, accent: ti.acc }); if (prev && prev.spo) o.spoFix = prev.spo; rebuildCar(o, kind, Object.assign(G.playerLivery(kind), { mdl })); } catch (e) { console.warn('expo', e); park.push(null); return; } finally { CarLOD.lv = old; CarLOD.park = null; }
     o.brakeMesh.visible = false; o.bodyMesh.material = carM; const g = o.group, x = r.x0 - (i + 0.5) * r.w / 3; g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g), m = b.getCenter(new THREE.Vector3()); g.position.set(-m.x, -b.min.y, -m.z); const h = new THREE.Group(); h.add(g); h.position.set(x, 0.17, -3.7); h.rotation.y = 0.42; loc.add(h); o.bodyMesh.castShadow = q === 2; o.hold = h; park.push(o);
   }
   function empty() {
@@ -320,6 +321,8 @@ const Showroom = (() => {
   function show(G, tag, kind, num, col, acc, lv, spo) {
     const pn = Garage.on(G), drv = tag === 'n' && !gensOk && !(G.nc && G.nc.step === 7) || pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' && niv !== 1 ? 2 : -1,          /* sous la tente, pas de chandelles ni de râtelier */ s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
     if (car && s === sig) return;
+    /* la forme arrive (00a-paquets.js) : l'ancienne voiture reste en attendant ; cette fonction est appelée à chaque image */
+    const P = [Paquets.forme(kind, lv && lv.mdl != null ? Modeles.any(kind, lv.mdl) : 0)].concat(of >= 0 ? ['caisse'] : []); if (!Paquets.pret(...P)) { Paquets.charge(...P); return; }
     drop(); sig = s; tag0 = tag; off = of; const old = CarLOD.lv; CarLOD.lv = q ? Math.max(G.lookLevel() >= 4 ? 4 : 3, old) : 2; CarLOD.park = drv ? null : { off: of };
     try {
       prev = new Car({ num, color: col, accent: acc }); if (spo) prev.spoFix = spo; rebuildCar(prev, kind, lv);

@@ -137,7 +137,12 @@ const Scene3D = (() => {
   const auTel = (s, c) => !!c.w && c.w !== 'hero' && !!((c.d && c.d.tel) || (s && s.tel));
   const lieuDe = (s, c) => Hist.lieu((c.d && c.d.lieu) || c.at || s.at || 'tilleuls');
   /* montre une carte ; pret() : le lieu est là, le texte peut s'écrire. Renvoie faux si la 3D est impossible */
+  const FICHIERS = ['lieux', 'gestes'].concat(Paquets.voitures());          // les lieux montrent des voitures de toutes sortes
   function carte(SC, c, pret) {
+    if (!Paquets.pret(...FICHIERS)) {          // première discussion : ses fichiers arrivent derrière le fondu (00a-paquets.js) ; sans réseau, les portraits dessinés
+      if (SC.sans3d) return false; const n = ++seq, non = () => { SC.sans3d = true; noir(false); pret(false); }; noir(true);
+      Promise.race([Paquets.charge(...FICHIERS).then(() => true), new Promise((r) => setTimeout(() => r(false), 12000))]).then((ok) => { if (n === seq && (!ok || !carte(SC, c, pret))) non(); }); return true;
+    }
     if (Perso.ok === false && SC.sans3d) return false; const n = ++seq, k = lieuDe(SC.s, c), cards = SC.cards.map((x) => (x === c ? c : x)); if (!lieu(k)) { ferme(); return false; }
     const L = SC.cards.slice(SC.i), seg = []; for (const x of L) { if (lieuDe(SC.s, x) !== k) break; for (const w of troupe([x], 0, k, SC.s)) if (!seg.includes(w)) seg.push(w); } if (!seg.length && SC.s.avec) seg.push(...SC.s.avec); for (const w in P) if (at === k && w !== 'hero' && !seg.includes(w) && seg.length < 3) seg.push(w); seg.length = Math.min(seg.length, 3);
     const go = () => { if (n !== seq) return; try { if (at !== k || !S || q !== niveau()) bati(k, SC.st, seg); else if (seg.some((w) => !P[w])) place(SC.st, seg); joue(SC.st, SC.s, c); } catch (e) { console.warn('discussion 3D', e); SC.sans3d = true; ferme(); pret(false); return; } Perso.images().then(() => { if (n !== seq) return; on = true; document.body.classList.add('sc3'); last = 0; image(); requestAnimationFrame(() => noir(false)); pret(true); }); };

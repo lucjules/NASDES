@@ -227,7 +227,7 @@ const Passe = {
     essaiBack() {
       const sp = this.special; if (!sp || !sp.essai) return false; Object.assign(this.root.opt, sp.essai.was); const t = this.player.bestLap, n = this.nc;
       if (n && isFinite(t) && t > 0) { n.laps = n.laps || {}; n.laps[sp.essai.ch] = Math.min(t, n.laps[sp.essai.ch] || Infinity); }
-      $('results').classList.remove('on'); if (this.paused) this.setPause(false); this.endSpecial(); this.raceDiscId = null; this.startRace(); this.race.state = 'menu'; this.showNewc(); return true;
+      $('results').classList.remove('on'); if (this.paused) this.setPause(false); this.endSpecial(); this.raceDiscId = null; this.prepare(); this.showNewc(); return true;
     }
   });
   $('newc').addEventListener('input', (e) => {

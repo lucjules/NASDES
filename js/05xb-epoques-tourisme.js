@@ -1,9 +1,9 @@
 'use strict';
 /* =====================================================================
-   5xb. VOITURES DE TOURISME D'ÉPOQUE (docs/FICHE-VOITURES.md) : mêmes entrées que ERA_BODIES (05xa-epoques-fermees.js), rien d'autre à brancher.
+   5xb. VOITURES DE TOURISME D'ÉPOQUE (docs/FICHE-VOITURES.md) : les formes ; noms et points forts sont dans ERA_BODIES (05s-modeles.js). Paquet « epoques ».
    to70 : de vraies voitures de route, élargies à la main · to95 : berlines basses à petit aileron, jantes énormes pour l'époque.
    ===================================================================== */
-ERA_BODIES.tour = (() => {
+(() => {
   const { skin, rect, lens, mouth, splitter, diffuser, seams, vents, rearSkin, pipes, sidePipe, lip, rearDoor, round, bumper, strip, scoop, vint, tour, almond } = Fermees.T;
   const WARM = [1, 0.95, 0.7], AMBER = [1, 0.55, 0.12];
   const old = (o) => vint(Object.assign({ ax: [[1.26, 0.72, 0.3, 0.25], [-1.24, 0.72, 0.3, 0.27]], gap: 0.06, y0: 0.18, up: 0.14, wm: 0.9, fl: [0.07, 0.42], fan: 0, spk: 5, xm: 0.9 }, o));
@@ -62,20 +62,9 @@ ERA_BODIES.tour = (() => {
 
   const nums = (x, y, z, s, ty, tz, ts) => ({ side: { x, y, z, s }, top: { y: ty, z: tz, s: ts, front: 1 } });
   return [
-    { id: 'to70', name: 'Rheinau Adler', fort: 'v', faible: 'ls', desc: 'Le grand coupé au nez de requin, un aileron partout où il y avait de la place.', S: ADLER, volant: 'stock', lamp: [0.54, 0.6, 2.16], brake: [0.51, 0.665, -2.155, 0.18, 0.1, 0, 0, 0.07] },
-    { id: 'to70', name: 'Valdoro Sprint', fort: 'ls', faible: 'v', desc: 'Petite, légère, toujours sur trois roues dans les virages.', S: SPRINT, volant: 'stock', lamp: [0.53, 0.6, 2.04], brake: [0.53, 0.66, -2.095, 0.1, 0.1, [0.53], 1] },
-    { id: 'to95', name: 'Kitano Seido', fort: 'hs', faible: 'tr', desc: 'Basse et lisse, elle garde sa vitesse partout.', S: SEIDO, lamp: [0.57, 0.55, 2.2], brake: [0.565, 0.728, -2.235, 0.32, 0.09] },
-    { id: 'to95', name: 'Morvane Mistral', fort: 'tr', faible: 'hs', desc: 'Une berline de famille tout en angles, qui bondit hors des virages.', S: MISTRAL, lamp: [0.51, 0.605, 2.2], brake: [0.64, 0.777, -2.215, 0.24, 0.09] }
+    { S: ADLER, volant: 'stock', lamp: [0.54, 0.6, 2.16], brake: [0.51, 0.665, -2.155, 0.18, 0.1, 0, 0, 0.07] },
+    { S: SPRINT, volant: 'stock', lamp: [0.53, 0.6, 2.04], brake: [0.53, 0.66, -2.095, 0.1, 0.1, [0.53], 1] },
+    { S: SEIDO, lamp: [0.57, 0.55, 2.2], brake: [0.565, 0.728, -2.235, 0.32, 0.09] },
+    { S: MISTRAL, lamp: [0.51, 0.605, 2.2], brake: [0.64, 0.777, -2.215, 0.24, 0.09] }
   ];
-})();
-Object.assign(I18N.en, {
-  'Le grand coupé au nez de requin, un aileron partout où il y avait de la place.': 'The big shark-nosed coupé, with a wing wherever there was room.', 'Petite, légère, toujours sur trois roues dans les virages.': 'Small, light, always on three wheels in corners.',
-  'Basse et lisse, elle garde sa vitesse partout.': 'Low and smooth, it keeps its speed everywhere.', 'Une berline de famille tout en angles, qui bondit hors des virages.': 'A boxy family saloon that leaps out of corners.',
-  'Un break : long toit, poupe droite. Cinq cylindres sous le capot.': 'An estate car: long roof, upright tail, five cylinders up front.', 'Un gros coupé au capot long, V8 à l\'avant.': 'A big long-bonnet coupé, V8 up front.',
-  'La fourgonnette du boulanger. Le pain tient bon.': 'The baker\'s van. The loaf holds on tight.', 'Un taxi tout rond, damier sur les flancs, lanterne allumée.': 'A round old taxi, chequers on its sides, roof light on.',
-  'Le boulanger livre par tous les temps, et jamais une tarte abîmée.': 'The baker delivers in any weather, and never spoils a tart.', 'La nuit, il part du fond de la file et il dépose tout le monde.': 'At night, he starts at the back of the queue and drops everyone off.',
-  'Années 70': '1970s', 'Années 90': '1990s', 'Aujourd\'hui': 'Today', 'Ailes élargies': 'Wide arches', 'Super tourisme': 'Super touring', 'Turbo et slicks': 'Turbo and slicks',
-  'De vraies voitures de route, allégées et élargies. Elles penchent, elles glissent, elles amusent.': 'Real road cars, lightened and widened. They lean, they slide, they are fun.',
-  'Deux litres sans turbo qui hurlent, des berlines au ras du sol : précises et nerveuses.': 'Screaming two-litre engines without a turbo in saloons close to the ground: precise and edgy.',
-  'Un moteur turbo, de gros slicks et un grand aileron : les portières se touchent, tout le monde se suit.': 'A turbo engine, big slicks and a large wing: door to door, nose to tail.'
-});
+})().forEach((e, i) => Object.assign(ERA_BODIES.tour[i], e));
