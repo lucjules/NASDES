@@ -26,13 +26,13 @@ const BoxQ = (() => {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
     const M = K.mat(tx, 0.5, 0, { emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.75 }), h = w * 0.625, n = 0x15171b;
     K.at(x, y, z, ry, () => { K.box(w + 0.07, h + 0.07, 0.05, 0, 0, 0, n); K.plane(w, h, M, 0, 0, 0.027, 0); K.plane(w, h, M, 0, 0, -0.027, Math.PI); K.cyl(0.03, 0.03, y - h / 2, 0, -h / 2 - (y - h / 2) / 2, 0, K.mat(0x8c939e, 0.4, 0.7)); K.box(0.62, 0.05, 0.5, 0, -y + 0.05, 0, n); });
-    EC = { cv, tx, k: '' };
+    EC = { cv, tx, k: '' }; Miroir.suivi(cv, tx);
   }
   function peint(G) {
     if (!EC || !G.qualy) return; const B = Qualy.board(G); if (!B) return; const R = B.rows, i0 = R.findIndex((r) => r.c === G.player), L = R.slice(0, 7); if (i0 > 6) L[6] = R[i0]; const k = B.name + B.clock + L.map((r) => r.pos + r.txt + (r.run ? 1 : 0)).join(); if (k === EC.k) return; EC.k = k;
     const g = EC.cv.getContext('2d'), F = (s, b) => (b || '800 ') + s + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillStyle = '#0a1020'; g.fillRect(0, 0, 512, 320); g.fillStyle = '#' + (C ? C.c1 : 0xffd23f).toString(16).padStart(6, '0'); g.fillRect(0, 0, 512, 6); g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = F(34); g.textAlign = 'left'; g.fillText(B.name, 16, 32); g.textAlign = 'right'; g.fillStyle = '#ffd23f'; g.fillText(B.clock, 496, 32);
     L.forEach((r, i) => { const y = 74 + i * 36, me = r.c === G.player; if (me) { g.fillStyle = '#ffd23f'; g.fillRect(8, y - 17, 496, 34); } g.fillStyle = me ? '#10131a' : r.run ? '#7fe3ff' : '#e6eaf2'; g.font = F(27); g.textAlign = 'right'; g.fillText(r.pos, 44, y + 1); g.textAlign = 'left'; g.fillText('#' + r.c.num + ' ' + (me ? T('Toi') : r.c.name), 60, y + 1, 280); g.textAlign = 'right'; g.fillText(r.txt, 496, y + 1); });
-    EC.tx.needsUpdate = true;
+    Miroir.face(EC.cv); EC.tx.needsUpdate = true;
   }
 
   /* ---------- les abris des sports sans garage ---------- */

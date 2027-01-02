@@ -129,7 +129,7 @@ const ChaseCam = {
   /* ---------- regard : stick droit à gauche et à droite, touche « Regarder derrière » (ou stick droit vers soi) ---------- */
   back: false, side: 0,
   regard(car, cam, mode, dt) {
-    const mine = car === Game.player && !Game.paused, L = mine ? Input.state : null, back = !!L && !!L.back, x = L && !back ? L.lookX || 0 : 0;
+    const mine = car === Game.player && !Game.paused, L = mine ? Input.state : null, back = !!L && !!L.back, x = L && !back ? (L.lookX || 0) * Miroir.s : 0;
     this.side += (x * 1.4 - this.side) * (1 - Math.exp(-dt * 10)); if (Math.abs(this.side) < 0.002) this.side = 0; this.back = back;
     if (!back && !this.side) return;
     const fx = Math.sin(car.th), fz = Math.cos(car.th);

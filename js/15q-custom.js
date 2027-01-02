@@ -141,7 +141,7 @@ function custAtlas(font, col, out, sh) {
     if (out < 2) { g.lineWidth = lw; g.strokeStyle = dark ? '#f4f4f4' : '#0a0d14'; g.strokeText(t, x, y); }
     g.fillStyle = hex6(col); g.fillText(t, x, y);
   }
-  const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
+  const t = Miroir.suivi(c, AnisoTex.add(srgbTex(new THREE.CanvasTexture(c))), 10);
   return (_custAtl[key] = decalSkin(t, -4));          // devant les autocollants (-3), comme decalMat (audit 8, lot F)
 }
 function decalPos(car, npos) {          // 1 : portières seules · 2 : toit seul (les carrés retirés sont réduits à un point)

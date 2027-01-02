@@ -61,8 +61,17 @@ const Salles = (() => {
     const H = { def: d, S, x0: x0 - m[0], x1: S.porte ? x0 + S.porte : x1 + m[1], z0: z0 - m[2], z1: z1 + m[3], tx0: x0, tx1: x1, tz0: z0, tz1: z1, h: S.h, sol, libre, P }; H.dalle = S.dalle ? Etages.plan(H, S.dalle) : null; return H;          // dalle : le plancher de l'étage du haut (05sc-etages.js)
   }
   /* ---------- construction ---------- */
-  function world(parent) {
-    Arbres.reset(); const LV = Game.worldLevel = Game.sceneryLevel ? Game.sceneryLevel() : 2, d = Track.def, S = d.salle, H = plan(), HW = Track.HW, f = {};
+  /* à l'envers (05se-versions.js), la salle est le même bâtiment vu dans une glace : murs, étages et décor sont montés d'après le circuit d'origine,
+     dans un groupe retourné (rv) ; piste, protections, stands et départ le sont ensuite d'après la version. */
+  let MX = 0, MZ = 0;
+  function world(dehors) {
+    const ver = Track.def, rv = !!ver.rev, parent = rv ? new THREE.Group() : dehors;
+    if (rv) { const a = Track.frame(0, {}); Track.configure(TRACKS[ver.lieuId]); const b = Track.frame(0, {}); MX = a.x + b.x; MZ = a.z - b.z; parent.scale.x = -1; parent.position.set(MX, 0, MZ); parent.userData.noLift = true; dehors.add(parent); }
+    const fin = () => { if (rv && Track.def !== ver) Track.configure(ver); };
+    try { return batir(dehors, parent, ver, rv); } finally { fin(); Arbres.repere(null); }
+  }
+  function batir(dehors, parent, ver, rv) {
+    Arbres.reset(); if (rv) Arbres.repere((x, z) => [MX - x, z + MZ]); const LV = Game.worldLevel = Game.sceneryLevel ? Game.sceneryLevel() : 2, d = Track.def, S = d.salle, H = plan(), HW = Track.HW, f = {};
     const B = new GeoBuilder(), D = new GeoBuilder(), G = new GeoBuilder(), LA = new GeoBuilder(), FI = new GeoBuilder(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Z = new THREE.Vector3();          // B : sol et piste (matières, ombres) · D : le reste · G : ce qui brille · LA : les lampes du toit · FI : le ruban des protections
     /* lumière peinte : plus claire sous chaque lampe */
     const nx = Math.max(1, Math.round((H.x1 - H.x0) / S.pas)), nz = Math.max(1, Math.round((H.z1 - H.z0) / S.pas)), px = (H.x1 - H.x0) / nx, pz = (H.z1 - H.z0) / nz;
@@ -74,49 +83,54 @@ const Salles = (() => {
     const put3 = (g, x, y, z, sx, sy, sz, rx, ry, rz, col, on2) => { Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')); M.compose(V.set(x, y, z), Q, Z.set(sx, sy, sz)); (on2 || D).addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
     const glow = (x, y, z, sx, sy, sz, rot, col) => put(BOX, x, y, z, sx, sy, sz, rot, col, G);
 
-    Paille.reset(LV); buildPitArea(B, LV, parent); Barriers.build(PitLayout.want.disc); Cones.reset();
-    guichet = null; piste(); sol(); murs(); toit(); if (d.niveaux) Etages.batir({ parent, LV, H, S, B, D, G, LA, FI, put, put3, lit, BOX, CYL });
+    const BV = rv ? new GeoBuilder() : B, DV = rv ? new GeoBuilder() : D, FV = rv ? new GeoBuilder() : FI, xo = (x) => (rv ? MX - x : x);          // ce qui suit la piste de la version
+    if (!rv) { Paille.reset(LV); buildPitArea(B, LV, parent); } Barriers.build(PitLayout.want.disc); if (!rv) { Cones.reset(); piste(); }
+    const monte = () => {
+    guichet = null; sol(); murs(); toit(); if (d.niveaux) Etages.batir({ parent, LV, H, S, B, D, G, LA, FI, put, put3, lit, BOX, CYL });
     const c = { parent, LV, H, S, B, D, G, FI, LA, put, put3, glow, lit, lum, BOX, CYL, SPH, rnd: hash2, personne };
-    if (BATI[d.id]) BATI[d.id](c);
-    if (LV >= 0) { salon(c); (DECOR[d.id] || (() => {}))(c); }
-    { const g = new THREE.Group(), DB = new GeoBuilder(); Depart.build(DB, g, LV); if (DB.p.length) g.add(new THREE.Mesh(DB.build(), new THREE.MeshLambertMaterial({ vertexColors: true }))); g.position.y = Track.elevAt(0); g.traverse((o) => { o.userData.plain = true; }); parent.add(g); }
+    if (BATI[Track.lieuId]) BATI[Track.lieuId](c);
+    if (LV >= 0) { salon(c); (DECOR[Track.lieuId] || (() => {}))(c); }
+    };
+    if (rv) { B.tk = new Map(); Miroir.envers(monte); Track.configure(ver); Arbres.repere(null); Paille.reset(LV); buildPitArea(BV, LV, dehors); Barriers.build(PitLayout.want.disc); Cones.reset(); piste(); if (guichet) { guichet.x = MX - guichet.x; guichet.z += MZ; } } else monte();
+    { const g = new THREE.Group(), DB = new GeoBuilder(); Depart.build(DB, g, LV); if (DB.p.length) g.add(new THREE.Mesh(DB.build(), new THREE.MeshLambertMaterial({ vertexColors: true }))); g.position.y = Track.elevAt(0); g.traverse((o) => { o.userData.plain = true; }); dehors.add(g); }
 
-    const add = (b, mat, plain, L) => { if (!b.p.length) return; for (const g of b.buildChunks(48)) { const m = new THREE.Mesh(g, mat); if (L) L.push(m); m.userData.noLift = true; if (plain) m.userData.plain = true; parent.add(m); } };
-    add(B, new THREE.MeshLambertMaterial({ vertexColors: true })); add(D, new THREE.MeshLambertMaterial({ vertexColors: true }), true); const BR = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }); add(G, BR, true); lampes = []; rubans = []; add(LA, BR, true, lampes); add(FI, BR, true, rubans); halos(parent);
-    if (S.porte) Night.attach(parent);
-    { const o = new THREE.Object3D(); o.userData.salle = { x: (H.x0 + H.x1) / 2, z: (H.z0 + H.z1) / 2, a: Math.PI / 2, hw: (H.z1 - H.z0) / 2, hl: (H.x1 - H.x0) / 2, y: H.h, ouvert: !!S.porte }; parent.add(o); }          // les caméras restent dans la salle (09c-plafonds.js)
-    Arbres.flush(parent, LV); CROWD_GRP = null;
-    return { world: parent };
+    const add = (b, mat, plain, L, ou) => { if (!b.p.length) return; for (const g of b.buildChunks(48)) { const m = new THREE.Mesh(g, mat); if (L) L.push(m); m.userData.noLift = true; if (plain) m.userData.plain = true; (ou || parent).add(m); } };
+    add(B, new THREE.MeshLambertMaterial({ vertexColors: true })); add(D, new THREE.MeshLambertMaterial({ vertexColors: true }), true); const BR = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }); add(G, BR, true); lampes = []; rubans = []; add(LA, BR, true, lampes); add(FI, BR, true, rubans); halos(dehors);
+    if (rv) { const ML = new THREE.MeshLambertMaterial({ vertexColors: true }); add(BV, ML, false, null, dehors); add(DV, ML, true, null, dehors); add(FV, BR, true, rubans, dehors); }
+    if (S.porte) Night.attach(dehors);
+    { const o = new THREE.Object3D(); o.userData.salle = { x: xo((H.x0 + H.x1) / 2), z: (H.z0 + H.z1) / 2 + (rv ? MZ : 0), a: Math.PI / 2, hw: (H.z1 - H.z0) / 2, hl: (H.x1 - H.x0) / 2, y: H.h, ouvert: !!S.porte }; dehors.add(o); }          // les caméras restent dans la salle (09c-plafonds.js)
+    Arbres.flush(dehors, LV); CROWD_GRP = null;
+    return { world: dehors };
 
     /* la chaussée, ses lignes, le damier, les protections */
     function piste() {
       const N = Math.round(Track.total / 1.5), ds = Track.total / N, A1 = C(d.asph[0]), A2 = C(d.asph[1]), BL = S.blocs.map(C), bh = 0.55, FIL = C(S.filet || 0x37e0ff), TO = S.tole && S.tole.map(C);          // tole : une passerelle est en plaques de métal
-      B.tk = new Map();
+      BV.tk = new Map();
       const X = []; for (let i = 0; i <= N; i++) { Track.frame(i * ds, f); X.push([f.x, f.z, f.lx, f.lz, Track.elevAt(i * ds)]); }
       const pt = (i, lat, y) => { const q = X[i]; return [q[0] + q[2] * lat, q[4] + y, q[1] + q[3] * lat]; }, tk = (i, lat, y) => { const p = pt(i, lat, y); p.push(1 + clamp((lat + HW) / (2 * HW), 0, 1), i / N); return p; };
-      const ruban = (a, b, y, col) => { for (let i = 0; i < N; i++) { const k = col(i); if (!k) continue; const m = pt(i, (a + b) / 2, 0); B.quad(tk(i, a, y), tk(i, b, y), tk(i + 1, b, y), tk(i + 1, a, y), lit(k, m[0], m[2], 0, m[1]), UP); } };
+      const ruban = (a, b, y, col) => { for (let i = 0; i < N; i++) { const k = col(i); if (!k) continue; const m = pt(i, (a + b) / 2, 0); BV.quad(tk(i, a, y), tk(i, b, y), tk(i + 1, b, y), tk(i + 1, a, y), lit(k, xo(m[0]), m[2], 0, m[1]), UP); } };
       const wo = (i) => Barriers.outer((i + 0.5) * ds), wi = (i) => Barriers.inner((i + 0.5) * ds);
       for (let q = 0; q < 4; q++) ruban(-HW + q * HW / 2, -HW + (q + 1) * HW / 2, 0, (i) => (TO && X[i][4] > 0.8 ? TO[(i >> 1) & 1] : ((i / 8) | 0) & 1 ? A1 : A2));          // quatre bandes : la lumière des lampes varie aussi en travers
       const AP = A1.map((v) => v * 0.86); ruban(-HW - 1.3, -HW, 0, () => AP); ruban(HW, HW + 1.3, 0, () => AP);
       ruban(-HW + 0.12, -HW + 0.24, 0.012, () => WH); ruban(HW - 0.24, HW - 0.12, 0.012, () => WH);
       /* cordes des virages : peintes au sol, sans relief (une salle n'a pas de vibreurs) */
       for (const sd of [1, -1]) ruban(sd * (HW - 0.1), sd * (HW + 0.75), 0.014, (i) => (Track.kerbAt((i + 0.5) * ds, sd * HW, true) ? BL[(i >> 1) & 1] : null));
-      { const n = 8, cw = 2 * HW / n; for (let c2 = 0; c2 < n; c2++) for (let r = 0; r < 2; r++) { const p = (s, l) => { Track.frame(s, f); return [f.x + f.lx * l, Track.elevAt(s) + 0.02, f.z + f.lz * l]; }, s0 = -0.8 + r * 0.8, l0 = -HW + c2 * cw; B.quad(p(s0, l0), p(s0, l0 + cw), p(s0 + 0.8, l0 + cw), p(s0 + 0.8, l0), (c2 + r) & 1 ? C(0x101010) : WH, UP); } }
+      { const n = 8, cw = 2 * HW / n; for (let c2 = 0; c2 < n; c2++) for (let r = 0; r < 2; r++) { const p = (s, l) => { Track.frame(s, f); return [f.x + f.lx * l, Track.elevAt(s) + 0.02, f.z + f.lz * l]; }, s0 = -0.8 + r * 0.8, l0 = -HW + c2 * cw; BV.quad(p(s0, l0), p(s0, l0 + cw), p(s0 + 0.8, l0 + cw), p(s0 + 0.8, l0), (c2 + r) & 1 ? C(0x101010) : WH, UP); } }
       /* protections : des blocs de plastique emboîtés, bas et continus, deux couleurs dans les virages, une seule le long des lignes droites */
       for (let i = 0; i < N; i++) {
         const s = (i + 0.5) * ds, turn = Track.curvAt(s) !== 0;
         for (const sd of [-1, 1]) {
-          const l = sd < 0 ? wo(i) : wi(i), e = l + sd * 0.5, k = turn ? BL[(i >> 1) & 1] : BL[1], m = pt(i, l, 0), K1 = lit(k, m[0], m[2], 1, m[1]), K2 = lit(k, m[0], m[2], 1.15, m[1]), K3 = lit(k, m[0], m[2], 0.7, m[1]), q = X[i];
-          D.quad(pt(i, l, -0.05), pt(i, l, bh), pt(i + 1, l, bh), pt(i + 1, l, -0.05), K1, [-sd * q[2], 0, -sd * q[3]]);
-          D.quad(pt(i, l, bh), pt(i, e, bh), pt(i + 1, e, bh), pt(i + 1, l, bh), K2, UP);
-          if (LV >= 0) D.quad(pt(i, e, -0.1), pt(i, e, bh), pt(i + 1, e, bh), pt(i + 1, e, -0.1), K3, [sd * q[2], 0, sd * q[3]]);
-          if (LV >= 0) FI.quad(pt(i, l + sd * 0.16, bh + 0.012), pt(i, l + sd * 0.24, bh + 0.012), pt(i + 1, l + sd * 0.24, bh + 0.012), pt(i + 1, l + sd * 0.16, bh + 0.012), FIL, UP);
+          const l = sd < 0 ? wo(i) : wi(i), e = l + sd * 0.5, k = turn ? BL[(i >> 1) & 1] : BL[1], m = pt(i, l, 0), X0 = xo(m[0]), K1 = lit(k, X0, m[2], 1, m[1]), K2 = lit(k, X0, m[2], 1.15, m[1]), K3 = lit(k, X0, m[2], 0.7, m[1]), q = X[i];
+          DV.quad(pt(i, l, -0.05), pt(i, l, bh), pt(i + 1, l, bh), pt(i + 1, l, -0.05), K1, [-sd * q[2], 0, -sd * q[3]]);
+          DV.quad(pt(i, l, bh), pt(i, e, bh), pt(i + 1, e, bh), pt(i + 1, l, bh), K2, UP);
+          if (LV >= 0) DV.quad(pt(i, e, -0.1), pt(i, e, bh), pt(i + 1, e, bh), pt(i + 1, e, -0.1), K3, [sd * q[2], 0, sd * q[3]]);
+          if (LV >= 0) FV.quad(pt(i, l + sd * 0.16, bh + 0.012), pt(i, l + sd * 0.24, bh + 0.012), pt(i + 1, l + sd * 0.24, bh + 0.012), pt(i + 1, l + sd * 0.16, bh + 0.012), FIL, UP);
         }
       }
     }
     /* le sol de la salle, par carreaux ; un peu sous la piste, et absent dessous */
     function sol() {
-      const st = d.sol ? (LV < 2 ? 3 : 2) : LV < 0 ? 6 : LV < 2 ? 3 : 2, F = C(S.sol), F2 = F.map((v) => v * 0.965), bas = d.sol ? 0.08 : 0.02, sec = S.porte ? 10 / Track.total : 0;          // sec : une rangée de piste à l'abri, le sol de la salle est aussi sec qu'elle (TrackState)
+      const st = d.sol ? (LV < 2 ? 3 : 2) : LV < 0 ? 6 : LV < 2 ? 3 : 2, F = C(S.sol), F2 = F.map((v) => v * 0.965), bas = d.sol ? 0.08 : 0.02, sec = S.porte ? (rv ? 1 - 10 / Track.total : 10 / Track.total) : 0;          // sec : une rangée de piste à l'abri, le sol de la salle est aussi sec qu'elle (TrackState)
       for (let x = H.x0, i = 0; x < H.x1; x += st, i++) for (let z = H.z0, j = 0; z < H.z1; z += st, j++) {
         const X1 = Math.min(H.x1, x + st), Z1 = Math.min(H.z1, z + st), y = (a, b) => H.sol(a, b) - bas, q = (a, b) => (sec ? [a, y(a, b), b, 1.5, sec] : [a, y(a, b), b]);
         B.quad(q(x, z), q(x, Z1), q(X1, Z1), q(X1, z), lit(((i >> 1) + (j >> 1)) & 1 ? F : F2, (x + X1) / 2, (z + Z1) / 2, 1, 0), UP);
@@ -189,16 +203,16 @@ const Salles = (() => {
     const [bw, bhh] = c.S.ecran || [7.6, 3.8], by = Math.min(H.h - 0.7 - bhh / 2, top + 0.5 + bhh / 2), bx = clamp(f.x + (c.S.ecran ? 0 : 13), xa + bw / 2, xb - bw / 2), cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
     if (by - bhh / 2 < yf + 2) { board = null; return; }
     const tex = srgbTex(new THREE.CanvasTexture(cv)), m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bhh), new THREE.MeshBasicMaterial({ map: tex, fog: false })); m.position.set(bx, by, zv - 0.45); m.rotation.y = Math.PI; m.userData.noLift = m.userData.plain = true; parent.add(m);
-    put(BOX, bx, by, zv - 0.28, bw + 0.3, bhh + 0.3, 0.28, 0, DK); board = { cv, tex, def: Track.def, t: -9, k: '' }; ecran(null);
+    put(BOX, bx, by, zv - 0.28, bw + 0.3, bhh + 0.3, 0.28, 0, DK); board = { cv, tex, def: TRACKS[Track.lieuId], t: -9, k: '' }; Miroir.suivi(cv, tex); ecran(null);
   }
   /* ce que montre le grand écran : place, nom, dernier tour, meilleur tour */
   function ecran(G) {
-    if (!board || board.def !== Track.def) return; const g = board.cv.getContext('2d'), L = G ? G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).slice(0, 8) : [], tm = (t) => (t > 0 && isFinite(t) ? fmtTime(t) : '–');
+    if (!board || board.def !== TRACKS[Track.lieuId]) return; const g = board.cv.getContext('2d'), L = G ? G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).slice(0, 8) : [], tm = (t) => (t > 0 && isFinite(t) ? fmtTime(t) : '–');
     const rows = L.map((c) => [c.rank, c === G.player ? T('Toi') : c.tag || c.name, tm(c.lastLap), tm(c.bestLap)]), k = JSON.stringify(rows); if (k === board.k) return; board.k = k;
-    g.fillStyle = '#0b0e14'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ffd23f'; g.font = 'bold 26px Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(T(Track.def.name).toUpperCase(), 14, 20); const RC = Soiree.record(Track.def.id); g.font = '14px Arial,sans-serif'; g.fillStyle = '#9fb3c8'; g.fillText(T('Record de la salle : {t}, {n}', { t: fmtTime(RC.t), n: RC.name }), 14, 247); g.textAlign = 'right'; g.font = '15px Arial,sans-serif'; g.fillText(T('Dernier'), 388, 22); g.fillText(T('Meilleur'), 498, 22);
+    g.fillStyle = '#0b0e14'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ffd23f'; g.font = 'bold 26px Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(T(TRACKS[Track.lieuId].name).toUpperCase(), 14, 20); const RC = Soiree.record(Track.lieuId); g.font = '14px Arial,sans-serif'; g.fillStyle = '#9fb3c8'; g.fillText(T('Record de la salle : {t}, {n}', { t: fmtTime(RC.t), n: RC.name }), 14, 247); g.textAlign = 'right'; g.font = '15px Arial,sans-serif'; g.fillText(T('Dernier'), 388, 22); g.fillText(T('Meilleur'), 498, 22);
     let best = Infinity; for (const c of L) if (c.bestLap < best) best = c.bestLap;
     rows.forEach((r, i) => { const y = 48 + i * 24.5, me = G && L[i] === G.player; if (me) { g.fillStyle = '#26324a'; g.fillRect(6, y - 12, 500, 24); } g.fillStyle = me ? '#ffd23f' : '#e8eef4'; g.font = 'bold 20px Arial,sans-serif'; g.textAlign = 'left'; g.fillText(String(r[0]), 14, y); g.fillText(String(r[1]).slice(0, 15), 48, y); g.textAlign = 'right'; g.fillText(r[2], 388, y); g.fillStyle = L[i].bestLap === best ? '#c77dff' : g.fillStyle; g.fillText(r[3], 498, y); });
-    board.tex.needsUpdate = true;
+    Miroir.face(board.cv); board.tex.needsUpdate = true;
   }
   /* finale : une lueur de couleur sous chaque kart */
   function halos(parent) {
@@ -216,11 +230,11 @@ const Salles = (() => {
   function sky(id, clair) { noir = false; if (!on()) return id; const f = noir = !!(Soiree.finale() && !clair); Game._hemiC = null; for (const m of lampes) m.visible = !f; for (const m of rubans) m.visible = f || !!Track.def.salle.filet; const ci = Track.def.salle.ciel; return ci ? ci + (f ? 'N' : '') : f ? 'night' : Track.def.salle.verre && Weather.verre > 0.1 && id !== 'night' ? 'grey' : id; }          // sans ciel à elle (verrière, porte ouverte) : celui de la course
   /* salle ouverte (fiche porte) : de quel côté de la porte est-on ? prof : mètres depuis la porte vers le fond, négatif dehors ; null si la salle est fermée */
   const PF = {}; let pk = '', px = 0;
-  function prof(x) { const d = Track.def; if (!d || !d.salle || !d.salle.porte) return null; const k = Track.id + Track.total; if (k !== pk) { pk = k; px = 1e9; for (let s = 0; s < Track.total; s += 1) { Track.frame(s, PF); px = Math.min(px, PF.x); } px += d.salle.porte; } return px - x; }
+  function prof(x) { const d = Track.def; if (!d || !d.salle || !d.salle.porte) return null; if (d.rev) { const q = TRACKS[d.lieuId]; if (pk !== d.id) { pk = d.id; const P = [], a = Track.frame(0, PF).x; let b = -1e9; for (let s = 0; s < Track.total; s += 1) { Track.frame(s, PF); b = Math.max(b, PF.x); } px = b - q.salle.porte; } return x - px; } const k = Track.id + Track.total; if (k !== pk) { pk = k; px = 1e9; for (let s = 0; s < Track.total; s += 1) { Track.frame(s, PF); px = Math.min(px, PF.x); } px += d.salle.porte; } return px - x; }
   const abri = (s) => { const d = Track.def; if (!d || !d.salle) return 0; if (!d.salle.porte) return 1; Track.frame(s, PF); return prof(PF.x) > 0 ? 1 : 0; };          // 1 : la piste est sous un toit à cette abscisse
   const part = () => { if (!on() || !Track.def.salle.porte) return 0; let n = 0; for (let s = 0; s < Track.total; s += 2) n += abri(s) * 2; return Math.min(1, n / Track.total); };          // part du tour à l'abri de la pluie
   const ferme = () => on() && !Track.def.salle.ouvert;
-  function update(G, dt) { if (!on()) return; lueurs(G); if (VIE[Track.id]) VIE[Track.id](G, dt); if (!board) return; board.t += dt; if (board.t < 1 && board.t >= 0) return; board.t = 0; ecran(G); }
+  function update(G, dt) { if (!on()) return; lueurs(G); if (VIE[Track.lieuId]) VIE[Track.lieuId](G, dt); if (!board) return; board.t += dt; if (board.t < 1 && board.t >= 0) return; board.t = 0; ecran(G); }
 
   /* l'écho de la salle pour la voiture c (14-sound.js) : aller et retour jusqu'au toit ou au mur le plus proche ; null hors d'une salle */
   function echo(c) {

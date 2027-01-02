@@ -153,7 +153,7 @@ Object.assign(Game, {
   /* nouveau record au contre-la-montre (et au chrono de la semaine) : il part avec son fantôme */
   olRecord(lapTime) {
     const sp = this.special; if (!sp || sp.id !== 'ta' || !sp.gk || !isFinite(lapTime)) return;
-    const [cat, track] = sp.gk.split(':'); if (!CAT[cat] || !TRACKS[track] || TRACKS[track].user || TRACKS[track].salle) return;          // une salle a son propre mur des records (15zzzk-soiree.js)
+    const [cat, track] = sp.gk.split(':'); if (!CAT[cat] || !TRACKS[track] || TRACKS[track].user || TRACKS[track].salle || TRACKS[track].ver) return;          // une salle a son propre mur des records (15zzzk-soiree.js)
     const r = Save.quick.tt[sp.gk], g = r && r.g && r.g.length >= 12 && Math.abs(r.t - lapTime) < 0.02 ? r.g : null;
     const code = g ? GhostShare.encode({ cat, track, t: lapTime, name: Online.me ? Online.me.name : '', g }) : null;
     const t = Math.round(lapTime * 1000) / 1000;

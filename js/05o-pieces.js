@@ -93,6 +93,7 @@ const Pieces = (() => {
 
 /* nom de chaque pièce selon le véhicule : un aileron sur une monoplace, un pare-chocs sur une voiture de série */
 function pieceName(car, k) {
+  if (Miroir.s < 0) k = k.replace(/(L|R)$/, (c) => (c === 'L' ? 'R' : 'L'));          // course en miroir : la gauche est à droite
   const ow = OPEN_WHEEL.has(car.kind), kd = car.kind;
   if (k === 'fw') return kd === 'kart' || kd === 'mower' ? 'Carénage avant' : ow && kd !== 'sprint' && kd !== 'midget' && kd !== 'mod' ? 'Aileron avant' : 'Avant';
   if (k === 'rw') return kd === 'sprint' || kd === 'mod' ? 'Aileron de toit' : kd === 'heavy' ? 'Déflecteur' : ow && kd !== 'midget' && kd !== 'kart' && kd !== 'mower' ? 'Aileron arrière' : ['gt', 'hyper', 'proto', 'drift', 'monster', 'truck', 'tour'].includes(kd) ? 'Aileron arrière' : 'Arrière';

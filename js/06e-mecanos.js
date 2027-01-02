@@ -174,8 +174,10 @@ const Mecanos = (() => {
   }
   function dress(m, top, capC, br) {
     if (m.p) return; const f = fabric(WHO[m.i].fit), s = top + '|' + capC + '|' + br + '|' + Marques.ready; m.mats.cap.color.setHex(capC); if (f.sig === s) return;
-    f.sig = s; cloth(f.c.getContext('2d'), false, WHO[m.i].fit, top, capC, br); f.t.needsUpdate = true;
+    f.sig = s; f.q = [WHO[m.i].fit, top, capC, br]; cloth(f.c.getContext('2d'), false, WHO[m.i].fit, top, capC, br); f.t.needsUpdate = true;
   }
+
+  Miroir.change(() => { for (const k in TEX) { const f = TEX[k]; if (f.q) { cloth(f.c.getContext('2d'), false, ...f.q); f.t.needsUpdate = true; } } });
 
   /* ---------- la peau : anneaux de tissu le long du buste et des membres ---------- */
   const NT = 28, NL = 16;

@@ -5,6 +5,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
   touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage{position:fixed;top:0;left:0;right:0;bottom:0}
 #stage canvas{display:block;width:100%;height:100%}
+/* version en miroir : seule l’image de la course est retournée (js/02c-miroir.js) */
+body.miroir #stage canvas{transform:scaleX(-1)}
 
 /* ---- HUD ---- */
 #hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
@@ -751,7 +753,7 @@ body.cb1 .btn{background:#2f7fd6;color:#fff}
 .qadvb{padding:0 18px 12px}
 .qprev{position:relative;height:150px;flex:none;border-radius:10px;background:#0e1427;display:flex;align-items:center;justify-content:center}
 .trk.big{width:72%;max-width:230px;height:auto;max-height:86%}
-.trk.big path{stroke:var(--y);stroke-width:6}
+.trk.big path{stroke:var(--y);stroke-width:6}.trk.big{overflow:visible}.trk.big .fl{fill:#fff;stroke:#0e1427;stroke-width:3}.qchips .chip svg{width:14px;height:14px;margin-right:5px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2.4}
 .qpname{font:800 30px var(--fd);line-height:1}
 .qpsub{font-size:15px;color:var(--mute);margin-top:-2px}
 .qliv{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#0e1427}
@@ -2004,6 +2006,7 @@ body.dev-kb #quick .qmain,body.dev-pad #quick .qmain{padding-bottom:50px}body.de
   .fng{grid-auto-rows:minmax(112px,auto)}.fnc b{font-size:20px}.fnc small{font-size:12px}.fnc:not(.big) small{display:none}.fng{grid-auto-rows:minmax(100px,auto)}
   #quick:is([data-view=cat],[data-view=era]) #qkBody{grid-template-columns:178px minmax(0,1fr) 224px}#quick:is([data-view=cat],[data-view=era]) #qkBody:not(:has(.qlist)){grid-template-columns:minmax(0,1fr) 236px}.qlc b{font-size:14px}
   .qpick{padding:3px 4px;margin-bottom:6px;border-radius:24px}.qpn b{font-size:20px}.qmdl{font-size:14px}.qcn{font-size:24px}.qside .fcd{font-size:13.5px;line-height:1.3}
+  #quick[data-view=trk] .qside .qprev{display:none}#quick[data-view=trk] .qside{gap:6px}#quick[data-view=trk] .qnxt{flex-direction:row;gap:6px}#quick[data-view=trk] .qnxt .btn{flex:1 1 0;min-width:0;padding:6px 4px;font-size:13px;min-height:40px}#quick[data-view=trk] .qnxt small{display:none}
   #quick .qside .qprev{height:58px}#quick .qside .qpname{font-size:20px}#quick .qmain .qtracks{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
   .qess{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}.qess .qchips{gap:5px}.qess .chip{padding:0 7px;min-height:40px;font-size:13px;display:flex;align-items:center;justify-content:center}.qess .qnote{font-size:12px}
   .qrc{min-height:44px;padding:4px 10px}.qrc .trk{width:42px;height:28px}
