@@ -11,7 +11,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') +
   const br = await L.browser(); await L.server();
   const { page, errs } = await L.open(br, 'fixedres=1', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 }, opt: { quality: 1, qv: 4 } }) }, viewport: { width: 1280, height: 720 } });
   const r = await page.evaluate(() => {
-    const G = window.NASDES.Game, out = { flat: [], far: [], same: [], grow: 0, sets: 0 };
+    const G = window.NASDES.Game, out = { flat: [], far: [], same: [], grow: 0, sets: 0 }; Fiche.apply = () => {};          // le moteur seul : le point fort et le point faible de la voiture sont équilibrés à part (fiche.js)
     const go = (cat, boss) => { const c = Career.start(1, 5, { cat, boss: Object.assign({ name: 'Écurie Banc', col: 0x0b1c3a, c2: 0xffd23f, cpt: -1 }, boss) }); G.root.career = c; G.linkCareer(); G.setMode('career'); Ecuries.sync(G.root); G.startRace(3); return c; };
     const P = () => { const p = G.player.P; return [p.vMax, p.accel, p.grip, p.brake]; }, eq = (a, b) => a.every((v, i) => Math.abs(v / b[i] - 1) < 0.0005);
     for (const cat of ['kart', 'freg', 'gp', 'fe', 'indy', 'stock', 'sprint', 'gt', 'heavy']) {

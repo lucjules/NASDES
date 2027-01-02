@@ -32,7 +32,7 @@ const EPOQUES = {
   gp: [
     { id: 'gp60', name: 'Années 60', tag: 'Sans ailerons', desc: 'Pas d\'ailerons et des pneus étroits : elle glisse tout le temps, et c\'est au volant qu\'on la tient.',
       sheet: { v: 285, acc: [100, 4.2], brk: [100, 42], g: 1.15, m: 590, ch: 410, L: 4.05, l: 1.75, wb: 2.42 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 9500 },
-      lapK: 1.53, drive: { aero: 0, dirty: 0, draft: 0.85, wear: 0.7, stab: [6, 14, 1.02], pwr: 0.22, loose: 3.2, flat: true }, nostop: true,
+      lapK: 1.41, drive: { aero: 0, dirty: 0, draft: 0.85, wear: 0.7, stab: [6, 14, 1.02], pwr: 0.22, loose: 3.2, flat: true }, nostop: true,
       rules: { drs: false, active: false, ers: 0, refuel: false, comps: 1, twoComp: false, gears: 5, shift: 'h', tc: false, radio: false, limiter: false, sc: false, vsc: false, qualy: 'time', sprint: false, limits: false, pen: '', pts: [9, 6, 4, 3, 2, 1], halo: false } },
     { id: 'gp70', name: 'Fin des années 70', tag: 'Premier effet de sol', desc: 'Le fond aspire la voiture vers le sol et les pneus arrière sont énormes. Boîte à levier.',
       sheet: { v: 300, acc: [100, 3.6], brk: [100, 32], g: 1.6, m: 655, ch: 480, L: 4.45, l: 2.14, wb: 2.75 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 11000 },

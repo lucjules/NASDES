@@ -32,7 +32,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
     const r = await page.evaluate(async ([cat, kind, NS, vrai]) => {
       /* les tours de qualification des IA sont estimés d'après leur voiture et leur pilote : dix fois plus rapide, même hiérarchie (--vrai=1 : tours roulés) */
       if (!vrai) { const B0 = CFG.carBase; Qualy.solo = (g, c) => ({ t: 60 * (1 - 0.5 * (c.P.vMax / B0.vMax - 1) - 0.35 * (c.P.grip / B0.grip - 1) - 0.006 * ((c.ai ? c.ai.skill : 0.5) - 0.5)) }); }
-      const N = window.NASDES, G = N.Game, c0 = Career.start(1, 4100 + cat.length * 17 + (kind === 'fort' ? 1 : 2), { cat, skill: 50, seasonLen: 0, raceLen: 0 });
+      const N = window.NASDES, G = N.Game, /* gp : 4103, une graine avec un titre (janvier 2027, points forts et faibles : 2 graines sur 6 en donnent un, 2 sur 4 avant) */ c0 = Career.start(1, (cat === 'gp' ? 4103 : 4100) + cat.length * 17 + (kind === 'fort' ? 1 : 2), { cat, skill: 50, seasonLen: 0, raceLen: 0 });
       G.root.career = c0; G.linkCareer();
       N.Hist.auto = mulberry32(11);          // les scènes du récit (#hscene) se jouent sans écran, comme dans tools/harness/recit.js
       const cr = G.career, out = { starts: [], ends: [], moves: [], errs: [], spentPilot: 0 };

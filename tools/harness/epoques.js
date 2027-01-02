@@ -25,7 +25,8 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? 'OK     '
   for (const e of part === 'autres' ? [] : IDS) {
     const r = await page.evaluate(([s, t, e]) => { eval(s)(e, t); const G = Game; let tm = 0; while (tm < 200 && G.cars.filter((c) => !c.absent && c.lapNo >= 3).length < 5) { G.update(1 / 60); tm += 1 / 60; }
       const l = G.cars.filter((c) => c !== G.player && !c.absent && isFinite(c.bestLap)).map((c) => c.bestLap).sort((x, y) => x - y), E = Epoques.get('gp', e), R = E.rules, c = G.cars.find((x) => x.ai && !x.absent && x !== G.player);
-      return { t: l[1], ref: lapRef(t, 'gp') / lapRef(t, 'gt'), k: E.lapK || 1, out: G.cars.filter((x) => !x.absent && x.out).length, gears: Gearbox.n(c) === R.gears, comps: Tyres.list(G.curDisc).length === R.comps + (R.comps > 0 ? 1 : 0) + (Tyres.inter(G.curDisc) ? 1 : 0) && Tyres.inter(G.curDisc) === /^gp(00|1|2)/.test(e),          // intermédiaires : depuis les années 2000
+      /* le meilleur tour : il bouge de 1 % d'une course à l'autre, le deuxième de 6 % (trois graines mesurées, janvier 2027) */
+      return { t: l[0], ref: lapRef(t, 'gp') / lapRef(t, 'gt'), k: E.lapK || 1, out: G.cars.filter((x) => !x.absent && x.out).length, gears: Gearbox.n(c) === R.gears, comps: Tyres.list(G.curDisc).length === R.comps + (R.comps > 0 ? 1 : 0) + (Tyres.inter(G.curDisc) ? 1 : 0) && Tyres.inter(G.curDisc) === /^gp(00|1|2)/.test(e),          // intermédiaires : depuis les années 2000
         drs: !!G._drsOn === (R.drs || R.active), ers: (c.ers != null) === (R.ers === 'hyb' || R.ers === 'half'), push: !!G._p2p === !!E.push, size: Math.abs(c.hl * 2 - E.sheet.L) < 0.01, fuel: RaceK.noRefuel === !R.refuel, sc: !!G.noCautions, era: G.curDisc.era || 'gp22' }; }, [start, track, e]);
     med[e] = r.t; ok(r.era === e && r.gears && r.comps && r.drs && r.ers && r.push && r.size && r.fuel && r.out < 3, 'C. ' + e + ' : ' + (r.t || 0).toFixed(1) + ' s au tour', r); r.k && (med['k' + e] = r.k);
   }
