@@ -92,9 +92,9 @@ async function race(br, disc, track, opt, field) {
 
     /* DRS à la touche, automatique, pluie : état posé à la main dans la plus longue zone, sans faire avancer la course */
     const K = await o.page.evaluate(() => {
-      const G = NASDES.Game, p = G.player, R = G.race, z = Drs.zones()[0], C = G._drsC, res = {};
-      const keep = { ai: p.ai, ctrl: p.ctrl, flag: R.flag, wet: Weather.wet, st: R.state };
-      R.state = 'green'; R.flag = 'green'; p.ai = null; p.pit = null; p.lapNo = Math.max(p.lapNo, C.lap); p.brk = 0;
+      const G = NASDES.Game, p = G.player, R = G.race, z = Drs.zones()[0], C = G._drsC, res = { avant: [R.state, R.flag, !!R.formation, !!p.out, !!p.gone, +Weather.lineWet().toFixed(2)] };          // l'état où la course a laissé la voiture : elle a pu abandonner
+      const keep = { out: p.out, gone: p.gone, form: R.formation, ai: p.ai, ctrl: p.ctrl, flag: R.flag, wet: Weather.wet, st: R.state };
+      R.state = 'green'; R.flag = 'green'; p.ai = null; p.out = p.gone = false; R.formation = false; p.pit = null; p.lapNo = Math.max(p.lapNo, C.lap); p.brk = 0;
       const put = () => { const s = Track.wrap(z.a + 20); p.pj.s = s; p._drsS = s; p.drsZ = z; p.drsOk = true; };
       put(); p.drsArm = false; G.raceAids(1 / 60); res.before = p.drs; res.tagGo = document.getElementById('drsTag').className; res.hint = document.getElementById('toast').textContent;
       G.boost(); put(); G.raceAids(1 / 60); res.afterPress = p.drs;
@@ -102,7 +102,7 @@ async function race(br, disc, track, opt, field) {
       C.mode = 1; put(); p.drsArm = false; G.raceAids(1 / 60); res.auto = p.drs;
       Weather.wet = 0.6; put(); G.raceAids(1 / 60); res.wet = p.drs;
       R.flag = 'yellow'; put(); G.raceAids(1 / 60); res.yellow = p.drs;
-      C.mode = 2; Object.assign(R, { flag: keep.flag, state: keep.st }); Weather.wet = keep.wet; p.ai = keep.ai; p.drs = false; p.drsArm = false;
+      C.mode = 2; Object.assign(R, { flag: keep.flag, state: keep.st, formation: keep.form }); p.out = keep.out; p.gone = keep.gone; Weather.wet = keep.wet; p.ai = keep.ai; p.drs = false; p.drsArm = false;
       return res;
     });
     console.log('DRS à la touche :', JSON.stringify(K));
