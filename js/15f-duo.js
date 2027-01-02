@@ -417,7 +417,7 @@ const Duo = (() => {
       else if (Phys.fuel && !RaceK.noRefuel && c.fuel < FUEL.tank * 0.18) a.push(T('Carburant') + ' ' + FUEL.txt(Math.max(0, c.fuel || 0)) + ' L');
       if ((c.dmg || 0) >= 40) a.push(T('Dégâts') + ' ' + fmtPct(c.dmg));
       if (c.penS > 0) a.push('+' + c.penS + ' s');
-      if (G.curDisc && G.curDisc.scoring === 'drift' && typeof Fun2 !== 'undefined' && Fun2.noteCar) a.push(T('NOTE {n}/100', { n: Fun2.noteCar(c) }));          /* surprise v7-E : chaque joueur voit SA note de drift, pas seulement J1 */
+      if (G.curDisc && G.curDisc.scoring === 'drift' && 1) a.push(fmtInt(Drift.total(c)) + ' ' + T('pts') + ' · ' + T('NOTE {n}/100', { n: Drift.note(c) }));          /* surprise v7-E : chaque joueur voit SA note de drift, pas seulement J1 */
       return a.join(' · ');
     };
     const put = (el, c, i) => { if (!el || !c) return; const h = hint(G, c, i), v = line(c, i) + '\n' + etat(c, i) + (h ? '\n' + h : ''); if (el._v !== v) { el._v = v; el.textContent = v; } const col = '#' + (c.color >>> 0).toString(16).padStart(6, '0'); if (el._c !== col) { el._c = col; el.style.borderLeft = '4px solid ' + col; } };          // liseré aux couleurs de sa voiture : on sait qui est qui

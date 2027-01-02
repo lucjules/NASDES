@@ -264,7 +264,7 @@ const Podium = (() => {
   const classe = (g, L) => { if (typeof Endu === 'undefined' || !Endu.on || !Endu.on.cls) return L; const k = g.player.cls || 0; return L.filter((c) => (c.cls || 0) === k); };
   const arrives = (g) => g.order.filter((c) => !c.absent && (!c.gone || c.finished || g.qm));          // élimination : le vainqueur et les deux derniers éliminés
   /* duel de drift : la fête attend le dernier run. Pas de fête dans une manche d'épreuve (sauf la dernière), ni pour un duel ou une élimination perdus */
-  const sansFete = (g) => Fun2.encore(g) || !!g.qm && (g.qm.id === 'inv' ? !g.qm.last || g.qm.top || g.qm.duel : g.player.rank > 1);
+  const sansFete = (g) => DriftJeu.encore(g) || !!g.qm && (g.qm.id === 'inv' ? !g.qm.last || g.qm.top || g.qm.duel : g.player.rank > 1);
   /* la grille, le décompte et le tour de lancement : la piste n'est pas encore en jeu */
   const avant = (R) => R.state === 'grid' || R.state === 'countdown' || (R.state === 'green' && (R.rolling || R.formation));
   const min3 = (g) => { const f = Podium.ficheOf(g); return (f && f.min) || 3; };          // un duel de drift : deux voitures

@@ -26,7 +26,7 @@ const ChaseCam = {
     const spd = Math.hypot(car.vx, car.vz), fast = clamp(0.6 * spd / CFG.carBase.vMax + 0.45 * spd / Math.max(20, car.P.vMax), 0, 1.25);          // vitesse ressentie : la vraie, et la part de ce que la voiture sait faire (un kart à fond doit sembler rapide)
     // le cap suivi mélange l'orientation de la caisse et la direction réelle (évite les ballottements en glissade)
     const vh = spd > 6 ? Math.atan2(car.vx, car.vz) : car.th;
-    const tgt = car.th + normAngle(vh - car.th) * 0.35;
+    const tgt = car.th + normAngle(vh - car.th) * (car.P.drift ? 0.8 : 0.35);          // en drift, on regarde où l'on va, pas où pointe le capot
     if (!this.ready) { this.heading = tgt; this.pos.set(car.x, car.y + 4, car.z); this.ready = true; }
     this.heading += normAngle(tgt - this.heading) * (1 - Math.exp(-dt * 6));
     const hx = Math.sin(this.heading), hz = Math.cos(this.heading);

@@ -1094,7 +1094,12 @@
  },
  {
   "f": "js/15zzzs-fun2.js",
-  "h": "840e6ca20746",
+  "h": "a964ab8beace",
+  "c": "statique"
+ },
+ {
+  "f": "js/15zzzs0-drift-jeu.js",
+  "h": "07928c24ffb9",
   "c": "statique"
  }
 ]

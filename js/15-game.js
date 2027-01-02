@@ -48,7 +48,7 @@ const Game = {
       Assist.apply(car, raw, dt || 1 / 60, assisted);
       const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
       PitPlay.limit(car, assisted);
-      car.thr = assisted.thr; car.brk = assisted.brk; car.steer += (assisted.steer - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
+      car.thr = assisted.thr; car.brk = assisted.brk; car.hb = car.P.drift ? I.hand : 0; car.steer += (assisted.steer - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
       if (R.state === 'green' && car._lD > 0 && this.time - R.greenTime < car._lD) car.thr = 0;          // audit 8 : départ assisté, accélérateur gardé pendant les feux
       if (car._bh && R.state === 'green') {          // audit 8 : frein + gaz tenus aux feux (15zk) : la voiture attend qu'on lâche le frein
         if ((I.brake || 0) > 0.5 && this.time - R.greenTime < 3) { car.thr = 0; car.brk = 0; car.hold = true; } else { car.hold = false; car._bh = false; }
@@ -1201,9 +1201,9 @@ const Game = {
      (avant : clavier, tactile et manette mélangés, à côté de neuf paragraphes) */
   renderHow() {
     const kv = (a, b) => (b ? '<div class="kv"><b>' + T(a) + '</b><span>' + escH(b) + '</span></div>' : ''), S = Input.state, k = (...a) => a.map(keyTxt).filter(Boolean).join('  ');
-    const cmd = S.pad ? kv('Direction', T('stick gauche ou volant')) + kv('Accélérer et freiner', T('gâchettes RT · LT ou pédales')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + kv('Menu rapide (arrêt, moteur, pneus)', T('croix')) + kv('Pause', 'Start')
+    const cmd = S.pad ? kv('Direction', T('stick gauche ou volant')) + kv('Accélérer et freiner', T('gâchettes RT · LT ou pédales')) + kv('Frein à main (drift)', T('bouton B')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + kv('Menu rapide (arrêt, moteur, pneus)', T('croix')) + kv('Pause', 'Start')
       : S.touch ? kv('Direction', T('à gauche : volant, flèches, glissière ou inclinaison, au choix dans Réglages')) + kv('Accélérer et freiner', T('les deux pédales à droite')) + kv('Pause, caméra, flashback, menu rapide', T('les boutons ronds en haut'))
-        : kv('Accélérer et freiner', k('gas', 'brake')) + kv('Tourner', k('left', 'right')) + kv('Menu rapide (arrêt, moteur, pneus)', k('mUp', 'mDown', 'mLeft', 'mRight')) + kv('Page arrêt, limiteur', k('pit')) + kv('DRS / mode attaque / push-to-pass', k('boost')) +
+        : kv('Accélérer et freiner', k('gas', 'brake')) + kv('Tourner', k('left', 'right')) + kv('Frein à main (drift)', k('hand')) + kv('Menu rapide (arrêt, moteur, pneus)', k('mUp', 'mDown', 'mLeft', 'mRight')) + kv('Page arrêt, limiteur', k('pit')) + kv('DRS / mode attaque / push-to-pass', k('boost')) +
           kv('Caméra', k('cam')) + kv('Regarder derrière', k('look')) + kv('Rétroviseur', k('mirror')) + kv('Flashback', k('flash')) + kv('Signaler un bug / pénalité injuste', k('report')) + kv('Klaxon', k('horn')) + kv('Replacer la voiture', k('reset')) + kv('Pause', k('pause') + '  ' + T('Échap'));
     const P = (l) => l.map((x) => '<p>' + T(x) + '</p>').join('');
     const TABS = [['Commandes', cmd + '<div class="note">' + T('Tout se change dans Réglages, Commandes.') + '</div>'],
@@ -1223,7 +1223,7 @@ const Game = {
   /* calibrage : les commandes tactiles restent visibles au-dessus du panneau ; la barre montre ce que le jeu reçoit réellement */
   renderCalib() {
     const touch = Input.state.touch, pad = Input.state.pad, keyLab = Input.label;
-    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Menu rapide · limiteur', cam: 'Caméra', look: 'Regarder derrière', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass', report: 'Signaler un bug / pénalité injuste', horn: 'Klaxon', mUp: 'Menu rapide : haut', mDown: 'Menu rapide : bas', mLeft: 'Menu rapide : gauche', mRight: 'Menu rapide : droite', mOk: 'Menu rapide : valider' };
+    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', hand: 'Frein à main (drift)', pit: 'Menu rapide · limiteur', cam: 'Caméra', look: 'Regarder derrière', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass', report: 'Signaler un bug / pénalité injuste', horn: 'Klaxon', mUp: 'Menu rapide : haut', mDown: 'Menu rapide : bas', mLeft: 'Menu rapide : gauche', mRight: 'Menu rapide : droite', mOk: 'Menu rapide : valider' };
     let h = this.optRows(['ctrl']);
     if (!touch) {
       h += '<h3 class="sech">' + T('TOUCHES DU CLAVIER') + '</h3>';
@@ -1690,14 +1690,15 @@ const Game = {
   },
   drawTower() { Classement.tower(this); Classement.chrono(this); },          // refonte R1 : tous les pilotes, écart ou intervalle, gomme, arrêts, état (js/15zzb-classement.js)
   /* seul face au chrono ou en leçon : ni place, ni vainqueur, ni pilote du jour (avant : « VICTOIRE ! 1er sur 22 », même sans médaille) */
-  soloRun() { const s = this.special, m = s && MODE2[s.id]; return !!s && (s.id === 'ta' || !!(m && (m.solo || m.custom))); },
+  soloRun() { const s = this.special, m = s && MODE2[s.id]; return Drift.seul(this) || !!s && (s.id === 'ta' || !!(m && (m.solo || m.custom))); },
   drawResults() {
     if (this.netRun && this.paused) this.setPause(false);          // en ligne, la course se finit même en pause : le menu pause restait ouvert par-dessus les résultats
     const o = this.order, p = this.player, R = this.race, lead = o[0], solo = this.soloRun();
-    $('resTitle').textContent = T(p.dsq ? 'DISQUALIFIÉ' : p.out ? 'ABANDON' : solo ? (this.special.id === 'ta' ? 'CHRONO TERMINÉ' : 'LEÇON TERMINÉE') : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');
+    $('resTitle').textContent = T(p.dsq ? 'DISQUALIFIÉ' : p.out ? 'ABANDON' : solo ? (!this.special ? 'PASSAGE TERMINÉ' : this.special.id === 'ta' ? 'CHRONO TERMINÉ' : 'LEÇON TERMINÉE') : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');
     $('againTxt').textContent = T(this.mode === 'career' ? 'CONTINUER' : 'COURSE SUIVANTE');
     const duo = this.special && this.special.id === 'duo' && Duo.p2 ? [p].concat(Duo.players()) : null, duoPos = (c) => (c.out && !this.derby ? T('Abandon') : 'P' + (c.finishPos || c.rank));
     $('resSub').textContent = (p.out ? T(p.retired ? 'Abandon volontaire' : 'Voiture trop abîmée (dégâts 100 %)') + ' · ' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps })
+      : solo && !this.special ? T(Drift.fiche(this).d)
       : solo ? (MODE2[this.special.id] ? T(MODE2[this.special.id].goal) : T('Meilleur tour') + ' : ' + fmtTime(p.bestLap))
       : T('Tu termines {r} sur {n} · temps {t}', { r: ord(p.rank), n: o.length, t: fmtTime(p.finishTime) }))
       + (this.flashbacks ? ' · ⏪ ' + T(this.flashbacks > 1 ? '{n} flashbacks' : '{n} flashback', { n: this.flashbacks }) + (this.flashbacks >= 3 ? ' · ' + T('résultat assisté (trophées de victoire exclus)') : '') : '');          /* C35 v3 : marque visible du résultat obtenu avec flashbacks */

@@ -13,14 +13,14 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | echappe | 20 |
 | interne | 59 |
 | relu | 18 |
-| statique | 119 |
-| **total** | **216** |
+| statique | 120 |
+| **total** | **217** |
 
 ## Puits « relu » (à relire à chaque changement)
 
 | Fichier:ligne | Raison |
 |---|---|
-| `js/15-game.js:1293` | division interne (nom et couleur du jeu) |
+| `js/15-game.js:1314` | division interne (nom et couleur du jeu) |
 | `js/15b-meta-ui.js:61` | nom d'écurie : renommages nettoyés par Ecuries.clean (ni < > " ` { } & \) et filtrés comme le chat |
 | `js/15b-meta-ui.js:90` | énumération interne du jeu, aucune donnée externe |
 | `js/15b-meta-ui.js:92` | énumération interne du jeu, aucune donnée externe |
@@ -29,8 +29,8 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15e-modes.js:165` | objectif du jour construit par le jeu (m3Goal : nombres et libellés internes) |
 | `js/15e-modes.js:168` | mode spécial interne (nom et objectif du jeu) |
 | `js/15e-modes.js:170` | mode spécial interne (nom et objectif du jeu) |
-| `js/15h-menus.js:248` | énumération interne du jeu, aucune donnée externe |
-| `js/15u-ui3.js:418` | radio générée par le jeu (station et titre internes) |
+| `js/15h-menus.js:245` | énumération interne du jeu, aucune donnée externe |
+| `js/15u-ui3.js:421` | radio générée par le jeu (station et titre internes) |
 | `js/15v-career4.js:133` | énumération interne du jeu, aucune donnée externe |
 | `js/15zq-histoire.js:444` | portrait généré par le jeu (SVG/data-URL interne), nom en textContent à côté |
 | `js/15zzo-zones.js:81` | zones tactiles : action interne énumérée, coordonnées numériques bornées |
@@ -105,3 +105,4 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15zzzo-creation.js` | 0 | 0 | 0 | 2 | 0 |
 | `js/15zzzo-replays.js` | 0 | 0 | 1 | 1 | 0 |
 | `js/15zzzs-fun2.js` | 0 | 1 | 0 | 0 | 0 |
+| `js/15zzzs0-drift-jeu.js` | 0 | 1 | 0 | 0 | 0 |
