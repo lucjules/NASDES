@@ -4,6 +4,7 @@
    1. chaque circuit du jeu relu à l'envers est bien la même route (place, hauteur, dévers, longueur) ; les ovales identiques dans les deux sens sont ceux de la fiche
    2. choix, cadenas, victoire qui ouvre le miroir, sauvegarde relue, version remplacée par l'originale tant qu'elle est fermée
    2 bis. tracés (petit, grand, avec ou sans chicane) : chacun se referme à la longueur écrite, se relit à l'envers, se choisit et se garde ; liste des circuits sans tracé comme dans la fiche
+   2 ter. surfaces : chaque sol de chaque circuit, adhérence et temps prévu, choix gardé, aucune sous un toit
    3. en course : image retournée, commandes et textes du bon côté, rien de retourné au menu ; course à l'envers finie là où le départ est piégé (bosse, salle, pont, stands)
    Usage : node tools/harness/versions.js */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
@@ -48,6 +49,15 @@ const L = require('./lib.js'), fs = require('fs'), path = require('path');
   dit(t.n > 200 && !t.faux.length, t.n + ' tracés qui se referment, à l\'endroit et à l\'envers ' + t.faux.slice(0, 6).join(' · '));
   const f2 = fs.readFileSync(path.join(__dirname, '../../docs/VERSIONS.md'), 'utf8'), manque = t.sans.split(' ').filter((id) => !new RegExp('`[^`]*\\b' + id + '\\b[^`]*`').test(f2)); dit(!manque.length, 'circuits sans tracé, comme dans la fiche : ' + t.sans + (manque.length ? ' · pas écrits : ' + manque.join(' ') : ''));
   dit(t.cle === 'road_chic_inv road eight' && t.lu === 'chic inv' && !t.mal && t.menu === ' court long chic droit', 'tracé choisi, gardé, ou remplacé par l\'original (' + t.cle + ' / ' + t.lu + ' / ' + t.menu + ')');
+  /* 2 ter */
+  const u = await page.evaluate(() => {
+    const faux = [], sans = []; let n = 0; for (const id of Object.keys(TRACKS)) { const L = Versions.surfaces(id).slice(1); if (!L.length) { sans.push(id); continue; }
+      for (const k of L) { const d = TRACKS[id + '_' + k.id]; n++; if (!d || d.surf !== k.id || d.lieuId !== id || d.mixed || !(d.lapEst > 0) || d.gripK !== SOLS[k.id].gripK || (TRACKS[id].surface == null && d.lapEst <= TRACKS[id].lapEst)) faux.push(id + '_' + k.id); } }
+    const q = Object.assign({}, Save.QUICK_DEF(), { track: 'road', trace: 'chic', ver: 'inv', surf: 'boue' }), lu = Save.sanQCfg(q);
+    Track.configure(TRACKS.road_neige); const s1 = Track.solAt(0, 0); Track.configure(TRACKS.road); return { n, faux, sans: sans.join(' '), cle: Versions.key(q) + ' ' + Versions.key({ track: 'halle', surf: 'neige' }) + ' ' + Versions.key({ track: 'road', surf: 'lave' }), lu: lu.surf, mal: Save.sanQCfg(Object.assign({}, q, { surf: 'constructor' })).surf || '', sol: !!s1 && s1.grip === 1 && Track.solAt(0, 0) === null };
+  });
+  dit(u.n > 400 && !u.faux.length, u.n + ' circuits sur un autre sol ' + u.faux.slice(0, 6).join(' ') + ' · aucun sur : ' + u.sans);
+  dit(u.cle === 'road_chic_inv_boue halle road' && u.lu === 'boue' && !u.mal && u.sol, 'surface choisie, gardée, ou remplacée par celle d\'origine (' + u.cle + ')');
   /* 3 */
   const m = await page.evaluate(() => {
     const G = Game, o = []; for (const id of ['road', 'road_mir', 'road_inv', 'road_invmir']) {
@@ -56,7 +66,7 @@ const L = require('./lib.js'), fs = require('fs'), path = require('path');
     } G.setMode('quick'); return o;
   });
   dit(m.map((q) => +q[1] + '/' + q[2]).join(' ') === '0/1 1/-1 1/-1 0/1' && m.every((q) => q[3] === 'road' && q[4] && q[4] * q[2] === m[0][4]), 'image et volant retournés seulement en miroir et à l\'envers (' + m.map((q) => q[0] + ' ' + q[2] + ' ' + q[4]).join(', ') + ')');
-  for (const [disc, id] of [['rx', 'rx5_inv'], ['kart', 'halle_inv'], ['gt', 'pont_inv'], ['truck', 'short_inv'], ['gt', 'vallees_court'], ['stock', 'short_long_inv']]) {
+  for (const [disc, id] of [['rx', 'rx5_inv'], ['kart', 'halle_inv'], ['gt', 'pont_inv'], ['truck', 'short_inv'], ['gt', 'vallees_court'], ['stock', 'short_long_inv'], ['gp', 'col_neige'], ['kart', 'kart1_boue']]) {
     const r = await page.evaluate(([disc, id]) => {
       if (!TRACKS[id] || !DISC[disc]) return null; const G = Game, a = (c, d) => { if (!c.ai) AI.make(c, G.rng, 0, false); return AI.control(c, d, G); }; G.raceDiscId = disc; G.trackOverride = id; G.startRace(1); G.race.laps = 1; AI.make(G.player, G.rng, 0, false); G.player.ctrl = a; G.playerCtrl = a;
       const n = G.cars.filter((c) => !c.out && !c.absent).length; let i = 0; for (; i < 300 * 60 && !G.player.finished; i++) G.update(1 / 60); return { fini: !!G.player.finished, n, hors: n - G.cars.filter((c) => !c.out && !c.absent).length, t: i / 60 | 0 };

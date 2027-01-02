@@ -51,7 +51,7 @@ const Tyres = {
   /* gomme unique : son nom suit le sport et le sol (05z-sports.js) ; « Slicks » s'affichait jusque sur les tondeuses et la terre battue */
   one(D) {
     D = D || Game.curDisc; if (!D || !D.tracks) return Tyres.SLICK;
-    const def = D === Game.curDisc && Track.def ? Track.def : TRACKS[D.tracks[0]], n = Sport.of(D.id).tyre || (def && def.surface === 'dirt' ? 'Pneus terre' : '');
+    const def = D === Game.curDisc && Track.def ? Track.def : TRACKS[D.tracks[0]], n = def && def.surface === 'ice' ? 'Pneus cloutés' : def && def.surf ? 'Pneus terre' : Sport.of(D.id).tyre || (def && def.surface === 'dirt' ? 'Pneus terre' : '');
     return n ? Tyres._one[n] || (Tyres._one[n] = Object.assign({}, Tyres.SLICK, { name: n })) : Tyres.SLICK;
   },
   free(D) { return Tyres.n(D) > 1; },

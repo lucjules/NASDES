@@ -38,6 +38,22 @@ Records, fantômes et meilleurs temps sont séparés pour chaque version. Les cl
 - `eight` : le croisement est tout le circuit, et il est au milieu ;
 - `rx2` et `rx5` : tour joker, saut et zones de terre prennent tout le tour.
 
+## Les surfaces
+
+Neige, glace, boue, sable, gravier, herbe : toute la route change de sol, pour **toutes les catégories**. À choisir dans l'écran Circuit (« Surface »), avec n'importe quel tracé et n'importe quel sens ; records séparés.
+
+| Sol | Adhérence (asphalte 1) | Ce qu'on sent |
+|---|---|---|
+| Gravier | 0,74 | secousses, glisse un peu |
+| Herbe | 0,68 | ralentit un peu |
+| Sable | 0,66 | ralentit, glisse |
+| Neige | 0,64 | glisse en douceur, paysage blanc, pas de pluie |
+| Boue | 0,60 | freine la voiture, glisse beaucoup |
+| Glace | 0,54 | presque rien ne tient, paysage blanc, pas de pluie |
+
+- Circuits déjà gelés : neige seulement. Pas d'herbe en ville ni au port. Aucune surface de plus dans les 6 salles ni au Stade des Titans (sol fixe).
+- Les pneus suivent : cloutés sur neige et glace, pneus terre ailleurs.
+
 ## Comment c'est fait
 
 - `TRACKS.road_inv`, `road_mir`, `road_invmir` : vraies définitions, calculées à la demande, non énumérables (aucune liste ne s'allonge). `def.lieuId` ou `Track.lieuId` donne le circuit d'origine : **tout code qui teste un lieu par son nom lit `Track.lieuId`, jamais `Track.def.id`**.
@@ -51,3 +67,4 @@ Records, fantômes et meilleurs temps sont séparés pour chaque version. Les cl
 - Sauts (`Track.sauts`) : l'IA sait qu'on ne freine pas en l'air et freine avant la bosse, dans les deux sens.
 - Décor rangé par numéro de segment (`Track.segRange`, `rails.zones`) : `Versions.seg` donne le bon numéro dans une version, sinon le décor tombe au mauvais virage.
 - Contrôle des décors sur tous les tracés : `node tools/harness/route.js --circuits=traces` (et `--sens=inv`).
+- **Surfaces** : table `SOLS` (05se-versions.js). L'adhérence passe par `def.gripK`, que lisent la conduite, l'IA et les temps prévus ; le reste (freinage, résistance, secousses, glisse) par `Track.solAt`, lu par `stepCar`. Couleurs : `def.asph` et `def.pal`. Nouveau sol : une ligne de plus dans `SOLS`.

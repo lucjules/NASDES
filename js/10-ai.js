@@ -227,6 +227,7 @@ const AI = (() => {
      perdait sa ligne et se faisait passer plus vite qu'un pilote calme) */
   const doorNear = (s, v) => Line.ready && Math.abs(Line.kapAt(s + clamp(1.2 * v, 30, 120), true)) > 1 / 150;
   const human = (G, o) => o === G.player || !o.ai;          // toi, l'ami en écran partagé ou un joueur en ligne
+  const VB = { lo: 0, hi: 0 };          // place laissée par une barrière du circuit vivant
   function control(car, dt, G) {
     const ai = car.ai, pj = car.pj, R = G.race;
     if (ai && ai.skT !== ai.skill) tune(ai);          // audit 8 (lot A4) : talent changé depuis la création (voir tune)
@@ -325,7 +326,7 @@ const AI = (() => {
       if (near >= 1) wWant *= LINE_TW < 1 ? 0.15 : NEARK;          // R13 : en ovale, presque rien dans le peloton (la ligne balaie 10 m de largeur : elle serrait les voisines contre le mur)                                                                  // lot 7 : la ligne idéale en air libre ; dans le trafic, on garde plutôt son couloir (moins de voitures qui convergent au même point)
       if (ai.closeP && wWant > ai.lw) wWant = ai.lw;                                          // une voiture à côté : on garde son couloir, on ne rejoint pas la ligne à travers elle
       const Ls = Line.latAt(pj.s), gap0 = Math.abs(Ls + (ai.lOff || 0) - latT);
-      if (wreck) wWant = 0;          // audit 8 (lot E) : une épave devant : on quitte la ligne tout de suite (0,15 s) ; avant, en 0,7 s, la ligne qui longeait le bord avant le virage suivant tirait vers l'épave
+      if (wreck || ai.viv) wWant = 0;          // audit 8 (lot E) : une épave devant : on quitte la ligne tout de suite (0,15 s) ; avant, en 0,7 s, la ligne qui longeait le bord avant le virage suivant tirait vers l'épave
       let dw = (wWant - ai.lw) * (1 - Math.exp(-dt / (wreck ? 0.15 : 0.7)));
       if (dw > 0) dw = Math.min(dw, (LINE_TW < 1 ? 1.6 : 2.4) * dt / Math.max(0.5, gap0));                           // on rejoint la ligne à moins de 1,6 m/s en travers (avant : jusqu'à 4 m/s, en plein virage, vers la voisine)
       ai.lw = clamp(ai.lw + dw, 0, 1);
@@ -425,6 +426,8 @@ const AI = (() => {
     latT = clamp(latT + (pit ? 0 : push), lmin, lmax);
     // interdit de croiser une voiture : à côté (< 5,5 m) ou devant nous SI on la rattrape (portée = 5,5 m + 1,6 s de vitesse de rapprochement)
     // (une voiture qui suit à vitesse égale n'est pas retenue : elle doit pouvoir changer de côté pour dépasser)
+    /* circuit vivant : une barrière avance sur la route ; on se range d'avance du côté libre */
+    VB.lo = lmin; VB.hi = lmax; const viv = !pit && Vif.bornes(pj.s, v, VB);
     const kOut = T.curvAt(pj.s + 0.5 * v); let lo = lmin, hi = lmax, close = false, side = false, outP = false, aheadV = 1e9;          // aheadV : vitesse de la plus lente des voisines un peu devant moi
     for (let i = 0; i < G.cars.length; i++) {
       const o = G.cars[i]; if (o === car || o.gone) continue;
@@ -445,7 +448,7 @@ const AI = (() => {
     /* plus assez de place pour deux largeurs (trois de front, ou serré contre le bord) : je tiens ma place, sans sortir de la piste, et la moins avancée lève le
        pied pour se ranger. Avant : chacune tenait tout droit, et la moins bien placée finissait dans le mur */
     if (lo > hi && !pit) { lo = hi = clamp(clamp(pj.lat, hi, lo), LANE_MIN - 0.8, LANE_MAX + 0.8); if (close && aheadV < 1e9 && v > 8) vLim = Math.min(vLim, aheadV - 1.5); }
-    latT = lo > hi ? pj.lat : clamp(latT, lo, hi);
+    latT = lo > hi ? pj.lat : clamp(latT, lo, hi); if (viv) latT = clamp(latT, VB.lo, VB.hi);
     if (close || side) { bLo = Math.max(bLo, lo); bHi = Math.min(bHi, hi); bD = Math.max(bD, v * 1.2); }
     if (pit || bLo > bHi) { bLo = -99; bHi = 99; bD = 0; } ai.bLo = bLo; ai.bHi = bHi; ai.bD = bD;
     if (!ai.ram && close && foe === G.player && hot && !pit && !st0) Humeur.expres(G, car);
@@ -454,6 +457,7 @@ const AI = (() => {
     ai.lat += clamp(latT - ai.lat, -lr, lr);
     if (lo <= hi) ai.lat = clamp(ai.lat, lo, hi);
     if (!pit && !inLaneQ) ai.lat = clamp(ai.lat, lmin, lmax);
+    ai.viv = viv;
     /* audit 8 : reprise de piste prudente. Après un incident (sortie dans l'herbe ou le gravier, remise en piste, voiture presque arrêtée
        hors de sa trajectoire), tant qu'elle roule sous la moitié de sa vitesse maximale (ai.inc), l'IA longe le bord de la piste
        (rjL : 1 m à l'intérieur de la bordure, du côté où elle est) et y reprend de la vitesse ; elle ne rejoint sa trajectoire qu'une
@@ -537,7 +541,7 @@ const AI = (() => {
     T.frame(pj.s + Ld, tmp);
     let aimLat = pit ? ai.lat + (Pit.targetLat(pit, ss + Ld) - Pit.targetLat(pit, ss)) : ai.lat + (ai.lw > 0 ? ai.lw * (Line.latAt(pj.s + Ld) - ai.lsL) : 0);   // aux stands on vise l'écart latéral À VENIR de la trajectoire ; sur la ligne aussi
     if (!pit && (close || side) && lo <= hi) aimLat = clamp(aimLat, lo, hi);
-    if (!pit && ai.mode === 'pass' && bD > 0) { const a2 = clamp(aimLat, bLo, bHi); aimLat = ai.lat + clamp(a2 - ai.lat, -3, 3); }          // lot 7 : une voiture à côté, on ne plonge pas vers la corde (ou l'extérieur) à travers elle
+    if (!pit && ai.mode === 'pass' && bD > 0) { const a2 = clamp(aimLat, bLo, bHi); aimLat = ai.lat + clamp(a2 - ai.lat, -3, 3); } if (viv) aimLat = clamp(aimLat, VB.lo, VB.hi);          // lot 7 : une voiture à côté, on ne plonge pas vers la corde (ou l'extérieur) à travers elle
     const ax = tmp.x + tmp.lx * aimLat - car.x, az = tmp.z + tmp.lz * aimLat - car.z;
     /* cap suivi : la caisse a toujours un petit angle en virage (05-car.js), et la trajectoire suit sa rotation avec un temps de retard. On vise donc avec
        le cap de la caisse moins l'angle qu'elle doit avoir dans ce virage-là (drf) : la direction n'attend pas que le pneu ait pris son angle, et ne laisse

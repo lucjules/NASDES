@@ -202,8 +202,8 @@ Object.assign(Game, {
   qSlider: (q) => '<div class="srow"><div class="sl"><b>' + T('Niveau exact des adversaires') + '</b><small id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</small></div><input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '"></div>',
   qPhys(q) { const c = Math.min(q.phys, PHYS_MODES.length - 1); return this.qSection(T('Conduite'), this.qChips('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), c) + (PHYS_MODES[c].desc ? '<div class="qnote">' + escH(T(PHYS_MODES[c].desc)) + '</div>' : '')); },
   qWeather(q) {
-    const W = SETTINGS.find((s) => s.key === 'weather').opts.map((o, i) => [i, T(o)]), S = TRACKS[q.track].salle;
-    const x = S && !S.ouvert ? T(S.verre ? 'En salle : la pluie tape sur le toit, la piste reste sèche' : 'En salle, ni pluie ni vent') : dryOnly(CAT[q.cat].disc, q.track) ? T('Cette série ne court pas sous la pluie : avec « Variable », une averse peut interrompre la course') : '';
+    const W = SETTINGS.find((s) => s.key === 'weather').opts.map((o, i) => [i, T(o)]), K = TRACKS[Versions.key(q)], S = K.salle; if (K.surface === 'ice') return this.qSection(T('Météo'), '<div class="qnote">' + T('Il gèle : pas de pluie') + '</div>');
+    const x = S && !S.ouvert ? T(S.verre ? 'En salle : la pluie tape sur le toit, la piste reste sèche' : 'En salle, ni pluie ni vent') : dryOnly(CAT[q.cat].disc, K.id) ? T('Cette série ne court pas sous la pluie : avec « Variable », une averse peut interrompre la course') : '';
     return this.qSection(T('Météo'), (S && !S.ouvert ? (S.verre ? this.qChips('weather', W.slice(0, 3), Math.min(2, q.weather)) : '') : this.qChips('weather', W, q.weather)) + (x ? '<div class="qnote">' + x + '</div>' : ''));
   },
   qRow: (lab, body, small) => '<div class="srow"><div class="sl"><b>' + lab + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</div>' + body + '</div>',
