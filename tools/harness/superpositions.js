@@ -24,7 +24,7 @@ const DISPO = { tele: 'tv', complet: 'full' };          // préréglages de disp
 
 /* horloge posée avant le jeu (l'anti-triche compare ces fonctions à celles du chargement), qui ne suit la simulation qu'une fois allumée */
 /* ce qui doit toujours trouver une place : le cacher réglerait la superposition en privant le joueur de l'essentiel */
-const JAMAIS = new Set(['tBar', 'mirror', 'qualy', 'tuto', 'elimHud', 'wrongWay', 'lights', 'pitgame', 'warn', 'toast', 'banner', 'vscD', 'tower']);
+const JAMAIS = new Set(['tBar', 'mirror', 'qualy', 'tuto', 'elimHud', 'ideeHud', 'wrongWay', 'lights', 'pitgame', 'warn', 'toast', 'banner', 'vscD', 'tower']);
 const ATTEND = { toast: 20, mirror: 14, tower: 14, banner: 2, tuto: 2 };          // en demi-secondes : un message peut attendre son tour, le rétroviseur s'effacer le temps des feux
 const CLOCK = `(() => { const P = performance.now.bind(performance), Dn = Date.now.bind(Date), st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window), raf = window.requestAnimationFrame.bind(window);
   let v = null, d0 = 0, T = [], id = 1e8;

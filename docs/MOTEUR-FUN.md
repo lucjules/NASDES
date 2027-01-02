@@ -1,5 +1,7 @@
 # Le moteur du fun
 
+> Mise à jour (fil 2.1) : chaque voiture a maintenant son pouvoir et son jeu à elle, voir `docs/IDEES-FUN.md`. Les listes de pouvoirs ci-dessous sont celles du départ.
+
 Une seule base pour tout le fun, et pour toutes les voitures. Fait en janvier 2027 (fil 1.6 de la grande refonte).
 Code : `js/15zzzi1-moteur-fun.js` (module `Fun`), `js/15zzzi-kartfun.js` (Kart fun), `js/15zzzi2-arene-fun.js` (arènes).
 Banc : `node tools/harness/modes.js --only=fun`, `party`, `arene` ou `net`.
