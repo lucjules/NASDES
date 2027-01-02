@@ -53,20 +53,27 @@ const Mat = (() => {
     const sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q);
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), old = renderer.getRenderTarget();
     renderer.setRenderTarget(rt); renderer.render(sc, cam);
-    try {          // moyenne de chaque canal (une ligne sur 8)
-      const px = new Uint8Array(N * 4), sum = [0, 0, 0, 0]; let n = 0;
-      for (let y = 0; y < N; y += 8) { renderer.readRenderTargetPixels(rt, 0, y, N, 1, px); for (let i = 0; i < N * 4; i += 4) { for (let k = 0; k < 4; k++) sum[k] += px[i + k]; n++; } }
-      if (n) MATU.uMatMean.value.set(sum[0] / n / 255, sum[1] / n / 255, sum[2] / n / 255, sum[3] / n / 255);
-    } catch (e) { /* lecture impossible : valeurs par défaut */ }
     renderer.setRenderTarget(old);
-    m.dispose(); q.geometry.dispose();
+    moyenne(renderer, sc, q, cam); m.dispose(); q.geometry.dispose();
+  }
+  /* moyenne de chaque canal. La valeur de départ (MATU, 04d-look.js) est celle mesurée une fois pour toutes ; la vraie arrive quelques images plus tard, lue sur une
+     réduction de 32 × 32 sans attendre la carte graphique. Avant : 128 lectures d'affilée, qui bloquaient le premier lancement d'une course */
+  function moyenne(renderer, sc, q, cam) {
+    if (!renderer.readRenderTargetPixelsAsync) return;
+    const n = 32, small = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false }), old = renderer.getRenderTarget(), px = new Uint8Array(n * n * 4), m0 = q.material;
+    q.material = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture } }, vertexShader: m0.vertexShader, fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main() { gl_FragColor = texture2D(t, vUv); }', depthTest: false, depthWrite: false, toneMapped: false });
+    renderer.setRenderTarget(small); renderer.render(sc, cam); renderer.setRenderTarget(old); q.material.dispose(); q.material = m0;
+    renderer.readRenderTargetPixelsAsync(small, 0, 0, n, n, px).then(() => {
+      const s = [0, 0, 0, 0]; for (let i = 0; i < px.length; i++) s[i & 3] += px[i]; const k = 1 / (n * n * 255);
+      if (s[0] + s[1] > 0) MATU.uMatMean.value.set(s[0] * k, s[1] * k, s[2] * k, s[3] * k);
+    }).catch(() => {}).finally(() => small.dispose());
   }
   const regen = (renderer) => { if (rt) draw(renderer); };
   /* appelé par Look.apply à chaque changement de niveau ou du réglage Rendu 2027 */
   function apply(G, l) {
     const on = l >= 1;
     MATU.uMat.value = on ? 1 : 0; MATU.uMatRel.value = on && l >= 2 ? (l >= 4 ? 1 : 0.7) : 0;
-    if (on && (!MATU.tMat.value || MATU.tMat.value.anisotropy !== AnisoTex.n)) MATU.tMat.value = texture(G.renderer);
+    if (on && !(G.fond && !MATU.tMat.value) && (!MATU.tMat.value || MATU.tMat.value.anisotropy !== AnisoTex.n)) MATU.tMat.value = texture(G.renderer);
   }
   return { apply, texture, regen };
 })();

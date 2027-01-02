@@ -30,6 +30,10 @@ function translateDom(root) {
     el.setAttribute('aria-label', T(fr));
   }
 }
+/* les phrases anglaises ne sont chargées que pour qui joue en anglais (00a-paquets.js). Celles que le jeu a déjà données lui-même restent les bonnes */
+async function chargeAnglais() {
+  if (Paquets.pret('en')) return; const avant = I18N.en; I18N.en = {}; await Paquets.charge('en'); Object.assign(I18N.en, avant); I18N.vals = null;
+}
 function setLang(l) {
   I18N.lang = l === 'en' ? 'en' : 'fr'; if (I18N.lang === 'en' && !I18N.vals) I18N.vals = new Set(Object.values(I18N.en)); document.documentElement.lang = I18N.lang;
   { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.setAttribute('href', I18N.lang === 'en' ? 'manifest.en.webmanifest' : 'manifest.webmanifest'); }          // audit 6 : application installée en anglais aussi

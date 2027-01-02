@@ -89,6 +89,7 @@ const Skid = (() => {
 const Backfire = (() => {
   const NONE = new Set(['kart', 'mower', 'fe', 'heavy']);          // poids lourds : un diesel ne crache pas de flammes, il fume (06-fx.js)
   const REAR = new Set(['f1', 'fr', 'fs', 'indy', 'hyper', 'proto', 'gp']);          // échappement central et haut (monoplaces, prototypes)
+  const EXH = { sprint: [[0.58, 0.45, -0.42], [-0.58, 0.45, -0.42]], midget: [[-0.5, 0.37, -0.32]], mod: [[0.73, 0.2, -0.62], [-0.73, 0.2, -0.62]] };          // sorties des voitures de terre (05v-terre.js)
   function update(G, dt) {
     const cp = G.camera.position, rnd = Math.random;
     for (const c of G.cars) {
@@ -101,7 +102,7 @@ const Backfire = (() => {
       }
       if (!(c._pop > 0)) continue;
       c._pop -= dt;
-      const sn = Math.sin(c.th), cs = Math.cos(c.th), E = engineAt(c), rz0 = -(c.hl || 2.4) + 0.05, outs = Terre.EXH[c.kind] || (REAR.has(c.kind) ? [[0, Math.max(0.45, E[1] * 0.75)]] : [[0.4, 0.3], [-0.4, 0.3]]);
+      const sn = Math.sin(c.th), cs = Math.cos(c.th), E = engineAt(c), rz0 = -(c.hl || 2.4) + 0.05, outs = EXH[c.kind] || (REAR.has(c.kind) ? [[0, Math.max(0.45, E[1] * 0.75)]] : [[0.4, 0.3], [-0.4, 0.3]]);
       for (const [ox, oy, oz] of outs) {
         if (rnd() < 0.2) continue;
         const rz = oz == null ? rz0 : oz, x = c.x + cs * ox + sn * rz, z = c.z - sn * ox + cs * rz, blue = rnd() < 0.25;

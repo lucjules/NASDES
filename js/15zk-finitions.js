@@ -12,7 +12,7 @@
      quelques mètres de l'objectif n'est plus dessiné (les voitures filmées sont toujours bien plus loin).
    ===================================================================== */
 const Loader = (() => {
-  let el = null, busy = false, input = false, hold = 0, safety = 0, armed = false;
+  let el = null, busy = false, input = false, test = false, hold = 0, safety = 0, armed = false;
   const mark = () => { input = true; setTimeout(() => { input = false; }, 0); };          // vrai pendant le traitement d'un appui (souris, doigt, clavier)
   window.addEventListener('pointerdown', mark, true); window.addEventListener('keydown', mark, true);
   const TIPS = [
@@ -42,7 +42,7 @@ const Loader = (() => {
     dom(); fill(G, pre); $('rlTip').textContent = T('Astuce') + ' · ' + T(TIPS[(Math.random() * TIPS.length) | 0]);
     el.classList.add('on'); busy = true; clearTimeout(safety); safety = setTimeout(() => hide(G), 6000);
   }
-  function hide(G) { if (el) el.classList.remove('on'); busy = false; armed = false; hold = 0; if (G) G._loadHold = false; clearTimeout(safety); }
+  function hide(G) { if (el) el.classList.remove('on'); busy = false; armed = false; test = false; hold = 0; if (G) G._loadHold = false; clearTimeout(safety); }
   /* programmes et textures de toute la scène, même de ce qui est encore caché (mécaniciens, pluie, effets). En Hyper et dans le
      rétroviseur, la scène est dessinée dans une image de travail : la carte graphique y a besoin d'autres programmes que pour l'écran
      (avant : préparés seulement pour l'écran, donc refaits en pleine course) */
@@ -57,14 +57,25 @@ const Loader = (() => {
   /* après la construction : on prépare les effets (compilation) derrière l'écran, puis 3 images dessinées avant de le retirer */
   function after(G) {
     if (armed) return; armed = true; G._loadHold = true; hold = 3; if (el) fill(G, false);
-    requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) prepare(G); if (G.podiumPrepAll) G.podiumPrepAll(); } catch (e) {} try { FarBody.warm(G); } catch (e) { console.warn('voitures lointaines', e); } try { warmDents(G.cars); } catch (e) { console.warn('bosses', e); } });          // R9 : la célébration d'arrivée aussi
+    if (Paquets.enCours) {          // les fichiers de cette course arrivent (00a-paquets.js) : l'écran reste, puis les voitures sont construites
+      test = true; clearTimeout(safety); safety = setTimeout(() => { hide(G); G.toast(T('Connexion lente : la fin du chargement se fait pendant la course.'), 4000); }, 20000);
+      Paquets.calme().then(() => { if (armed) { test = false; clearTimeout(safety); safety = setTimeout(() => hide(G), 6000); suite(G); } }); return;
+    }
+    suite(G);
+  }
+  function suite(G) {
+    requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) prepare(G); if (G.podiumPrepAll) G.podiumPrepAll(); } catch (e) {} try { FarBody.warm(G); } catch (e) { console.warn('voitures lointaines', e); } try { warmDents(G.cars); } catch (e) { console.warn('bosses', e); } });
+    if (G.benchDue()) {          // une seule fois : l'écran reste le temps du test, puis les effets du niveau retenu sont préparés
+      test = true; clearTimeout(safety); safety = setTimeout(() => hide(G), 15000); if (el) $('rlSub').textContent = T('Réglage de l\'image pour ton appareil (une seule fois)…');
+      requestAnimationFrame(() => G.benchFirst().then(() => { if (armed) prepare(G); }).catch((e) => OVALIA_JOURNAL.add('banc graphique : ' + e.message, '15zk-finitions.js')).finally(() => { test = false; hold = Math.max(hold, 3); }));
+    }          // R9 : la célébration d'arrivée aussi
   }
   /* exécute fn après avoir affiché l'écran (deux images : il est vraiment peint avant le gros calcul) */
   function run(G, fn) {
     show(G, true);
     requestAnimationFrame(() => requestAnimationFrame(() => { try { fn(); } catch (e) { hide(G); throw e; } after(G); }));
   }
-  function frame(G) { if (armed && hold > 0 && !(hold === 1 && Comptoir.attend(G)) && --hold === 0) hide(G); }          // soirée en salle : les gens de l'accueil d'abord
+  function frame(G) { if (armed && !test && hold > 0 && !(hold === 1 && Comptoir.attend(G)) && --hold === 0) hide(G); }          // soirée en salle : les gens de l'accueil d'abord
   return { run, show, after, hide, frame, get input() { return input; }, get busy() { return busy; } };
 })();
 
@@ -84,6 +95,7 @@ const Loader = (() => {
   G.finStart = function () {
     const p = this.player; if (p) { p._jump = false; p._gx = null; p._jumpT = null; }
     for (const c of this.cars) if (c.ghostT) { c.ghostT = 0; if (!c.gone) c.group.visible = true; }
+    if (!this.fond) { Paquets.charge(...Paquets.course(Podium.discOf(this))); if (!Loader.busy && Paquets.enCours) Loader.show(this, false); }
     if (Loader.busy) Loader.after(this);
   };
   const rd = G.render; G.render = function () { const r = rd.apply(this, arguments); Loader.frame(this); return r; };

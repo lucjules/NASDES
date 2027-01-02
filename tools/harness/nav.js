@@ -4,13 +4,16 @@
    A. Clavier : chaque entrée de la barre des menus (flèches + Entrée), retour par Échap ; les 7 pages de réglages ;
       une course rapide lancée, mise en pause, abandonnée, puis retour aux menus ; le QG de carrière et ses 7 onglets (Q / E).
    B. Manette (navigator.getGamepads remplacé) : croix, A, B, LB / RB ; icônes de la manette dans le rappel des commandes.
+   C. À égalité : de l'accueil à la voiture qui roule en tournant, avec le clavier seul, la manette seule, puis les doigts sur un téléphone ;
+      un seul bouton répété (Entrée, A) doit suffire une fois entré dans « Course ».
    Aucune souris : seuls des appuis de touches (page.keyboard) ou de boutons de manette simulée.
-   Usage : node tools/harness/nav.js [--lang=fr|en] [--out=fichier.txt] */
+   Usage : node tools/harness/nav.js [--lang=fr|en] [--seul=C] [--out=fichier.txt] */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const LANG = arg('lang', 'fr'), OUT = arg('out', ''), KEY = 'ovalia.save.v3';
 const FIX = path.join(__dirname, 'fixtures', 'saves-v4', 'carriere.json');
 const lines = [], fails = [];
+const SEUL = arg('seul', '');
 const say = (s) => { lines.push(s); console.log(s); };
 const fail = (s) => { fails.push(s); say('  ÉCHEC : ' + s); };
 const base = () => JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, lang: LANG === 'en' ? 2 : 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } });
@@ -242,9 +245,42 @@ async function partB(br) {
   await ctx.close();
 }
 
+async function partC(br, dev) {
+  say('C. De l\'accueil à la piste : ' + dev);
+  const tel = dev === 'doigt';
+  const { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=3', Object.assign({ paquets: 0, storage: { [KEY]: base() }, locale: LANG === 'en' ? 'en-US' : 'fr-FR', init: PAD }, tel ? { viewport: { width: 844, height: 390 }, touch: true, mobile: true } : {}));
+  await until(page, () => Game.titleOpen);
+  const btn = async (i) => { await page.evaluate((i) => { window.__gp.b[i] = true; }, i); await Promise.all([page.waitForTimeout(90), L.frames(page)]); await page.evaluate((i) => { window.__gp.b[i] = false; }, i); await Promise.all([page.waitForTimeout(110), L.frames(page)]); };
+  const DIR = { ArrowUp: 12, ArrowDown: 13, ArrowLeft: 14, ArrowRight: 15 }, pad = dev === 'manette';
+  const press = (k) => pad ? btn(DIR[k]) : page.keyboard.press(k), ok = () => pad ? btn(0) : page.keyboard.press('Enter');
+  const tap = async (q) => { for (const e of await page.$$(q)) if (await e.isVisible()) { await e.tap(); return true; } return false; };
+  if (pad) await page.evaluate(() => { window.__gp.on = true; const e = new Event('gamepadconnected'); e.gamepad = navigator.getGamepads()[0]; window.dispatchEvent(e); });
+  if (tel) await tap('#tQuick'); else { await press('ArrowDown'); if (!(await reach(page, '#tQuick', press))) fail(dev + ' : « Course » jamais atteint'); await ok(); }
+  if (!(await until(page, () => Game.quickOpen))) fail(dev + ' : « Course » ne s\'ouvre pas');
+  let n = 0;
+  while (n++ < 9 && await page.evaluate(() => Game.quickOpen)) {
+    await page.waitForTimeout(350);
+    if (tel) await tap('#quick [data-q=next]') || await tap('#quick .qgo') || await tap('#quick [data-q=go]') || await tap('#quick [data-q="mode:race"]'); else await ok();
+  }
+  const on = await until(page, () => { const l = document.getElementById('raceLoad'); return !Game.quickOpen && !Game.fond && Game.race.state !== 'menu' && !(l && l.classList.contains('on')); }, 20000);
+  if (!on) { fail(dev + ' : la course ne part pas (' + JSON.stringify(await st(page)) + ')'); await ctx.close(); return; }
+  await page.evaluate(() => { if (Game.race.state === 'qualy' && Game.qualySkip) Game.qualySkip(); Game.race.state = 'green'; Game.race.greenTime = 0; });
+  if (pad) await page.evaluate(() => { window.__gp.b[7] = true; window.__gp.ax[0] = -0.6; });
+  else if (!tel) { await page.keyboard.down('KeyW'); await page.keyboard.down('KeyA'); }
+  else {
+    const c = await ctx.newCDPSession(page), P = await page.evaluate(() => ['btnGas', 'wheel'].map((i) => { const q = document.getElementById(i).getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 - (i === 'wheel' ? q.height / 3 : 0), r: q.width / 3 }; }));
+    await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: P[0].x, y: P[0].y, id: 1 }, { x: P[1].x, y: P[1].y, id: 2 }] });
+    await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: P[0].x, y: P[0].y, id: 1 }, { x: P[1].x - P[1].r, y: P[1].y + P[1].r, id: 2 }] });
+  }
+  if (!(await until(page, () => Game.player.vf > 3 && Math.abs(Input.state.steer) > 0.2))) fail(dev + ' : la voiture n\'avance pas ou ne tourne pas');
+  say('  ' + n + ' appuis · ' + await page.evaluate(() => 'vitesse ' + Game.player.vf.toFixed(1) + ' m/s, volant ' + Input.state.steer.toFixed(2)));
+  if (errs.length) fail('erreurs de page : ' + errs.slice(0, 3).join(' ; '));
+  await ctx.close();
+}
+
 (async () => {
   const t0 = Date.now(), br = await L.browser();
-  try { await partA(br); await partB(br); } catch (e) { fail('exception : ' + (e && e.stack || e)); }
+  try { if (SEUL !== 'C') { await partA(br); await partB(br); } for (const d of ['clavier', 'manette', 'doigt']) await partC(br, d); } catch (e) { fail('exception : ' + (e && e.stack || e)); }
   await br.close();
   say(fails.length ? fails.length + ' ÉCHEC(S) · ' + Math.round((Date.now() - t0) / 1000) + ' s' : 'TOUT PASSE · ' + Math.round((Date.now() - t0) / 1000) + ' s');
   if (OUT) fs.writeFileSync(OUT, lines.join('\n') + '\n');

@@ -104,7 +104,7 @@ const Decor = (() => {
   }
   /* (re)construit le décor Hyper Max quand le circuit change ; caché hors Hyper Max (on ne reconstruit pas pour passer d'Hyper à Hyper Max) */
   function sync(G) {
-    if (!G.envGroup || !Track.def) return;
+    if (!G.envGroup || !Track.def || G.fond) return;
     const want = G.sceneryLevel && G.sceneryLevel() >= 3, key = Track.def.id + '|' + (G.trackId || '') + '|' + (Track.total | 0) + '|' + (G.worldLevel || 0) + '|' + (G.pitKey || '');
     if (!want) { if (group) group.visible = false; return; }
     if (key !== built || !group || !group.parent) {

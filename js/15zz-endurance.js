@@ -58,11 +58,11 @@ const Endu = (() => {
     /* classes plus rapides que la tienne (front) : devant sur la grille, numérotées en négatif (le plus petit numéro est le plus rapide) */
     const fr = list.filter((x) => x.front); let at = 0;
     const oth = grid.filter((q) => q !== Gm.player), mel = oth.map((c, i) => [c, i * 5 % oth.length + i / 100]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);          // prises dans toute la grille : il reste des voitures de ta classe devant toi
-    fr.forEach((x, k) => { const D2 = DISC[x.disc], n = Math.round(grid.length * x.share); for (const c of mel.slice(at, at + n)) { c.cls = k - fr.length; rebuildCar(c, D2.body); reDiscipline(c, D, D2); } at += n; });
+    fr.forEach((x, k) => { const D2 = DISC[x.disc], n = Math.round(grid.length * x.share); for (const c of mel.slice(at, at + n)) { c.cls = k - fr.length; Gm.habille(c, D2.body); reDiscipline(c, D, D2); } at += n; });
     if (fr.length) { const L = grid.filter((c) => c.cls < 0).concat(grid.filter((c) => !(c.cls < 0))); L.forEach((c, k) => { Starts.put(Gm, c, k); c.rank = k + 1; }); }
     for (let k = list.length - 1; k >= 0; k--) {
       const D2 = DISC[list[k].disc], n = Math.round(grid.length * list[k].share); if (!D2 || list[k].front) continue;
-      for (const c of grid.slice(Math.max(1, end - n), end)) { if (c === Gm.player) continue; c.cls = k + 1; if ((c.kind || 'stock') !== D2.body || c.mdl !== Modeles.forCar(D2.body, c, Gm) || c.lod !== CarLOD.of(c)) rebuildCar(c, D2.body); reDiscipline(c, D, D2); }
+      for (const c of grid.slice(Math.max(1, end - n), end)) { if (c === Gm.player) continue; c.cls = k + 1; if ((c.kind || 'stock') !== D2.body || c.mdl !== Modeles.forCar(D2.body, c, Gm) || c.lod !== CarLOD.of(c)) Gm.habille(c, D2.body); reDiscipline(c, D, D2); }
       end = Math.max(1, end - n);
     }
   }

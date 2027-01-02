@@ -56,7 +56,7 @@ function applyDiscipline(car, d) {
 
 /* ---------- silhouettes : même découpage en pièces (1 aileron, 2 lame avant, 3-4 rétroviseurs), mêmes roues ---------- */
 function buildBody(kind, bodyHex, accentHex, lv) {
-  lv = lv || {}; if (Terre.has(kind)) return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
+  lv = lv || {}; if (Paquets.forme(kind) === 'terre') return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
   return Modeles.build(kind, bodyHex, accentHex, lv) || buildCarGeometry(bodyHex, accentHex, lv);          // voitures à carrosserie creuse et autres modèles (05s-modeles.js), sinon la voiture d'origine
 }
 /* numéros sur les flancs et le toit, adaptés à la silhouette.
@@ -154,7 +154,9 @@ function fitDecals(dg, body, wheels) {
 function rebuildCar(car, kind, lv) {
   /* car.pivot.scale : le mini-kart est le même kart, plus petit (KARTS[].k, 05t-kart.js) */
   car.mdl = lv && lv.mdl != null ? Modeles.any(kind, lv.mdl) : Modeles.forCar(kind, car, Game);          // modèle de la catégorie (05s-modeles.js)
-  CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, Object.assign(lv ? {} : teamLook(car), lv, car.mdl ? { mdl: car.mdl } : car.fk ? { fk: car.fk } : null)); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
+  /* la forme n'est pas encore chargée (00a-paquets.js) : une voiture vide, refaite dès que le fichier est là, sauf si elle a changé entre-temps */
+  const P = Paquets.forme(kind, car.mdl), la = Paquets.pret(P), a = car.attend = la ? null : {}; car.vide = !la; if (!la) Paquets.charge(P).then(() => { if (car.attend === a) rebuildCar(car, kind, lv); });
+  CarFinish.begin(kind, car.comp); let g; try { g = !la ? carVide() : buildBody(kind, car.color, car.accent, Object.assign(lv ? {} : teamLook(car), lv, car.mdl ? { mdl: car.mdl } : car.fk ? { fk: car.fk } : null)); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
   CarFinish.prep(g); car._bandComp = car.comp; car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
   car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num, car.mdl); fitDecals(car.decals.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null); car.kind = kind || 'stock'; setVehDim(car, car.kind); if (car.pivot) car.pivot.scale.setScalar(car.kind === 'kart' && car.mdl > 0 && KARTS[car.mdl - 1] && KARTS[car.mdl - 1].k || 1); { const bg = brakeGeoFor(car.kind, car.mdl); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;

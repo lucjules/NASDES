@@ -157,7 +157,8 @@ const Podium = (() => {
 
   /* ---------- préparation ---------- */
   const discOf = (G) => (G.curDisc && G.curDisc.id) || 'stock';
-  const ficheOf = (G) => ARRIVEES[discOf(G)] || ARRIVEES.stock;
+  const la = (G) => Paquets.pret('gestes', Paquets.arrivee(discOf(G)));          // les fichiers de cette arrivée sont chargés (00a-paquets.js ; demandés au départ : finStart, 15zk-finitions.js)
+  const ficheOf = (G) => (la(G) ? ARRIVEES[discOf(G)] || ARRIVEES.stock : null);
   /* un pilote de la course (Profils, 06j-profils.js) : toi tel que tu t'es créé, les autres d'après leur nom ; la combinaison est celle de leur voiture. D.pilote(fiche, voiture) retouche */
   const SOBRES = new Set(['late', 'retro']);          // tenues sans logos
   function fiche(G, c, second) {
@@ -178,10 +179,10 @@ const Podium = (() => {
   }
   /* les programmes graphiques, compilés avec les lumières de la vraie scène */
   function warm(G) { try { stage.visible = K.g.visible = true; if (FL) FL.g.visible = true; const L = gens.concat(drv).filter((g) => g.p); for (const g of L) g.p.root.visible = true; G.renderer.compile(stage, G.camera, G.scene); for (const g of L) g.p.root.visible = false; } catch (e) { console.warn(e); } K.g.visible = stage.visible = false; if (FL) FL.g.visible = false; }
-  function pending(G) { return on ? false : key !== keyOf(G) || !doneBase(); }
+  function pending(G) { return on || !la(G) ? false : key !== keyOf(G) || !doneBase(); }
   /* ce qui dépend du classement : les autres pilotes du podium et les voitures ; rend vrai quand tout est prêt */
   function finishStep(G, list, mi) {
-    if (pending(G)) { prepStep(G, true); return false; }
+    if (!la(G)) return false; if (pending(G)) { prepStep(G, true); return false; }
     if (mi >= 0) for (const c of list) if (c !== G.player && !drv.some((d) => d.c === c)) { const p = person(fiche(G, c)); if (p) { p.lod(C.fin ? 1 : 2); stage.add(p.root); } drv.push({ c, p }); return false; }
     if (mi >= 0 && D.duo) for (const c of list) if (!duo.some((d) => d.c === c)) { const p = person(fiche(G, c, true)); if (p) { p.lod(C.fin ? 1 : 2); stage.add(p.root); } duo.push({ c, p }); return false; }
     const V = mi >= 0 ? (D.voitures ? D.voitures(Object.assign(C, { top: list, mi, n: list.length })) : []) : [{ i: 0 }].concat(G.player.out && !G.player.finished ? [] : [{ i: 0, pilote: 1 }]);
@@ -249,13 +250,13 @@ const Podium = (() => {
     const Q = D && C && C.podium && (typeof D.lampes === 'function' ? D.lampes(C) : D.lampes), P = Q && Q.places || LP, H = Q && Q.o || [0, 0, 0], face = L.filter((s, i) => !ARR(i)).length;
     L.forEach((s, i) => { const q = P[i % P.length], b = ARR(i); s.color.setHex(b ? (Q && Q.dos) || 0xbfd4ff : (Q && Q.face) || 0xffeacb); s.intensity = LUX * (b ? 0.26 : 0.62 / face) * ((Q && Q.k) || 1); s.position.copy(stage.localToWorld(v1.set(q[0] + H[0], q[1] + H[1], q[2] + H[2]))); s.target.position.copy(stage.localToWorld(v1.set(q[3] + H[0], q[4] + H[1], q[5] + H[2]))); s.target.updateMatrixWorld(); });
   }
-  return { prepStep, pending, end, update, start, frame, finishStep, lamps, clear, park, construit, ficheOf, fiche, Fx: FXK, stage, get scene() { return on; }, get dedans() { return !!(on && C.podium && D.dedans && D.dedans(C)); }, get on() { return on; }, get style() { return style; }, get t() { return t; }, get T() { return C ? C.T : 0; }, get C() { return C; }, get prepMs() { return prepMs.slice(); }, get focus() { return stage.position; }, kitRetour(f) { KR = Fete.kit(C.fin); f(KR); KR.done(); stage.add(KR.g); return KR; } };
+  return { la, prepStep, pending, end, update, start, frame, finishStep, lamps, clear, park, construit, discOf, ficheOf, fiche, Fx: FXK, stage, get scene() { return on; }, get dedans() { return !!(on && C.podium && D.dedans && D.dedans(C)); }, get on() { return on; }, get style() { return style; }, get t() { return t; }, get T() { return C ? C.T : 0; }, get C() { return C; }, get prepMs() { return prepMs.slice(); }, get focus() { return stage.position; }, kitRetour(f) { KR = Fete.kit(C.fin); f(KR); KR.done(); stage.add(KR.g); return KR; } };
 })();
 
 {
   const G = Game;
   /* nouvelle course (Game.startRace) : traces effacées, scène refermée ; le corps des personnages se charge en fond */
-  G.extrasStart = function () { Podium.end(); Comptoir.end(); Perso.load(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
+  G.extrasStart = function () { Podium.end(); Comptoir.end(); if (!this.fond) Perso.load(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
   const podOk = (g) => { const sp = g.special; return !Duo.on && !Soiree.now() && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= min3(g); };
   /* tout d'un coup, caché par l'écran de chargement (15zk-finitions.js) */
   G.podiumPrepAll = function () { let n = 0; while (podOk(this) && Podium.pending(this) && n++ < 80) Podium.prepStep(this, true); };
@@ -270,7 +271,7 @@ const Podium = (() => {
   function arrivee(g, late) {
     const R = g.race, p = g.player, top = classe(g, arrives(g)).slice(0, 3), me = top.includes(p) && !(p.out && !p.finished), skip = top.length < min3(g) || sansFete(g); let pret = true;
     if (!skip && R.endT > 0.6 && late > 0.12) { g._podPrepT = g.time; pret = Podium.finishStep(g, top, me ? top.indexOf(p) : -1); }
-    if (R.endT > (pret ? 2.6 : 4.5)) { g._podDone = true; if (!skip) Podium.start(g, top, me); }
+    if (R.endT > (pret ? 2.6 : 4.5)) { g._podDone = true; if (!skip && Podium.la(g)) Podium.start(g, top, me); }
   }
   G.podiumTick = function (dt) {
     const R = this.race, late = this.time - (this._podPrepT || 0);
