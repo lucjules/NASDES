@@ -67,6 +67,8 @@ Avant : 55 minutes sur `main`, 25 à 46 minutes pour une branche.
 | `--use-angle=swiftshader` faisait dessiner toute la page par la carte graphique simulée | option retirée, la 3D reste dessinée par SwiftShader |
 | Machines x64 | machines ARM de GitHub (`ubuntu-26.04-arm`), gratuites pour un dépôt public |
 
+Résultat du premier passage complet sur `main` : 23 minutes au lieu de 55, sans rien sauter et avec les anciennes durées.
+
 Mesuré sur GitHub le 2 janvier 2027 (trois bancs à la fois) :
 
 | Banc | x64 | x64 sans `--use-angle` | ARM | Mac |

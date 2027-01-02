@@ -12,7 +12,7 @@ chaque envoi (`.github/workflows/bancs.yml`) : onglet Actions du dépôt, « Ban
 
 | Outil | Ce qu'il fait | Exemple |
 |---|---|---|
-| `tout.js` | audit 8 (lot I) : tous les bancs qui rendent un verdict, répartis sur 18 machines GitHub (`--tranche`), ou limités aux fichiers changés (`--modifies`), avec temps limite, journaux, captures et bilan ; les bancs sensibles à la charge passent seuls ; `--long` ajoute les bancs longs | `node tools/harness/tout.js --groupes=base,course --par=3` |
+| `tout.js` | audit 8 (lot I) : tous les bancs qui rendent un verdict, répartis sur les machines libres de GitHub (`--plan`, `memo.js`), ou limités aux fichiers changés (`--modifies`), avec temps limite, journaux, captures et bilan ; les bancs sensibles à la charge passent seuls ; `--long` ajoute les bancs longs | `node tools/harness/tout.js --groupes=base,course --par=3` |
 | `grille.js` | la grille habitée (docs/GRILLE.md) dans les 25 sports : du monde autour de chaque voiture, personne dans une voiture, piste libre au départ, tour de lancement passé, même course au bit près | `node tools/harness/grille.js --only=kart,gp --shots=dossier --lv=6` |
 | `versions.js` | miroir et sens inverse (docs/VERSIONS.md) : 87 circuits relus à l'envers, cadenas et victoire, sauvegarde, 205 tracés (fermeture, longueur, choix), image et volant, six courses | `node tools/harness/versions.js` |
 | `ciel.js` | la pluie variable tombe pendant la course et est toujours annoncée, le ciel se couvre avant ; l'heure avance dans les longues courses (docs/CIEL.md) | `node tools/harness/ciel.js` |
