@@ -20,7 +20,8 @@ async function race(page, o) {
   /* départ et course d'un seul trait : entre deux appels, la boucle d'affichage du jeu ferait avancer la voiture de quelques images de plus, selon
      la vitesse de la machine ; les tours changeaient d'un essai à l'autre, et un virage à peine freiné entrait ou non dans la liste des fautes */
   const err = await page.evaluate((o) => {
-    const G = NASDES.Game; if (Telem.open) Telem.hide(); G.hideTitle(); G.endSpecial(); G.setMode('quick'); if (o.phys != null) G.profile.opt.phys = o.phys; G.trackOverride = o.track; G.raceDiscId = o.disc;
+    const G = NASDES.Game; if (Telem.open) Telem.hide(); G.hideTitle(); G.endSpecial(); G.setMode('quick'); if (o.phys != null) G.profile.opt.phys = o.phys; if (o.solo) G.profile.opt.vif = 0;          // tours comparés un à un : le circuit ne bouge pas entre deux
+    G.trackOverride = o.track; G.raceDiscId = o.disc;
     G.startRace(o.seed || 5); G.race.laps = o.laps || 5; G.race.state = 'menu'; G.beginRace(); if (typeof Tele !== 'undefined') Tele.skip();
     const p = G.player; if (o.solo) for (const c of G.cars) if (c !== p) { c.gone = c.out = c.absent = true; c.group.visible = false; }
     AI.make(p, G.rng, 0, false);

@@ -1505,7 +1505,9 @@ const Game = {
     }
     const idx = Math.floor(c.dist / Track.total);
     if (idx > c.lapIdx) {
-      const tCross = this.time - dt * (c.dist - idx * Track.total) / Math.max(1e-6, c.dist - prev);
+      const saut = c.dist - idx * Track.total > c.dist - prev + 1;          // distance donnée d'un coup (tour rendu, reprise après un drapeau rouge) : la ligne n'a pas été franchie à ce pas. Sans ce contrôle, le tour valait des centaines de secondes, même négatives
+      if (saut) c.lapPart = true;
+      const tCross = saut ? this.time : this.time - dt * (c.dist - idx * Track.total) / Math.max(1e-6, c.dist - prev);
       if (idx >= 1 && !c.lapPart && !c.finished) {          // le tour de rentrée ne compte pas : le vainqueur y prenait le « meilleur tour » après l'arrivée (pas le bout de tour entre le drapeau vert d'un départ lancé et la ligne : 15n-race.js)
         c.lastLap = tCross - c.lapStart;
         const lapBad = !!c._lapBad; c._lapBad = false;          // A38 : tour annulé (limites de piste) : ni meilleur tour, ni record, ni fantôme
@@ -1517,7 +1519,7 @@ const Game = {
       }
       if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8 * FUEL.k) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; }
       if (Phys.fuel) c.fuelAtLap = c.fuel;          // aussi au premier passage d'un départ lancé : sinon le tour suivant comptait double (1,8 tour affiché avec de quoi en faire 3,5)
-      c.lapStart = tCross; c.lapIdx = idx; c.lapPart = false;
+      c.lapStart = tCross; c.lapIdx = idx; c.lapPart = saut;
       if (R.stages && R.stageNo < R.stages.length && idx >= R.stages[R.stageNo] && R.state === 'green') Rules.stageEnd(this, R.stageNo++);      // fin de manche (le premier à boucler ce tour est le leader)
       if (idx >= R.laps && !c.finished && R.flag === 'yellow' && R.cphase && R.finishCount === 0 && (R.gwc || 0) < 3 && this.profile.opt.stages !== 2 && Rules.stageSeries(this)) {      // pas d'arrivée sous neutralisation : prolongation
         R.laps++; R.gwc = (R.gwc || 0) + 1; this.flagBanner = { txt: 'PROLONGATION', cls: 'yel', until: this.time + 2.5 }; this.toast('Prolongation : il faudra 2 tours en vert', 2600);
