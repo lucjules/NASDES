@@ -43,7 +43,7 @@ const Game = {
       const R = this.race;
       if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || (R.state === 'qualy' && this.qualy && (this.qualy.phase === 'over' || this.qualy.phase === 'break' || this.qualy.phase === 'garage'))) { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé (et pendant l'écran de la grille après les qualifications)
       const I = Input.state;
-      raw.steer = I.steer; raw.brk = I.brake; raw.thr = (this.profile.opt.autogas || (this.profile.opt.onehand && I.touch)) && !I.brake ? 1 : I.throttle;
+      raw.steer = I.steer * Miroir.s; raw.brk = I.brake; raw.thr = (this.profile.opt.autogas || (this.profile.opt.onehand && I.touch)) && !I.brake ? 1 : I.throttle;
       Assist.apply(car, raw, dt || 1 / 60, assisted);
       const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
       PitPlay.limit(car, assisted);
@@ -236,6 +236,7 @@ const Game = {
     const D = this.curDisc = Epoques.disc(career ? catDisc(this.career) : sp && !this.raceDiscId ? DISC.stock : DISC[this.raceDiscId] || DISCIPLINES[this.profile.opt.disc] || DISC.stock);      // carrière : la discipline de sa catégorie
     let tid = career ? this.venue.track : (this.qm && this.qm.trk) || (this.trackOverride || TRACK_ORDER[this.profile.opt.track]);
     if (!career && !(this.qm && this.qm.id === 'inv') && !trackOk(D, tid)) { tid = D.tracks[0]; this.toast(T('{d} : circuit remplacé par {t}', { d: T(D.name), t: T(TRACKS[tid].name) }), 2600); }
+    if (!career && !sp && !this.netRun && !this.champRun && (!this.qm || this.qm.id === 'elim' || this.qm.id === 'fun' || (this.qm.id === 'soir' && !this.qm.car)) && !TRACKS[tid].ver && Save.quick.last.ver) tid = Versions.key({ track: tid, ver: Save.quick.last.ver });          // à l'envers, en miroir (05se-versions.js)
     PitLayout.want = { disc: D.id, n: Rules.fieldSize(this, tid) };                              // stands adaptés à la catégorie et au plateau (03b-pits.js)
     this.setTrack(tid);
     const tdef = Track.def;
@@ -409,7 +410,7 @@ const Game = {
   /* aspiration : derrière une voiture, à moins de ~30 m (36 m en superspeedway) et dans son axe ; les trains de voitures vont plus vite ;
      une voiture collée au pare-chocs de celle de devant la pousse (poussette) : le duo gagne de la vitesse */
   updateDraft(dt) {
-    const k = 1 - Math.exp(-dt * 2.5), rng = PH.draftRange * (Track.def.id === 'super' ? 1.2 : 1), span = rng - 4.5;
+    const k = 1 - Math.exp(-dt * 2.5), rng = PH.draftRange * (Track.lieuId === 'super' ? 1.2 : 1), span = rng - 4.5;
     for (const c of this.cars) {
       c._d = 0; c._ahead = null; c.push = 0; c.tail = 0;
       if (c.gone || c.vf <= 25 || c.flip) continue;
@@ -944,7 +945,7 @@ const Game = {
     if (cr) { const soft = (k, th) => { const base = B[k] * KL[k], f = car.P[k] / base - 1; if (f > th) car.P[k] = base * (1 + th + (f - th) * 0.4); };
       soft('vMax', 0.06); soft('accel', 0.18); soft('grip', 0.06); soft('brake', 0.06);
       car.P.wear = Math.max(0.45 * KL.wear, car.P.wear); car.P.armor = Math.max(0.45, car.P.armor); }
-    if (cr) { Career2.applySkills(cr, car.P); car.P.fragile = (car.P.fragile || 1) * (dv.fragile || 1); } setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); if (car.lest) car.mass += car.lest * rm; car.inertia = carInertia(car);
+    if (cr) { Career2.applySkills(cr, car.P); car.P.fragile = (car.P.fragile || 1) * (dv.fragile || 1); } setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); if (car.lest) car.mass += car.lest * (D0 && REAL[D0.id] ? clamp(REAL[D0.id].m / CFG.car.mass, 0.05, 2) : rm); car.inertia = carInertia(car);
     car.fx = Sport.of(this).fx; if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
     if (this.curDisc) applyDiscipline(car, this.curDisc);
     /* audit 8 (lot A2) : en carrière, la voiture de ton écurie, avec ses qualités et son défaut ; en course rapide avec des voitures
@@ -1096,7 +1097,7 @@ const Game = {
     const st = pr.stats; st.races++; st.earned += total; st.passes += this.passes;
     if (out) st.dnf++; else { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
     if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
-    this.checkTrophies(cs, rank, out, p);
+    this.checkTrophies(cs, rank, out, p); if (rank === 1 && !out) this.ouvreMiroir();
     this.persist();
     this.report = { career: cs, journal: news, tour: tour ? { r: tour.r, foe: this.cars[tour.foe].name, won: tour.won } : null, rivalPay, rank, out, retired: p.retired, payPos, passes: this.passes, passPay, sponsors: this.sponsors.map((o) => ({ brand: o.brand, text: o.text, reward: o.reward, done: o.done })), sponsorPay, total, spent: this.raceSpent, money: pr.money };
     this.careerAfter();
@@ -1804,7 +1805,7 @@ const Game = {
   },
   render() {
     if (this.careersOpen || this.settingsOpen || (this.quickOpen && !this.qStage())) return;           // écrans opaques : inutile de dessiner la scène en dessous
-    const cam = this.camera, p = this.player;
+    const cam = this.camera, p = this.player; Miroir.regle(!!Track.def.flip && !Showroom.montre(this));          // version en miroir : l'image est retournée (02c-miroir.js)
     if (Podium.scene) Podium.frame(cam); else if (Photo.on) Photo.apply(cam); else Vues.frame();
     this.sky.position.copy(cam.position);
     { const el = $('speedfx'), sf = this.profile.opt.sfx, v = Math.hypot(p.vx, p.vz), on = sf > 0 && !this.profile.opt.motion && !this.paused && !Photo.on && !Replay.on.v && (this.race.state === 'green' || this.race.state === 'finished') && !this.overlayOpen();

@@ -14,6 +14,7 @@ for (const id in TRACKS) if (TRACKS[id].field && FIELD[id] == null) FIELD[id] = 
    (jamais moins de dix, sauf si le sport en a moins). Un ovale, une piste de terre ou de karting garde sa limite (FIELD). k : catégorie, ou objet DISC */
 const GRID_REAL = { stock: 36, truck: 36, retro: 36, late: 26, legends: 24, smod: 24, indy: 27, gt: 30, hyper: 30, proto: 30, gp: 22, fesp: 22, fe: 22, freg: 30, tour: 26, heavy: 16, kart: 24, midget: 24, sprint: 24, dirt: 24, rx: 6 };
 function gridAuto(k, tid) {
+  tid = Versions.base(tid) || tid;
   const D = k && typeof k === 'object' ? k : DISC[(CAT[k] || {}).disc] || DISC[k] || {}, t = TRACKS[tid] || {}, lim = FIELD[tid] || 22,
     route = !t.dirt && tid !== 'eight' && D.id !== 'kart' && D.id !== 'rx' && (t.segs || []).some((q) => q[0] !== 'S' && q[1] < 0);          // circuit routier : 60 m par voiture ; ovale, terre, karting : la limite du circuit
   let n = Math.min(GRID_REAL[D.id] || D.fieldDef || lim, D.field || 36, route ? Math.max(8, Math.floor((t.len || 1300) / 60)) : lim, CFG.race.maxCars || 36);
@@ -36,8 +37,8 @@ function lapRef(t, k) {
    Circuit de l'éditeur : l'écart habituel de la catégorie avec lapRef */
 const _tourK = {};
 function lapReal(t, k, ph = Phys.mode | 0) {
-  const id = k && typeof k === 'object' ? k.id : k, di = id && CAT[id] ? CAT[id].disc : id || 'stock', T0 = TOURS[di] || TOURS.stock || {}, tid = typeof t === 'string' ? t : Object.keys(T0).find((x) => TRACKS[x] === t);
-  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di, tid) : 0;
+  const id = k && typeof k === 'object' ? k.id : k, di = id && CAT[id] ? CAT[id].disc : id || 'stock', T0 = TOURS[di] || TOURS.stock || {}, tid = Versions.base(t), vd = typeof t === 'string' ? TRACKS[t] : t;
+  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di, tid) * ((vd && vd.tourK) || 1) : 0;          // tourK : tracé plus court ou plus long que l'original (05se-versions.js)
   if (!v) {
     if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di, x) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
     v = lapRef(t, k) * _tourK[di];
@@ -152,7 +153,7 @@ const Rules = {
   /* même calcul que setupField (et la limite de la catégorie, 15p), mais avant de charger le circuit : sert à dessiner le bon nombre de boîtes */
   fieldSize(G, tid) {
     const sp = G.special, len = G.cars.length; if (sp && sp.id === 'rejeu') return clamp(sp.n | 0, 1, len);          // replay gardé : les stands de la course filmée
-    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && (Save.quick.last.field || gridAuto(G.curDisc || DISC.stock, tid))) || (G.curDisc && G.curDisc.fieldDef) || FIELD[tid] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
+    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && (Save.quick.last.field || gridAuto(G.curDisc || DISC.stock, tid))) || (G.curDisc && G.curDisc.fieldDef) || FIELD[Versions.base(tid)] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
     const D = G.curDisc; if (D && D.field && (!sp || sp.id !== 'duo')) n = Math.min(n, D.field);
     if (sp && sp.id === 'ta') n = 1;
     return Math.max(1, n);
@@ -161,7 +162,7 @@ const Rules = {
     if (G.qm || KartFun.active()) return G.qmLaps();
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
     if (career) { const w = G.wkRun; return w && w.dist ? Math.max(3, Math.round(G.venue.laps * w.dist)) : G.venue.laps; }          // carrière : tours de la manche ; R4 : course sprint plus courte (distance du format de la série)
-    if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));
+    if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.lieuId] || 200) * D.pct / 100));
     return lapsForMin(D.min, tdef, G.curDisc);
   },
   /* manches et prolongation : règles des séries de stock-cars (NASCAR) seulement ; ni en karting, ni en monoplace, ni en endurance */

@@ -265,7 +265,7 @@ const Report = (() => {
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const x = cv.getContext('2d');
         x.fillStyle = '#0b1020'; x.fillRect(0, 0, w, h);
-        x.drawImage(src, 0, 0, w, h);
+        x.save(); if (Miroir.on) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(src, 0, 0, w, h); x.restore();
         drawHud(x, w, h, car, pn);
         const mm = $id('minimap');
         if (mm && mm.width > 10 && mm.height > 10) {

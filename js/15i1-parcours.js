@@ -165,7 +165,7 @@ Object.assign(Game, {
   /* ---------- 3. le circuit ---------- */
   qkTrack(q) {
     const id = QMem.trackKey(q), d = TRACKS[id] || TRACKS[q.track], b = QMem.of(q, this.qTab === 'fun'), V = this.qVariants(q);
-    return '<div class="qmain"><div class="qtracks">' + this.qTracks(q) + '</div></div><div class="qside">' + '<div class="qprev">' + trackSvg(id, 'trk big') + '</div><div class="qpname">' + escH(T(d.name)) + '</div><div class="qpsub">' + (d.len ? fmtKm(d.len) : '') + (d.user ? ' · ' + T('dessiné par toi') : '') + '</div>' + V +
+    return '<div class="qmain"><div class="qtracks">' + this.qTracks(q) + '</div></div><div class="qside">' + '<div class="qprev">' + trackSvg(id, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[q.track].name)) + '</div><div class="qpsub">' + (d.len ? fmtKm(d.len) : '') + (d.user ? ' · ' + T('dessiné par toi') : '') + '</div>' + V +
       '<div class="qrecs">' + (b ? '<div><small>' + T('Meilleure place') + '</small><b>' + (b[2] ? ord(b[2]) : '—') + '</b></div><div><small>' + T('Meilleur tour') + '</small><b>' + (b[3] ? fmtTime(b[3]) : '—') + '</b></div>' : '<div class="qnote">' + T('Jamais couru avec cette voiture.') + '</div>') + '</div>' + (this.qTab === 'tt' ? this.qMedals(q) : '') +
       (this.qTab === 'hall' ? '' : '<div class="qmore" data-q="editor" role="button">' + T('Dessiner mon circuit') + ' ▸</div>') + '<div class="qnxt"><div class="btn alt" data-q="go" role="button">' + T('PARTIR TOUT DE SUITE') + '</div>' + this.qBtn('next', T('OPTIONS')) + '</div></div>';
   },
@@ -174,7 +174,7 @@ Object.assign(Game, {
     if (typeof Versions === 'undefined') return '';
     return [['ver', 'Sens', 'list', [q.track, q.cat, q.trace]], ['trace', 'Tracé', 'traces', [q.track, q.cat]], ['surf', 'Surface', 'surfaces', [q.track, q.cat]]].map(([k, n, fn, a]) => {
       const L = Versions[fn] ? Versions[fn](...a) : []; if (!L || L.length < 2) return ''; const c = L.find((x) => x.id === (q[k] || '')) || L[0];
-      return this.qSection(T(n), '<div class="qchips">' + L.map((x) => '<div class="chip' + (x === c ? ' on' : '') + (x.locked ? ' off' : '') + '" data-q="' + k + ':' + x.id + '" role="button" title="' + escH(x.why ? T(x.why) : T(x.name)) + '">' + (x.locked ? ICON.lock : '') + escH(T(x.short || x.name)) + '</div>').join('') + '</div>');
+      return this.qSection(T(n), '<div class="qchips">' + L.map((x) => '<div class="chip' + (x === c ? ' on' : '') + (x.locked ? ' off' : '') + '" data-q="' + k + ':' + x.id + '" role="button" title="' + escH(x.why ? T(x.why) : T(x.name)) + '">' + (x.locked ? ICON.lock : '') + escH(T(x.short || x.name)) + '</div>').join('') + '</div>' + (L.some((x) => x.locked) ? '<div class="qnote">' + escH(T(L.find((x) => x.locked).name) + ' : ' + T(L.find((x) => x.locked).why).toLowerCase()) + '</div>' : ''));
     }).join('');
   },
   qMedals(q) {

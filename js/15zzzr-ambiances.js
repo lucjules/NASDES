@@ -30,7 +30,7 @@ const Ambiances = (() => {
   /* derrière la barrière, du côté sd (1 : intérieur, -1 : extérieur), à d mètres d'elle */
   const derriere = (s, sd, d) => (sd > 0 ? Math.max(Track.HW + 2, Barriers.inner(Track.wrap(s))) + d : Math.min(-Track.HW - 2, Barriers.outer(Track.wrap(s))) - d);
   /* une toile peinte (banderole, panneau) ; draw(g, w, h) */
-  function toile(w, h, pw, ph, draw, two) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), own(new THREE.MeshLambertMaterial({ map: srgbTex(new THREE.CanvasTexture(c)), side: two ? THREE.DoubleSide : THREE.FrontSide }))); grp.add(m); return m; }
+  function toile(w, h, pw, ph, draw, two) { const c = document.createElement('canvas'); c.width = w; c.height = h; Miroir.nu(() => draw(c.getContext('2d'), w, h)); const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), own(new THREE.MeshLambertMaterial({ map: Miroir.suivi(c, srgbTex(new THREE.CanvasTexture(c))), side: two ? THREE.DoubleSide : THREE.FrontSide }))); grp.add(m); return m; }
 
   /* ---------- les morceaux ---------- */
   const PIECES = {
@@ -175,7 +175,7 @@ const Ambiances = (() => {
       { const B = new GeoBuilder(), a = at(s0 - 4.1, lat - 3.4, 0.5), b = at(s0 + 4.9, lat - 3.4, 0.5), len = Math.hypot(b.x - a.x, b.z - a.z), yaw = Math.atan2(b.x - a.x, b.z - a.z), mid = [(a.x + b.x) / 2, a.y, (a.z + b.z) / 2];          // la banderole derrière eux, entre deux mâts
         for (const q of [a, b]) put(B, new THREE.CylinderGeometry(0.05, 0.05, 3.4, 8), q.x, q.y + 1.7, q.z, white); mesh(B);
         const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#a81f2a'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#f2c230'; g.fillRect(0, 0, 1024, 10); g.fillRect(0, 118, 1024, 10); g.fillStyle = '#fff6df'; g.font = 'bold 76px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(T('FANFARE DU COMTÉ'), 512, 67);
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(len, len / 8), own(new THREE.MeshLambertMaterial({ map: srgbTex(new THREE.CanvasTexture(c)), side: THREE.DoubleSide }))); m.position.set(mid[0], mid[1] + 2.75, mid[2]); m.rotation.y = T0[1].yaw; grp.add(m); }
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(len, len / 8), own(new THREE.MeshLambertMaterial({ map: Miroir.suivi(c, srgbTex(new THREE.CanvasTexture(c))), side: THREE.DoubleSide }))); m.position.set(mid[0], mid[1] + 2.75, mid[2]); m.rotation.y = T0[1].yaw; grp.add(m); }
       const hl = new THREE.Vector3(), hr = new THREE.Vector3(), o = {}, loc = (q, x, y, z) => { const c = Math.cos(q.yaw), s = Math.sin(q.yaw); return [q.x + x * c + z * s, q.y + y, q.z - x * s + z * c]; }; let t = 0;
       function pose() {
         const b = t * (112 / 60) * Math.PI * 2;          // un temps de marche
@@ -207,7 +207,7 @@ const Ambiances = (() => {
       tick(G, d) {
         const A = Sound.live() && Sound.api(), v = A ? 0.55 * Math.pow(clamp(1 - d / 150, 0, 1), 2) : 0; if (!A || G.paused) return;
         if (X !== A.ctx) { X = A.ctx; g = X.createGain(); g.gain.value = 0; pan = X.createStereoPanner ? X.createStereoPanner() : null; if (pan) { g.connect(pan); pan.connect(A.fx); } else g.connect(A.fx); next = X.currentTime + 0.1; i = b = 0; }
-        g.gain.setTargetAtTime(v, X.currentTime, 0.12); if (pan) { const e = G.camera.matrixWorldInverse.elements, x = e[0] * src.x + e[8] * src.z + e[12]; pan.pan.setTargetAtTime(clamp(x / Math.max(6, d), -0.8, 0.8), X.currentTime, 0.1); }
+        g.gain.setTargetAtTime(v, X.currentTime, 0.12); if (pan) { const e = G.camera.matrixWorldInverse.elements, x = e[0] * src.x + e[8] * src.z + e[12]; pan.pan.setTargetAtTime(clamp(Miroir.s * x / Math.max(6, d), -0.8, 0.8), X.currentTime, 0.1); }
         if (v < 0.004) { next = X.currentTime + 0.1; return; } if (next < X.currentTime) next = X.currentTime + 0.05;
         while (next < X.currentTime + 0.35) {          // un temps à la fois
           const t = next, q = b % 32; Synth.note(X, g, t, midiHz(BASSE[q] - 12) * (1 + (R() - 0.5) * 0.008), beat * 0.8, 'sawtooth', 0.34, 420, 0.03); Synth.kick(X, g, t, 0.35);

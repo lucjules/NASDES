@@ -401,6 +401,7 @@ let stv = null;          // place de la voiture à l'écran Course : centre (x, 
   /* page « Course » de la carrière : largeur prise à droite par les cartes ; le garage se centre dans la place qui reste */
   const hcards = (w) => { const e = document.querySelector('#hub .hinfo'); return e && e.offsetParent ? Math.max(0, innerWidth - e.getBoundingClientRect().left) / Math.max(1, innerWidth) * w : w * 0.26; };
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
+  const montre = (G) => !!(G.newcOpen && G.nc || Visite.on(G) || G.titleOpen || (G.quickOpen && !Garage.on(G)) || (!G.newcOpen && G.hubOpen && G.hubTab === 'home') || (G.m2Open && G.m2Scr === 'multi') || Garage.on(G));          // c'est le garage que l'on voit, pas la piste
   function render(G) {
     const qk = G.quickOpen && !Garage.on(G), hb = !G.newcOpen && G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G), nc = G.newcOpen && G.nc ? G.nc : null, ed = nc && nc.edit, vs = !nc && !Garage.on(G) && Visite.on(G);          // ed : le joueur retouche son pilote, dans le garage de sa carrière
     if (!(nc || vs || G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
@@ -440,5 +441,5 @@ let stv = null;          // place de la voiture à l'écran Course : centre (x, 
     if (vs) Visite.voile(sc, dt, reduce, mat); R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex;
     return true;
   }
-  return { render, reset, set clock(t) { clock = t; }, set turn(a) { spin = a; }, get tools() { return D && { gun: D.gun, line: D.line, rag: D.rag, pad: D.pad, wheel: wheelM }; }, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get niveau() { return niv; }, get people() { return GENS; }, get expose() { return park.filter(Boolean).length; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
+  return { render, montre, reset, set clock(t) { clock = t; }, set turn(a) { spin = a; }, get tools() { return D && { gun: D.gun, line: D.line, rag: D.rag, pad: D.pad, wheel: wheelM }; }, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get niveau() { return niv; }, get people() { return GENS; }, get expose() { return park.filter(Boolean).length; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
 })();

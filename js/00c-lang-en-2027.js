@@ -1898,5 +1898,15 @@ Object.assign(I18N.en, {          /* volet A v6 : écran partagé */
 "Effacer les voix téléchargées": "Delete downloaded voices",
 "Efface sur cet appareil : carrières, trophées, livrée, réglages, replays, pseudo d'invité, session connectée, copie hors ligne et voix téléchargées. Ton compte et ta sauvegarde en ligne ne sont pas effacés (Mon compte → Supprimer mon compte).": "Deletes from this device: careers, trophies, livery, settings, replays, guest nickname, signed-in session, offline copy and downloaded voices. Your account and online save are not deleted (My account → Delete my account).",
 "{n} min": "{n} min",
-"Envoi automatique coupé sur cet appareil : Mon compte pour l'activer.": "Automatic upload is off on this device: turn it on in My account."
+"Envoi automatique coupé sur cet appareil : Mon compte pour l'activer.": "Automatic upload is off on this device: turn it on in My account.",
+"Miroir gagné : {t}. Choisis-le dans Course rapide.": "Mirror unlocked: {t}. Pick it in Quick race.",
+"À l'endroit": "Normal direction",
+"À l'envers": "Reverse",
+"Miroir": "Mirror",
+"À l'envers et en miroir": "Reverse and mirror",
+"à l'envers": "reverse",
+"miroir": "mirror",
+"à l'envers, miroir": "reverse, mirror",
+"Les deux": "Both",
+"Gagne une course ici pour l'ouvrir": "Win a race here to unlock it"
 });

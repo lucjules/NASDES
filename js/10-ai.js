@@ -37,10 +37,10 @@ const AI = (() => {
   const NEARK = 0.3;
   let LINE_TW = 1;                                                            // poids de la ligne de course sur ce circuit (lot 7) : 1 en circuit, moins sur ovale (les couloirs restent)
   const smart = () => LINE_TW > 0.5;                                          // attaque « au bon moment » (voir control) partout, sauf sur les superspeedways, où tout le peloton roule à fond dans l'aspiration
-  const sync = () => { LANE_MIN = -T.HW + 2.6; LANE_MAX = T.HW - 2.6; Line.ensure(); LINE_TW = !Line.ovalish() ? 1 : T.def.id === 'super' || T.R1 >= 300 ? 0.15 : 0.75; };          // ovale : on court en couloirs, la ligne ne fait que tirer un peu vers le bas du virage      // à rappeler quand la largeur de piste change (Game.setTrack)
+  const sync = () => { LANE_MIN = -T.HW + 2.6; LANE_MAX = T.HW - 2.6; Line.ensure(); LINE_TW = !Line.ovalish() ? 1 : T.lieuId === 'super' || T.R1 >= 300 ? 0.15 : 0.75; };          // ovale : on court en couloirs, la ligne ne fait que tirer un peu vers le bas du virage      // à rappeler quand la largeur de piste change (Game.setTrack)
   const _aiPerf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
   /* R13 : relevé des comportements de la course (banc ai-bench.js) : plongeons, croisements, défenses, lever de pied (s), arrêts qui tentent l'undercut et arrêts pour le couvrir */
-  const aiSt = (G) => G.stats.ai || (G.stats.ai = { dive: 0, xo: 0, block: 0, blockIn: 0, coast: 0, uc: 0, cover: 0 });
+  const aiSt = (G) => G.stats.ai || (G.stats.ai = { dive: 0, xo: 0, block: 0, blockIn: 0, coast: 0, uc: 0, cover: 0, feint: 0 });
   const gripOf = (car) => carPerf(car, _aiPerf).grip * (car.sol ? car.sol.grip : car.surface === 0 ? 1 : car.surface === 1 ? PH.gripApron : PH.gripGrass);
 
   /* personnalité + (optionnel) caractéristiques mécaniques ; le joueur en pilotage auto garde sa voiture */
@@ -177,6 +177,7 @@ const AI = (() => {
         vb = brakeFrom(vn, abL * ellipseK(vn, qg, a), a, car.vf, DS);
         if (qg > 0) vb = brakeFrom(vn, abL * ellipseK(0.5 * (vn + vb), qg, a), a, car.vf, DS);          // charge latérale à la vitesse moyenne du tronçon
       }
+      for (const q of T.sauts) { const e = T.wrapDelta(s + i * DS, q); if (e > -DS && e < 1.15 * vn) vb = vn; }          // envol : pas de freinage entre le décollage et la réception (rallycross des Sables à l'envers : un virage serré 30 m après la bosse, tout le plateau dans le mur)
       if (LM[i] <= vb) { vn = LM[i]; bi = i; } else vn = vb;
       VP[i] = vn;
     }
@@ -231,7 +232,7 @@ const AI = (() => {
     if (ai && ai.skT !== ai.skill) tune(ai);          // audit 8 (lot A4) : talent changé depuis la création (voir tune)
     if (car.out || car.hs || car.gone) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     if (car.flip) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
-    const yellow = R.flag === 'yellow';
+    const yellow = R.flag === 'yellow' || !!R.red;
     const zy = !yellow && !!(car._yh || car._zcap);          // audit 7 : jaune local (dans le secteur, ou en file à son approche) : vitesse imposée, pas de dépassement
     const pf = carPerf(car, _aiPerf);
     if (!car.finished && (R.state === 'qualy' ? !ai.qRun : R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }          // audit 8 (lot A4) : en qualifications, l'IA roule pendant sa sortie (ai.qRun, js/15zzy-qualifs.js)
@@ -244,7 +245,7 @@ const AI = (() => {
     let lead = null, leadDs = 1e9, threat = null, threatTtc = 1e9, fol = null, folDs = 1e9, push = 0, near = 0, prC = false, passedBy = null;
     const nbD = ai.nbD && ai.nbD.length >= G.cars.length ? ai.nbD : (ai.nbD = new Float32Array(G.cars.length + 8).fill(NaN));          // R13 : de quel côté de moi est chaque voisine (qui vient de me passer ?)
     let vLim = 1e9, emergency = false;
-    const packK = v > 50 && !yellow ? (T.def.id === 'super' ? 1 : 0.5) : 0;            // à haute vitesse on colle au pare-chocs pour profiter de l'aspiration (peloton en superspeedway)
+    const packK = v > 50 && !yellow ? (T.lieuId === 'super' ? 1 : 0.5) : 0;            // à haute vitesse on colle au pare-chocs pour profiter de l'aspiration (peloton en superspeedway)
     /* lot 4 de la refonte : rancune envers la voiture foe (Humeur). Un pilote sanguin ou normal (hot) la colle, l'attaque et lui ferme la
        porte ; un prudent ou un fragile (calm) lui laisse de la place. Le temps ne s'écoule vraiment que près d'elle */
     const foeC = ai.revenge > 0 ? Humeur.car(G, ai.foe) : null, foeD = foeC && !foeC.gone && !foeC.out ? Math.abs(T.wrapDelta(foeC.pj.s, pj.s)) : 1e9, foe = foeD < 1e9 ? foeC : null;

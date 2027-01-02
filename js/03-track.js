@@ -211,7 +211,7 @@ const Track = (() => {
     segBoxes();
     easeTable(d, EZ, cx, cz);
     // dimensions publiques
-    O.def = d; O.id = d.id; O.W = W; O.HW = HW; O.bankMax = segs.reduce((m, q) => (q.banked ? Math.max(m, q.bk) : m), bankMax); O.R1 = R1; O.cx = cx; O.cz = cz;
+    O.def = d; O.id = d.id; O.lieuId = d.lieuId || d.id; O.W = W; O.HW = HW; O.bankMax = segs.reduce((m, q) => (q.banked ? Math.max(m, q.bk) : m), bankMax); O.R1 = R1; O.cx = cx; O.cz = cz;
     O.apronLat = HW + d.apron; O.wallLat = -(HW + d.wallGap + d.apronOuter); O.infLat = HW + d.infield; O.apronOuterLat = d.apronOuter ? -(HW + d.apronOuter) : -HW;
     O.L = EZ.list[0][1]; O.R = R1; O.turnLen = Math.PI * R1;
     /* audit 8 (lot H) : vibreurs des circuits routiers et des kartodromes, à la corde de chaque virage, en entrée (virages serrés) et en sortie :
@@ -229,7 +229,7 @@ const Track = (() => {
     // stands : principale devant les stands, petites tribunes à l'extérieur des virages à gauche banqués et au milieu de la ligne arrière
     O.stands = [[-Math.min(240, O.halfL - 20), Math.min(240, O.halfL - 20), 9]];
     for (const sg of segs) if (sg.t === 'A' && sg.banked) O.stands.push([sg.u0 - O.halfL + sg.len * 0.12, sg.u0 - O.halfL + sg.len * 0.88, 5]);
-    const back = segs.filter((q) => q.t === 'S')[1]; if (back && d.id !== 'roval' && !d.cross && !d.bridge) O.stands.push([back.u0 - O.halfL + back.len * 0.3, back.u0 - O.halfL + back.len * 0.7, 5]);
+    const back = segs.filter((q) => q.t === 'S')[1]; if (back && (d.lieuId || d.id) !== 'roval' && !d.cross && !d.bridge) O.stands.push([back.u0 - O.halfL + back.len * 0.3, back.u0 - O.halfL + back.len * 0.7, 5]);
     /* audit 8 (lot F3, § 2.12) : ovale court (moins de 1 300 m, deux virages relevés à gauche) : la tribune principale s'enroule dans les
        deux virages qui l'encadrent, en fer à cheval (9 rangs jusqu'au milieu de chaque virage) ; l'autre moitié des virages et la ligne
        arrière gardent leurs tribunes basses (js/04h-tribunes.js). Avant : 20 m sans tribune au bout de la ligne droite, puis 12 % du virage */
@@ -262,7 +262,7 @@ const Track = (() => {
   let EL = null, ELn = 0, BUMPS = [];
   function buildElev(d) {
     const hills = d.hills || [], bumps = d.bumps || [], prof = d.prof || [], T = O.total; O.hasRelief = hills.length + bumps.length + prof.length > 0 || !!d.sol || !!d.niveaux; EL = null; BUMPS = [];
-    if (!O.hasRelief) return;
+    O.sauts = []; if (!O.hasRelief) return;
     if (d.niveaux) {          // étages : [[segment du tracé, part, hauteur], …], des droites entre les points, puis une moyenne glissante de 14 m qui arrondit le bas et le haut des rampes
       ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const P = d.niveaux.map(([i, f, h]) => [O.wrap(O.segPos(i, f)), h]).sort((a, b) => a[0] - b[0]), n = P.length, raw = new Float64Array(ELn);
       for (let i = 0; i < ELn; i++) { let k = n - 1; for (let j = 0; j < n; j++) if (P[j][0] <= i) k = j; const a = P[k], b = P[(k + 1) % n], l = b[0] - a[0] + (k === n - 1 ? T : 0), t = i - a[0] + (i < a[0] ? T : 0); raw[i] = a[1] + (b[1] - a[1]) * clamp(t / Math.max(1e-6, l), 0, 1); }
@@ -272,6 +272,7 @@ const Track = (() => {
     if (d.sol) { ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const f = {}, P = []; for (let i = 0; i <= ELn; i++) { frame(i, f); P.push([f.x, f.z]); } const x0 = Math.min(...P.map((p) => p[0])), z0 = Math.min(...P.map((p) => p[1])); for (let i = 0; i <= ELn; i++) EL[i] = d.sol(P[i][0] - x0, P[i][1] - z0, i); return; }          // salle en pente (05sb-salles.js) : la piste suit le sol, ligne de départ comprise
     ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const flat = O.halfL + 25, dist = (a, b) => { let x = Math.abs(a - b) % T; return x > T / 2 ? T - x : x; };
     const HC = hills.map(([u, hh, w]) => [O.sOfU(u), hh, w * T]);          // centres des collines sur la piste construite (lot C)
+    O.sauts = d.jumps ? HC.filter((q) => q[2] < 50).map(([c, , w]) => O.wrap(c - 0.7 * w)) : [];          // où une voiture décolle (15t-tracks4.js) : en l'air on ne freine pas, l'IA le prévoit (10-ai.js)
     for (const [u, a] of bumps) { const s = O.sOfU(u), sw = s > T / 2 ? s - T : s; if (Math.abs(sw) > flat) BUMPS.push({ s, a }); }
     for (let i = 0; i <= ELn; i++) {
       const sw = i > T / 2 ? i - T : i, m = smooth01((Math.abs(sw) - flat) / 140); let h = 0;

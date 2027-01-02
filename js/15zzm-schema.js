@@ -56,7 +56,7 @@ const CarMap = (() => {
     if (!c) return; const F = shape(car), M = F.M, Z = car.pz || Pieces.ZERO, tw = car.P && G.player === car ? HudX.tyres(car) : [], fw = car._flatW;
     const cols = PIECES.map((k) => (lostOf(car, k) ? '' : blink[k] > now && Math.floor(now * 7) % 2 ? '#ffffff' : col(Z[k])));
     const tc = F.ty.map((_, i) => (car.flat && fw && (i < 2) === (fw.z > 0) && (i % 2 === 0) === (fw.x > 0) ? UIC.bad() : UIC.lvl(tw[i] ? tw[i][1] : car.tire || 0, 0.45, 0.75)));
-    const key = cols.join() + tc.join(); if (c._f === F && c._k === key) return; c._f = F; c._k = key;
+    const key = Miroir.s + cols.join() + tc.join(); if (c._f === F && c._k === key) return; c._f = F; c._k = key;
     if (c.width !== M.w || c.height !== H) { c.width = M.w; c.height = H; }
     const g = c.getContext('2d'), I = g.createImageData(M.w, H), C = cols.map((x) => (x ? rgb(x) : null)), z = F.zone;
     for (let o = 0; o < z.length; o++) {
@@ -69,6 +69,7 @@ const CarMap = (() => {
     const rr = (r, e) => { g.beginPath(); if (g.roundRect) g.roundRect(r.x, r.y, r.w, r.h, e); else g.rect(r.x, r.y, r.w, r.h); };
     for (const r of F.ins) { rr(r, 4); g.fillStyle = cols[PIECES.indexOf(r.p)] || '#444'; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(5,8,16,.9)'; g.stroke(); }
     F.ty.forEach((r, i) => { rr(r, 5); g.fillStyle = '#10141d'; g.fill(); g.lineWidth = 5; g.strokeStyle = tc[i]; g.stroke(); });
+    if (Miroir.s < 0) Miroir.retourne(c);
   }
   function mount() {
     if (el) return;

@@ -28,7 +28,7 @@ const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0,
 const FE_USE = { city: [1.02, 0.99], roads: [1.02, 0.95], rovalin: [1, 1.01], corniche: [0.99, 1.01] }, FE_USE0 = [1.02, 1];
 const FE_GO = [0.95, 0.97], FE_LOW = 0.8, FE_ATK = 1.1;
 function feRate(G, laps, c) {
-  c = c || G.cars.find((x) => !x.absent && x !== G.player) || G.player; const mode = Phys.mode | 0, need = c === G.player || !c.ai ? FE_GO[mode] / (FE_USE[Track.id] || FE_USE0)[mode] : FE_NEED[mode], p = carPerf(c), a = (c.P && c.P.aero) || 0;
+  c = c || G.cars.find((x) => !x.absent && x !== G.player) || G.player; const mode = Phys.mode | 0, need = c === G.player || !c.ai ? FE_GO[mode] / (FE_USE[Track.lieuId] || FE_USE0)[mode] : FE_NEED[mode], p = carPerf(c), a = (c.P && c.P.aero) || 0;
   const P = { vMax: p.vMax, accel: p.accel, brake: p.brake, grip: (AI.gripOf ? AI.gripOf(c) : p.grip) / (a ? aeroF(a, c.vf || 0) : 1), aero: a }, o = {};
   let use = 0, back = 0;
   if (typeof Line !== 'undefined' && (Line.ensure(), Line.ready) && Line.lapTime(P, 'line', 1, o) > 0 && o.V) {
@@ -39,7 +39,7 @@ function feRate(G, laps, c) {
       else use += dt * (v1 > v0 + 0.01 || v >= 0.985 * vm ? 1 : 0.55) * (0.35 + 0.65 * v / vm);
     }
   }
-  const net = (use - back) * (FE_FIT[Track.id] || FE_FIT0)[Phys.mode | 0];
+  const net = (use - back) * (FE_FIT[Track.lieuId] || FE_FIT0)[Phys.mode | 0];
   return net > 1 ? 100 * need / (Math.max(1, laps) * net) : 100 / Math.max(30, laps * (Track.def.lapEst || 40) * 0.72) * 1.05;          // sans ligne de course (cas limite) : l'ancien calcul
 }
 

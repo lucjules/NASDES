@@ -11,7 +11,7 @@ const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas
     const cx = (n % 10) * cell + cell / 2, cy = Math.floor(n / 10) * cell + cell / 2 + 3;
     g.strokeText(String(n), cx, cy); g.fillText(String(n), cx, cy);
   }
-  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
+  return Miroir.suivi(c, AnisoTex.add(srgbTex(new THREE.CanvasTexture(c))), 10);
 })();
 /* numéros, logos et autocollants : éclairés comme la peinture qui les porte. Avant : une matière sans lumière, ils brillaient la nuit et à l'ombre
    off : qui passe devant l'autre (logo -2, autocollant -3, numéro -4) */
@@ -153,7 +153,7 @@ class Car {
   place(s, lat) {
     const f = Track.frame(s, {}); this.pj.s = Track.wrap(s);
     this.x = f.x + f.lx * lat; this.z = f.z + f.lz * lat; this.th = f.th;
-    this.vx = this.vz = this.w = 0; this.sb = this.sd = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
+    this.vx = this.vz = this.w = 0; this.sb = this.sd = this.lt = this.tx = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
     this.vf = this.vl = this.vs = this.aLong = this.aLat = 0; this.spool = 0;          // plan 2027, lot 2 : sinon l'IA et l'usure des pneus lisaient au départ la vitesse de la course précédente
     Track.project(this.x, this.z, this.pj, this.pj.s);
     this.prevS = this.pj.s; this.visInit = false;

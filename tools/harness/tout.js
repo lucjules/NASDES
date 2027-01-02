@@ -45,7 +45,7 @@ const G = {
     { n: 'promesses-1', c: H + 'promesses.js --part=1/2', t: 400, d: 66, r: 2 },
     { n: 'promesses-2', c: H + 'promesses.js --part=2/2', t: 400, d: 288, r: 2 },
     { n: 'tours-vrais', c: A + 'tours-vrais.js', t: 400, d: 82, r: 2 },
-    { n: 'tenir', c: H + 'tenir.js', t: 400, d: 162, r: 2 },          // une voiture neuve, conduite comme un joueur, finit la course
+    { n: 'tenir', c: H + 'tenir.js', t: 600, d: 162, r: 2 },          // une voiture neuve, conduite comme un joueur, finit la course
     { n: 'batterie-fe-1', c: H + 'batterie-fe.js --tracks=city,roads', t: 1200, d: 294, r: 2 },          // les adversaires de la Formule électrique finissent aussi
     { n: 'batterie-fe-2', c: H + 'batterie-fe.js --tracks=rovalin,corniche', t: 1200, d: 533, r: 2 },
     { n: 'tenir-tout', c: H + 'tenir.js --tout', t: 3000, d: 1280, r: 2, long: 1 },
@@ -194,6 +194,7 @@ const G = {
     { n: 'salon-circuit', c: H + 'salon-circuit.js', t: 600, d: 240, r: 2, seul: 1 },          // D51 : circuit créé par l'hôte, reçu et couru par l'invité, retiré en partant
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
+    { n: 'versions', c: H + 'versions.js', t: 600, d: 90, r: 2 },
     { n: 'salles-1', c: H + 'salles.js --only=soiree,enligne,halle,cinema', t: 600, d: 200, r: 1 }, { n: 'salles-2', c: H + 'salles.js --only=etages,parking,usine', t: 900, d: 260, r: 1 }, { n: 'salles-3', c: H + 'salles.js --only=serre,hangar', t: 600, d: 90, r: 1 },
     { n: 'route-1', c: H + 'route.js --part=1/2', t: 400, d: 65, r: 1 },
     { n: 'route-2', c: H + 'route.js --part=2/2', t: 400, d: 81, r: 1 },
@@ -252,6 +253,7 @@ const TABLE = [
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/05-car|05b-mech|10-ai|audio2|zzd-radio|schema|tele|classement|flashback|15-game|07-pit/, ['enchainements']],
   [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne', 'qualifs-en-ligne']],
+  [/versions|miroir|03-track|circuits|tracks|10-ai|12-save/, ['versions']],
   [/salles|etages|serre|soiree|comptoir|03-track|matieres|r-tracks3/, ['salles']], [/hiver|soiree|epreuves|recit|acte1/, ['hiver']],
   [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|strategie|assist/, ['tenir']], [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|10-ai|10b-ligne/, ['batterie-fe']],
   [/05-car|cats2|15n-race|physique2/, ['piste-gp']],

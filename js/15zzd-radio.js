@@ -41,7 +41,7 @@ const Radio = (() => {
     for (const c of G.cars) {
       if (c === p || !live(c)) continue;
       const ds = Track.wrapDelta(c.pj.s, p.pj.s); if (Math.abs(ds) > OVL) continue;
-      const dl = c.pj.lat - p.pj.lat, a = Math.abs(dl); if (a < LAT0 || a > LAT1) continue;
+      const dl = Miroir.s * (c.pj.lat - p.pj.lat), a = Math.abs(dl); if (a < LAT0 || a > LAT1) continue;
       if (dl > 0) l = true; else r = true;
     }
     return l && r ? 'B' : l ? 'L' : r ? 'R' : '';
@@ -64,7 +64,7 @@ const Radio = (() => {
     const p = G.player, sn = Math.sin(p.th), cs = Math.cos(p.th); let l = false, r = false;
     for (const c of G.cars) {
       if (c === p || !live(c)) continue;
-      const rx = c.x - p.x, rz = c.z - p.z, lat = rx * cs - rz * sn;
+      const rx = c.x - p.x, rz = c.z - p.z, lat = Miroir.s * (rx * cs - rz * sn);
       if (Math.abs(rx * sn + rz * cs) < 6.5 && Math.abs(lat) > 0.8 && Math.abs(lat) < 6) { if (lat > 0) l = true; else r = true; }
     }
     return k === 'B' ? l && r : k === 'L' ? l : r;
@@ -87,7 +87,7 @@ const Radio = (() => {
         if (c === p || !live(c) || !slow(c)) continue;
         const ds = aheadBy(G, c); if (ds < 30 || ds > 350 || S.t - (S.wreck.get(c) || -99) < 30) continue;
         S.wreck.set(c, S.t);
-        const w = T(c.pj.lat > 2.2 ? 'à gauche' : c.pj.lat < -2.2 ? 'à droite' : 'au milieu de la piste');
+        const w = T(Miroir.s * c.pj.lat > 2.2 ? 'à gauche' : Miroir.s * c.pj.lat < -2.2 ? 'à droite' : 'au milieu de la piste');
         Chatter.radio('wreck', { w }, 3, { ttl: 3, still: () => live(c) && slow(c) && aheadBy(G, c) > 10 && aheadBy(G, c) < 400, fact: { idx: c.idx } });
         break;
       }

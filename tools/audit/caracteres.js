@@ -93,7 +93,7 @@ function ram([mode]) {
   const D = await page.evaluate(() => {
     const { G, p, b, at } = __c.pair([1]), msg = [], t0 = G.toast; G.toast = function (t) { msg.push(t); return t0.apply(this, arguments); };
     b.ai.trait = 'agg'; b.ai.foe = p.id; b.ai.revenge = 1e5; const c = G.cars.find((x) => x.ai && x !== p && x !== b && !x.absent); c.gone = false; c.ai.trait = 'def'; c.ai.foe = p.id; c.ai.revenge = 1e5;
-    at(p, 300, 0.6); at(b, 280, 0.6); at(c, 260, 0.6); for (let i = 0; i < 150; i++) G.update(1 / 60); G.toast = t0;          /* 2,5 s : au-delà, ils sont passés devant et donc quittes */ G.updateRanking(); G.drawTower();
+    at(p, 300, 0.6); at(b, 280, 0.6); at(c, 260, 0.6); for (let i = 0; i < 900; i++) G.update(1 / 60); G.toast = t0; for (const x of [b, c]) { x.ai.foe = p.id; x.ai.revenge = 1e5; } G.updateRanking(); G.drawTower();          // celui qui est repassé devant est quitte : on remet la rancune pour juger l'affichage
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })); Classement.tick(G, 1);
     return { msg: msg.filter((m) => /Méfie-toi/.test(m)), tower: document.querySelectorAll('#tower .hm').length, full: document.querySelectorAll('#standings .hmt').length, you: document.querySelectorAll('#standings .hm').length };
   });

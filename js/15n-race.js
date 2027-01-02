@@ -32,7 +32,7 @@ const Drs = {
     vallon: { zones: 3, min: 200, det: 110 }, rovalin: { zones: 3, min: 260, det: 140 }, roval: { zones: 3, min: 260, det: 140 }
   },
   circuit() {
-    const d = Track.def || {}, c = Drs.CIRCUITS[d.id]; if (c) return c;
+    const d = Track.def || {}, c = Drs.CIRCUITS[d.lieuId || d.id]; if (c) return c;
     const street = /^(city|urban|port|riviera)$/.test(d.theme || ''), L = Track.total || 3000;
     return street ? { zones: 2, min: 160, det: 80 } : L > 5500 ? { zones: 4, min: 240, det: 150 } : L > 3800 ? { zones: 3, min: 210, det: 120 } : { zones: 2, min: 190, det: 100 };
   },

@@ -86,7 +86,7 @@ const Etages = (() => {
   /* un grand panneau écrit (numéro d'étage) : une image pour tous les exemplaires */
   function panneau(parent, txt, col, L, w, h) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(256 * h / w); const g = cv.getContext('2d'); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 ' + Math.round(cv.height * 0.86) + 'px Arial,sans-serif'; g.fillText(txt, 128, cv.height * 0.54);
-    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: srgbTex(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, fog: false }), L.length), M = new THREE.Matrix4(); L.forEach(([x, y, z, r], i) => m.setMatrixAt(i, M.makeRotationY(r).setPosition(x, y, z))); m.computeBoundingSphere(); m.userData.noLift = m.userData.plain = true; parent.add(m);
+    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: Miroir.suivi(cv, srgbTex(new THREE.CanvasTexture(cv))), transparent: true, depthWrite: false, fog: false }), L.length), M = new THREE.Matrix4(); L.forEach(([x, y, z, r], i) => m.setMatrixAt(i, M.makeRotationY(r).setPosition(x, y, z))); m.computeBoundingSphere(); m.userData.noLift = m.userData.plain = true; parent.add(m);
   }
 
   /* voitures garées : une coque arrondie par sorte (berline, citadine, haute), peinte à part du reste (vitres, roues, feux) ; toutes les voitures d'une sorte en deux dessins.

@@ -90,7 +90,7 @@ function digitAtlas(font, col) {
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = LIVERY.FONTS[font] ? LIVERY.FONTS[font].f : LIVERY.FONTS[0].f; g.lineJoin = 'round'; g.lineWidth = 9;
   const dark = (col >> 16 & 255) + (col >> 8 & 255) + (col & 255) < 300; g.strokeStyle = dark ? '#f4f4f4' : '#0a0d14'; g.fillStyle = hex6(col);
   for (let n = 0; n < 100; n++) { const x = (n % 10) * cell + cell / 2, y = Math.floor(n / 10) * cell + cell / 2 + 3; g.strokeText(String(n), x, y); g.fillText(String(n), x, y); }
-  const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
+  const t = Miroir.suivi(c, AnisoTex.add(srgbTex(new THREE.CanvasTexture(c))), 10);
   return (_digitCache[key] = decalSkin(t, -4));          // devant les autocollants, comme decalMat (audit 8, lot F)
 }
 const liveryOk = (meta, need) => !need || (need.startsWith('kit_') ? !!(meta && meta.kit && meta.kit[need.slice(4)]) : !!(meta && meta.ach && meta.ach[need]));          // kit_… : acheté en carrière (13n-argent.js) ; kit_ep_… : gagné dans une épreuve sur invitation (13p-epreuves.js)
