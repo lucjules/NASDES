@@ -58,6 +58,12 @@ const L = require('./lib.js'), fs = require('fs'), path = require('path');
   });
   dit(u.n > 400 && !u.faux.length, u.n + ' circuits sur un autre sol ' + u.faux.slice(0, 6).join(' ') + ' · aucun sur : ' + u.sans);
   dit(u.cle === 'road_chic_inv_boue halle road' && u.lu === 'boue' && !u.mal && u.sol, 'surface choisie, gardée, ou remplacée par celle d\'origine (' + u.cle + ')');
+  /* 2 quater : médailles de chaque version, records gardés */
+  const md = await page.evaluate(() => {
+    const o = { faux: [], n: 0 }; for (const id of Object.keys(TRACKS)) for (const v of ['', ...Versions.traces(id, 'gt').map((x) => x.id).filter(Boolean)]) for (const s of ['', ...Versions.surfaces(id, 'gt').map((x) => x.id).filter(Boolean)]) { const t = Versions.key({ track: id, cat: 'gt', trace: v, surf: s }), g = [1, 2, 3, 4].map((m) => ttGoal(m, t, 'gt', 0)); o.n++; if (!(g[0] > g[1] && g[1] > g[2] && g[2] > g[3] && g[3] > 5) || [1, 2, 3, 4].some((m) => ttMedal(g[m - 1] - 0.001, t, 'gt', 0) !== m)) o.faux.push(t); }
+    const T2 = Save.quick.tt; for (let i = 0; i < 60; i++) T2['gt:essai' + i] = { t: 60, g: [1, 2, 3] }; Game.root.meta.medals['ta:gt_road_inv_boue'] = 4; Game.persist(); const r = Save.load(), q = (r && r.quick && r.quick.tt) || Save.quick.tt; o.plat = Save.load().meta.medals['ta:gt_road_inv_boue']; o.tt = Object.keys(q).filter((k) => /essai/.test(k)).length; for (const k of Object.keys(T2)) if (/essai/.test(k)) delete T2[k]; Game.persist(); return o;
+  });
+  dit(!md.faux.length && md.plat === 4 && md.tt === 60, md.n + ' versions avec bronze, argent, or et platine ; platine et 60 temps gardés (' + [md.plat, md.tt, md.faux.slice(0, 3)].join(' ') + ')');
   /* 3 */
   const m = await page.evaluate(() => {
     const G = Game, o = []; for (const id of ['road', 'road_mir', 'road_inv', 'road_invmir']) {

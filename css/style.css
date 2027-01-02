@@ -347,7 +347,7 @@ body.calib #touch{visibility:visible!important}
 .kcard{background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:12px;padding:9px 11px;margin-bottom:7px;cursor:pointer;font-size:12px}
 .kcard.on{border-color:#2fbf71;background:rgba(47,191,113,.16)}.kcard.lock{opacity:.5}.kcard b{font-size:14px}
 .medal{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:3px;vertical-align:-2px;background:rgba(255,255,255,.18)}
-.medal.m1{background:#c58a4a}.medal.m2{background:#cfd6df}.medal.m3{background:#ffd23f}
+.medal.m1{background:#c58a4a}.medal.m2{background:#cfd6df}.medal.m3{background:#ffd23f}.medal.m4{background:#9ff0ff}.qvar .chip{position:relative}.qvm{position:absolute;top:-4px;right:-3px;border-radius:50%;border:2px solid #0d1424;box-sizing:content-box;width:9px;height:9px;background:#c98a4a}.qvm.m2{background:#d3dae6}.qvm.m3{background:var(--y)}.qvm.m4{background:#9ff0ff}
 .star{color:#ffd23f;letter-spacing:1px}
 .tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl td{padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.08)}.tbl td:last-child{text-align:right}
 @media (max-height:460px){.hubtools .chip{padding:5px 8px;font-size:10px}.pcard{padding:7px 9px;margin-bottom:5px}}
@@ -2597,3 +2597,5 @@ body.duo.touch:not(.duo3,.duo4) #vscD{top:calc(50% + 8px);bottom:auto;left:45%;r
 body.duo.touch #fps{left:50%;transform:translateX(-50%)}
 body.duo.touch:not(.duo3,.duo4) #warn{top:36%;font-size:17px;padding:3px 12px}
 }
+/* contre-la-montre : les quatre temps à battre en deux lignes serrées, le dessin plus petit, pour que les surfaces restent visibles */
+#quick .qside>.qmedals{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;margin:4px 0 2px}#quick .qside>.qmedals .qmed{padding:1px 0;font-size:12.5px;background:none;min-height:0;white-space:nowrap}#quick .qside:has(>.qmedals) .qprev,#quick .qside:has(>.qmedals) .qprev svg{height:44px;min-height:0;padding:0;margin:0 auto}

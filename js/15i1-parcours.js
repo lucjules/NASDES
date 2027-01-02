@@ -166,8 +166,8 @@ Object.assign(Game, {
   /* ---------- 3. le circuit ---------- */
   qkTrack(q) {
     const id = QMem.trackKey(q), d = TRACKS[id] || TRACKS[q.track], b = QMem.of(q, this.qTab === 'fun'), V = this.qVariants(q);
-    return '<div class="qmain"><div class="qtracks">' + this.qTracks(q) + '</div></div><div class="qside">' + '<div class="qprev">' + trackSvg(id, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[q.track].name)) + '</div><div class="qpsub">' + (d.len ? fmtKm(d.len) : '') + (d.user ? ' · ' + T('dessiné par toi') : '') + '</div>' + V +
-      '<div class="qrecs">' + (b ? '<div><small>' + T('Meilleure place') + '</small><b>' + (b[2] ? ord(b[2]) : '—') + '</b></div><div><small>' + T('Meilleur tour') + '</small><b>' + (b[3] ? fmtTime(b[3]) : '—') + '</b></div>' : '<div class="qnote">' + T('Jamais couru avec cette voiture.') + '</div>') + '</div>' + (this.qTab === 'tt' ? this.qMedals(q) : '') +
+    return '<div class="qmain"><div class="qtracks">' + this.qTracks(q) + '</div></div><div class="qside">' + '<div class="qprev">' + trackSvg(id, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[q.track].name)) + '</div><div class="qpsub">' + (d.len ? fmtKm(d.len) : '') + (d.user ? ' · ' + T('dessiné par toi') : '') + '</div>' + (this.qTab === 'tt' ? this.qMedals(q) : '') + V +
+      '<div class="qrecs">' + (b ? '<div><small>' + T('Meilleure place') + '</small><b>' + (b[2] ? ord(b[2]) : '—') + '</b></div><div><small>' + T('Meilleur tour') + '</small><b>' + (b[3] ? fmtTime(b[3]) : '—') + '</b></div>' : '<div class="qnote">' + T('Jamais couru avec cette voiture.') + '</div>') + '</div>' +
       (this.qTab === 'hall' ? '' : '<div class="qmore" data-q="editor" role="button">' + T('Dessiner mon circuit') + ' ▸</div>') + '<div class="qnxt"><div class="btn alt" data-q="go" role="button">' + T('PARTIR TOUT DE SUITE') + '</div>' + this.qBtn('next', T('OPTIONS')) + '</div></div>';
   },
   /* sens, tracé et surface du circuit (fil des circuits) : une rangée par choix réel, rien s'il n'y en a qu'un */
@@ -175,13 +175,14 @@ Object.assign(Game, {
     if (typeof Versions === 'undefined') return '';
     return [['ver', 'Sens', 'list', [q.track, q.cat, q.trace]], ['trace', 'Tracé', 'traces', [q.track, q.cat]], ['surf', 'Surface', 'surfaces', [q.track, q.cat]]].map(([k, n, fn, a]) => {
       const L = Versions[fn] ? Versions[fn](...a) : []; if (!L || L.length < 2) return ''; const c = L.find((x) => x.id === (q[k] || '')) || L[0];
+      const tt = this.qTab === 'tt', md = (x) => (tt && !x.locked ? this.root.meta.medals[ttKey(this.qKey(Object.assign({}, q, { [k]: x.id })))] || 0 : 0);          // contre-la-montre : la médaille de chaque version
       const f = L.find((x) => x.locked);          // une version fermée dit comment l'ouvrir
-      return this.qSection(T(n) + (f ? '<small>' + escH(T(f.name) + ' : ' + T(f.why).toLowerCase()) + '</small>' : ''), '<div class="qchips qvar v-' + k + '">' + L.map((x) => '<div class="chip' + (x === c ? ' on' : '') + (x.locked ? ' off' : '') + '" data-q="' + k + ':' + x.id + '" role="button" title="' + escH(x.why ? T(x.why) : T(x.name)) + '">' + (x.locked ? ICON.lock : '') + escH(T(x.short || x.name)) + '</div>').join('') + '</div>');
+      return this.qSection(T(n) + (f ? '<small>' + escH(T(f.name) + ' : ' + T(f.why).toLowerCase()) + '</small>' : ''), '<div class="qchips qvar v-' + k + '">' + L.map((x) => '<div class="chip' + (x === c ? ' on' : '') + (x.locked ? ' off' : '') + '" data-q="' + k + ':' + x.id + '" role="button" title="' + escH(x.why ? T(x.why) : T(x.name)) + '">' + (x.locked ? ICON.lock : '') + escH(T(x.short || x.name)) + (md(x) ? '<i class="qvm m' + md(x) + '"></i>' : '') + '</div>').join('') + '</div>');
     }).join('');
   },
   qMedals(q) {
-    const id = QMem.trackKey(q), key = this.qKey(q), rec = Save.quick.tt[key], md = Math.max(this.root.meta.medals[ttKey(key)] || 0, rec ? ttMedal(rec.t, id, q.cat, q.phys) : 0), g4 = typeof Versions !== 'undefined' ? ttGoal(4, id, q.cat, q.phys) : 0;
-    return '<div class="qmedals">' + [[1, 'Bronze'], [2, 'Argent'], [3, 'Or']].concat(g4 > 0 && isFinite(g4) ? [[4, 'Platine']] : []).map(([m, n]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(ttGoal(m, id, q.cat, q.phys)) + '</span>').join('') + '</div>';
+    const id = QMem.trackKey(q), key = this.qKey(q), rec = Save.quick.tt[key], md = Math.max(this.root.meta.medals[ttKey(key)] || 0, rec ? ttMedal(rec.t, id, q.cat, q.phys) : 0);
+    return '<div class="qmedals">' + [[1, 'Bronze'], [2, 'Argent'], [3, 'Or'], [4, 'Platine']].map(([m, n]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(ttGoal(m, id, q.cat, q.phys)) + '</span>').join('') + '</div>';
   },
   /* ---------- 4. les options : peu de choix, le reste dans « Avancé », la course résumée à droite ---------- */
   qkOptions(q) {

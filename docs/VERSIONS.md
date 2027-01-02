@@ -68,3 +68,13 @@ Neige, glace, boue, sable, gravier, herbe : toute la route change de sol, pour *
 - Décor rangé par numéro de segment (`Track.segRange`, `rails.zones`) : `Versions.seg` donne le bon numéro dans une version, sinon le décor tombe au mauvais virage.
 - Contrôle des décors sur tous les tracés : `node tools/harness/route.js --circuits=traces` (et `--sens=inv`).
 - **Surfaces** : table `SOLS` (05se-versions.js). L'adhérence passe par `def.gripK`, que lisent la conduite, l'IA et les temps prévus ; le reste (freinage, résistance, secousses, glisse) par `Track.solAt`, lu par `stepCar`. Couleurs : `def.asph` et `def.pal`. Nouveau sol : une ligne de plus dans `SOLS`.
+
+## Les médailles
+
+Chaque version de chaque circuit a ses quatre médailles en contre-la-montre : bronze, argent, or et platine. Une médaille gagnée à l'endroit ne compte pas à l'envers, ni sur la neige.
+
+- Temps à battre : le tour de référence de la catégorie (`lapReal`, qui tient compte du tracé, du sol et de la conduite choisie) multiplié par 1,09, 1,04, 1,01 et 0,98 (`TT_K`, 15c-rules.js).
+- Repère : le meilleur adversaire, seul en piste et au maximum de son talent, tourne entre 0,99 et 1,01 fois la référence sur la plupart des sols, 1,03 sur la glace et l'herbe. Le platine demande donc de faire mieux que lui.
+- Au passage de la ligne, un record dit la médaille gagnée et ce qui manque pour la suivante. Dans le menu, une pastille marque chaque version où tu as une médaille.
+- Le jeu garde 600 temps, et les 40 derniers fantômes (avant : 40 temps en tout, le plus ancien était perdu).
+- Défi de la semaine et classements : toujours trois médailles, les appareils des autres joueurs ne connaissent pas le platine.

@@ -80,8 +80,8 @@ const Ghost = (() => {
     if (!on(G) || !isFinite(lapTime) || rec.length < 60) return false;
     if (lapTime >= best) return false;
     best = lapTime; const own = rec.slice(); if (!rival) ghost = own; const T2 = Save.quick.tt;
-    T2[key] = { t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
-    const ks = Object.keys(T2); while (ks.length > 40) { const old = ks.find((k2) => k2 !== key); if (!old) break; delete T2[old]; ks.splice(ks.indexOf(old), 1); }          // volet D : 40 records au plus (quota), le plus ancien part
+    delete T2[key]; T2[key] = { t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
+    const ks = Object.keys(T2); for (const k2 of ks.slice(0, -TT_MAX)) delete T2[k2]; for (const k2 of ks.slice(-TT_MAX, -TT_GHOST)) T2[k2].g = [];          // un temps pèse peu, un fantôme beaucoup (quota) : tous les temps restent, avec les 40 derniers fantômes
     G.persist(); return true;
   }
   return { begin, update, lap, get best() { return best; }, get rival() { return rival; }, ref: (G) => (on(G) ? ref : null), hide() { if (mesh) mesh.visible = false; } };

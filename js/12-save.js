@@ -6,6 +6,7 @@ const fmtMoney = (n) => { const v = String(Math.round(n)); return I18N.lang === 
 const pct1 = (x) => dec(x, 1);          // B45 : virgule en français, point en anglais
 const upgradePrice = (cat, level) => Math.round(CFG.eco.up[cat].base * Math.pow(CFG.eco.up[cat].grow, level) / 50) * 50;   // prix du passage de `level` à `level + 1`
 
+const TT_MAX = 600, TT_GHOST = 40;          // contre-la-montre : temps gardés (un par catégorie et version de circuit), et fantômes
 const Save = (() => {
   /* OVALIA 2 : un seul joueur. Réglages, touches, trophées, livrée et catégories débloquées sont communs ;
      les carrières forment une liste (60 au plus, MAX_CAREERS) ; la course rapide garde sa propre mémoire.
@@ -184,7 +185,7 @@ const Save = (() => {
   function sanMeta(m) {                // commun à tout le jeu : trophées, médailles, compteurs, livrée, catégories débloquées
     const o = metaDefaults(); if (!m || typeof m !== 'object') return o;
     if (m.ach && typeof m.ach === 'object') for (const a of ACH) if (m.ach[a.id]) o.ach[a.id] = 1;
-    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
+    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k)) o.medals[k] = int(m.medals[k], 1, k.startsWith('ta:') ? 4 : 3, 1);
     if (m.medalCfg && typeof m.medalCfg === 'object') for (const k of Object.keys(m.medalCfg).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k) && typeof m.medalCfg[k] === 'string' && /^[a-z0-9 ]{1,40}$/.test(m.medalCfg[k])) o.medalCfg[k] = m.medalCfg[k];          /* C26 v3 : réglages de la médaille gardée */          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24);
@@ -271,7 +272,7 @@ const Save = (() => {
     if (isO(d.cars)) for (const k of K) if (isO(d.cars[k.id])) { const c = sanQCfg(Object.assign(QUICK_DEF(), d.cars[k.id])), z = QUICK_DEF(), r = {}; for (const x in c) if (x !== 'cat' && c[x] !== z[x]) r[x] = c[x]; o.cars[k.id] = r; }
     if (Array.isArray(d.rec)) o.rec = d.rec.slice(0, 3).filter((x) => isO(x) && QTABS.includes(x.tab)).map((x) => ({ tab: x.tab, cfg: sanQCfg(x.cfg) }));
     if (isO(d.best)) for (const k of Object.keys(d.best).slice(0, 400)) { const b = d.best[k]; if (/^[a-z]{2,8}\d{0,3}:[a-z0-9_]{3,32}$/.test(k) && Array.isArray(b)) o.best[k] = [int(b[0], 0, 99999, 0), int(b[1], 0, 99999, 0), int(b[2], 0, 60, 0), num(b[3], 0, 900, 0)]; }
-    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 40)) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,32}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
+    if (d.tt && typeof d.tt === 'object') { const TK = Object.keys(d.tt).slice(-TT_MAX); for (const [i, k] of TK.entries()) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,32}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: i >= TK.length - TT_GHOST && Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; } }
     if (d.mem && typeof d.mem === 'object') { const m = {}; for (let id = 1; id < 64; id++) { const v = num(d.mem[id], 0, 10, 0); if (v > 0) m[id] = v; } if (Object.keys(m).length) o.mem = m; }          // rancunes de course rapide (Humeur, 10-ai.js)
     if (typeof ghSan === 'function') o.gh = ghSan(d.gh);          // fantômes reçus par code (15w-modes3.js)
     return o;
