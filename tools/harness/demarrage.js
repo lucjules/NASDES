@@ -17,7 +17,7 @@ const save = (o) => ({ 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assi
       charges: performance.getEntriesByType('resource').map((e) => (/js\/([\w-]+)\.js/.exec(e.name) || [])[1]).filter(Boolean), liste: Paquets.fichiers().length }));
     check(r.fond && !r.piste && !r.pleines && !r.suretes, 'menu : aucune piste, aucune voiture de course construite (' + r.pleines + ' voitures)');
     check(!r.faits.includes('en') && r.fr && !r.charges.includes('00b-lang-en'), 'menu en français : pas de dictionnaire anglais');
-    check(!r.faits.some((n) => ['kart', 'mono', 'terre', 'lieux', 'salles', 'endurance'].includes(n)), 'menu, stock-car choisie : pas les autres voitures (' + r.faits.join(', ') + ')');
+    check(!r.faits.some((n) => ['kart', 'mono', 'terre', 'lieux', 'endurance'].includes(n)), 'menu, stock-car choisie : pas les autres voitures (' + r.faits.join(', ') + ')');
     /* le départ : tout ce qu'il faut, rien d'autre */
     const c = await page.evaluate(async () => {
       Save.quick.last.cat = 'kart'; Game.quickGo(); const t0 = performance.now(); while ((Loader.busy || Paquets.enCours) && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 50)); Game.render();
@@ -28,6 +28,9 @@ const save = (o) => ({ 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assi
     /* changer de langue en jouant */
     const l = await page.evaluate(async () => { Game.goHome(); Save.opt.lang = 2; Game.applyOptions(); const a = I18N.lang, t0 = performance.now(); while (I18N.lang !== 'en' && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50)); return [a, I18N.lang, T('DÉGÂTS'), T('Halcyon Faucon'), document.documentElement.lang]; });
     check(l[1] === 'en' && l[2] === 'DAMAGE' && l[4] === 'en', 'passage à l\'anglais en jouant : ' + l.join(' · '));
+    /* tout charger ne change aucune table du jeu : sinon l'anti-triche couperait les envois en ligne */
+    const t = await page.evaluate(async () => { const n = Object.keys(TRACKS).length; await Paquets.tout(); return [n, Object.keys(TRACKS).length, Arbitre.watch(Game)]; });
+    check(t[0] === t[1] && !t[2], 'tout chargé : ' + t[1] + ' circuits comme au menu, aucune table modifiée' + (t[2] ? ' · ' + t[2] : ''));
     await ctx.close();
   }
 

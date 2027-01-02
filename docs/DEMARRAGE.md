@@ -23,13 +23,12 @@ sécurité, les reflets, les textures du sol relues par la carte graphique, puis
 
 ## Fichiers chargés à la demande (js/00a-paquets.js)
 
-Le jeu chargeait ses 255 fichiers de code à chaque démarrage. 26 d'entre eux (1,6 Mo sur 7,6) n'arrivent plus que quand ils servent :
+Le jeu chargeait ses 255 fichiers de code à chaque démarrage. 25 d'entre eux (1,6 Mo sur 7,6) n'arrivent plus que quand ils servent :
 
 | Paquets | Quand |
 |---|---|
 | carrosseries : `caisse`, `kart`, `mono`, `terre`, `lourds`, `fermees`, `endurance`, `rallycross`, `epoques`, `epoquesF1` | une voiture de cette sorte est montrée au garage ou prend le départ |
 | arrivées : `fete` et l'un de `circuit`, `routes`, `ovales`, `pistes`, `spectacle` ; `grilles`, `gestes` | la course de ce sport |
-| `salles` | la serre ou le hangar |
 | `lieux` | une discussion de la carrière |
 | `en` | le jeu est en anglais |
 
@@ -40,7 +39,8 @@ Le jeu chargeait ses 255 fichiers de code à chaque démarrage. 26 d'entre eux (
 - Les noms des voitures d'époque sont dans `05s-modeles.js` ; seules leurs formes arrivent après.
 
 **Ajouter un fichier à la demande** : une ligne dans `LISTE` (00a-paquets.js), une dans `sw.js`, aucune dans `index.html`. Il ne doit ni entourer ni
-remplacer une fonction d'un autre fichier. Qui s'en sert teste `Paquets.pret()`, sinon `Paquets.charge()`. Banc : `demarrage.js`.
+remplacer une fonction d'un autre fichier, ni modifier une table du jeu (`TRACKS`, `DISC`, `CAT`…) : l'anti-triche les relève au chargement et
+croirait à une modification, plus rien ne partirait en ligne. Qui s'en sert teste `Paquets.pret()`, sinon `Paquets.charge()`. Banc : `demarrage.js`.
 Les autres bancs chargent tout dès l'ouverture (`lib.js`).
 
 ## Mesures

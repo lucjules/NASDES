@@ -384,14 +384,9 @@ const Game = {
     if (this.fond) { this.worldLevel = null; MiniMap.init(); this.applyScene(Salles.sky(this.raceSky())); return true; }          // derrière un menu : le décor sera construit au lancement
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
-    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); if (!PaceCar.car) PaceCar.init(this.scene); this.salleTard(); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); if (!PaceCar.car) PaceCar.init(this.scene); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
     MiniMap.init(); ChaseCam.snap(); this.applyScene(Salles.sky(this.raceSky()));          // une salle a son éclairage (05sb-salles.js)
     return true;
-  },
-  /* la serre et le hangar ont leur fichier (00a-paquets.js) : s'il arrive après la piste, le décor est refait avec lui */
-  salleTard() {
-    const id = Track.id; if (!Paquets.SALLES.includes(Track.lieuId) || Paquets.pret('salles')) return;
-    Paquets.charge('salles').then(() => { if (Track.id === id && !this.fond) this.refaitDecor(); });
   },
   refaitDecor() { this.worldLevel = null; this.setTrack(Track.id); PitPaint.paint(this); Vif.start(this); },
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
