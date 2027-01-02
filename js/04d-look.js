@@ -13,7 +13,7 @@ const GARDE = (v, n) => '{ uvec' + n + ' gb = floatBitsToUint(' + v + ') & 0x7f8
    Niveau 0 : rien · 1 : grain · 2 : grain + ombres + reflets
    ===================================================================== */
 const WET = { uWet: { value: 0 }, uWetR: { value: 0 }, uEnv: { value: null }, tTrk: { value: null }, uWetA: { value: 0 } };          // humidité de la piste et reflets (partagés par les matériaux du décor)
-const MATU = { uMat: { value: 0 }, uMatRel: { value: 0 }, tMat: { value: null }, uMatMean: { value: new THREE.Vector4(0.42, 0.5, 0.5, 0.5) } };          // matières (plan 2027, lot 4 : 15zn-matieres.js)
+const MATU = { uMat: { value: 0 }, uMatRel: { value: 0 }, tMat: { value: null }, uMatMean: { value: new THREE.Vector4(0.3840, 0.5218, 0.6210, 0.4964) } };          // matières (plan 2027, lot 4 : 15zn-matieres.js)
 const Look = (() => {
   let level = -1, env = null, envBase = null, paintStd = null, shadowsOn = false, shHi = false;
   /* grain : bruit en coordonnées monde dans le shader des matériaux du décor (pas de coordonnées de texture nécessaires) */
@@ -92,7 +92,8 @@ const Look = (() => {
   function apply(G, l) {
     /* ombres fines (carte 2048, le décor projette aussi ses ombres) : Hyper et plus, et Très haut (finitions : GFX_LV.sh) */
     const hi = l >= 3 || !!(G.profile && G.profile.opt && typeof Gfx !== 'undefined' && Gfx.conf(G.profile.opt).sh >= 3);
-    if (l === level && hi === shHi) return; level = l; shHi = hi;
+    if (G.fond || (l === level && hi === shHi)) return; level = l;          // derrière un menu, rien de tout cela ne se voit : fait au lancement (Game.startRace)
+     shHi = hi;
     const world = []; G.envGroup.traverse((o) => { if (o.isMesh && o.material && o.material.vertexColors && !o.material.map && !o.userData.plain) world.push(o); });
     for (const o of world) { grain(o.material); const u = o.material.userData; if (u.uGrain) u.uGrain.value = l >= 4 ? 1.25 : l >= 1 ? 1 : 0; if (u.uRelief) u.uRelief.value = l >= 4 ? 1 : 0; o.receiveShadow = l >= 2; o.castShadow = hi; }
     // ombres portées (qualité haute)

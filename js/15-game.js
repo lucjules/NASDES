@@ -12,6 +12,7 @@ const Game = {
   srand() { return this.simRng ? this.simRng() : Math.random(); },          // hasard de la simulation (pannes, débris, cônes, commissaires, mini-jeu des stands) : sa propre suite, tirée de la graine (plan 2027, lot 2)
 
   init() {
+    this.fond = !/[?&]menu=0/.test(location.search);          // le jeu s'ouvre sur un menu : ni piste ni carrosseries à construire (prepare)
     try {
       /* Ultra bas : pas d'anticrénelage sur l'image (environ un quart du temps de dessin en moins) ; il ne se choisit qu'à la création
          du contexte, donc d'après le niveau enregistré (15zzq-ultrabas.js prévient quand un changement attend le prochain lancement) */
@@ -27,15 +28,15 @@ const Game = {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.5, 4500);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x8ea083, 0.78 * LUX); this.scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight(0xfff1d8, 0.62 * LUX); sun.position.set(-250, 400, 180); this.scene.add(sun);
-    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); this.sky = buildSky(this.scene); this.clouds = buildClouds(this.sky); this.trackId = Track.id; Night.init(this.scene, CFG.race.cars + 2); Rain.init(this.scene);     // le décor de la piste est reconstruit à chaque changement de circuit
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); if (!this.fond) { Track.configure(TRACKS.inter); buildWorld(this.envGroup); } this.sky = buildSky(this.scene); this.clouds = buildClouds(this.sky); this.trackId = this.fond ? null : Track.id; Night.init(this.scene, CFG.race.cars + 2); Rain.init(this.scene);     // le décor de la piste est reconstruit à chaque changement de circuit
 
     // ombres : un seul objet instancié pour toutes les voitures
     this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, CFG.race.maxCars);          // une place par voiture possible : au-delà, la carte graphique lit la mémoire voisine (voile sombre sur le ciel)
     this.blobs.frustumCulled = false; this.blobs.count = 0; this.scene.add(this.blobs);
-    FX.add(this.scene); PitCrew.add(this.scene); Parts.add(this.scene); PaceCar.init(this.scene);
+    FX.add(this.scene); PitCrew.add(this.scene); Parts.add(this.scene); if (!this.fond) PaceCar.init(this.scene);
 
     this.root = Save.load(); this.linkCareer(); this.profile = this.root; ChaseCam.mode = this.profile.opt.cam;
-    this.player = new Car({ id: 0, num: 24, name: 'Toi', tag: 'TOI', color: 0xffc400, accent: 0x161b2e });
+    this.player = new Car({ id: 0, num: 24, name: 'Toi', tag: 'TOI', color: 0xffc400, accent: 0x161b2e, vide: this.fond });
     const myName = () => (this.mode === 'career' && this.career && this.career.started ? Patron.ace(this.career) || (this.career.driver && this.career.driver.name) || '' : '') || (typeof Online !== 'undefined' ? (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || '' : '');          // B6 : le pseudo choisi à l'accueil suit partout
     Object.defineProperty(this.player, 'name', { get: () => this.player.rjNm || (Duo.on ? T('Joueur {n}', { n: 1 }) : myName() || T('Toi')), configurable: true }); Object.defineProperty(this.player, 'tag', { get: () => (Duo.on ? 'J1' : nomCourt(myName()).slice(0, 3).toUpperCase() || T('TOI')), configurable: true });      // le nom du joueur suit la langue
     const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
@@ -64,7 +65,7 @@ const Game = {
     this.addCar(this.player);
     for (let i = 0; i < CFG.race.maxCars - 1; i++) {
       const L = LIVERIES[i % LIVERIES.length];
-      const car = new Car({ id: i + 1, num: L[2], name: L[3], tag: L[3].slice(0, 3).toUpperCase(), color: L[0], accent: L[1] });
+      const car = new Car({ id: i + 1, num: L[2], name: L[3], tag: L[3].slice(0, 3).toUpperCase(), color: L[0], accent: L[1], vide: this.fond });
       car.ctrl = (c, dt) => AI.control(c, dt, this);
       this.addCar(car);
     }
@@ -188,8 +189,7 @@ const Game = {
     { const tm = /[?&]track=(\w+)/.exec(location.search); if (tm && TRACKS[tm[1]]) this.trackOverride = tm[1]; }      // ?track=short|inter|super|roval : circuit de la course rapide (tests)
     this.resize();
     const m = /[?&]seed=(\d+)/.exec(location.search);
-    this.startRace(m ? +m[1] : undefined);
-    if (!/[?&]menu=0/.test(location.search)) { this.race.state = 'menu'; this.showTitle(); }      // écran-titre puis garage au lancement (?menu=0 : départ direct)
+    if (this.fond) { this.prepare(m ? +m[1] : undefined); this.showTitle(); } else this.startRace(m ? +m[1] : undefined);      // écran-titre puis garage au lancement (?menu=0 : départ direct)
     this.bindMeta();
     if (!Save.ok) { this.toast('Sauvegarde indisponible : la progression ne sera pas conservée', 4000);
       /* bandeau persistant (D30) : le toast seul disparaît, le joueur doit le savoir toute la session */
@@ -208,8 +208,23 @@ const Game = {
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   },
 
+  /* prépare la course montrée par un menu (accueil, quartier général) : grille, météo, grille de départ, mais ni décor ni carrosseries. Au menu on
+     voit le garage, jamais la piste : les construire là prenait les deux tiers du démarrage du jeu. Tout est construit au lancement (beginRace),
+     derrière l'écran de chargement */
+  prepare(seed) { this._fond = true; try { this.startRace(seed); } finally { this._fond = false; } this.race.state = 'menu'; },
+  /* la carrosserie d'un adversaire ; derrière un menu, on note seulement qu'elle reste à faire */
+  habille(c, kind) {
+    if (!this.fond) { rebuildCar(c, kind); return; }
+    c.vide = true; c.attend = null; c.kind = kind; c.mdl = Modeles.forCar(kind, c, this); c.lod = CarLOD.of(c); setVehDim(c, kind);
+  },
+  /* la piste va se voir alors que la course n'était que préparée (course simulée, rediffusion) : on finit le travail */
+  complete() {
+    if (!this.fond) return; this.fond = false;
+    this.applyPaint(); Look.apply(this, this.lookLevel()); this.setTrack(Track.id);
+  },
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
+    this.fond = !!this._fond;          // fond : course préparée derrière un menu (prepare)
     /* refonte R14 : les 10 dernières surcouches de startRace sont absorbées, dans leur ordre d'exécution. Avant la course : pénalités
        en secondes remises à zéro (15zw-monoplaces.js), état des voitures d'une course à l'autre (15zr-physique2.js), tunnels (15r-tracks3.js) */
     Fun.arm(this); Rules.penReset(this); this.carReset(); this.tunReset(); Trains.reset(this); Avant.reset(this); RedFlag.plan(this);
@@ -308,7 +323,7 @@ const Game = {
       const L = LIVERIES[(c.id - 1) % LIVERIES.length], lv = Meta.livery(c.tm), col = lv ? lv[0] : L[0], acc = lv ? lv[1] : L[1]; let recol = col !== c.color || acc !== c.accent;          // audit 8 (lot A3) : les deux voitures d'une écurie ont la même livrée (numéro et casque différents)
       { const n = this.carNum(c); if (n !== c.num) { c.num = n; recol = true; } } const lk = lv ? Marques.team(c.tm, D.id, 1)[0] : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
       c.color = col; c.accent = acc; c.logoK = lk; { const fk = KartFun.look(c); if (fk !== (c.fk || '')) { c.fk = fk; recol = true; } }          // Kart fun : chacun son kart et sa tenue
-      if (recol || (c.kind || 'stock') !== Dc.body || c.mdl !== Modeles.forCar(Dc.body, c, this) || c.lod !== CarLOD.of(c)) rebuildCar(c, Dc.body);
+      if (recol || (c.kind || 'stock') !== Dc.body || c.mdl !== Modeles.forCar(Dc.body, c, this) || c.lod !== CarLOD.of(c) || c.vide) this.habille(c, Dc.body);
       c.mass = CFG.car.mass; applyDiscipline(c, Dc); c.P.fragile = c.P.fuelK = 1; Concept.apply(c, cptOf(c), D.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);
     }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
     if (sp) Modes.setup(this, sp);
@@ -358,7 +373,7 @@ const Game = {
   /* détail des voitures : reconstruit les carrosseries quand il change */
   applyLod() {
     const l = Gfx.conf(this.profile && this.profile.opt).lod; if (l === CarLOD.lv) return; CarLOD.lv = l;
-    if (!this.cars) return; for (const c of this.cars) { if (c === this.player) continue; rebuildCar(c, c.kind || 'stock'); }
+    if (!this.cars) return; for (const c of this.cars) { if (c === this.player) continue; this.habille(c, c.kind || 'stock'); }
     if (this.player && this.root) { this.player._paintSig = null; this.applyPaint(); }
   },
   setTrack(id) {
@@ -366,12 +381,15 @@ const Game = {
     if (!TRACKS[id] || (this.trackId === id && this.worldLevel === this.sceneryLevel() && this.pitKey === pk)) return false;        // le décor est reconstruit si le circuit, le niveau de détail ou les stands (catégorie, plateau) changent
     if (this.trackId !== id) { Track.configure(TRACKS[id]); AI.sync(); this.trackId = id; } else PitLayout.apply(W.disc, W.n);
     this.pitKey = pk; KartFun.on = fun; Vif.stop();
+    if (this._fond) { this.worldLevel = null; Barriers.build(PitLayout.want.disc); Cones.reset(); MiniMap.init(); this.applyScene(Salles.sky(this.raceSky())); return true; }          // derrière un menu : le décor sera construit au lancement ; les murs tout de suite, un tour simulé (qualifications de la carrière) roule contre eux
+    this.fond = false;
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
-    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Fun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); if (!PaceCar.car) PaceCar.init(this.scene); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Fun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
     MiniMap.init(); ChaseCam.snap(); this.applyScene(Salles.sky(this.raceSky()));          // une salle a son éclairage (05sb-salles.js)
     return true;
   },
+  refaitDecor() { this.worldLevel = null; this.setTrack(Track.id); PitPaint.paint(this); Vif.start(this); },
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
   },
@@ -868,7 +886,10 @@ const Game = {
     IN.sens = SENS[o.sens]; IN.dead = DEADZ[o.dead]; IN.ret = RETS[o.ret]; IN.curve = kc[0]; IN.speedK = kc[1]; IN.padK = PADK[o.padk]; IN.tiltRange = TILTK[o.tiltk]; IN.tiltInv = !!o.tiltinv;
     Input.setTilt(o.scheme === 4);
     const lg = o.lang === 2 ? 'en' : o.lang === 1 ? 'fr' : detectLang();
-    if (lg !== I18N.lang) { setLang(lg); this.relang(); }
+    if (lg !== I18N.lang) {
+      const va = () => { setLang(lg); this.relang(); }; this._lg = lg;
+      if (lg === 'en' && !Paquets.pret('en')) chargeAnglais().then(() => { if (this._lg === 'en') va(); }); else va();
+    }
     Assist.level = o.assist; Assist.brake = o.brakeA; this.player.esp = o.esp | 0; this.player.absOff = !o.abs; this.player.tcOff = 2 - o.tc; this.player.manual = o.gearbox === 1;          // lot B : aide de stabilité
     Sound.setMix({ eng: volOf(o.veng), fx: volOf(o.vfx), mus: volOf(o.vmus, 60) });
     const B = document.body, st = document.documentElement.style;
@@ -888,7 +909,7 @@ const Game = {
     this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.far = Math.min(2900 * (1 - 0.6 * r) * (L.fog || 1), (this.drawFar || 4500) * 0.92); f.near = Math.min(700 * (1 - 0.55 * r) * (L.fog || 1), f.far * 0.45);          // brume légère à l'aube
     this.hemi.intensity = L.hemi * (1 - 0.2 * r) * LUX; this.sun.intensity = L.sun * (1 - 0.65 * r) * LUX; this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
     this._hemiB = this.hemi.intensity; this._sunB = this.sun.intensity;          // lumière de base : tunnels et salles la corrigent à partir d'elle (15r-tracks3.js), jamais à partir de leur propre correction
-    const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(lin(1 - 0.22 * w));
+    const wm = this.envGroup.children[0]; if (wm && wm.material && !this.fond) wm.material.color.setScalar(lin(1 - 0.22 * w));
   },
   /* ambiance lumineuse de la manche (jour, crépuscule, piste chaude, couvert, nuit) */
   applyScene(id) {
@@ -1282,7 +1303,7 @@ const Game = {
     this.setMode('career');
     const cr = this.career;
     if (cr.summary) { this.showSeason(); return; }
-    this.startRace(this.raceSeed()); this.race.state = 'menu'; cr.inRace = null;          // au QG, aucune course n'est en cours (avant : « course interrompue » s'affichait à chaque reprise d'une carrière et après chaque épreuve)
+    this.prepare(this.raceSeed()); cr.inRace = null;          // au QG, aucune course n'est en cours (avant : « course interrompue » s'affichait à chaque reprise d'une carrière et après chaque épreuve)
     this.renderHub(); this.hubOpen = true; this.barAt = null; $('hub').classList.add('on'); this.syncMenu();
     this.storyChain({}, () => this.recitHub());                           // prologue, rival, choix de sponsor... puis les scènes du récit (R6)
   },
@@ -1406,6 +1427,7 @@ const Game = {
       this._rcGrid = 1; return this.recitPlayDue('grid', this.career.round + 1, () => { this.persist(); this.beginRace(); });
     }
     this._rcGrid = 0;
+    if (R.state === 'menu' && this.fond) { this.startRace(this.seed); R.state = 'menu'; }          // la course du menu n'était que préparée : même graine, avec son décor et ses voitures
     if (R.state === 'menu') { this.parcFerme = false; R.state = 'grid'; R.t = 0; if (this.mode === 'career' && !this.special) { this.career.inRace = { round: this.career.round | 0, spent: 0 }; this.persist(); this.recitRace(); this.raceHint(); } } else if (this.mode === 'career') { this.enterHub(); return; } else this.startRace();
     if (R.state === 'grid' && (this.netRun || (typeof Duo !== 'undefined' && Duo.on) || this.special)) this.detail(T('Règles de ce mode : pas d\'avant-course ni de tour de formation ; arrêt obligatoire et deux gommes selon la longueur, comme en course rapide.'), 3600);          // A46
     const wk = this.mode === 'career' && !this.special && R.state === 'grid' && Weekend.on(this.career);          // R4 : séances du week-end avant la course (passées, simulées ou jouées)
@@ -1810,6 +1832,8 @@ const Game = {
   },
   render() {
     if (this.careersOpen || this.settingsOpen || (this.quickOpen && !this.qStage())) return;           // écrans opaques : inutile de dessiner la scène en dessous
+    if (this.fond && (this.race.state !== 'menu' || Podium.scene || Photo.on || Replay.on.v)) this.complete();          // résultats d'une course simulée, rediffusion : la piste se voit
+    if (!this.fond) for (const c of this.cars) if (c.vide && !c.attend && !c.absent) { if (c === this.player) this.applyPaint(); else this.habille(c, c.kind || 'stock'); }          // une voiture absente au départ revient (duo, rediffusion, podium)
     const cam = this.camera, p = this.player; Miroir.regle(!!Track.def.flip && !Showroom.montre(this));          // version en miroir : l'image est retournée (02c-miroir.js)
     if (Podium.scene) Podium.frame(cam); else if (Photo.on) Photo.apply(cam); else Vues.frame();
     this.sky.position.copy(cam.position);
@@ -1825,7 +1849,7 @@ const Game = {
     CarFar.apply(this, cam);          // refonte R15 : budgets des niveaux bas (15zzk-robustesse.js)
     Arbres.step(cam);          // arbres en volume autour de la caméra (05pa-arbres.js)
     if (Photo.ui) Photo.render(this);          // la photo se développe image après image, puis ne redessine plus rien (09d-photo.js)
-    else if (!Showroom.render(this)) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
+    else if (!Showroom.render(this) && !this.fond) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
     Cockpit.overlay(this, cam);          // vue cockpit : volant, mains et planche de bord par-dessus l'image
     const mw = this.mirrorWanted(); Mirror.set(mw);
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }

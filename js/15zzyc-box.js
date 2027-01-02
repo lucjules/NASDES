@@ -83,6 +83,7 @@ const BoxQ = (() => {
     }
     const n = pas; if (n === 0) { pas++; VOI = Podium.construit(C.c, true); if (VOI) { VOI.group.position.set(0, 0, 0); VOI.group.rotation.set(0, 0, 0); stage.add(VOI.group); } return true; }
     if (n === 1) {
+      if (!Paquets.pret('fete')) { Paquets.charge('fete'); return false; }
       pas++; KIT = Fete.kit(C.fin); const c = C.c, m = C.L.m; if (!C.L.dedans) (ABRI[Sport.of(G).abri] || ABRI.tente)(KIT, c, m); const dz = Math.min(c.hl + 0.1, C.L.seuil - 0.5);
       ecran(KIT, m * (c.hw + 1.3), 1.5, dz, Math.PI + m * 0.35, 1.0); KIT.done(); stage.add(KIT.g); return true;
     }

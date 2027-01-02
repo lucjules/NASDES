@@ -81,12 +81,24 @@ const Nav = (() => {
     if (best) { focus(best); return true; }
     return false;
   }
+  /* la barre des menus suit d'écran en écran : appui au clavier ou à la manette sur une de ses entrées, on entre dans l'écran ouvert
+     (sinon Entrée ou A rouvrait le même écran sans fin). Appelée juste avant l'appui, ici et dans 15y-a11y.js */
+  function suit(e) {
+    const bar = e.closest('#mbar'), avant = bar && bar.parentElement; let n = 0; if (!bar) return;
+    const go = () => {
+      if (!shown || cur !== e || !live(e)) return;
+      const l = bar.parentElement === avant ? [] : cands().filter((x) => !bar.contains(x) && !x.matches('.back,[data-nav=back]'));
+      if (l.length) focus(l.find((x) => x.matches('[data-nav=first]')) || primary(l)); else if (++n < 12) setTimeout(go, 60);          // écran de chargement : il s'ouvre un peu plus tard
+    };
+    setTimeout(go, 60);
+  }
   /* « clic » sur un bouton : les mêmes événements qu'un vrai clic, au centre du bouton */
   let firing = false;
   function activate(e) {
     if (!e) return;
     if (e.matches('input[type=range]')) return;
     if (e.matches('input:not([type=checkbox]):not([type=radio]),textarea,select')) { e.focus(); return; }
+    suit(e);
     const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, buttons: 1, pointerId: 1, pointerType: 'mouse', isPrimary: true };
     const fire = (T, n) => { try { e.dispatchEvent(new T(n, o)); } catch (x) { e.dispatchEvent(new MouseEvent(n, o)); } };
     fire(PointerEvent, 'pointerdown'); fire(MouseEvent, 'mousedown'); o.buttons = 0; fire(PointerEvent, 'pointerup'); fire(MouseEvent, 'mouseup');
@@ -189,7 +201,7 @@ const Nav = (() => {
     setInterval(hints, 400);
     raf = requestAnimationFrame(pad);
   }
-  return { get firing() { return firing; }, init, move, activate, back, tab, cands, menuOn, setDev, focus, get cur() { return cur; }, get dev() { return dev; } };
+  return { get firing() { return firing; }, init, move, activate, suit, back, tab, cands, menuOn, setDev, focus, get cur() { return cur; }, get dev() { return dev; } };
 })();
 
 

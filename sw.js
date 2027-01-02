@@ -27,6 +27,7 @@ const FILES = [
   'icons/icon-maskable-512.png',
   'js/00-chargement.js',
   'js/00-i18n.js',
+  'js/00a-paquets.js',
   'js/00b-lang-en.js',
   'js/00c-lang-en-2027.js',
   'js/00d-icones.js',

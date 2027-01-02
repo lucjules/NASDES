@@ -18,7 +18,7 @@
     if (typeof Ghost !== 'undefined') Ghost.hide();
     if (this.hideQuick) this.hideQuick(); if (this.hideHub) this.hideHub();
     if (NetRace.live) NetRace.stop(this);          // en ligne : l'arrêt part avant de refaire la course (avant : l'hôte qui rentrait au menu n'arrêtait rien, ses invités restaient seuls au milieu de voitures figées)
-    this.endSpecial(); this.m3Restore(); this.startRace(); this.race.state = 'menu'; this.showTitle();
+    this.endSpecial(); this.m3Restore(); this.prepare(); this.showTitle();
   };
   /* recommencer la même course (mêmes réglages) */
   G.restartRace = function () {

@@ -19,10 +19,10 @@ const Perso = (() => {
     const parts = {}; for (const k in H.parts) { const p = H.parts[k]; parts[k] = { n: p.n, k: p.k, refs: plane(p.refs), uv: f(plane(p.uv), 1 / 16384), si: u8(p.si), sw: u8(p.sw), rw: p.rw ? f(i16(p.rw), 1 / 8192) : null, off: p.off ? f(plane(p.off), 0.00005) : null, scale: p.scale, lod: p.lod.map((l) => Uint16Array.from(plane(l))) }; }
     D = { n: H.n, bones: H.bones, parent: H.parent, joints: H.joints, keys: H.keys, face: H.face, pos: f(plane(H.pos), H.qp), del: H.del.map((d) => ({ i: d.i ? plane(d.i) : null, d: f(plane(d.d), H.qd) })), parts, isl: H.isl, bi: {} };
     D.bones.forEach((k, i) => { D.bi[k] = i; }); D.ki = {}; D.keys.forEach((k, i) => { D.ki[k] = i; });
-    tex('chaussures'); tex('plis'); await images(); P.ok = true; return true;
+    tex('chaussures'); tex('plis'); await images(); return true;
   }
   /* une seule demande, partagée ; en cas d'échec on pourra réessayer. Renvoie vrai ou faux, sans jamais lever d'erreur */
-  const load = () => job || (job = read().catch(() => { job = null; return false; }));
+  const load = () => job || (job = Promise.all([read(), Paquets.charge('gestes')]).then(() => (P.ok = true)).catch(() => { job = null; return false; }));
   const pics = [];
   /* image du dossier perso/ ; srgb : une couleur (sinon un relief) */
   function tex(name, srgb) {

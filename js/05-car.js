@@ -110,6 +110,8 @@ function buildDecalGeometry(num, Q) {
   return g;
 }
 
+/* un seul triangle, caché dans la piste : la place d'une carrosserie pas encore construite */
+function carVide() { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(9), 3)); g.setIndex([0, 1, 2]); return g; }
 class Car {
   constructor(opts) {
     this.id = opts.id || 0; this.num = opts.num == null ? 24 : opts.num;
@@ -141,7 +143,8 @@ class Car {
     this.y = 0; this.vp = this.vb = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
     this.pivot = new THREE.Group(); this.pivot.rotation.order = 'YXZ'; this.group.add(this.pivot);
-    CarFinish.begin('stock', this.comp); try { this.geo = CarFinish.prep(buildCarGeometry(this.color, this.accent)); } finally { CarFinish.end(); }
+    this.vide = !!opts.vide || !Paquets.pret('caisse');          // carrosserie construite plus tard (Game.habille, rebuildCar)
+    if (this.vide) this.geo = carVide(); else { CarFinish.begin('stock', this.comp); try { this.geo = CarFinish.prep(buildCarGeometry(this.color, this.accent)); } finally { CarFinish.end(); } }
     this.restPos = this.geo.attributes.position.array.slice(); this.baseCol = this.geo.attributes.color.array.slice();
     this.dentAmt = new Float32Array(this.geo.attributes.position.count);
     this.bodyMesh = new THREE.Mesh(this.geo, carMat);
@@ -742,7 +745,7 @@ function overlayFollow(car) {
 function warmDents(cars) {
   let c0 = null;
   for (const c of cars) {
-    if (c.absent || !c.geo || !c.restPos || c.dents > 0) continue; c0 = c0 || c;
+    if (c.absent || c.vide || !c.geo || !c.restPos || c.dents > 0) continue; c0 = c0 || c;
     if (typeof Chassis !== 'undefined') Chassis.prep(c);
     for (const m of [c.decals, c.logoMesh, c.stkMesh]) if (m && m.geometry && m.geometry.attributes.position) overlayBind(c, m);
   }

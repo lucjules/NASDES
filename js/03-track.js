@@ -192,6 +192,16 @@ const Track = (() => {
     O.segPos = (i, f) => bOf(aOf(i, f)) - O.halfL;
     O.sOfU = (uu) => { const s = bOf((((uu * Td + h0) % Td) + Td) % Td) - O.halfL; return ((s % O.total) + O.total) % O.total; };
   }
+  /* longueur du tour, notée dans la fiche du circuit. La vignette et la piste la calculent par deux chemins : sur le parking, elles différaient de
+     1e-13 m, et l'anti-triche croyait le jeu modifié dès qu'on y roulait (plus rien n'était envoyé en ligne). On garde la première */
+  const longueur = (d, u) => { if (!(Math.abs(d.len - u) < 1e-6)) d.len = u; };
+  /* l'axe seul d'un circuit, en n points, pour les vignettes des menus (15h-menus.js) : ni relief, ni stands, ni tribunes, et le circuit en cours ne change pas.
+     Avant : les 87 circuits étaient construits en entier au démarrage, un quart du temps de lecture du code */
+  O.sketch = (d, n) => {
+    const EZ = easeSegs(d), B = buildSegs(EZ.list), h = EZ.list[0][1] / 2, o = {}, P = []; longueur(d, B.u);
+    for (let i = 0; i < n; i++) { const u = (B.u * i / n + h) % B.u; let k = B.sg.length - 1; while (k > 0 && B.sg[k].u0 > u) k--; evalSeg(B.sg[k], u - B.sg[k].u0, o); P.push([o.x, o.z]); }
+    return P;
+  };
   function configure(d) {
     def = d; const W = d.width; HW = W / 2; bankMax = d.bankDeg * Math.PI / 180; bankRamp = d.bankRamp;
     // construction des segments à partir de (0,0), cap est ; recentrage ensuite (lot C : depuis la liste avec raccordements)
@@ -240,7 +250,7 @@ const Track = (() => {
     }
     /* le lieu (02b-lieux.js) décide du recul du public, du nombre de rangs et de la longueur de la tribune principale */
     O.lieu = Lieux.fiche(d, u); O.standGap = O.lieu.recul; O.standLat = O.wallLat - 0.5 - O.standGap; O.stands = d.salle ? [] : Lieux.tribunes(O.lieu, O.stands, O.halfL);          // en salle, le public est derrière la vitre du salon (05sb-salles.js)
-    O.pit = makePit(O.L, R1); d.len = u;
+    O.pit = makePit(O.L, R1); longueur(d, u);
     O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null; O.bridge = null;
     if (d.cross || d.bridge) {                                                       // croisement : abscisses des deux passages au même point
       const a = {}, b = {}, n = Math.ceil(u / 3); let best = null;          // (j < i + n - 30 : la fin du tour n'est pas un croisement avec son début)
@@ -346,7 +356,7 @@ const Track = (() => {
       boxes[sg.i * 4] = x0 - m; boxes[sg.i * 4 + 1] = x1 + m; boxes[sg.i * 4 + 2] = z0 - m; boxes[sg.i * 4 + 3] = z1 + m;
     }
   }
-  let _t = 0, _hu = -1;
+  let _t = 0, _hu = -1, _der = 0;
   /* filtre des circuits en 8 / à pont (inchangé) : true si le segment est loin de la branche de l'indice */
   function farFromHint(sg) { let du = _hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - _hu; if (de < 0) de += O.total; return du > sg.len + MARGE && de > sg.len + MARGE; }
   /* distance² exacte du point au segment (mêmes calculs que l'ancienne boucle) ; t dans _t ; pour un arc, le point est dans `e` */
@@ -376,6 +386,7 @@ const Track = (() => {
       if (_hu < 0 || !farFromHint(sg)) { bd = segD2(sg, x, z, be); bt = _t; bi = i; }
     }
     const Q = boxes, n = segs.length;
+    if (!okHint && !etage && _der < n) { bd = segD2(segs[_der], x, z, be); bt = _t; bi = _der; }          // sans indice : le décor se pose de proche en proche, le dernier segment trouvé donne une bonne borne (même résultat)
     for (let i = 0, k = 0; i < n; i++, k += 4) {                 // 2) les autres, en sautant ceux dont la boîte est trop loin
       const x0 = Q[k], x1 = Q[k + 1], dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0; if (dx * dx > bd) continue;
       const z0 = Q[k + 2], z1 = Q[k + 3], dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0; if (dx * dx + dz * dz > bd || i === bi) continue;
@@ -385,7 +396,7 @@ const Track = (() => {
       if (d2 < bd || (d2 === bd && i < bi)) { bd = d2; bt = _t; bi = i; const tmp = be; be = se; se = tmp; }
     }
     if (bi < 0) return project(x, z, o);          // aucune route à cette hauteur : la plus proche vue du dessus
-    const bsg = segs[bi];
+    const bsg = segs[bi]; if (!okHint) _der = bi;
     if (bsg.t === 'S') evalSeg(bsg, bt, be);                    // arc : `be` contient déjà evalSeg(bsg, bt)
     return finish(x, z, o, bsg, bt, be);
   }

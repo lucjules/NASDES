@@ -45,7 +45,7 @@ const FarBody = (() => {
   /* carrosserie allégée, partagée. Construite comme rebuildCar (05c-bodies.js), sans toucher aux repères notés pour les vraies */
   function shape(car, lod) {
     const lk = teamLook(car), key = [car.kind, car.color, car.accent, car.mdl | 0, car.comp, lod, lk.pat, lk.rim].join('|'); let S = shapes.get(key); if (S) return S;
-    if (budget <= 0) return null; budget--;
+    if (budget <= 0 || car.vide) return null; budget--;
     const lv = CarLOD.lv, W = WHEEL_LOG, H = HEAD_LOG, P = WIPE_LOG, C = CABIN_LOG; let g, wheels;
     CarLOD.lv = lod; WHEEL_LOG = [];
     try {

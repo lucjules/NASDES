@@ -26,7 +26,7 @@ CFG.career.venues.push(
    niveau de détail ≥ 1). Une époque peut n'en avoir aucun, ou deux : en 2026, l'aileron avant s'ouvre aussi. x0 : début du volet depuis l'axe.
    Ses sommets sont repérés une fois sur la forme au repos, puis tournés (positions et normales) seulement quand l'angle change */
 function drsFlap(car, dt) {
-  const FS = Monoplace.flaps(car.kind, car.mdl); if (!FS || !(car.lod >= 1) || !car.geo) return;
+  const FS = !car.vide && Monoplace.flaps(car.kind, car.mdl); if (!FS || !(car.lod >= 1) || !car.geo) return;
   const geo = car.geo, A = geo.attributes.position.array, N = geo.attributes.normal, NA = N ? N.array : null, R = car.restPos;
   if (!car._flap || car._flap.geo !== geo) {
     const part = geo.userData.part; if (!R || !part) return;

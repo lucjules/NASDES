@@ -84,7 +84,7 @@ const CarDetail = (() => {
     const bg = B.build(); let body = null; if (bg.attributes.position && bg.attributes.position.count) root.add(body = new THREE.Mesh(bg, MAT)); else bg.dispose();          // karts, tondeuses : pas de pièce de caisse
     /* feu de pluie */
     let rain = null;
-    if (RAINL.has(kind)) {
+    if (RAINL.has(kind) && !car.vide) {
       const at = Monoplace.tail(kind, car.mdl), [y, z] = at || [0, 0];          // avant : cherché derrière l'échappement, il flottait entre les ailerons
       rain = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.055, 0.03).translate(0, y, z - 0.006), RAIN); rain.visible = false; if (at) root.add(rain); else rain = null;          // position dans la forme : il suit la tôle (overlayFollow)
     }

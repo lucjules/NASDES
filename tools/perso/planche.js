@@ -7,7 +7,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k
 (async () => {
   const W = arg('w', 1600), H = arg('h', 900), br = await L.browser(), port = await L.server(), page = await br.newPage({ viewport: { width: W, height: H } }); const errs = [];
   page.on('pageerror', (e) => !/I18N/.test(e.message) && errs.push(e.stack)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await page.route('**/planche.html', (r) => r.fulfill({ contentType: 'text/html', body: '<canvas id=c></canvas>' + ['vendor/three.min.js', 'js/02-utils.js', 'js/02c-miroir.js', 'js/04a-marques.js', 'js/06g-perso.js', 'js/06h-gestes.js', 'js/06i-tenues.js', 'js/06j-profils.js'].map((s) => '<script src="/' + s + '"></script>').join('') }));
+  await page.route('**/planche.html', (r) => r.fulfill({ contentType: 'text/html', body: '<canvas id=c></canvas>' + ['vendor/three.min.js', 'js/00-i18n.js', 'js/00a-paquets.js', 'js/02-utils.js', 'js/02c-miroir.js', 'js/04a-marques.js', 'js/06g-perso.js', 'js/06i-tenues.js', 'js/06j-profils.js'].map((s) => '<script src="/' + s + '"></script>').join('') }));
   await page.goto('http://127.0.0.1:' + port + '/planche.html');
   const r = await page.evaluate(async ([list, o]) => {
     const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); R.setSize(o.W, o.H); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping;
