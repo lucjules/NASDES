@@ -41,7 +41,8 @@ function fleche(p, rev) {
   const l = Math.hypot(q[i] - x, q[i + 1] - y) * (rev ? -1 : 1), a = (q[i] - x) / l, b = (q[i + 1] - y) / l, r = (n) => n.toFixed(1); return '<path class="fl" d="M' + r(x + a * 11) + ' ' + r(y + b * 11) + 'L' + r(x - a * 7 - b * 10) + ' ' + r(y - b * 7 + a * 10) + 'L' + r(x - a * 7 + b * 10) + ' ' + r(y - b * 7 - a * 10) + 'Z"/>';
 }
 const trackSvg = (id, cls) => {
-  const p = TRACK_SVG[id] || TRACK_SVG[Versions.base(id)] || 'M50 22H110A28 28 0 0 1 110 78H50A28 28 0 0 1 50 22Z', d = '<path d="' + p + '"/>' + (/\bbig\b/.test(cls || '') && TRACK_SVG[Versions.base(id)] ? fleche(p, /_inv/.test(id)) : '');
+  const d0 = TRACKS[id], tr = d0 && d0.trace ? Versions.base(id) + '_' + d0.trace : ''; if (tr && !TRACK_SVG[tr]) TRACK_SVG[tr] = CE.thumb(TRACKS[tr].segs);
+  const p = TRACK_SVG[id] || TRACK_SVG[tr] || TRACK_SVG[Versions.base(id)] || 'M50 22H110A28 28 0 0 1 110 78H50A28 28 0 0 1 50 22Z', d = '<path d="' + p + '"/>' + (/\bbig\b/.test(cls || '') && TRACK_SVG[Versions.base(id)] ? fleche(p, /_inv/.test(id)) : '');
   return '<svg class="' + (cls || 'trk') + '" viewBox="0 0 160 100" aria-hidden="true">' + (/_(inv)?mir$/.test(id) ? '<g transform="translate(160,0) scale(-1,1)">' + d + '</g>' : d) + '</svg>';
 };
 const ICON = {

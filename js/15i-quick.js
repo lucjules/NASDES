@@ -92,8 +92,8 @@ const quickCfg = () => Save.quick.last;
 /* nombre maximum de voitures pour une catégorie (rallycross : 6, comme en vrai ; karting : 30…) */
 const catMaxField = (cat) => { const k = CAT[cat], D = k && DISC[k.disc]; return Math.min(Game.cars.length || CFG.race.maxCars || 36, (D && D.field) || 36); };
 const quickField = (q) => Math.min(catMaxField(q.cat), q.field || (typeof gridAuto === 'function' ? gridAuto(q.cat, q.track) : (DISC[(CAT[q.cat] || {}).disc] || {}).fieldDef || FIELD[q.track] || 22));          // Auto suit le plateau de la discipline
-const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], d = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * D.pct / 100)) : lapsForMin(D.min, d, q.cat, q.phys); };
-const quickMinutes = (q) => Math.max(1, Math.round(raceSecs(quickLaps(q), q.track, q.cat, q.phys) / 60));
+const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], t = Versions.key(q), d = TRACKS[t], o = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * (d.trace && o.len ? o.len / d.len : 1) * D.pct / 100)) : lapsForMin(D.min, d, q.cat, q.phys); };
+const quickMinutes = (q) => Math.max(1, Math.round(raceSecs(quickLaps(q), Versions.key(q), q.cat, q.phys) / 60));
 const durLabel = (i) => { const L = SETTINGS.find((s) => s.key === 'laps'); return L && L.opts[i] != null ? T(L.opts[i]) : ''; };
 const catPlayable = (k) => !!(k && Save.unlocked(k.id) && k.disc && DISC[k.disc]);          // carrière : progression affichée ; hors carrière tout est ouvert, assumé dans l'UI (volet C, choix le moins cassant)
 const catFree = (k) => !!(k && k.disc && DISC[k.disc]);          // course rapide, à deux, contre-la-montre, championnat, éditeur : tout est ouvert pour s'amuser

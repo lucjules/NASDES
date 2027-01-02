@@ -174,7 +174,8 @@ Object.assign(Game, {
     if (typeof Versions === 'undefined') return '';
     return [['ver', 'Sens', 'list', [q.track, q.cat, q.trace]], ['trace', 'Tracé', 'traces', [q.track, q.cat]], ['surf', 'Surface', 'surfaces', [q.track, q.cat]]].map(([k, n, fn, a]) => {
       const L = Versions[fn] ? Versions[fn](...a) : []; if (!L || L.length < 2) return ''; const c = L.find((x) => x.id === (q[k] || '')) || L[0];
-      return this.qSection(T(n), '<div class="qchips">' + L.map((x) => '<div class="chip' + (x === c ? ' on' : '') + (x.locked ? ' off' : '') + '" data-q="' + k + ':' + x.id + '" role="button" title="' + escH(x.why ? T(x.why) : T(x.name)) + '">' + (x.locked ? ICON.lock : '') + escH(T(x.short || x.name)) + '</div>').join('') + '</div>' + (L.some((x) => x.locked) ? '<div class="qnote">' + escH(T(L.find((x) => x.locked).name) + ' : ' + T(L.find((x) => x.locked).why).toLowerCase()) + '</div>' : ''));
+      const f = L.find((x) => x.locked);          // une version fermée dit comment l'ouvrir
+      return this.qSection(T(n) + (f ? '<small>' + escH(T(f.name) + ' : ' + T(f.why).toLowerCase()) + '</small>' : ''), '<div class="qchips qvar v-' + k + '">' + L.map((x) => '<div class="chip' + (x === c ? ' on' : '') + (x.locked ? ' off' : '') + '" data-q="' + k + ':' + x.id + '" role="button" title="' + escH(x.why ? T(x.why) : T(x.name)) + '">' + (x.locked ? ICON.lock : '') + escH(T(x.short || x.name)) + '</div>').join('') + '</div>');
     }).join('');
   },
   qMedals(q) {
