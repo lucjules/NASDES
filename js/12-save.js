@@ -13,7 +13,7 @@ const Save = (() => {
   const KEY = CFG.brand.key, MAX_CAREERS = 60;
   const OPT_MAX = { aidHint: 1, laps: 7, dmg: 2, units: 1, quality: 7, autoLv: 7, autoTop: 7, qv: 4, hudv: 2, ckhud: 1, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, qdur: 1, practice: 2, pracV: 1, feAtk: 3, relay: 1, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 100, vv: 1, vib: 1, map: 1, cam: 6, camv: 1, mirror: 2, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
     assist: 2, brakeA: 2, abs: 1, tc: 2, rline: 2, esp: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 4, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
-    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 3, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 3, chrono: 1, drs: 2, p2p: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vvent: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1, msgs: 1, press: 2,
+    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: TRACK_ORDER.length - 1, weather: 3, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 3, chrono: 1, drs: 2, p2p: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vvent: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1, msgs: 1, press: 2,
     ffb: 5, ffbv: 3, ffbi: 1, vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, startV: 1, formV: 1, scHold: 1, galaQ: 1, prep: 1, tvintro: 2, tvgfx: 1, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'look', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost', 'report', 'horn', 'mUp', 'mDown', 'mLeft', 'mRight', 'mOk'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
@@ -95,7 +95,7 @@ const Save = (() => {
     o.id = /^[a-z0-9]{4,24}$/.test(c.id) ? c.id : ''; o.cat = typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === c.cat) ? c.cat : 'stock';
     o.created = num(c.created, 0, 1e14, 0); o.played = num(c.played, 0, 1e14, 0);
     { const k = typeof c.storyKey === 'string' && /^[a-z][a-z0-9]{0,3}$/.test(c.storyKey) ? c.storyKey : '', sl = k && typeof c.storySlot === 'string' && /^h[a-z0-9]{4,24}$/.test(c.storySlot) ? c.storySlot : ''; if (sl) { o.storyKey = k; o.storySlot = sl; } }          // R6 : lus seulement pour la migration v6 (sanBox les retire)          // plan 2027, lot 6 : saison d'une histoire (15zq-histoire.js)          // lot 8 : toutes les étapes des voies (a1, a5r…) ; la clé est vérifiée ensuite contre HIST_SEASONS (15zq)
-    o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.phys = int(c.phys, 0, 2, 0); o.seed = int(c.seed, 1, 2147483646, 1);
+    o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.phys = physNo(c.phys); o.seed = int(c.seed, 1, 2147483646, 1);
     o.season = int(c.season, 1, 999, 1); o.div = int(c.div, 0, CFG.career.divs.length - 1, 0); o.sid = int(c.sid, 1, 99, 1); o.round = int(c.round, 0, 39, 0);   // une saison terminée est toujours « fermée » (round remis à 0) : jamais 6/6 en attente
     o.rival = int(c.rival, 1, CFG.race.cars - 1, 1);
     o.inRace = c.inRace && typeof c.inRace === 'object' ? { round: int(c.inRace.round, 0, 39, 0), spent: int(c.inRace.spent, 0, 1e8, 0) } : null;          // course de carrière en cours (audit 6 : un rechargement rend l'argent dépensé pendant la course)
@@ -245,7 +245,7 @@ const Save = (() => {
     const o = QUICK_DEF(); if (!d || typeof d !== 'object') return o;
     if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === d.cat)) o.cat = d.cat; if (typeof d.track === 'string' && TRACKS[d.track]) o.track = d.track;
     o.laps = int(d.laps, 0, OPT_MAX.laps, 1); o.skill = int(d.skill, 0, 100, 50); o.start = int(d.start, 0, 40, 0); o.field = int(d.field, 0, 40, 0); o.weather = int(d.weather, 0, OPT_MAX.weather, 0);
-    o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = int(d.phys, 0, 2, 0); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'full';
+    o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = physNo(d.phys); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'full';
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1); if (d.brakeA == null && o.assist >= 0) o.brakeA = o.assist;          // B26 : idem en course rapide
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.ttLaps = [3, 5, 10, 15, 25].includes(d.ttLaps) ? d.ttLaps : 5; o.duoN = int(d.duoN, 2, 4, 2); { const n = int(d.elN, 0, 30, 0); if (n) o.elN = n; } { const e = Epoques.keep(Epoques.catOf(d.era), d.era); if (e) o.era = e; }          // voitures en Élimination, seulement si choisi (les anciennes sauvegardes ne changent pas)
@@ -256,11 +256,13 @@ const Save = (() => {
     return o;
   }
   function sanQuick(d) {
-    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.gh = [];
+    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.ttOld = {}; o.gh = [];
     if (!d || typeof d !== 'object') return o;
     sanGarage(o, d); o.last = sanQCfg(d.last);
     if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => ({ name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }));
-    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 40)) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,14}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
+    if (d.ttOld && typeof d.ttOld === 'object') for (const k of Object.keys(d.ttOld).slice(0, 40)) { const r = d.ttOld[k]; if (/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,14}$/.test(k) && r && typeof r === 'object') o.ttOld[k] = { t: num(r.t, 5, 900, 900) }; }
+    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 40)) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,14}$/.test(k) || !r || typeof r !== 'object') continue; if (r.v !== 2) { o.ttOld[k] = { t: num(r.t, 5, 900, 900) }; continue; }          // record d'avant la grande refonte de la conduite : gardé pour mémoire, mais un nouveau compte à part (les vieux temps étaient imbattables)
+      o.tt[k] = { v: 2, t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
     if (d.mem && typeof d.mem === 'object') { const m = {}; for (let id = 1; id < 64; id++) { const v = num(d.mem[id], 0, 10, 0); if (v > 0) m[id] = v; } if (Object.keys(m).length) o.mem = m; }          // rancunes de course rapide (Humeur, 10-ai.js)
     if (typeof ghSan === 'function') o.gh = ghSan(d.gh);          // fantômes reçus par code (15w-modes3.js)
     return o;

@@ -3,11 +3,11 @@
 /* Banc de réalité (plan 2027, lot 2) : pour chaque discipline et chaque mode de conduite, mesure la vraie voiture du joueur
    en course (carPerf du jeu, piste sèche, pneus à température, sans vent ni aspiration) et compare à la fiche REAL (05m-reel.js).
    Mesures : vitesse de pointe, temps de 0 à v, distance d'arrêt depuis v, adhérence latérale (sans dévers), masse, taille.
-   Usage : node tools/harness/real-bench.js [--modes=0,1,2] [--disc=stock,kart] [--tol=5] [--out=real.json] [--md=real.md] */
+   Usage : node tools/harness/real-bench.js [--modes=0,1] [--disc=stock,kart] [--tol=5] [--out=real.json] [--md=real.md] */
 const L = require('./lib.js'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const modes = arg('modes', '0,1,2').split(',').map(Number), only = arg('disc', ''), out = arg('out', ''), md = arg('md', '');
-const TOL = +arg('tol', 5);          // refonte R14 : écart toléré 5 % (avant : 10 %) ; seul le mode Réaliste est tenu aux fiches, Arcade et Simulation sont des réglages de jeu
+const modes = arg('modes', '0,1').split(',').map(Number), only = arg('disc', ''), out = arg('out', ''), md = arg('md', '');
+const TOL = +arg('tol', 5);          // refonte R14 : écart toléré 5 % (avant : 10 %) ; seul le mode Réaliste est tenu aux fiches, la conduite Facile pardonne exprès
 (async () => {
   const br = await L.browser();
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3 } }) } });
@@ -37,7 +37,7 @@ const TOL = +arg('tol', 5);          // refonte R14 : écart toléré 5 % (avant
     return res;
   }, [modes, only]);
   const pct = (a, b) => (b ? (a / b - 1) * 100 : 0), f = (x, n) => (x == null || !isFinite(x) ? '—' : x.toFixed(n));
-  const MODE = ['Arcade', 'Simulation', 'Réaliste'];
+  const MODE = ['Facile', 'Réaliste'];
   let worst = {}, lines = [];
   lines.push('| Discipline | Mode | Pointe (km/h) | 0-v (s) | Arrêt (m) | Latéral (g) | Masse (kg) | Long. × larg. (m) | Pire écart |');
   lines.push('|---|---|---|---|---|---|---|---|---|');

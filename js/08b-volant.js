@@ -78,7 +78,7 @@ const Volant = (() => {
   /* p : direction donnée par le volant (+ : gauche) ; seul : faux si le joueur dirige avec autre chose, le volant ne fait alors que se tenir droit */
   function force(car, p, seul, dt) {
     const v = Math.max(0, car.vf || 0), surf = car.surface | 0; carPerf(car, PF);
-    const g = Math.max(3, PF.grip * (surf === 0 ? 1 : surf === 1 ? PH.gripApron : PH.gripGrass) * Math.sqrt(1 - 0.45 * (car.brk || 0) * (car.brk || 0))), ks = smooth01((v - 1) / 11) * (car.air || car.flip ? 0 : 1);
+    const g = Math.max(3, PF.grip * (car.sol ? car.sol.grip : surf === 0 ? 1 : surf === 1 ? PH.gripApron : PH.gripGrass) * Math.sqrt(1 - 0.45 * (car.brk || 0) * (car.brk || 0))), ks = smooth01((v - 1) / 11) * (car.air || car.flip ? 0 : 1);
     const tenu = Math.min(1.1, v * v * Math.tan(PH.maxSteer) / ((car.wb || CFG.car.wheelbase) * g)), glisse = clamp((-(car.vl || 0) / (v + 3) + (car.sb || 0)) / 0.22, -1.2, 1.2);
     const a = seul ? 0.75 * forme(p) * tenu + 0.25 * clamp((car.aLat || 0) / g, -1.2, 1.2) + 0.9 * glisse : forme(p);
     const poids = clamp(0.45 + g / 45, 0.45, 1) * (1 - 0.8 * (car.lockK || 0));          // l'appui durcit la direction ; pluie, herbe et roues bloquées l'allègent

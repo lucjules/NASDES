@@ -170,7 +170,7 @@ class Car {
   }
 }
 
-/* ---- physique arcade d'une voiture sur un pas h (s) ---- */
+/* ---- physique d'une voiture sur un pas h (s) ---- */
 const PH = CFG.phys;
 const Caution = { cap: 0 };      // limiteur de vitesse sous drapeau jaune (m/s ; 0 = aucun)
 const Impacts = [];              // chocs de l'image en cours, traités ensuite par Game.processImpacts
@@ -220,9 +220,9 @@ function carPerf(car, out) {
   /* chaque pièce a son effet (05o-pieces.js) : moteur → vitesse de pointe, boîte → reprises, suspensions et pontons → adhérence.
      Avant, un choc à l'avant coûtait 30 % de vitesse de pointe même quand le moteur était à l'arrière */
   const eng = Q.eng / 100, gbx = Q.gbx / 100, aero = (Q.fw + Q.rw) / 200, fl = Q.floor / 100, sus = (Q.sFL + Q.sFR + Q.sRL + Q.sRR) / 400, sd = (Q.sideL + Q.sideR) / 200;
-  const dK = P.draftK || 1;
-  out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * clamp(dK, 0.5, 1.3));          // volet C : bonus d'aspiration plafonnés
-  out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk * clamp(dK, 0.5, 1.3)) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);          // volet C : draftK compte aussi en accélération, plafonné
+  const dK = clamp(P.draftK || 1, 0.15, 1.35);          // aspiration propre à la catégorie (avant : jamais sous la moitié de celle du stock-car, même en tondeuse)
+  out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
+  out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk * dK) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);          // volet C : draftK compte aussi en accélération, plafonné
   out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk * (P.dirty == null ? 1 : P.dirty)) * tireWearGrip(car.tire) * (car.tireF != null ? 1 - 0.04 * Math.abs(car.tireF - car.tireR) : 1) * Cond.grip;          // A33 : un essieu plus usé déséquilibre la voiture
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
@@ -231,7 +231,7 @@ function carPerf(car, out) {
   const wet = Weather.wet > 0 ? wetAt(car) : 0;          // humidité sous la voiture : la trajectoire sèche avant le reste
   g *= compWet(C, wet, v, Phys.wetK, Phys.aqua, P.wetK || 1);
   if (Phys.temp) g *= tireTempGrip(car);
-  if (car.gd || car.sf) g *= 1 - (Phys.sim ? 1 : 0.6) * (0.14 * (car.gd || 0) + 0.08 * (car.sf || 0));          // pneus salis par l'herbe, ou gomme brûlée par une glissade (stepCar)
+  if (car.gd || car.sf) g *= 1 - Phys.sale * (0.14 * (car.gd || 0) + 0.08 * (car.sf || 0));          // pneus salis par l'herbe, ou gomme brûlée par une glissade (stepCar)
   if (P.rainK) g *= 1 + P.rainK * wet;
   if (P.aero) g *= aeroF(P.aero, v);          // appui aérodynamique (avant : aucun, l'adhérence était la même à 60 et à 340 km/h)
   const gB = g;          // adhérence des pneus (gomme, pluie, température, appui) : elle limite aussi le freinage
@@ -259,6 +259,7 @@ function carPerf(car, out) {
      et plus serré, contre-braquage = moins d'angle et plus large, contre-braquage franc = la voiture repart de l'autre côté. */
 const SL = { st: 0, brk: 0 };          // commandes rendues par slideStep : direction de la trajectoire et frein
 const sideSpeed = (c) => c.vx * Math.cos(c.th) - c.vz * Math.sin(c.th);          // vitesse de travers réelle de la caisse (traces, fumée, son)
+const glisse = (c) => Math.max(0, Math.abs(sideSpeed(c)) - 1.1 * ((c.P && c.P.apT) || 0) * Math.hypot(c.vx, c.vz));          // ce qui dépasse l'angle normal du pneu : la vraie glissade (m/s), celle qui fume et laisse des traces
 function slideStep(car, h, v, grip, thr, brk, surf) {
   const A = car.P.slDeg * Math.PI / 180, dr = car.P.drift, st = clamp(car.steer, -1, 1); SL.st = car.steer; SL.brk = brk;
   const ok = v > 6 && !car.out && !car.flip && !car.pit && !car.hold && surf < 2 && (dr || Track.dirtAt(car.pj.s));
@@ -286,6 +287,9 @@ function slideStep(car, h, v, grip, thr, brk, surf) {
 
 /* antipatinage : part de la puissance qui fait glisser l'arrière d'une voiture d'époque, avec l'aide complète, moyenne, sans aide */
 const TC_PO = [0.45, 0.7, 1], aidOff = (car) => !!(car.P.slDeg || Track.dirt || car.fun);          // ABS et antipatinage : sans objet sur terre, en drift, en rallycross et en Kart fun
+/* direction suivie par la voiture (rad). En virage, la caisse est toujours un peu tournée vers l'intérieur (l'angle du pneu, P.ap) : viser
+   un point avec car.th ferait élargir ; au-delà de 14°, c'est un tête-à-queue, et le cap de la caisse compte de nouveau */
+const capRoute = (car) => car.th - (car.sb || 0) + clamp(Math.atan2(car.vl || 0, Math.max(3, Math.abs(car.vf || 0))), -0.25, 0.25) * clamp((car.vf - 4) / 6, 0, 1);
 function stepCar(car, h) {
   const pj = car.pj;
   if (car.hold) { car.vx = 0; car.vz = 0; car.w = 0; }          // frein de parking (arrêt aux stands) : immobile, même si on la pousse
@@ -304,15 +308,18 @@ function stepCar(car, h) {
   else if (surf === 2 && Track.gravelAt && Track.gravelAt(pj.s, pj.lat)) surf = 3;          // bac à gravier : on s'y enfonce et on ralentit fort
   else if (surf === 2 && Track.def.rails && Barriers.runoff(pj.s, pj.lat) === 1) surf = 1;          // dégagement en asphalte (rambardes variables) : adhérence du bas-côté
   car.surface = surf;
-  const gripK = surf === 0 ? 1 : surf === 1 ? PH.gripApron : surf === 3 ? PH.gripGrass * 0.85 : PH.gripGrass;
-  const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
+  const P = car.P, kerb = surf < 2 && !car.fun && Track.kerbAt(pj.s, pj.lat);
+  /* sol particulier du circuit (03-track.js, Track.solAt : neige, glace, boue, sable, gravier) : adhérence, freinage, résistance (m/s²), secousses, tendance à glisser */
+  const sol = car.sol = Track.solAt && surf < 2 ? Track.solAt(pj.s, pj.lat) : null;
+  const gripK = sol ? sol.grip : surf === 0 ? 1 : surf === 1 ? PH.gripApron : surf === 3 ? PH.gripGrass * 0.85 : PH.gripGrass;
+  const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK * (kerb ? 1 - P.kerb * (0.6 + 0.4 * Math.sin(pj.s * 2.4)) : 1);          // vibreur : la roue saute de dent en dent (une tous les 2,6 m)
 
   // --- longitudinal ---
   const flip = !!car.flip, dead = car.out || car.hs, thr = dead || flip || (Phys.fuel && car.fuel <= 0) ? 0 : car.thr, brk0 = dead ? Math.max(car.brk, 0.35) : flip ? 0 : car.brk;
   SL.st = car.steer; SL.brk = brk0; if (car.P.slDeg || car.sb) vf = Math.max(Math.min(vf, 6), vf - h * slideStep(car, h, Math.hypot(vf, vl), grip, thr, brk0, surf));
   const brk = SL.brk;
   const gk = Gearbox.step(car, vf, h);                                              // boîte : 1 en automatique ; rupteur / sous-régime / embrayage en manuel   // une voiture hors d'usage (ou sans carburant) n'a plus de moteur
-  const P = car.P; let po = 0;          // part de l'adhérence arrière prise par la puissance (époques, 05y-epoques.js)
+  let po = 0;          // part de l'adhérence arrière prise par la puissance (époques, 05y-epoques.js)
   if (P.lag) { const t0 = car.spool || 0; car.spool = t0 + (thr - t0) * (1 - Math.exp(-h / (thr > t0 ? 0.65 : 0.3))); }          // turbo : il lui faut du temps pour souffler
   if (thr > 0) {
     const k = clamp(vf / vMax, 0, 1.3);
@@ -345,7 +352,7 @@ function stepCar(car, h) {
     bk = Math.min(brk * 1.2, 1.03) / brk * (1 - q) + 0.84 * q;
   }
   if (brk > 0) {
-    if (vf > 0.3) vf = Math.max(0, vf - pf.brake * gripK * brk * bk * h);          // sur l'herbe ou le gravier, on freine aussi mal qu'on tourne
+    if (vf > 0.3) vf = Math.max(0, vf - pf.brake * (sol ? sol.brake : gripK) * brk * bk * h);          // sur l'herbe ou le gravier, on freine aussi mal qu'on tourne
     else if (dead) vf = Math.min(0, vf + pf.brake * gripK * brk * h);          // épave : elle freine et s'arrête (avant : elle repartait toute seule en marche arrière)
     else if (thr <= 0) vf = Math.max(-(car.revMax || PH.revMax), vf - PH.revAccel * brk * h);   // marche arrière (vitesse propre au véhicule)
   }
@@ -353,7 +360,9 @@ function stepCar(car, h) {
  
   if (cap > 0 && vf > cap + 1) vf = Math.max(cap + 1, vf - 9 * h);           // vitesse imposée sous neutralisation (voiture de sécurité)
   if ((Track.hasRelief || Track.bridge) && !car.hold) { const cr = Math.cos(car.th - pj.th); vf -= 9.81 * Track.slopeAt(pj.s) * cr * h; }          // pente (audit 6) : une montée freine, une descente lance la voiture (avant : décor seulement)
-  if (surf >= 2) { const d = Math.exp(-PH.grassDrag * (surf === 3 ? 2.2 : 1) * h); vf *= d; vl *= d; }
+  /* l'herbe et le gravier freinent fort à haute vitesse, peu à basse vitesse : on ralentit, puis on repart (avant : une voiture y restait collée à 40 km/h) */
+  if (surf >= 2) { const d = Math.exp(-PH.grassDrag * (surf === 3 ? 2.2 : 1) * Math.abs(vf) / (Math.abs(vf) + 14) * h); vf *= d; vl *= d; }
+  if (sol && sol.drag) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sol.drag * h);
   if (flip) { vf *= Math.exp(-0.9 * h); vl *= Math.exp(-0.7 * h); }               // tonneau : la voiture glisse et ralentit fort
 
   // --- direction : le taux de rotation visé est plafonné par l'adhérence (=> sous-virage, pas de tête-à-queue gratuit)
@@ -363,31 +372,42 @@ function stepCar(car, h) {
   const spS = car.touchT > 0 && thr > 0.2 && sp < 2 ? Math.max(sp, 1.6 * thr) : sp;
   const wGeom = spS * Math.tan(PH.maxSteer) / (car.wb || CFG.car.wheelbase) * (spS > sp ? 1 : Math.sign(vf));
   const S = car.S, KS = Phys.setupK, F = car.fx || SETUP_FX, bal = (S ? S.bal * F.bal * KS : 0) + (car.kBal || 0), bias = (S ? S.bias * F.bias * KS : 0) + (car.kBias || 0), stiff = S ? S.stiff * F.stiff * KS : 0;      // kBal / kBias : propres au kart (15zo-karting.js)
+  /* poids qui bascule (car.lt : -1 tout sur l'avant, 1 tout sur l'arrière) : il met un moment à passer, plus long sur une voiture lourde et souple.
+     Freiner ou lever le pied charge l'avant, la voiture plonge vers l'intérieur ; plein gaz, le nez s'allège et elle élargit */
+  car.lt = (car.lt || 0) + (clamp((car.aLong || 0) / Math.max(6, grip), -1, 0.7) - (car.lt || 0)) * (1 - Math.exp(-h / P.ltT));
   /* audit 8 (lot B) : seuil de décrochage de la discipline (P.stab, 05c-bodies.js) ou aide de stabilité du joueur (car.esp, la plus serrée des deux) :
      rien sur la terre battue ; en survirage, au-delà de b0 degrés de dérive, le plafond de rotation descend de 1,1 × l'adhérence vers cl × l'adhérence (atteint à b1).
      Avant, tout surplus de braquage devenait glisse : 19° de dérive au plein braquage pour un Grand Prix, quand l'IA ne passe jamais 1,5° */
-  const dz = Track.dirt, sA = dz ? null : car.P.stab, sE = car.esp && !car.P.slide && !dz ? espLv(car) : null, sb = sA && sE ? (sE[0] < sA[0] ? sE : sA) : sA || sE;
-  const capK = sb && car.w * vl < 0 && vf > 1 ? lerp(1.1, sb[2], smooth01((Math.atan2(Math.abs(vl), vf) * 57.3 - sb[0]) / (sb[1] - sb[0]))) : 1.1;
-  const wCap = capK * grip * (1 + 0.5 * po) / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk) * (1 - 0.65 * car.lockK);      // équilibre : sur-vireur = la voiture tourne plus volontiers
+  const dz = Track.dirt, sA = dz ? null : car.P.stab, sE = car.esp && !car.P.slide && !dz ? espLv(car) : null, sb = sA && sE ? (sE[0] < sA[0] ? sE : sA) : sA || sE, so = sb ? P.ap * (sb === sE ? (car.esp === 2 ? 0.75 : 0.95) : 1.05) : 0;          // so : ces seuils se comptent au-delà de l'angle normal du pneu
+  const capK = sb && car.w * vl < 0 && vf > 1 ? lerp(1.1, sb[2], smooth01((Math.atan2(Math.abs(vl), vf) * 57.3 - so - sb[0]) / (sb[1] - sb[0]))) : 1.1;
+  /* le nez décroche le premier : passé l'angle du pneu, garder le volant braqué ne fait presque plus tourner. La voiture glisse un peu, elle prévient, et
+     elle ne part que si on insiste. Un adversaire corrige tout seul (plafond plus bas) */
+  const nez = car.fun ? 1 : 1 - (car.ai ? 0.24 : 0.145) * smooth01((Math.abs(vl) / (P.apT * (sp + 1.5)) - 0.75) / 1.1) * (car.w * vl < 0 ? 1 : 0);
+  const wCap = capK * nez * grip * (1 + 0.5 * po) / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - P.lt * car.lt) * (1 - 0.010 * Math.max(0, -bias) * brk) * (1 - 0.65 * car.lockK);      // équilibre : sur-vireur = la voiture tourne plus volontiers
   const st = flip ? 0 : clamp(SL.st + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
   const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
   // Quand la voiture dérape (cap ≠ trajectoire), les pneus ne guident plus : la rotation n'obéit plus au volant
   // et s'éteint lentement => un tête-à-queue dure plusieurs secondes au lieu d'être amorti en 0,1 s.
-  const slip = Math.abs(vl) / (sp + 3), sl = smooth01((slip - (0.1 - 0.012 * bal - 0.01 * bias * brk)) / 0.5);      // sur-vireur / freins arrière : la voiture décroche plus tôt ; freins avant : plus tard
+  const slip = Math.abs(vl) / (sp + 3), sl = smooth01((slip - (Math.max(0.1, P.apT * 1.6) - 0.012 * bal - 0.01 * bias * brk)) / 0.5);      // sur-vireur / freins arrière : la voiture décroche plus tôt ; freins avant : plus tard
   // les pneus ne peuvent changer la rotation que d'une quantité limitée par seconde (adhérence saturée) : un choc
   // qui lance la voiture en rotation à haute vitesse ne s'éteint donc pas en un instant, le glissement a le temps de s'installer
-  const maxDw = (PH.yawAcc + PH.yawAccLow * (1 - Math.min(sp / 40, 1))) * h;
+  const maxDw = (PH.yawAcc + PH.yawAccLow * (1 - Math.min(sp / 40, 1))) * P.yaw * h;
   // contre-braquage : quand le volant s'oppose à la rotation, les pneus gardent plus d'autorité => une glissade se rattrape
   const counter = Math.abs(car.w) > 0.05 && (wTarget - car.w) * car.w < 0;
-  car.w += clamp((wTarget - car.w) * (1 - Math.exp(-h / (PH.yawTau * (1 - 0.045 * stiff)))) * (1 - (counter ? PH.counterLoss : 0.92) * sl), -maxDw, maxDw);
+  car.w += clamp((wTarget - car.w) * (1 - Math.exp(-h / (P.tau * (1 - 0.045 * stiff)))) * (1 - (counter ? PH.counterLoss : 0.92) * sl), -maxDw, maxDw);
   if (sl > 0) car.w *= Math.exp(-h * (0.4 + 0.5 * Math.min(sp / 30, 1)) * sl);
 
   // --- adhérence latérale : l'écart entre le cap et la trajectoire est « mangé » par les pneus (max = grip)
   /* ellipse d'adhérence (audit 6) : en freinant fort, il reste moins d'adhérence pour tourner (74 à 100 %), la voiture élargit.
      Le sens inverse (moins de freinage en plein virage) a été essayé puis retiré : l'IA ne le prévoyait pas et les accrochages
      doublaient (karting : 38 contacts entre karts par course sans lui, 76 à 96 avec) */
-  const dvMax = grip * (1 - po) * h * Math.sqrt(1 - 0.45 * brk * brk * (vf > 0.3 ? 1 : 0)), dv = clamp(-vl, -dvMax, dvMax);
+  /* courbe du pneu (grande refonte 1.1) : il lui faut un angle pour pousser (x = 1 à l'angle P.ap où il donne tout), la caisse se tourne donc un peu
+     avant la limite ; au-delà, il perd doucement P.drop de son adhérence : il chante, la voiture glisse un peu, puis elle part. Avant : aucune
+     dérive jusqu'à la limite, puis tout d'un coup */
+  const tx = Math.abs(vl) / (P.apT * (1 + (sol ? sol.loose : 0)) * (sp + 1.5)), tf = tx < 1 ? tx * (3 - 3 * tx + tx * tx) : 1 - P.drop * smooth01((tx - 1) / 2.5);
+  car.tx = tx;
+  const dvMax = grip * tf * (1 - po) * (1 + 0.3 * P.lt * Math.min(0, car.lt)) * h * Math.sqrt(1 - 0.45 * brk * brk * (vf > 0.3 ? 1 : 0)), dv = clamp(-vl, -dvMax, dvMax);
   vl += dv;
   vf -= Math.abs(dv) * PH.scrub * (car.kScrub || 1) * Math.sign(vf);   // un virage serré coûte de la vitesse (kart : plus, tant que l'essieu rigide frotte)
 
@@ -407,10 +427,10 @@ function stepCar(car, h) {
       if (car.tireF == null || car.tire < car.tireF - 0.002 || car.tire < car.tireR - 0.002) { car.tireF = car.tire; car.tireR = car.tire; }          // A33 : usure par essieu (freinage devant, motricité et glisse derrière)
       car.tireF = Math.min(1, car.tireF + dw * (0.85 + 0.7 * brk + 1.2 * car.lockK)); car.tireR = Math.min(1, car.tireR + dw * (0.85 + 0.5 * (car.thr || 0) + 1.5 * (car.spinK || 0)));
       car.tire = Math.min(1, Math.max(car.tire + dw, (car.tireF + car.tireR) / 2)); }
-    /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 300 m environ sur la piste ; une glissade la brûle,
+    /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 100 m (Facile) à 220 m (Réaliste) sur la piste ; une glissade la brûle,
        elle revient en quelques secondes. Rien sur la terre battue ni en drift, où l'on roule ainsi ; une voiture d'époque, qui glisse toujours, le sent moins */
     if (!Track.dirt && !car.fun && !car.P.slDeg) {
-      if (surf >= 2) car.gd = Math.min(1, (car.gd || 0) + h * (sp > 3 ? (surf === 3 ? 1.6 : 0.9) : 0)); else if (car.gd) { car.gd -= sp * h / 300; if (car.gd < 0.01) car.gd = 0; }
+      if (surf >= 2) car.gd = Math.min(1, (car.gd || 0) + h * (sp > 3 ? (surf === 3 ? 1.6 : 0.9) : 0)); else if (car.gd) { car.gd -= sp * h / (220 * Phys.sale); if (car.gd < 0.01) car.gd = 0; }
       if (sl > 0.05 || car.sf) { car.sf = clamp((car.sf || 0) + h * ((surf < 2 && sp > 8 ? 1.1 * sl / (1 + (car.P.loose || 0)) : 0) - 0.28 * (car.sf || 0)), 0, 1); if (car.sf < 0.01) car.sf = 0; }
     }
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
@@ -527,7 +547,10 @@ function resolveCars(a, b, c) {
   const ia = 1 / a.mass, ib = 1 / b.mass;
   const corr = Math.max(c.depth - 0.01, 0) * 0.85 / (ia + ib);          // séparation répartie selon les masses
   a.x -= c.nx * corr * ia; a.z -= c.nz * corr * ia; b.x += c.nx * corr * ib; b.z += c.nz * corr * ib;
-  const rax = c.px - a.x, raz = c.pz - a.z, rbx = c.px - b.x, rbz = c.pz - b.z;
+  let rax = c.px - a.x, raz = c.pz - a.z, rbx = c.px - b.x, rbz = c.pz - b.z;
+  /* frotter est permis (grande refonte 1.1) : portière contre portière, les pneus tiennent le cap et le contact ne fait presque pas tourner les voitures. Avant, deux
+     voitures collées s'empêchaient l'une l'autre de pivoter et filaient tout droit ensemble dans le mur. Un vrai choc, lui, envoie en tête-à-queue */
+  { const v = (b.vx - a.vx + b.w * rbz - a.w * raz) * c.nx + (b.vz - a.vz - b.w * rbx + a.w * rax) * c.nz, k = clamp((-v - 1) / 2, 0.15, 1); rax *= k; raz *= k; rbx *= k; rbz *= k; }
   let rvx = (b.vx + b.w * rbz) - (a.vx + a.w * raz), rvz = (b.vz - b.w * rbx) - (a.vz - a.w * rax);
   const vn = rvx * c.nx + rvz * c.nz;
   const tx = -c.nz, tz = c.nx, vt0 = Math.abs(rvx * tx + rvz * tz);
@@ -545,7 +568,7 @@ function resolveCars(a, b, c) {
   a.vx -= jt * tx * ia; a.vz -= jt * tz * ia; a.w -= jt * rat / a.inertia;
   b.vx += jt * tx * ib; b.vz += jt * tz * ib; b.w += jt * rbt / b.inertia;
   if (-vn > a.impact) a.impact = -vn; if (-vn > b.impact) b.impact = -vn;
-  if (-vn > CFG.damage.free) Impacts.push({ a, b, vn: -vn, nx: c.nx, nz: c.nz, rx: rax, rz: raz, rbx, rbz, avx, avz, bvx, bvz, aw, bw });
+  if (-vn > CFG.damage.free) Impacts.push({ a, b, vn: -vn, nx: c.nx, nz: c.nz, rx: c.px - a.x, rz: c.pz - a.z, rbx: c.px - b.x, rbz: c.pz - b.z, avx, avz, bvx, bvz, aw, bw });
 }
 
 function collideCars(cars) {

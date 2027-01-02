@@ -12,7 +12,7 @@ const L = require('./lib.js');
     const G = NASDES.Game, q = Save.quick.last, out = {};
     const go = (phys) => { Object.assign(q, { rules: 'simple', phys }); G.raceDiscId = 'gp'; G.trackOverride = DISC.gp.tracks[0]; G.startRace(6); return G.player; };
     const def = { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 };
-    for (const phys of [0, 2]) {
+    for (const phys of [0, 1]) {
       const c = go(phys), one = (set) => {
         c.S = Object.assign({}, def, set); c.tire = 0; c.tt = COMP[1].topt; c.eng = c.mix = 1; c.heat = 88; const w = setupWear(c.S, c.fx || SETUP_FX, Phys.setupK), p = carPerf(c, {});
         return { w, g: p.grip, v: p.vMax, a: p.accel, b: p.brake };
@@ -30,7 +30,7 @@ const L = require('./lib.js');
     }
     return out;
   });
-  for (const m in car) for (const k in car[m]) ok(car[m][k], (m === '0' ? 'Arcade' : 'Réaliste') + ', réglage « ' + k + ' » : l\'effet suit la phrase');
+  for (const m in car) for (const k in car[m]) ok(car[m][k], (m === '0' ? 'Facile' : 'Réaliste') + ', réglage « ' + k + ' » : l\'effet suit la phrase');
 
   /* 2. modes moteur : Puissance gagne d'abord, puis surchauffe ; Préservation refroidit et casse moins */
   const eng = await page.evaluate(() => {
@@ -44,7 +44,7 @@ const L = require('./lib.js');
     return out;
   });
   for (const p of [0, 1]) {
-    const n = p ? 'Simulation' : 'Arcade', E = eng[p + '0'], N = eng[p + '1'], P = eng[p + '2'];
+    const n = p ? 'Réaliste' : 'Facile', E = eng[p + '0'], N = eng[p + '1'], P = eng[p + '2'];
     ok(P['t20'] > N['t20'] && N['t20'] > E['t20'], n + ' : Puissance plus vite que Normal, Normal plus vite que Préservation');
     ok(P['t90'] < N['t90'], n + ' : Puissance laissée 90 s : le moteur surchauffe et perd sa force (' + P.heat.toFixed(0) + ' °C)');
     ok(E.heat < N.heat - 5, n + ' : Préservation refroidit (' + E.heat.toFixed(0) + ' °C)');

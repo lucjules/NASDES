@@ -40,7 +40,7 @@ const AI = (() => {
   const _aiPerf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
   /* R13 : relevé des comportements de la course (banc ai-bench.js) : plongeons, croisements, défenses, lever de pied (s), arrêts qui tentent l'undercut et arrêts pour le couvrir */
   const aiSt = (G) => G.stats.ai || (G.stats.ai = { dive: 0, xo: 0, block: 0, blockIn: 0, coast: 0, uc: 0, cover: 0 });
-  const gripOf = (car) => carPerf(car, _aiPerf).grip * (car.surface === 0 ? 1 : car.surface === 1 ? PH.gripApron : PH.gripGrass);
+  const gripOf = (car) => carPerf(car, _aiPerf).grip * (car.sol ? car.sol.grip : car.surface === 0 ? 1 : car.surface === 1 ? PH.gripApron : PH.gripGrass);
 
   /* personnalité + (optionnel) caractéristiques mécaniques ; le joueur en pilotage auto garde sa voiture */
   function make(car, rng, gridLat, perf) {
@@ -120,7 +120,7 @@ const AI = (() => {
        lieu de 4,2 et 4,0 (sur ovale, des dépassements par l'extérieur finissaient dans le mur) */
     const kB = CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game) * (T.dirt ? 0.93 : 1) * (ai.lapK || 1), k = (0.932 + 0.068 * paceSk(ai) + 0.01 * ai.aggr) * kB, kOff = (0.932 + 0.068 * (ai.skill == null ? 0.5 : ai.skill) + 0.01 * ai.aggr) * kB;          // terre battue : marge, la voiture glisse ; écart de rythme selon le talent élargi (audit 6 : 5 % -> 6,8 %) ; R13 : lapK, rythme du tour
     let best = 1e9; const rMin = (T.def && T.def.aiR) || 40;          // épingles et angles de rue (circuits OVALIA 3) : le vrai rayon compte
-    const a = car.P.aero || 0, gf = g / (_aiPerf.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.real;          // appui : l'adhérence du virage dépend de la vitesse à laquelle on le prendra ; dévers (Réaliste) : celui du virage visé, pas celui d'ici
+    const a = car.P.aero || 0, gf = g / (_aiPerf.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.bank && !car.fun;          // appui : l'adhérence du virage dépend de la vitesse à laquelle on le prendra ; dévers (Réaliste) : celui du virage visé, pas celui d'ici
     /* lot 7 : le chemin suivi mélange la ligne de course (poids lw, avec mon petit écart personnel) et mon couloir ;
        sa courbure est le même mélange. Puis mon écart actuel à ce chemin (trafic) décale le tout, comme un couloir */
     /* lot 7 : sur la ligne, la voiture frôle le bord : la marge de virage ne dépasse jamais ce que les pneus donnent (au niveau 100, k valait 1,055,
@@ -468,14 +468,21 @@ const AI = (() => {
       if (sv > 0 && ai.vcD > 0 && ai.vcL > 0) { const aC = (ai.abUsed || 8) * (1 - 0.75 * sv); if (v > Math.sqrt(ai.vcL * ai.vcL + 2 * aC * ai.vcD)) { car.thr = 0; aiSt(G).coast += dt; } }
       if (car.eCap > 0 && v > car.eCap - 3) car.thr = Math.min(car.thr, clamp((car.eCap - v) / 3, 0, 1));          // R14 : vitesse de pointe visée pour tenir la batterie (15p-cats2.js) : on dose l'accélérateur
     }
-    { const slip = Math.abs(car.vl || 0) / (v + 3); if (slip > 0.05 && v > 12 && !pit) car.thr = Math.min(car.thr, clamp(1 - (slip - 0.05) * 14, 0, 1)); }          // lot 7 : la voiture glisse, on lève le pied (rattraper la glissade plutôt que l'aggraver)
+    { const slip = Math.abs(car.vl || 0) / (v + 3), s0 = Math.max(0.05, (car.P.apT || 0) * 1.15); if (slip > s0 && v > 12 && !pit) car.thr = Math.min(car.thr, clamp(1 - (slip - s0) * 14, 0, 1)); }          // lot 7 : la voiture glisse, on lève le pied (rattraper la glissade plutôt que l'aggraver)
 
     // ---- 4. direction : poursuite d'un point de la ligne, ~0,5 s devant
     const Ld = ai.inc ? Math.max(7, 0.55 * v + 4) : Math.max(16, 0.55 * v + 6);          // audit 8 : après un incident, lente, on vise plus près (à 15 km/h, un point à 16 m faisait tourner trop large pour longer le bord)
     T.frame(pj.s + Ld, tmp);
     let aimLat = pit ? ai.lat + (Pit.targetLat(pit, ss + Ld) - Pit.targetLat(pit, ss)) : ai.lat + (ai.lw > 0 ? ai.lw * (Line.latAt(pj.s + Ld) - ai.lsL) : 0);   // aux stands on vise l'écart latéral À VENIR de la trajectoire ; sur la ligne aussi
     if (!pit && (close || side) && lo <= hi) aimLat = clamp(aimLat, lo, hi);          // lot 7 : une voiture à côté, on ne plonge pas vers la corde (ou l'extérieur) à travers elle
-    const ax = tmp.x + tmp.lx * aimLat - car.x, az = tmp.z + tmp.lz * aimLat - car.z, err = normAngle(Math.atan2(ax, az) - car.th + (car.sb || 0));
+    const ax = tmp.x + tmp.lx * aimLat - car.x, az = tmp.z + tmp.lz * aimLat - car.z;
+    /* cap suivi : la caisse a toujours un petit angle en virage (05-car.js), et la trajectoire suit sa rotation avec un temps de retard. On vise donc avec
+       le cap de la caisse moins l'angle qu'elle doit avoir dans ce virage-là (drf) : la direction n'attend pas que le pneu ait pris son angle, et ne laisse
+       pas la voiture rentrer dans l'intérieur en sortie. Partie en glissade, c'est la direction suivie qui compte */
+    const gT = gripOf(car), angK = (k) => { const u = Math.min(0.94, Math.abs(k) * v * v / gT); return Math.sign(k) * car.P.ap / 57.3 * (1 - Math.cbrt(1 - u)); };
+    const kPath = !pit && ai.lw > 0.02 && Line.ready ? (x) => ai.lw * Line.kapAt(x) + (1 - ai.lw) * T.curvAt(x) : (x) => T.curvAt(x);
+    const cap = pit || v < 12 || car.fun || Math.abs(car.tx || 0) > 1.4 ? capRoute(car) : car.th - (car.sb || 0) - angK(kPath(pj.s)), dAng = pit || v < 12 || car.fun ? 0 : (angK(kPath(pj.s + 0.16 * v)) - angK(kPath(pj.s))) / 0.16;          // dAng : rotation de plus, le temps que l'angle change
+    const err = normAngle(Math.atan2(ax, az) - cap);
     let wDes = v * 2 * Math.sin(err) / Math.max(4, Math.hypot(ax, az));          // R13 : courbure de poursuite sur la vraie distance au point visé (avant : la distance le long de l'axe, plus longue en virage)
     /* audit 8 (lot A) : sur la ligne, en air libre, direction par la courbure de la ligne (anticipée de 0,15 s, le temps que la voiture pivote)
        corrigée par l'écart de cap et l'écart latéral (pulsation 2 rad/s, amortissement 0,75). La poursuite d'un point à 30-50 m tournait
@@ -487,15 +494,22 @@ const AI = (() => {
        respecte la place laissée à la voisine (aimLat borné) */
     if (!pit && car.kind !== 'kart' && Line.ready && ai.lw > 0.6 && !close && !side && ai.mode === 'follow' && !ai.rec && v > 15) {
       const lwq = ai.lw, sl = lwq * (Line.latAt(pj.s + 3) - Line.latAt(pj.s - 3)) / 6, ka = T.curvAt(pj.s), thP = pj.th + Math.atan(sl / Math.max(0.3, 1 - ka * pj.lat));
-      const eP = normAngle(Math.atan2(car.vx, car.vz) - thP), eY = pj.lat - ai.lat, kff = lwq * Line.kapAt(pj.s + v * 0.15) + (1 - lwq) * ka;
-      const wn = 2, wFB = v * kff - 2 * 0.75 * wn * eP - clamp(wn * wn / v * eY, -0.25, 0.25);
+      const eP = normAngle(cap - thP), eY = pj.lat - ai.lat, kff = lwq * Line.kapAt(pj.s + v * (0.03 + car.P.tau)) + (1 - lwq) * ka;
+      const wn = 2, wFB = v * kff + dAng - 2 * 0.75 * wn * eP - clamp(wn * wn / v * eY, -0.25, 0.25);
       const bl = clamp((ai.lw - 0.6) / 0.3, 0, 1); wDes = lerp(wDes, wFB, bl);
     }
-    const wCap = 1.1 * gripOf(car) / Math.max(v, 4);
-    const wSus = pit ? wCap : wCap / (1 + 0.1 * clamp((v - 20) / 20, 0, 1));          // R13 : rotation que les pneus TIENNENT (la physique en permet 10 % de plus, le temps de pivoter, mais l'excès devient une glissade)
+    /* une voiture à côté : on tient son couloir au plus près (courbure du couloir, cap et écart en travers, rotation déjà lancée comprise). La poursuite d'un
+       point à 30 m coupait le virage et revenait trop tard */
+    else if (!pit && (close || side) && !car.fun && !ai.rec && v > 15) {
+      const kl = T.curvAt(pj.s + v * (0.03 + car.P.tau)), kL = kl / Math.max(0.3, 1 - kl * pj.lat), eP = normAngle(cap - pj.th), eY = pj.lat - ai.lat, wn = 2.2;
+      wDes = v * kL + dAng - 2 * wn * eP - clamp(wn * wn / v * eY, -0.3, 0.3);
+    }
+    const wCap = 1.1 * gripOf(car) * (1 - (car.P.lt || 0) * (car.lt || 0)) / Math.max(v, 4);          // comme dans stepCar : le poids qui bascule ouvre ou ferme le virage
+    const wSus = pit || car.fun ? wCap : gripOf(car) * lerp(1.1, 0.97, smooth01(((car.tx || 0) - 0.45) / 0.5)) / Math.max(v, 4);          // pneu encore peu chargé : on peut pivoter plus vite, le temps qu'il prenne son angle          // R13 : rotation que les pneus TIENNENT (la physique en permet 10 % de plus, le temps de pivoter, mais l'excès devient une glissade)
     let wD = wDes; if (Math.abs(wD) > wSus) { wD = Math.sign(wD) * wSus; if (!pit) {          // trop vite pour la courbe : on lève le pied (resserrer) au lieu de braquer jusqu'à la glissade
         const room = T.HW - 1 + Math.sign(wDes) * (pj.lat + 0.8 * (car.vx * pj.lx + car.vz * pj.lz)), ex = vC > v + 1.5, gain = ex && room > 1.5 ? clamp((3.5 - room) * 2, 0, 4) : 4, thr0 = car.thr;
         car.thr = Math.min(car.thr, clamp(1 - (Math.abs(wDes) / wSus - 1) * gain, 0, 1));
+        if ((side || close) && Math.abs(wDes) > 1.12 * wSus && (car.tx || 0) > 0.45 && v > 12) car.brk = Math.max(car.brk, clamp((Math.abs(wDes) / wSus - 1.12) * 2, 0, 0.5));          // une voiture à côté et le virage trop serré pour la vitesse : on freine un peu au lieu d'élargir sur elle
         if (ex && room > 0.5) {          // audit 8 (lot A) : plutôt que la roue libre, juste assez de gaz pour garder la vitesse (traînée et frottement du virage compensés)
           const A = pf.accel * Math.max(0.05, 1 - Math.pow(clamp(v / pf.vMax, 0, 1.3), PH.accelExp)), C = PH.coastA + PH.coastB * v * v, S = PH.scrub * gripOf(car); car.thr = Math.max(car.thr, Math.min(thr0, clamp((C + S) / (A + C), 0, 1))); }
       } }

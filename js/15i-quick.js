@@ -84,7 +84,7 @@ const Ghost = (() => {
     if (!on(G) || !isFinite(lapTime) || rec.length < 60) return false;
     if (lapTime >= best) return false;
     best = lapTime; const own = rec.slice(); if (!rival) ghost = own; const T2 = Save.quick.tt;
-    T2[key] = { t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
+    T2[key] = { v: 2, t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
     const ks = Object.keys(T2); while (ks.length > 40) { const old = ks.find((k2) => k2 !== key); if (!old) break; delete T2[old]; ks.splice(ks.indexOf(old), 1); }          // volet D : 40 records au plus (quota), le plus ancien part
     G.persist(); return true;
   }

@@ -19,10 +19,10 @@ const DISCS = arg('discs', 'gp,stock,kart,gt,indy,proto,rx,sprint').split(',');
 
 async function race(br, disc, opts) {
   opts = opts || {};
-  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 3, qv: 4, phys: 2 }, opts.opt || {}), meta: { tuto: 1 } }) };
+  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 3, qv: 4, phys: 1 }, opts.opt || {}), meta: { tuto: 1 } }) };
   const o = await L.open(br, 'menu=0&fixedres=1&seed=4', { storage, viewport: { width: 1280, height: 720 } });
   await o.page.evaluate(([disc, track]) => {
-    const G = NASDES.Game; G.setMode('quick'); Save.quick.last.field = 12; Save.quick.last.phys = 2; G.raceDiscId = disc; G.trackOverride = track;
+    const G = NASDES.Game; G.setMode('quick'); Save.quick.last.field = 12; Save.quick.last.phys = 1; G.raceDiscId = disc; G.trackOverride = track;
     try { G.startRace(4); } catch (e) { G.trackOverride = null; G.startRace(4); }
     G.race.laps = Math.max(G.race.laps, 12);
   }, [disc, TRACK[disc] || 'road']);

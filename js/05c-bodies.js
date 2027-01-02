@@ -50,6 +50,7 @@ function applyDiscipline(car, d) {
   setVehDim(car, (d || DISCIPLINES[0]).body); car.mass = Math.max(car.minMass, (car.mass || CFG.car.mass) + k.mass); car.inertia = carInertia(car);         // taille et poids réels du véhicule
   for (const x of ['dirty', 'pwr', 'lag', 'loose', 'flat', 'ersK', 'pushV', 'pushA']) { if (d && d.drive && d.drive[x]) P[x] = d.drive[x]; else delete P[x]; }          // conduite de l'époque (05y-epoques.js) ; rien ne reste de la précédente
   if (d && d.drive && !d.drive.dirty) P.dirty = 0;
+  Conduite.apply(P, d || DISCIPLINES[0]);
 }
 
 /* ---------- silhouettes : même découpage en pièces (1 aileron, 2 lame avant, 3-4 rétroviseurs), mêmes roues ---------- */

@@ -81,7 +81,7 @@ const Sound = (() => {
     if (running && !p.gone) {
       const gr = carPerf(p).grip * (p.surface === 1 ? PH.gripApron : 1), beta = v > 2 ? Math.atan2(Math.abs(sideSpeed(p)), Math.abs(p.vf || 0) + 0.5) * 57.3 : 0, acc = thr > 0.6 && p.gear <= 1 && v < 13 && v > 0.4 && p.manual !== 2 ? thr * (1 - v / 13) * clamp((p.P.accel || 8) / 9, 0, 1.2) : 0, own = p.pj;
       const s = own ? own.s : 0, dirt = Track.dirt || (Track.dirtAt && Track.dirtAt(s)), kerb = own && p.surface <= 1 && !dirt ? Track.kerbAt(s, own.lat) : false;
-      road.run({ kind: p.kind, v, beta, load: Math.abs(p.aLat || 0) / Math.max(4, gr), side: sideSpeed(p), front: Math.abs(p.steer || 0) > 0.7 && beta < 3, brk: v > 5 ? p.brk || 0 : 0, lock: p.lockK || 0, spin: Math.max(acc, p.spinK || 0), surf: p.surface | 0, dirt, wet: dirt || !(Weather.wet > 0) ? 0 : wetAt(p), kerb, flat: !rp && !!p.flat, drs: !rp && !!p.drs, draft: at ? 0 : p.draft || 0, scrape: rp ? 0 : p.scrapeSpd || 0, soft: !!p.scrapeSoft, air: !!p.air, damp: cock });
+      road.run({ kind: p.kind, v, beta: dirt ? beta : Math.max(0, beta - 0.85 * (p.P.ap || 0)), tx: dirt ? 0 : p.tx || 0, load: Math.abs(p.aLat || 0) / Math.max(4, gr), side: sideSpeed(p), front: Math.abs(p.steer || 0) > 0.7 && (p.tx || 0) < 1.3, brk: v > 5 ? p.brk || 0 : 0, lock: p.lockK || 0, spin: Math.max(acc, p.spinK || 0), surf: p.surface | 0, dirt, wet: dirt || !(Weather.wet > 0) ? 0 : wetAt(p), kerb, flat: !rp && !!p.flat, drs: !rp && !!p.drs, draft: at ? 0 : p.draft || 0, scrape: rp ? 0 : p.scrapeSpd || 0, soft: !!p.scrapeSoft, air: !!p.air, damp: cock });
       if (!rp && !!p.drs !== J.drs) { J.drs = !!p.drs; J.flaps++; Moteurs.flap(ctx, buses.fx, t, J.drs, clamp(v / 45, 0.4, 1)); }
     } else road.quiet();
     /* ---- murs, tunnels et salles : le son revient ---- */
@@ -102,7 +102,7 @@ const Sound = (() => {
       if (o.pn.pan) o.pn.pan.setTargetAtTime(panOf(n.dx, n.dz, d), t, 0.05);
     }
     /* celui qui dérape ou bloque ses roues tout près : sa gomme crie aussi */
-    let hot = 0, hn = null; if (!Track.dirt) for (const n of N) { const c = n.c, v2 = Math.hypot(c.vx, c.vz), C = CRISSE[c.kind] || CRISSE.stock; if (v2 < 5 || c.surface > 1 || c.air) continue; const b = Math.atan2(Math.abs(c.vl || 0), Math.abs(c.vf || 0) + 0.5) * 57.3, k = clamp((b - C[2] - 2) / (C[3] - C[2]), 0, 1) * clamp(v2 / 14, 0, 1) / (1 + Math.pow(Math.sqrt(n.d2) / (at ? 26 : 12), 1.5)); if (k > hot) { hot = k; hn = n; } }
+    let hot = 0, hn = null; if (!Track.dirt) for (const n of N) { const c = n.c, v2 = Math.hypot(c.vx, c.vz), C = CRISSE[c.kind] || CRISSE.stock; if (v2 < 5 || c.surface > 1 || c.air) continue; const b = Math.atan2(Math.abs(c.vl || 0), Math.abs(c.vf || 0) + 0.5) * 57.3 - 0.85 * (c.P.ap || 0), k = clamp((b - C[2] - 2) / (C[3] - C[2]), 0, 1) * clamp(v2 / 14, 0, 1) / (1 + Math.pow(Math.sqrt(n.d2) / (at ? 26 : 12), 1.5)); if (k > hot) { hot = k; hn = n; } }
     if (hn) { const C = CRISSE[hn.c.kind] || CRISSE.stock, d = Math.max(1, Math.sqrt(hn.d2)); skid.run(hot, C[0] * (0.84 + 0.2 * hot) * dopOf(hn.c, hn.dx, hn.dz, d) * sp, C[1], C[4] * 0.36, 1 - clamp((Weather.wet > 0 ? wetAt(hn.c) : 0) * 1.25, 0, 1), panOf(hn.dx, hn.dz, d)); } else skid.quiet();
   }
   function thud(vn) {                 // choc : souffle de bruit + coup sourd
@@ -203,7 +203,7 @@ const MiniMap = (() => {
 const SKILL_PRESETS = [[10, 'Débutant'], [30, 'Amateur'], [50, 'Pro'], [70, 'Expert'], [90, 'Légende']];      // niveau des adversaires (0-100)
 const SETTINGS = [
   { key: 'skill', g: 'race', only: 'quick', type: 'range', label: 'Niveau des adversaires', hint: 'De 0 (débutant) à 100 (légende) : allure, erreurs et gains', opts: SKILL_PRESETS },
-  { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie', opts: ['Arcade', 'Simulation', 'Réaliste'] },
+  { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Facile : la voiture accroche plus et pardonne, sans essence ni chaleur des pneus à surveiller · Réaliste : les performances de la vraie catégorie, tout compte', opts: ['Facile', 'Réaliste'] },
   { key: 'weather', g: 'race', only: 'quick', label: 'Météo', hint: 'Variable : la pluie peut arriver en cours de course. Éclaircie : départ mouillé, puis la piste sèche', opts: ['Sec', 'Variable', 'Pluie', 'Éclaircie'] },
   { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },
@@ -229,7 +229,7 @@ const SETTINGS = [
   { key: 'stages', g: 'race', label: 'Manches et prolongation (stock-cars)', hint: 'Stock-cars : course en 3 manches (points au top 10), pas d\'arrivée sous drapeau jaune', opts: ['Non', 'Oui'] },
   { key: 'pitmode', g: 'assist', label: 'Arrêts aux stands', hint: 'Pilotés : tu entres dans la voie, limiteur (E, Y à la manette, bouton au doigt), arrêt dans ta boîte · Automatiques : le pilote auto s\'en charge', opts: ['Automatiques', 'Pilotés'] },
   { key: 'pitgame', g: 'assist', label: 'Mini-jeu des mécanos', hint: 'Appuie (E, Y à la manette, bouton au doigt) quand le curseur est dans la zone verte pour gagner du temps', opts: ['Non', 'Oui'] },
-  { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },
+  { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Légers', 'Réalistes', 'Extrêmes'] },
   { key: 'coach', g: 'race', only: 'career', label: 'Adaptation automatique', hint: 'Tes dernières courses rendent les adversaires un peu plus rapides ou plus lents (2 % au plus)', opts: ['Non', 'Oui'] },
   { key: 'assist', g: 'assist', label: 'Aide à la direction', hint: 'Garde ton couloir quand tu lâches la direction ; elle s\'efface dès que tu braques · Réduit aussi tes dégâts juste après le départ', opts: ['Aucune', 'Légère', 'Forte'] },
   { key: 'brakeA', g: 'assist', label: 'Aide au freinage', hint: 'Légère : coupe le gaz quand tu arrives trop vite dans un virage · Forte : freine aussi à ta place', opts: ['Aucune', 'Légère', 'Forte'] },

@@ -64,7 +64,7 @@ const NetRoom = {
   cfgSan(c, fromNet) {
     const d = this.defCfg(); if (!c || typeof c !== 'object') return d;
     const k = CAT[c.cat] && catFree(CAT[c.cat]) ? c.cat : d.cat, W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg');
-    const TL = netTracks(k), fun = k === 'kart' && c.fun ? 1 : 0;          // Kart fun : sans dégâts, conduite Arcade, comme en course rapide
+    const TL = netTracks(k), fun = k === 'kart' && c.fun ? 1 : 0;          // Kart fun : sans dégâts, sa conduite à lui, comme en course rapide
     let track = TL.includes(c.track) ? c.track : TL[0], uc = '';
     if (fromNet && c.uc) { if (netGuestCirc(c.uc)) { track = 'usrnet'; uc = c.uc; } }          // circuit de l'hôte, inscrit temporairement
     else if (!fromNet && netUserTracks(k).includes(c.track)) { const own = netOwnCirc().find((x) => x.id === c.track); if (own) { track = c.track; try { uc = CircShare.encode(own); } catch (e) { uc = ''; } if (!uc) track = TL[0]; } }

@@ -4,7 +4,7 @@
    drapeau rouge · limites de piste · (qualifications au choix : js/15zzy-qualifs.js) ·
    week-end sprint (carrière) · lest des vainqueurs et grille inversée (options) · gommes choisies à l'approche des stands ·
    embrayage au départ arrêté (option, boîte manuelle) · ordres d'équipe · IA adaptative · erreurs de l'IA réglables ·
-   pneus détaillés en Simulation (3 zones de température, grainage).
+   pneus détaillés en conduite Réaliste (3 zones de température, grainage).
    ===================================================================== */
 
 Object.assign(Game, {
@@ -135,16 +135,16 @@ Rules.WHY.limits = 'limites de piste';
   const ao = G.applyOptions; G.applyOptions = function () { ao.call(this); const k = [0.45, 1, 2.2][Save.raceOpt(this).chaos]; if (Diff.mist != null) Diff.mist *= k; };
 }
 
-/* ---------- pneus détaillés (Simulation) : intérieur, milieu, extérieur ; grainage quand on glisse sur des pneus froids ---------- */
+/* ---------- pneus détaillés (conduite Réaliste) : intérieur, milieu, extérieur ; grainage quand on glisse sur des pneus froids ---------- */
 {
   const ty = HudX.tyres; HudX.tyres = function (p) {
-    const rows = ty(p); if (!Phys.mode) return rows; const lat = clamp((p.aLat || 0) / 25, -1, 1), camber = 4;
+    const rows = ty(p); if (!Phys.temp) return rows; const lat = clamp((p.aLat || 0) / 25, -1, 1), camber = 4;
     return rows.map(([n, w, t], i) => { const left = i % 2 === 0, sgn = left ? 1 : -1, load = lat * sgn * 6; return [n, w, t, [t + camber + load, t + load * 0.3, t - camber + load * 0.6], p.grain || 0]; });
   };
   const cp = carPerf; carPerf = function (car, out) { const o = cp(car, out); if (car.grain > 0) o.grip *= 1 - 0.05 * car.grain; return o; };
   const st = stepCar; stepCar = function (car, h) {
-    st(car, h); if (!Phys.mode || car !== (typeof Game !== 'undefined' && Game.player)) return;
-    const comp = COMP[car.comp] || COMP[1], cold = (car.tt || 0) < (comp.topt || 90) - 14, slide = Math.abs(car.vl || 0) > 1.6 || Math.abs(car.aLat || 0) > 18;
+    st(car, h); if (!Phys.temp || car !== (typeof Game !== 'undefined' && Game.player)) return;
+    const comp = COMP[car.comp] || COMP[1], cold = (car.tt || 0) < (comp.topt || 90) - 14, slide = (car.tx || 0) > 0.85;
     car.grain = clamp((car.grain || 0) + (cold && slide ? 0.05 * h : -0.012 * h), 0, 1);           // le grainage disparaît en roulant proprement
   };
 }

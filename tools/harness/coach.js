@@ -65,7 +65,7 @@ async function partA(page) {
   const badA = A.filter((x) => !(x.n >= 2) || !x.ord); ok(!badA.length, 'A. virages numérotés dans l\'ordre sur ' + A.length + ' circuits' + (badA.length ? ' : ' + JSON.stringify(badA) : ''));
   const inter = A.find((x) => x.id === 'inter'); ok(inter && inter.lab === '1-2 3-4', 'A. ovale : virages ' + (inter && inter.lab));
 }
-/* le kart est jugé en Réaliste : en Arcade, il ne freine presque nulle part (docs/CONCEPTION.md) */
+/* le kart est jugé en Réaliste : en Facile, il ne freine presque nulle part (docs/CONCEPTION.md) */
 /* B · fautes voulues : la voiture seule en piste (pas de trafic), un tour propre puis deux tours par faute ; le coach ne voit que ces trois tours */
 async function partB(br, D) {
   const { page, errs, ctx } = await L.open(br, 'fixedres=1&seed=1', { storage: SAVE, viewport: { width: 320, height: 180 } }); await page.waitForTimeout(500);
@@ -125,7 +125,7 @@ async function partD(br, [name, viewport, locale]) {
   }
 (async () => {
   const br = await L.browser();
-  const jobs = { gp: () => partB(br, { disc: 'gp', track: 'road', min: 2 }), kart: () => partB(br, { disc: 'kart', track: 'kart1', phys: 2, min: 2 }), course: () => partC(br), debout: () => partD(br, PHONES[0]), couche: () => partD(br, PHONES[1]), anglais: () => partD(br, PHONES[2]) };
+  const jobs = { gp: () => partB(br, { disc: 'gp', track: 'road', min: 2 }), kart: () => partB(br, { disc: 'kart', track: 'kart1', phys: 1, min: 2 }), course: () => partC(br), debout: () => partD(br, PHONES[0]), couche: () => partD(br, PHONES[1]), anglais: () => partD(br, PHONES[2]) };
   const q = arg('parts', Object.keys(jobs).join(',')).split(','), work = async () => { while (q.length) await jobs[q.shift()](); }; await Promise.all([work(), work()]);          // deux pages à la fois : à trois, un chargement restait figé sur GitHub, où un autre banc tourne à côté
   await br.close(); L.close();
   console.log(fails.length ? fails.length + ' ÉCHEC(S)' : 'TOUT PASSE'); process.exit(fails.length ? 1 : 0);

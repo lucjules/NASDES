@@ -13,7 +13,7 @@ const Assist = (() => {
   let lane = 0, laneOn = false, level = 0, blv = 0, act = 0, sMem = 0;
   /* vitesse maximale tenable d'ici 260 m dans le couloir latT (limite d'adhérence × k, avec anticipation du freinage) */
   function limitAhead(car, grip, latT, k, dec = 10) {
-    const s = car.pj.s, a = car.P.aero || 0, gf = grip / (_p.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.real; let best = 1e9;          // appui : adhérence à la vitesse du virage ; dévers du virage visé (mode Réaliste)
+    const s = car.pj.s, a = car.P.aero || 0, gf = grip / (_p.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.bank && !car.fun; let best = 1e9;          // appui : adhérence à la vitesse du virage ; dévers du virage visé (mode Réaliste)
     for (let d = 0; d <= 260; d += 20) {
       const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;
       const lim = cornerSpeed(k, rb ? g0 * Real.bankAt(g0, s + d) : g0, a, Math.max(40, r));
@@ -33,21 +33,21 @@ const Assist = (() => {
      (moyenne : jusqu'à −45 %, complète : −80 %) ; le plafond de rotation, lui, est dans stepCar */
   function stab(car, out) {
     const e = espLv(car); if (!e || car.P.slide || Track.dirt || car.vf < 8 || car.w * car.vl >= 0) return;          // pas sur les séries qui glissent exprès (SLIDE_DISC)
-    const b = Math.atan2(Math.abs(car.vl), car.vf) * 57.3; if (b <= e[1]) return;
-    out.thr *= 1 - (car.esp === 2 ? 0.8 : 0.45) * smooth01((b - e[1]) / 4); act = Math.max(act, 0.6);
+    const b = Math.atan2(Math.abs(car.vl), car.vf) * 57.3, b1 = e[1] + (car.P.ap || 0) * (car.esp === 2 ? 0.75 : 0.95); if (b <= b1) return;          // ap : angle où le pneu de cette voiture donne tout
+    out.thr *= 1 - (car.esp === 2 ? 0.8 : 0.45) * smooth01((b - b1) / 4); act = Math.max(act, 0.6);
   }
   function help(car, raw, out) {
     const W = STEER[level], L = BRAKE[blv]; if (!W && !L) { laneOn = false; return out; }
     const pj = car.pj, v = Math.hypot(car.vx, car.vz);
     if (car.sd) { laneOn = false; return out; }          // dérapage lancé par le joueur (drift) : il garde la main
-    if (car.out || car.pit || car.finished || car.surface !== 0 || v < 20 || Math.abs(car.vl) > 5.5 || Math.abs(pj.lat) > T.HW) { laneOn = false; return out; }   // pas d'aide à l'arrêt, hors piste, en glissade, aux stands
+    if (car.out || car.pit || car.finished || car.surface !== 0 || v < 20 || Math.abs(car.vl) > Math.max(5.5, 1.6 * (car.P.apT || 0) * v) || Math.abs(pj.lat) > T.HW) { laneOn = false; return out; }   // pas d'aide à l'arrêt, hors piste, en glissade, aux stands
     const pf = carPerf(car, _p), grip = pf.grip, mag = Math.abs(raw.steer);
     // --- direction
     if (!laneOn || mag > 0.2) { lane = pj.lat; laneOn = true; }          // le joueur conduit : le couloir mémorisé suit la voiture
     lane = clamp(lane, -T.HW + 3.4, T.HW - 3.4);                          // jamais plus près que 3,4 m des murs
     const Ld = Math.max(16, 0.55 * v + 6);
     T.frame(pj.s + Ld, tmp);
-    const err = normAngle(Math.atan2(tmp.x + tmp.lx * lane - car.x, tmp.z + tmp.lz * lane - car.z) - car.th + (car.sb || 0));
+    const err = normAngle(Math.atan2(tmp.x + tmp.lx * lane - car.x, tmp.z + tmp.lz * lane - car.z) - capRoute(car));
     if (W && Math.abs(err) < 0.5) {
       const wDes = v * 2 * Math.sin(err) / Ld, wCap = 1.1 * grip / Math.max(v, 4), x = clamp(wDes / wCap, -1, 1);
       const xs = Math.sign(x) * Math.pow(Math.abs(x), 1 / 1.25);

@@ -24,9 +24,12 @@ Object.assign(I18N.en, {
 "{n} / {t} chapitres débloqués": "{n} / {t} chapters unlocked",
 /* lot 2 · réalisme */
 "Réaliste": "Realistic",
-"Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie": "Arcade: gentle setups, no fuel or tyre temperature · Simulation: everything is modelled · Realistic: simulation with the real category's performance",
-"La simulation, avec la vitesse, les freins et l'adhérence de la vraie catégorie. Le dévers des ovales porte la voiture.": "Simulation with the speed, brakes and grip of the real category. Oval banking holds the car.",
-"Mode réaliste : les réglages ont leur plein effet.": "Realistic mode: setups have their full effect.",
+"Facile : la voiture accroche plus et pardonne, sans essence ni chaleur des pneus à surveiller · Réaliste : les performances de la vraie catégorie, tout compte": "Easy: more grip and forgiving, no fuel or tyre heat to watch · Realistic: the performance of the real category, everything counts",
+"De vraies voitures, mais qui pardonnent : elles accrochent plus et préviennent longtemps avant de glisser.": "Real cars that forgive: more grip, and plenty of warning before they slide.",
+"Les performances de la vraie catégorie, avec la chaleur des pneus et le poids de l'essence. Une erreur se paie.": "The performance of the real category, with tyre heat and fuel weight. Mistakes cost you.",
+"avec l'ancienne conduite": "with the previous driving model",
+"Conduite réaliste : les réglages ont leur plein effet.": "Realistic driving: setups have their full effect.",
+"Conduite facile : les réglages ont la moitié de leur effet.": "Easy driving: setups have half their effect.",
 "rattrapage actif": "catch-up on",
 /* lot 3 · rendu 2027 */
 "Rendu 2027": "2027 rendering",

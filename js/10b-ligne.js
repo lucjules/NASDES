@@ -111,7 +111,7 @@ const Line = (() => {
     if (outV) { outV.V = V; outV.ds = ds; }
     return t;
   }
-  /* compensation (Arcade et Simulation) : marge c telle que la ligne avec c dans les virages donne le temps de l'axe avec 1.
+  /* compensation (conduite Facile) : marge c telle que la ligne avec c dans les virages donne le temps de l'axe avec 1.
      L'IA garde alors son rythme d'avant (équilibre de la difficulté, réglages de l'histoire) mais le prend comme un vrai pilote */
   function parity(P) {
     if (!LAT) return 1; const kk = [P.vMax, P.accel, P.brake, P.grip, P.aero || 0].map((x) => x.toFixed(2)).join(':');

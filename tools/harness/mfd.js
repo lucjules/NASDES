@@ -21,10 +21,10 @@ const PAD = () => { const b = []; for (let i = 0; i < 17; i++) b.push({ pressed:
 
 async function race(br, disc, track, opts) {
   opts = opts || {};
-  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, phys: 2 }, opts.opt || {}), meta: { tuto: 1 } }) };
+  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, phys: 1 }, opts.opt || {}), meta: { tuto: 1 } }) };
   const o = await L.open(br, 'menu=0&fixedres=1&seed=4', { storage, viewport: { width: 1600, height: 900 } });
   if (opts.pad) await o.page.evaluate(PAD);
-  await o.page.evaluate(([disc, track, laps]) => { const G = NASDES.Game; G.setMode('quick'); Save.quick.last.field = 20; Save.quick.last.phys = 2; G.raceDiscId = disc; G.trackOverride = track; G.startRace(4); if (laps) G.race.laps = laps; }, [disc, track, opts.laps || 0]);
+  await o.page.evaluate(([disc, track, laps]) => { const G = NASDES.Game; G.setMode('quick'); Save.quick.last.field = 20; Save.quick.last.phys = 1; G.raceDiscId = disc; G.trackOverride = track; G.startRace(4); if (laps) G.race.laps = laps; }, [disc, track, opts.laps || 0]);
   return o;
 }
 const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game; for (let i = 0; i < n; i++) G.update(dt); }, [n, dt || 1 / 60]);

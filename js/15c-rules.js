@@ -32,7 +32,7 @@ function lapReal(t, k, ph = Phys.mode | 0) {
     if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di, x) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
     v = lapRef(t, k) * _tourK[di];
   }
-  return v * (ph === 2 ? TOUR_REAL[di] || 1.2 : ph === 1 ? 1.01 : 1);
+  return v * (ph > 0 ? TOUR_REAL[di] || 1.1 : 1);
 }
 const lapRace = (t, k) => lapReal(t, k) * 1.04;          // au milieu du peloton : l'allure qui sert aux écarts, à l'essence et aux arrêts tant qu'aucun tour n'est mesuré
 /* un podium : dans les trois premiers, s'il y a plus de trois partants (en drift et en duel, perdre donnait « Podium ! » et comptait comme un podium) */
@@ -42,8 +42,8 @@ const raceSecs = (n, t, k, ph) => 5 + n * lapReal(t, k, ph) * 1.03;
 const lapsForMin = (min, t, k, ph) => Math.max(3, Math.round((min * 60 - 5) / (lapReal(t, k, ph) * 1.03)));
 /* contre-la-montre : l'or se gagne au rythme d'un bon pilote dans toutes les catégories (avant : donné en endurance, dur en kart) */
 const TT_K = [0, 1.09, 1.04, 1.01];
-const ttGoal = (m, t, k, ph) => lapReal(t, k, ph) * TT_K[m];
-const ttMedal = (sec, t, k, ph) => (sec > 0 && isFinite(sec) ? [3, 2, 1].find((m) => sec <= ttGoal(m, t, k, ph)) || 0 : 0);
+const ttGoal = (m, t, k) => lapReal(t, k, 0) * TT_K[m];          // le chrono se court toujours en conduite Facile, la même pour tous (15-game.js)
+const ttMedal = (sec, t, k) => (sec > 0 && isFinite(sec) ? [3, 2, 1].find((m) => sec <= ttGoal(m, t, k)) || 0 : 0);
 const ttKey = (gk) => 'ta:' + gk.replace(':', '_');          // médaille du chrono : par catégorie et par circuit (gk = « catégorie:circuit »)
 /* circuit de l'éditeur : le modèle de tour est refait avec la pointe, l'accélération, l'adhérence et le freinage de la catégorie
    (audit 6 : avec un simple coefficient, l'estimation était fausse de 20 % en GT et de 85 % en karting sur un grand circuit, où la pointe compte plus) */
