@@ -21,8 +21,8 @@ const LigneSol = (() => {
   }
   /* vitesses permises tous les 5 m à partir de s0 : virage par virage, puis en remontant depuis le plus loin avec le freinage du moment */
   function speeds(p, s0) {
-    carPerf(p, pf); const a = p.P.aero || 0, g0 = a ? pf.grip / aeroF(a, p.vf) : pf.grip, rb = Phys.bank && !p.fun, n = V.length, dec = 0.8 * pf.brake;
-    for (let i = 0; i < n; i++) { const s = s0 + i * STEP, r = Line.radiusAt(s, 0, true); V[i] = r === Infinity ? pf.vMax : Math.min(pf.vMax, cornerSpeed(1, rb ? Real.bankAt(g0, s) : g0, a, r)); }
+    carPerf(p, pf); const a = p.P.aero || 0, gf = pf.grip / (pf.bankK || 1), g0 = a ? gf / aeroF(a, p.vf) : gf, rb = Phys.bank && !p.fun, n = V.length, dec = 0.8 * pf.brake;
+    for (let i = 0; i < n; i++) { const s = s0 + i * STEP, r = Line.radiusAt(s, 0, true); V[i] = r === Infinity ? pf.vMax : Math.min(pf.vMax, cornerSpeed(1, rb ? g0 * Real.bankAt(g0, s) : g0, a, r)); }
     for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] * V[i + 1] + 2 * dec * STEP));
     return V;
   }

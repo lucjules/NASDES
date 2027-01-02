@@ -256,7 +256,7 @@ function carPerf(car, out) {
    d'adhérence (car.vl) s'ajoute toujours par-dessus. Chocs, murs, caméra, traces et points lisent la vraie caisse (car.th).
    • Terre : l'angle vient avec la charge du virage ; les gaz l'ouvrent, lever le pied au braquage le lance.
    • Drift : volant + frein (ou volant à fond, gaz ouverts) lance le dérapage, car.sd garde son côté ; volant dans le virage = plus d'angle
-     et plus serré, contre-braquage = moins d'angle et plus large, contre-braquage franc = la voiture repart de l'autre côté. */
+     et plus serré, volant relâché = la voiture se remet droite toute seule, contre-braquage franc = la voiture repart de l'autre côté. */
 const SL = { st: 0, brk: 0 };          // commandes rendues par slideStep : direction de la trajectoire et frein
 const sideSpeed = (c) => c.vx * Math.cos(c.th) - c.vz * Math.sin(c.th);          // vitesse de travers réelle de la caisse (traces, fumée, son)
 const glisse = (c) => Math.max(0, Math.abs(sideSpeed(c)) - 1.1 * ((c.P && c.P.apT) || 0) * Math.hypot(c.vx, c.vz));          // ce qui dépasse l'angle normal du pneu : la vraie glissade (m/s), celle qui fume et laisse des traces
@@ -272,9 +272,9 @@ function slideStep(car, h, v, grip, thr, brk, surf) {
         const k = st * car.sd, a = Math.abs(car.sb);
         if (k < -0.55 && a < 0.14) car.sd = -car.sd;          // appel contre-appel : elle bascule dans l'autre sens
         else {
-          want = k < -0.55 ? 0 : car.sd * A * clamp(0.62 + 0.42 * k + 0.12 * brk - (brk > 0.2 ? 0 : 0.55 * (1 - thr)), 0, 1.1); SL.brk = brk * 0.3;          // le frein sert de frein à main : il bloque l'arrière, il n'arrête pas la voiture
+          want = k < -0.55 ? 0 : car.sd * A * clamp(0.62 + 0.42 * k + 0.12 * brk - (brk > 0.2 ? 0 : 0.55 * (1 - thr)), 0, 1.1) * smooth01((k + 0.05) / 0.3); SL.brk = brk * 0.3;          // le frein sert de frein à main : il bloque l'arrière, il n'arrête pas la voiture
           SL.st = car.sd * clamp(0.52 + 0.55 * k, -0.25, 1);
-          if (Math.abs(want) < 0.04 && a < 0.06) car.sd = 0;
+          if (Math.abs(want) < 0.08 && a < 0.1) car.sd = 0;
         }
       }
     } else want = side * A * smooth01(load) * fast * (dr ? 0.9 : clamp(0.62 + 0.38 * thr + (thr < 0.2 || brk > 0.2 ? 0.45 * Math.abs(st) : 0), 0, 1.15));

@@ -26,7 +26,7 @@ const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0,
    circuit et par mode, tools/harness/tenir.js --mesure ; ailleurs, FE_USE0). FE_GO : part de la batterie que cette course à fond doit user :
    le trafic fait varier la consommation de 15 % d'une course à l'autre, donc en Facile FE_USE est le pire cas relevé (on finit en général avec 10 à 25 %) ; en Réaliste c'est tout juste, et l'écran dit quand et où lever le pied.
    FE_LOW : vitesse gardée batterie vide. FE_ATK : ce que le mode attaque consomme en plus (avant : rien, alors que le jeu prévenait du contraire) */
-const FE_USE = { city: [0.84, 0.78], roads: [0.88, 0.81], rovalin: [0.9, 0.86], corniche: [0.95, 0.96] }, FE_USE0 = [0.9, 0.87];
+const FE_USE = { city: [1.02, 0.99], roads: [1.02, 0.95], rovalin: [1, 1.01], corniche: [0.99, 1.01] }, FE_USE0 = [1.02, 1];
 const FE_GO = [0.95, 0.97], FE_LOW = 0.8, FE_ATK = 1.1;
 function feRate(G, laps, c) {
   c = c || G.cars.find((x) => !x.absent && x !== G.player) || G.player; const mode = Phys.mode | 0, need = c === G.player || !c.ai ? FE_GO[mode] / (FE_USE[Track.id] || FE_USE0)[mode] : FE_NEED[mode], p = carPerf(c), a = (c.P && c.P.aero) || 0;

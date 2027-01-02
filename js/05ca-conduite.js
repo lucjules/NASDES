@@ -36,7 +36,7 @@ const CONDUITE = {
   rx: { ap: 7.5, drop: 0.07, tau: 0.1, lt: 0.14, ltT: 0.15, kerb: 0.02, mots: ['départ canon', 'quatre roues motrices', 'deux sols'], phrase: 'Elle accroche sur le goudron, elle glisse sur la terre, et elle repart toujours très fort.' },
   drift: { ap: 9, drop: 0.05, tau: 0.1, lt: 0.14, ltT: 0.13, kerb: 0.03, mots: ['faite pour glisser', 'braque énormément', 'puissante'], phrase: 'On la lance, on tient l\'angle aux gaz, et on la remet droite en relâchant le volant.' },
   derby: { ap: 9, drop: 0.06, tau: 0.21, lt: 0.2, ltT: 0.3, kerb: 0.02, mots: ['molle', 'lourde', 'increvable'], phrase: 'Une vieille berline molle comme un bateau. Sers-toi de l\'arrière pour taper.' },
-  mower: { ap: 8.5, drop: 0.05, tau: 0.11, lt: 0.15, ltT: 0.12, kerb: 0.03, mots: ['lente', 'bondissante', 'rigolote'], phrase: 'Quatre-vingts à l\'heure sur une tondeuse, c\'est très rapide. Penche-toi.' },
+  mower: { ap: 8.5, drop: 0.05, tau: 0.11, lt: 0.1, ltT: 0.12, kerb: 0.03, mots: ['lente', 'bondissante', 'rigolote'], phrase: 'Quatre-vingts à l\'heure sur une tondeuse, c\'est très rapide. Penche-toi.' },
   monster: { ap: 9.5, drop: 0.05, tau: 0.25, lt: 0.22, ltT: 0.35, kerb: 0, mots: ['géant', 'très haut', 'rebondit'], phrase: 'Cinq tonnes sur des roues de 1,70 m. Il roule sur tout, mais il tourne quand il veut.' },
   heavy: { ap: 6.8, drop: 0.09, pwr: 0.06, tau: 0.23, lt: 0.17, ltT: 0.3, kerb: 0.02, mots: ['cinq tonnes', 'très lent à tourner', 'couple énorme'], phrase: 'Il faut tout prévoir : le freinage, le braquage, la relance. Une fois lancé, rien ne l\'arrête.' }
 };
@@ -57,3 +57,30 @@ const Conduite = (() => {
   }
   return { apply, fiche };
 })();
+Object.assign(I18N.en, {
+  'très vif': 'very lively', 'direct': 'direct', 'sans suspension': 'no suspension', 'Il répond au quart de seconde et sent chaque bosse. Garde de la vitesse, il repart doucement.': 'It answers in a split second and feels every bump. Keep your speed up: it picks up slowly.',
+  'légère': 'light', 'précise': 'precise', 'peu de puissance': 'low power', 'Une petite monoplace d\'école : elle se place au centimètre, et chaque freinage raté se voit.': 'A small school single-seater: you place it to the inch, and every missed braking point shows.',
+  'rapide': 'fast', 'collée en courbe': 'glued in fast corners', 'nerveuse en sortie': 'twitchy on exit', 'Presque une Grand Prix : beaucoup d\'appui dans les grandes courbes, peu de marge dans les épingles.': 'Almost a Grand Prix car: lots of downforce in fast corners, little margin in hairpins.',
+  'collée à haute vitesse': 'glued at high speed', 'glissante à basse vitesse': 'slippery at low speed', 'freins énormes': 'huge brakes', 'Plus tu vas vite, plus elle colle. Dans les virages lents, l\'appui s\'en va : doucement sur les gaz.': 'The faster you go, the more it sticks. In slow corners the downforce is gone: easy on the throttle.',
+  'la plus rapide': 'the fastest', 'forte aspiration': 'strong slipstream', 'peu de marge': 'little margin', 'Plus de 360 km/h en peloton. Elle se conduit du bout des doigts.': 'Over 360 km/h in a pack. Drive it with your fingertips.',
+  'départs canon': 'rocket starts', 'peu d\'appui': 'little downforce', 'pneus durs': 'hard tyres', 'Toute la force arrive d\'un coup, sur des pneus qui glissent un peu. Il faut doser.': 'All the force comes at once, on tyres that slide a little. Be gentle.',
+  'très rapide': 'very fast', 'grands freinages': 'big braking zones', 'Une monoplace habillée : stable et rapide en courbe, plus lourde à faire tourner au pas.': 'A single-seater with bodywork: stable and fast in corners, heavier to turn at low speed.',
+  'agile': 'agile', 'Plus vive que l\'hypercar, un peu moins rapide en ligne droite.': 'Livelier than the hypercar, a little slower in a straight line.',
+  'équilibrée': 'balanced', 'freine tard': 'brakes late', 'pardonne': 'forgiving', 'La plus facile à comprendre : elle prévient, elle glisse un peu, elle se rattrape.': 'The easiest to understand: it warns you, slides a little, and can be caught.',
+  'tirée par l\'avant': 'front-wheel drive', 'tourne au lever de pied': 'turns when you lift', 'monte aux vibreurs': 'loves kerbs', 'Plein gaz, elle élargit. Lève le pied et elle plonge à la corde. Elle avale les vibreurs.': 'Flat out it runs wide. Lift and it dives to the apex. It eats kerbs.',
+  'lourde': 'heavy', 'puissante': 'powerful', 'Une tonne et demie et 670 chevaux. Freine tôt, laisse-la s\'asseoir, puis relance.': 'One and a half tonnes and 670 horsepower. Brake early, let it settle, then go.',
+  'haut perché': 'sits high', 'aspiration énorme': 'huge slipstream', 'lent à tourner': 'slow to turn', 'Un pick-up de course : il penche, il prend son temps, et il se colle dans le sillage des autres.': 'A racing pickup: it leans, takes its time, and sticks in the wake of others.',
+  'glisse': 'slides', 'freins faibles': 'weak brakes', 'bascule beaucoup': 'rolls a lot', 'Elle flotte, elle glisse, elle freine mal. On la conduit avec de l\'avance.': 'It floats, slides and brakes badly. Drive it well ahead of time.',
+  'vive': 'lively', 'faite pour tourner': 'made to turn', 'bonne relance': 'good drive off corners', 'Plus légère que la stock-car, elle tourne fort sur les petits ovales.': 'Lighter than the stock car, it corners hard on short ovals.',
+  'courte': 'short', 'glissante': 'slippery', 'très joueuse': 'very playful', 'Petite, courte et haute : elle bouge tout le temps, et c\'est ça qui est drôle.': 'Small, short and tall: it never stops moving, and that is the fun of it.',
+  'brutale': 'brutal', 'grand aileron': 'big wing', 'plus vive à gauche': 'quicker to the left', 'Un moteur énorme sur un côté et un aileron géant : elle arrache tout sur un petit ovale.': 'A huge engine on one side and a giant wing: it rips up short ovals.',
+  'en travers': 'sideways', 'large': 'wide', 'On tourne à droite pour aller à gauche. Les gaz règlent l\'angle.': 'Turn right to go left. The throttle sets the angle.',
+  'folle': 'crazy', 'trop de puissance': 'too much power', 'Neuf cents chevaux pour 650 kilos, de travers du départ à l\'arrivée.': 'Nine hundred horsepower for 650 kilos, sideways from start to finish.',
+  'minuscule': 'tiny', 'saute partout': 'bounces everywhere', 'Courte et légère : elle change d\'angle en un clin d\'œil.': 'Short and light: it changes angle in the blink of an eye.',
+  'départ canon': 'rocket start', 'quatre roues motrices': 'four-wheel drive', 'deux sols': 'two surfaces', 'Elle accroche sur le goudron, elle glisse sur la terre, et elle repart toujours très fort.': 'It grips on tarmac, slides on dirt, and always launches hard.',
+  'faite pour glisser': 'made to slide', 'braque énormément': 'huge steering lock', 'On la lance, on tient l\'angle aux gaz, et on la remet droite en relâchant le volant.': 'Throw it in, hold the angle with the throttle, and let go of the wheel to straighten it.',
+  'molle': 'soft', 'increvable': 'indestructible', 'Une vieille berline molle comme un bateau. Sers-toi de l\'arrière pour taper.': 'An old saloon, soft as a boat. Hit with the rear end.',
+  'lente': 'slow', 'bondissante': 'bouncy', 'rigolote': 'silly fun', 'Quatre-vingts à l\'heure sur une tondeuse, c\'est très rapide. Penche-toi.': 'Eighty km/h on a lawnmower is very fast. Lean in.',
+  'géant': 'giant', 'très haut': 'very tall', 'rebondit': 'bounces', 'Cinq tonnes sur des roues de 1,70 m. Il roule sur tout, mais il tourne quand il veut.': 'Five tonnes on 1.70 m wheels. It drives over anything, but turns when it feels like it.',
+  'cinq tonnes': 'five tonnes', 'très lent à tourner': 'very slow to turn', 'couple énorme': 'huge torque', 'Il faut tout prévoir : le freinage, le braquage, la relance. Une fois lancé, rien ne l\'arrête.': 'Plan everything ahead: braking, steering, acceleration. Once it is rolling, nothing stops it.'
+});
