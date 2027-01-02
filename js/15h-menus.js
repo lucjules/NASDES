@@ -214,6 +214,7 @@ Object.assign(Game, {
     let h = (this._delUndo && performance.now() < this._delUndo.until ? '<div class="ccard cnew" data-cr="undo" role="button" tabindex="0"><b>' + T('Annuler la suppression') + '</b><span>' + escH((this._delUndo.c.driver && this._delUndo.c.driver.name) || T('Pilote')) + '</span></div>' : '') + list.map((c) => this.careerCard(c)).join('');
     const full = list.length >= Save.MAX_CAREERS;
     h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Crée ton écurie : ton kart, ton moteur, tes couleurs')) + '</span></div>';
+    if (list.some(Route.old)) h = '<div class="cavis">' + tic('news') + '<span>' + Palmares.avis() + '</span></div>' + h;          // le jeu prévient avant l'arrivée de la nouvelle carrière
     $('crList').innerHTML = h;
     $('crCount').textContent = list.length ? (list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours')) : T('Aucune carrière pour l\'instant');
     const CATS = CATEGORIES.filter((k) => !k.fun), n = CATS.filter((k) => Save.unlocked(k.id)).length;

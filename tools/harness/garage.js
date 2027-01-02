@@ -132,7 +132,7 @@ async function partC(br) {
     const toasts = []; const t0 = G.toast; G.toast = function (s) { toasts.push(String(s)); return t0.apply(this, arguments); };
     const before = m.paint.hpat; G.panelAct('cu.set:hpat=4'); const refused = m.paint.hpat === before;
     const lock = document.querySelectorAll('#pnR .chip.lock').length;
-    for (const x of ACH) m.ach[x.id] = 1; m.kit = Object.fromEntries(Argent.KIT.map((q) => q.id).concat(EPREUVES.filter((e) => e.gift).map(Epreuves.giftId)).map((id) => [id, 1])) /* casques achetés en carrière, casques et livrées gagnés sur invitation */; m.fun = Object.assign({ n: 0, k: 0, s: 0 }, m.fun, { st: 9999 }) /* karts et tenues fun : les étoiles */; G.renderPanel(); const b = count();
+    for (const x of ACH) m.ach[x.id] = 1; m.kit = Object.fromEntries(Argent.KIT.map((q) => q.id).concat(EPREUVES.filter((e) => e.gift).map(Epreuves.giftId)).map((id) => [id, 1])) /* casques achetés en carrière, casques et livrées gagnés sur invitation */; m.fun = Object.assign({ st: 0, n: 0, k: 0, s: 0 }, m.fun, { ow: [63, 63] }) /* karts et tenues fun achetés */; m.lv = 1e6 /* motifs, casques et gants du niveau de joueur */; for (const k of CATEGORIES) m.kit['ed_' + k.id] = 1; G.renderPanel(); const b = count();
     G.panelAct('cu.set:hpat=4'); const taken = m.paint.hpat === 4; const lock2 = document.querySelectorAll('#pnR .chip.lock').length;
     G.closePanel();
     return { a, b, refused, taken, lock, lock2, toast: toasts[0] || '' };

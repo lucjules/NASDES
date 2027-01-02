@@ -2599,3 +2599,24 @@ body.duo.touch:not(.duo3,.duo4) #warn{top:36%;font-size:17px;padding:3px 12px}
 }
 /* contre-la-montre : les quatre temps à battre en deux lignes serrées, le dessin plus petit, pour que les surfaces restent visibles */
 #quick .qside>.qmedals{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;margin:4px 0 2px}#quick .qside>.qmedals .qmed{padding:1px 0;font-size:12.5px;background:none;min-height:0;white-space:nowrap}#quick .qside:has(>.qmedals) .qprev,#quick .qside:has(>.qmedals) .qprev svg{height:44px;min-height:0;padding:0;margin:0 auto}
+/* étoiles, niveau de joueur, écran « Tout » de la salle des trophées (js/13t-niveau.js, 15zzze-trophees.js) */
+#resNiv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:20px;margin:-2px 0 8px;font-size:14px;color:var(--mute)}#resNiv:empty{display:none}
+#resNiv b{font:800 16px/1 var(--fd);color:var(--ink)}#resNiv .nst{color:var(--y)}#resNiv small{font-size:13px}#resNiv .nst+small{margin-right:8px}#resNiv .nlv.up{color:var(--y)}
+#resNiv span{display:inline-flex;align-items:center;gap:5px;color:var(--y);font-weight:700}#resNiv .ti{width:16px;height:16px}
+.nbar{position:relative;width:96px;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}.nbar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--b);border-radius:3px;background:var(--y);animation:nbar .9s .4s ease-out backwards}@keyframes nbar{from{width:var(--a)}}
+@media (prefers-reduced-motion:reduce){.nbar::after{animation:none}}@media (max-height:460px){#resNiv{margin:0 0 4px;font-size:12.5px}}
+#hbTro em{font-style:normal;color:var(--y);margin-left:4px;white-space:nowrap}
+.cavis{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--y);border-radius:10px;background:rgba(12,18,34,.8);font-size:15px;line-height:1.4}.cavis .ti{flex:none;width:26px;height:26px;color:var(--y)}
+.funp .fbuy{margin-top:3px;padding:6px 8px;font-size:14px;white-space:nowrap}
+.trfoot.off{display:none}.trpg{justify-content:center;margin:0}.trpg .chip{min-height:40px}.trpg .chip small{position:static;margin-left:6px;color:inherit;opacity:.75}.trfoot .trcard:has(.trpg){width:auto;padding:8px 10px}
+.trall{display:none;flex:1 1 0;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;cursor:default;margin-top:14px;padding:clamp(12px,2vw,22px);border-radius:14px;border:1px solid var(--line);background:rgba(9,13,26,.98)}.trall.on{display:block}
+.trall h3{display:flex;align-items:baseline;gap:10px;margin:20px 0 10px;padding-left:10px;border-left:4px solid var(--c,var(--y));font:800 20px/1.1 var(--fd)}.trall h3 small{font-size:15px;color:var(--mute)}
+.tahead{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}.talv,.tast{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 14px;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.05)}
+.tahead small{grid-column:1/-1;font:800 12px var(--fd);letter-spacing:.1em;color:var(--mute)}.tahead b{font:800 34px/1 var(--fd);color:var(--y);white-space:nowrap}.tahead span{font-size:14px;line-height:1.35;color:var(--mute)}.talv span{grid-column:1/-1}
+.tabar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.tabar u{display:block;height:100%;border-radius:3px;background:var(--c,var(--y))}
+.tagrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,46%),1fr));gap:10px}
+.tac{display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04)}.tac[role=button]{cursor:pointer}.tac[role=button]:hover,.tac.navf{border-color:var(--c,var(--y))}
+.tac b{font:800 17px/1.15 var(--fd)}.tac em{font:800 20px/1 var(--fd);font-style:normal;color:var(--y)}.tac small{font-size:13px;color:var(--mute)}.tac .chip{align-self:flex-start;margin-top:2px}
+.tacs{display:flex;gap:4px}.tacs i{width:22px;height:22px;opacity:.22}.tacs .ti{width:22px;height:22px}.tacs .on{opacity:1}.tacs .t1.on{color:#d08a4e}.tacs .t2.on{color:#d5dce6}.tacs .t3.on{color:#ffd45e}.tacs .t4.on{color:#a9e4f5}
+@media (max-height:500px){.trall{margin-top:8px;padding:10px 12px}.trpg .chip{min-height:32px;padding:4px 8px;font-size:12.5px}}
+.chip.lock.on{color:var(--y)}

@@ -1,19 +1,20 @@
 'use strict';
 /* =====================================================================
    15zzze. SALLE DES TROPHÉES : les coupes, les trophées et les records du joueur, exposés en 3D
+   - Tout : le premier écran. Une page simple, à plat : ton niveau, tes étoiles, une carte par catégorie, les trophées du jeu, les carrières arrêtées.
    Une pièce dessinée à la place de la scène de course (comme le bureau et le garage de l'accueil), trois murs :
    - Coupes : une coupe par saison finie sur le podium du championnat, par série parallèle, par coupe de discipline, et une par
      catégorie où tu as gagné des courses ; les titres des carrières effacées restent (compteurs communs, meta.cs) ;
-   - Trophées : tous les trophées du jeu (ACH) sur leurs étagères, par famille ; la forme dit la rareté, ceux qui manquent sont des ombres ;
+   - Trophées : rangés page par page : ceux du jeu (ACH), puis ceux de chaque catégorie (13t-niveau.js), par famille de voitures ; la forme dit la rareté, ceux qui manquent sont des ombres ;
    - Records : les compteurs du pilote, les records du contre-la-montre, les records de piste battus en carrière.
    Rien n'est enregistré ici : tout est relu dans la sauvegarde à chaque ouverture. La pièce est jetée à la fermeture (mémoire des téléphones).
    Entrées : la pastille en haut de l'accueil, et le bouton de la Vitrine (QG › Statistiques). L'écran d'où l'on vient reste ouvert dessous, caché.
    On parcourt un mur en glissant, on s'approche d'un objet en le touchant ou avec ‹ › (clavier et manette : 15zzg-nav.js).
    ===================================================================== */
 const TrophyRoom = (() => {
-  const W = 11, D = 10.4, H = 7, PAGE = 24, TABS = [['cups', 'Coupes'], ['ach', 'Trophées'], ['rec', 'Records']];
+  const W = 11, D = 10.4, H = 7, PAGE = 24, TABS = [['all', 'Tout'], ['cups', 'Coupes'], ['ach', 'Trophées'], ['rec', 'Records']];
   const METAL = [0, 0xd08a4e, 0xd5dce6, 0xffd45e, 0xa9e4f5], RARE = ['', 'Bronze', 'Argent', 'Or', 'Platine'];
-  let open = false, data = null, sc = null, cam = null, st = 'cups', page = 0, sel = -1, pan = 0, yaw = 0, last = 0, snap = true, drag = null, area = null, walls = {}, pick = null, back = null;
+  let open = false, data = null, sc = null, cam = null, st = 'all', page = 0, sel = -1, pan = 0, yaw = 0, last = 0, snap = true, drag = null, area = null, walls = {}, pick = null, back = null;
   const pos = new THREE.Vector3(), look = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
 
   /* ---------- données : tout vient de la sauvegarde ---------- */
@@ -42,9 +43,11 @@ const TrophyRoom = (() => {
   }
   function trophies(meta) {
     const L = [];
-    for (const [fid, fname] of ACH_FAM) for (const a of ACH) { const [f, r] = achMeta(a.id); if (f !== fid) continue; const ok = !!meta.ach[a.id]; L.push({ id: a.id, fam: fid, fname, shape: r, metal: r, ok, name: T(a.name), sub: T(fname) + ' · ' + T(RARE[r]), lines: [T(a.desc), ok ? T('Gagné') : (Ach.progress(meta, a.id) || T('Pas encore gagné'))] }); }
+    for (const [fid, fname] of ACH_FAM) for (const a of ACH) { const [f, r] = achMeta(a.id); if (f !== fid) continue; const ok = !!meta.ach[a.id]; L.push({ id: a.id, fam: fid, fname: T(fname), shape: r, metal: r, ok, name: T(a.name), sub: T(fname) + ' · ' + T(RARE[r]), lines: [T(a.desc), ok ? T('Gagné') : (Ach.progress(meta, a.id) || T('Pas encore gagné'))] }); }
     return L;
   }
+  /* les pages du mur des trophées : [nom, couleur, trophées] ; le jeu d'abord, puis une page par famille de voitures */
+  const achPages = (meta) => [[T('Général'), '#ffd23f', trophies(meta)]].concat(CAT_FAMS.map((f) => [T(f[1]), f[2], Progres.famKeys(f).flatMap((k) => Progres.rows(meta, k))]));
   function records(G, meta, careers) {
     const c = meta.cnt, u = G.profile.opt.units ? [2.23694, 'mph'] : [3.6, 'km/h'], L = [], nb = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, I18N.lang === 'en' ? ',' : '\u00a0');
     for (const [n, v, tx] of [['Victoires', nb(c.wins), 'Toutes courses confondues'], ['Podiums', nb(c.podiums), 'Toutes courses confondues'], ['Courses', nb(c.races), 'Départs pris'], ['Tours courus', nb(c.laps), 'Toutes courses confondues'], ['Dépassements', nb(c.passes), 'Toutes courses confondues'], ['Vitesse de pointe', c.vmax > 0 ? nb(c.vmax * u[0]) + ' ' + u[1] : '—', 'La plus haute atteinte en course']])
@@ -56,8 +59,8 @@ const TrophyRoom = (() => {
     return { list: L.concat(laps), laps: laps.length };
   }
   function read(G) {
-    const meta = G.root.meta, careers = Save.careers().filter((c) => c && c.started), R = records(G, meta, careers), ach = trophies(meta);
-    return { cups: cups(meta, careers), ach, rec: R.list, laps: R.laps, got: ach.filter((a) => a.ok).length };
+    const meta = G.root.meta, careers = Save.careers().filter((c) => c && c.started).concat(Save.hall), R = records(G, meta, careers), achP = achPages(meta), ach = achP.flatMap((p) => p[2]);          // une carrière arrêtée garde son palmarès (13u-palmares.js)
+    return { cups: cups(meta, careers), ach, achP, rec: R.list, laps: R.laps, got: ach.filter((a) => a.ok).length };
   }
 
   /* ---------- matières et formes ---------- */
@@ -144,20 +147,20 @@ const TrophyRoom = (() => {
     batch(g, P); return { P, w: n ? Math.max(4, Math.min(8, n) * 1.02 + 0.3) : 4, y0: [1.4, 0.7, 0][Math.max(0, Math.min(3, Math.ceil(n / 8)) - 1)], y1: 3.6 };
   }
   /* mur de gauche : les étagères, famille après famille */
-  function wallAch(g, L) {
-    const M = sc.userData.M, N = 16, dx = 0.58, P = [], heads = []; let row = 0, col = 0, fam = '';
+  function wallAch(g, L, title) {
+    const M = sc.userData.M, N = L.length > 60 ? 16 : 10, dx = 0.58, P = [], heads = []; let row = 0, col = 0, fam = '';
     for (const o of L) {
       if (o.fam !== fam) { if (col) col++; if (col > N - 4) { col = 0; row++; } fam = o.fam; heads.push({ row, col, o }); }
       if (col >= N) { col = 0; row++; }
       P.push({ row, col: col++, o });
     }
     const n = row + 1, dy = Math.min(0.66, 3.6 / n), y0 = 0.45, s = Math.min(0.42, dy * 0.66), top = y0 + n * dy, X = (c) => (c - (N - 1) / 2) * dx, w = N * dx + 0.2;
-    sign(g, T('TROPHÉES'), 0, top + 0.22, 0.03, 3.4, 0.36);
+    sign(g, title, 0, top + 0.22, 0.03, 3.4, 0.36);
     for (let r = 0; r < n; r++) { const y = y0 + (n - 1 - r) * dy; box(g, w, 0.035, 0.42, M.wood, 0, y - 0.018, 0.22); box(g, w, 0.012, 0.012, M.led, 0, y + dy - 0.05, 0.03); }
     for (const s1 of [-1, 1]) box(g, 0.05, n * dy + 0.1, 0.42, M.wood, s1 * (w / 2 + 0.025), y0 + (n * dy) / 2 - 0.03, 0.22);
     for (const p of P) Object.assign(p, { x: X(p.col), y: y0 + (n - 1 - p.row) * dy, z: 0.22, s, h: s, shape: p.o.shape, metal: p.o.metal, ok: p.o.ok });
-    for (const h of heads) { const a = L.filter((o) => o.fam === h.o.fam); sign(g, T(h.o.fname) + '  ' + a.filter((o) => o.ok).length + '/' + a.length, X(h.col) - dx / 2 + 1.02, y0 + (n - 1 - h.row) * dy - 0.06, 0.445, 2, 0.13, { left: 1, k: 0.86, font: '800', ink: '#ffd23f', bg: '#1a2136' }); }
-    batch(g, P); return { P, w, y0: 0.2, y1: top + 0.45 };
+    for (const h of heads) { const a = L.filter((o) => o.fam === h.o.fam); sign(g, h.o.fname + '  ' + a.filter((o) => o.ok).length + '/' + a.length, X(h.col) - dx / 2 + 1.02, y0 + (n - 1 - h.row) * dy - 0.06, 0.445, 2, 0.13, { left: 1, k: 0.86, font: '800', ink: '#ffd23f', bg: '#1a2136' }); }
+    batch(g, P); return { P, w, y0: 0.2, y1: Math.max(2.5, top + 0.45) };
   }
   /* mur de droite : le tableau des records, une plaque par compteur et par tour ; toutes sur la même toile */
   function wallRec(g, L) {
@@ -180,26 +183,30 @@ const TrophyRoom = (() => {
     if (!data.laps) sign(g, T('Bats un temps en contre-la-montre : il s\'affichera ici.'), 0, yT - ph - 0.5, 0.06, 7, 0.24, { font: '700', ink: '#aab3c5' });
     return { P, w: 6 * (pw + 0.06) + 0.2, y0: yT - Math.max(2, n) * (ph + 0.04) - 0.1, y1: 4 };
   }
-  const pages = (id) => (id === 'ach' ? 1 : Math.max(1, Math.ceil(data[id].length / PAGE)));
+  /* les pages d'un mur : ses objets, paquet par paquet */
+  const sheets = (id) => { if (id === 'ach') return data.achP.map((p) => p[2]); const L = data[id] || [], o = [L.slice(0, PAGE)]; for (let i = PAGE; i < L.length; i += PAGE) o.push(L.slice(i, i + PAGE)); return o; };
+  const pages = (id) => sheets(id).length, wall = () => walls[st] || walls.cups;          // l'écran « Tout » est posé devant le mur des coupes
+  const first = () => sheets(st).slice(0, page).reduce((a, p) => a + p.length, 0);          // rang du premier objet de la page
   /* (re)monte un mur ; seul le mur affiché tourne ses pages, les autres restent sur la première */
   function fill(id) {
     const w = walls[id]; clear(w.items); const g = w.items = new THREE.Group(); w.g.add(g);
-    const pg = id === st ? page : 0, L = id === 'ach' ? data.ach : data[id].slice(pg * PAGE, (pg + 1) * PAGE);
-    w.box = (id === 'cups' ? wallCups : id === 'ach' ? wallAch : wallRec)(g, L); g.updateMatrixWorld(true);
+    const pg = id === st ? page : 0, L = sheets(id)[pg];
+    w.box = (id === 'cups' ? wallCups : id === 'ach' ? wallAch : wallRec)(g, L, id === 'ach' ? (pg ? T('TROPHÉES') + ' · ' + data.achP[pg][0] : T('TROPHÉES')).toUpperCase() : ''); g.updateMatrixWorld(true);
   }
 
   /* ---------- écran ---------- */
   function dom() {
     let e = $('troom'); if (e) return e;
     e = document.createElement('div'); e.id = 'troom'; e.setAttribute('role', 'dialog');
-    e.innerHTML = '<div class="scrhead"><div class="back" id="trBack" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></div><div class="trh"><h2 id="trTitle"></h2><div class="hsub2" id="trSub"></div></div><div class="qtabs" id="trTabs" role="tablist"></div></div><div class="trfoot" id="trFoot"></div>';
+    e.innerHTML = '<div class="scrhead"><div class="back" id="trBack" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></div><div class="trh"><h2 id="trTitle"></h2><div class="hsub2" id="trSub"></div></div><div class="qtabs" id="trTabs" role="tablist"></div></div><div class="trall" id="trAll"></div><div class="trfoot" id="trFoot"></div>';
     document.body.appendChild(e);
     e.addEventListener('pointerdown', (ev) => {
       const b = ev.target.closest('[data-tr],#trBack'); ev.stopPropagation();
       if (b) { ev.preventDefault(); if (b.id === 'trBack') close(); else act(b.dataset.tr); return; }
-      if (ev.target.closest('.trfoot') || drag) return;
+      if (ev.target.closest('.trfoot,.trall') || drag || st === 'all') return;
       drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, pan, yaw, far: false }; try { e.setPointerCapture(ev.pointerId); } catch (x) { /* pointeur déjà parti */ }
     });
+    e.addEventListener('click', (ev) => { const b = ev.target.closest('[data-tra]'); if (b) act(b.dataset.tra, b); });          // page « Tout » : elle défile, donc au relâché
     e.addEventListener('pointermove', (ev) => {
       if (!drag || ev.pointerId !== drag.id) return; const dx = ev.clientX - drag.x;
       if (Math.hypot(dx, ev.clientY - drag.y) > 8) drag.far = true; if (!drag.far) return;
@@ -209,27 +216,48 @@ const TrophyRoom = (() => {
     e.addEventListener('pointerup', up); e.addEventListener('pointercancel', up);
     return e;
   }
+  /* l'écran « Tout » : ce que tu as gagné, d'un coup d'œil */
+  const bar = (k, c) => '<i class="tabar"' + (c ? ' style="--c:' + c + '"' : '') + '><u style="width:' + Math.round(clamp(k, 0, 1) * 100) + '%"></u></i>';
+  function allHtml(G) {
+    const m = G.root.meta, a = Progres.at(m.lv | 0), nx = Progres.next(a.n), D = data, L = Save.hall, cup = tic('trophy'), P = D.achP;
+    let h = '<div class="tahead"><div class="talv"><small>' + T('NIVEAU DE JOUEUR') + '</small><b>' + a.n + '</b>' + bar(a.need ? a.in / a.need : 1) + '<span>' + (nx ? T('Au niveau {n} : {x}', { n: nx[0], x: escH(Progres.lotName(nx)) }) : T('Niveau maximum : tout est débloqué.')) + '</span></div>' +
+      '<div class="tast"><small>' + T('ÉTOILES') + '</small><b>★ ' + Progres.stars(m) + '</b><span>' + T('Gagnées partout, sauf en carrière. Elles achètent des karts, des tenues et des éditions, au garage.') + '</span></div></div>';
+    h += '<div class="tagrid">' + [['ach:0', T('Trophées du jeu'), P[0][2].filter((x) => x.ok).length + ' / ' + P[0][2].length, P[0][2].filter((x) => x.ok).length / P[0][2].length], ['tab:cups', T('Coupes'), D.cups.length], ['tab:rec', T('Records'), D.laps], ['', T('Éditions'), Editions.n + ' / ' + Object.keys(Editions.L).length, Editions.n / Object.keys(Editions.L).length]].map((x) => '<div class="tac"' + (x[0] ? ' data-tra="' + x[0] + '" role="button"' : '') + '><b>' + x[1] + '</b><em>' + x[2] + '</em>' + (x[3] == null ? '' : bar(x[3])) + '</div>').join('') + '</div>';
+    CAT_FAMS.forEach((f, i) => {
+      const K = Progres.famKeys(f), T0 = P[i + 1][2];
+      h += '<h3 style="--c:' + f[2] + '">' + escH(T(f[1])) + '<small>' + T0.filter((x) => x.ok).length + ' / ' + T0.length + '</small></h3><div class="tagrid">' + K.map((k) => { const t = Progres.tier(m, k), c = (m.ct && m.ct[k]) || [0, 0]; return '<div class="tac" style="--c:' + f[2] + '" data-tra="ach:' + (i + 1) + ':' + k + '" role="button"><b>' + escH(Progres.keyName(k)) + '</b><span class="tacs" aria-label="' + T('{n} trophées sur {m}', { n: t, m: 4 }) + '">' + [1, 2, 3, 4].map((q) => '<i class="t' + q + (t >= q ? ' on' : '') + '">' + cup + '</i>').join('') + '</span><small>' + (c[0] ? T(c[1] > 1 ? '{w} victoires en {n} courses' : '{w} victoire en {n} courses', { w: c[1], n: c[0] }) : T('Pas encore courue')) + '</small></div>'; }).join('') + '</div>';
+    });
+    if (L.length) h += '<h3>' + T('Carrières arrêtées') + '<small>' + L.length + '</small></h3><div class="tagrid">' + L.map((c) => '<div class="tac ended"><b>' + escH(c.driver.name) + '</b><small>' + escH(T(CAT[c.cat].name)) + ' · ' + T(c.season > 1 ? '{n} saisons' : '{n} saison', { n: c.season }) + '</small><small>' + T('Victoires') + ' : ' + c.totals.wins + ' · ' + T('Titres') + ' : ' + c.totals.titles + '</small><div class="chip" data-tra="forget:' + c.id + '" role="button">' + T('Retirer') + '</div></div>').join('') + '</div>';
+    return h;
+  }
   /* mètres de mur par pixel glissé, à la distance de la caméra */
   const drag0 = () => (pick ? (2 * pick.dist * Math.tan((cam.fov * Math.PI) / 360)) / innerHeight : 0.01);
   function head() {
+    const A = $('trAll'), all = st === 'all'; A.classList.toggle('on', all); $('trFoot').classList.toggle('off', all); const ah = all ? allHtml(Game) : ''; if (A._h !== ah) { A._h = ah; A.innerHTML = ah; }
     $('trTitle').textContent = T('SALLE DES TROPHÉES'); $('troom').setAttribute('aria-label', T('Salle des trophées')); $('trBack').setAttribute('aria-label', T('Retour'));
     $('trSub').textContent = [T(data.cups.length > 1 ? '{n} coupes' : '{n} coupe', { n: data.cups.length }), T('{n} trophées sur {m}', { n: data.got, m: data.ach.length }), T(data.laps > 1 ? '{n} records' : '{n} record', { n: data.laps })].join(' · ');
     $('trTabs').innerHTML = TABS.map(([id, t]) => '<div class="qtab' + (id === st ? ' on' : '') + '" data-tr="tab:' + id + '" role="tab" aria-selected="' + (id === st) + '">' + T(t) + '</div>').join('');
   }
   const count = () => Math.max(1, data[st].length);          // mur vide : la coupe à gagner reste un objet
   function foot() {
-    const P = walls[st].box.P, o = sel >= 0 && P[sel] ? P[sel].o : null, i = page * PAGE + sel, arrow = (d, t) => '<div class="chip trgo" data-tr="step:' + d + '" role="button" aria-label="' + T(t) + '">' + (d < 0 ? '‹' : '›') + '</div>';
-    const h = o ? '<b>' + escH(o.name) + '</b>' + (o.sub ? '<em>' + escH(o.sub) + '</em>' : '') + o.lines.map((l) => '<span>' + escH(l) + '</span>').join('') : '<span>' + T('Touche un objet pour t\'en approcher, glisse pour longer le mur.') + (pages(st) > 1 ? ' ' + T('Page {a} sur {b}', { a: page + 1, b: pages(st) }) : '') + '</span>';
+    if (st === 'all') { $('trFoot').innerHTML = ''; area = null; return; }
+    const P = walls[st].box.P, o = sel >= 0 && P[sel] ? P[sel].o : null, i = first() + sel, arrow = (d, t) => '<div class="chip trgo" data-tr="step:' + d + '" role="button" aria-label="' + T(t) + '">' + (d < 0 ? '‹' : '›') + '</div>';
+    const h = o ? '<b>' + escH(o.name) + '</b>' + (o.sub ? '<em>' + escH(o.sub) + '</em>' : '') + o.lines.map((l) => '<span>' + escH(l) + '</span>').join('') : st === 'ach' ? '<div class="chips trpg">' + data.achP.map((p, j) => '<div class="chip' + (j === page ? ' on' : '') + '" data-tr="ach:' + j + '" role="button">' + escH(p[0]) + ' <small>' + p[2].filter((x) => x.ok).length + '/' + p[2].length + '</small></div>').join('') + '</div>' : '<span>' + T('Touche un objet pour t\'en approcher, glisse pour longer le mur.') + (pages(st) > 1 ? ' ' + T('Page {a} sur {b}', { a: page + 1, b: pages(st) }) : '') + '</span>';
     $('trFoot').innerHTML = arrow(-1, 'Objet précédent') + '<div class="trcard' + (o ? ' on' : '') + (o && o.ok === false ? ' off' : '') + '" aria-live="polite">' + h + (o ? '<small>' + (i + 1) + ' / ' + count() + '</small>' : '') + '</div>' + arrow(1, 'Objet suivant') + (o ? '<div class="chip" data-tr="all" role="button">' + T('Tout le mur') + '</div>' : '');
     area = null;
   }
   function setPage(p) { if (p === page) return; page = p; fill(st); }
   function select(i) { sel = i; yaw = 0; if (i >= 0) pan = walls[st].box.P[i].x; foot(); }
-  function act(a) {
-    const [k, v] = a.split(':');
+  function act(a, el) {
+    const [k, v, v2] = a.split(':');
     if (k === 'tab' && v !== st) { if (page) { page = 0; fill(st); } st = v; pan = -99; sel = -1; head(); foot(); }
+    else if (k === 'ach') { if (st !== 'ach') act('tab:ach'); setPage(clamp(+v, 0, data.achP.length - 1)); pan = -99; select(v2 ? data.achP[page][2].findIndex((o) => o.fam === v2) : -1); }
+    else if (k === 'forget') {          // deux appuis : on ne retire pas un palmarès par erreur
+      if (!el || !(performance.now() - el._t < 5000)) { if (el) { el._t = performance.now(); el.textContent = T('Retirer pour de bon ?'); } return; }
+      Save.forgetHall(v); relang(Game); return;
+    }
     else if (k === 'all') select(-1);
-    else if (k === 'step') { const n = count(), i = sel < 0 ? (+v > 0 ? page * PAGE : page * PAGE + walls[st].box.P.length - 1) : (page * PAGE + sel + +v + n) % n; if (st === 'ach') select(i); else { setPage((i / PAGE) | 0); select(i % PAGE); } }
+    else if (k === 'step') { const n = count(), f = first(); let i = sel < 0 ? (+v > 0 ? f : f + walls[st].box.P.length - 1) : (f + sel + +v + n) % n, p = 0; const S = sheets(st); while (p < S.length - 1 && i >= S[p].length) i -= S[p++].length; setPage(p); select(i); }
     else return;
     const t = $('troom').querySelector('[data-tr="' + a + '"]'); if (t && Nav.dev !== 'mouse' && Nav.dev !== 'touch') Nav.focus(t, false);          // clavier, manette : le bouton redessiné reste choisi
   }
@@ -244,7 +272,7 @@ const TrophyRoom = (() => {
     if (best >= 0 && bd < 22) select(best); else if (sel >= 0) select(-1);
   }
   function show(G, tab) {
-    if (open || !G.renderer) return; data = read(G); st = TABS.some((t) => t[0] === tab) ? tab : 'cups'; page = 0; sel = -1; pan = -99; yaw = 0; snap = true; last = 0; drag = null; pos.set(0, 0, 0);
+    if (open || !G.renderer) return; data = read(G); st = TABS.some((t) => t[0] === tab) ? tab : 'all'; page = 0; sel = -1; pan = -99; yaw = 0; snap = true; last = 0; drag = null; pos.set(0, 0, 0);
     open = true; back = document.activeElement; dom().classList.add('on'); document.body.classList.add('troom'); build(); for (const id in walls) fill(id); head(); foot();
     if (document.fonts && document.fonts.load) Promise.all(['italic 900', '800', '700', '600'].map((w) => document.fonts.load(w + ' 40px "Barlow Condensed"'))).then(() => { if (open) { for (const id in walls) fill(id); } }, () => {});          // toiles redessinées avec la police du jeu, si elle arrive après
   }
@@ -254,14 +282,14 @@ const TrophyRoom = (() => {
     sc.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); const u = sc.userData; u.geo.forEach((g) => g.dispose()); u.M.matcap.dispose(); for (const k in u.M) if (u.M[k].isMaterial) u.M[k].dispose();
     sc = null; walls = {}; data = null; pick = null; if (back && back.isConnected && Nav.dev !== 'mouse' && Nav.dev !== 'touch') Nav.focus(back, false); back = null;
   }
-  function relang(G) { if (!open) return; data = read(G); for (const id in walls) fill(id); if (!walls[st].box.P[sel]) sel = -1; head(); foot(); }
+  function relang(G) { if (!open) return; data = read(G); for (const id in walls) fill(id); if (!wall().box.P[sel]) sel = -1; head(); foot(); }
 
   /* ---------- dessin ---------- */
   function render(G) {
     if (!open || !G.renderer) return false;
-    const R = G.renderer, size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), w = walls[st], B = w.box, now = performance.now(), dt = last ? Math.min(0.1, (now - last) / 1000) : 0, still = !!(G.profile.opt && G.profile.opt.motion); last = now;
+    const R = G.renderer, size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), w = wall(), B = w.box, now = performance.now(), dt = last ? Math.min(0.1, (now - last) / 1000) : 0, still = !!(G.profile.opt && G.profile.opt.motion); last = now;
     /* la place libre entre l'en-tête et la carte du bas : l'objet se cadre au milieu, quelle que soit la taille de l'écran */
-    const k = innerWidth + 'x' + innerHeight; if (!area || area.k !== k) { const a = $('troom').querySelector('.scrhead').getBoundingClientRect(), b = $('trFoot').getBoundingClientRect(); area = { k, top: a.bottom / innerHeight, bot: b.top / innerHeight }; }
+    const k = innerWidth + 'x' + innerHeight; if (!area || area.k !== k) { const a = $('troom').querySelector('.scrhead').getBoundingClientRect(), b = $('trFoot').getBoundingClientRect(); area = { k, top: a.bottom / innerHeight, bot: st === 'all' ? 1 : b.top / innerHeight }; }
     const free = Math.max(0.3, area.bot - area.top), mid = (area.top + area.bot) / 2;
     cam.fov = asp >= 1.2 ? 48 : 58; cam.aspect = asp; const tan = Math.tan((cam.fov * Math.PI) / 360), max = w.dep - 0.5;
     let x, y, dist, z0;
@@ -274,7 +302,7 @@ const TrophyRoom = (() => {
     pick = { dist };
     const a = sel >= 0 ? yaw : 0; _v.set(x, y, z0).applyMatrix4(w.g.matrixWorld);
     const e = snap || still ? 1 : 1 - Math.exp(-dt * (drag ? 18 : 6)), tgt = _v.clone(); _v.set(x + Math.sin(a) * dist, y + (sel >= 0 && B.P[sel].h ? dist * 0.12 : 0), z0 + Math.cos(a) * dist).applyMatrix4(w.g.matrixWorld);
-    pos.lerp(_v, e); look.lerp(tgt, e); snap = false; for (const id in walls) if (id === st) walls[id].items.visible = true; else if (pos.distanceTo(_v) < 0.4) walls[id].items.visible = false;          // arrivé devant un mur : les meubles des autres ne mordent pas sur l'image
+    pos.lerp(_v, e); look.lerp(tgt, e); snap = false; for (const id in walls) if (walls[id] === w) walls[id].items.visible = true; else if (pos.distanceTo(_v) < 0.4) walls[id].items.visible = false;          // arrivé devant un mur : les meubles des autres ne mordent pas sur l'image
     cam.position.copy(pos); cam.lookAt(look);
     cam.setViewOffset(size.x, size.y, 0, (0.5 - mid) * size.y, size.x, size.y); cam.updateProjectionMatrix();
     const sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh;
@@ -295,8 +323,8 @@ const TrophyRoom = (() => {
   G.homeBar = function () {
     const r = hb.apply(this, arguments), el = $('tTop'); if (!el || !this.root) return r;
     let b = $('hbTro'); if (!b) { b = document.createElement('div'); b.id = 'hbTro'; b.setAttribute('role', 'button'); }
-    const n = ACH.filter((a) => this.root.meta.ach[a.id]).length, lab = T('Salle des trophées'), h = tic('trophy') + '<span>' + n + '</span>';
-    b.title = lab; b.setAttribute('aria-label', lab + ', ' + T('{n} trophées sur {m}', { n, m: ACH.length })); if (b._h !== h) { b._h = h; b.innerHTML = h; }
+    const m = this.root.meta, n = ACH.filter((a) => m.ach[a.id]).length + Progres.total(m), all = ACH.length + 4 * Progres.keys().length, st = Progres.stars(m), lab = T('Salle des trophées'), h = tic('trophy') + '<span>' + n + '</span><em>★ ' + st + '</em>';
+    b.title = lab; b.setAttribute('aria-label', lab + ', ' + T('{n} trophées sur {m}', { n, m: all }) + ', ' + T('{n} étoiles', { n: st }) + ', ' + T('Niveau {n}', { n: Progres.level(m) })); if (b._h !== h) { b._h = h; b.innerHTML = h; }
     if (el.firstChild !== b) el.insertBefore(b, el.firstChild);
     return r;
   };

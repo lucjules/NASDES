@@ -62,6 +62,11 @@
  },
  {
   "f": "js/15-game.js",
+  "h": "3bde9733ff7c",
+  "c": "statique"
+ },
+ {
+  "f": "js/15-game.js",
   "h": "3cccb2a12e4c",
   "c": "statique"
  },
@@ -913,7 +918,12 @@
  },
  {
   "f": "js/15zzze-trophees.js",
-  "h": "420862dc79e0",
+  "h": "a5ca88e20bbb",
+  "c": "statique"
+ },
+ {
+  "f": "js/15zzze-trophees.js",
+  "h": "cdc821a67fc5",
   "c": "statique"
  },
  {
@@ -923,14 +933,19 @@
  },
  {
   "f": "js/15zzze-trophees.js",
+  "h": "0a2efb9cd0d9",
+  "c": "statique"
+ },
+ {
+  "f": "js/15zzze-trophees.js",
   "h": "922a7e13c490",
   "c": "interne"
  },
  {
   "f": "js/15zzze-trophees.js",
-  "h": "6345613f5b10",
+  "h": "f418d10321ba",
   "c": "relu",
-  "r": "pastille trophées : icône interne + compteur numérique"
+  "r": "relu à la main"
  },
  {
   "f": "js/15zzzf-journal.js",
