@@ -41,6 +41,7 @@ Pour viser, ils retirent l'angle que la voiture doit avoir dans ce virage (`angK
 - `node tools/harness/conduite.js` : les 25 fiches, le volant à fond avec les aides, et une course finie dans chaque catégorie et chaque conduite.
 - `node tools/harness/real-bench.js` : les chiffres face à la vraie fiche.
 - `node tools/audit/tours-vrais.js --ecrire` : à relancer après tout changement de vitesse ou d'adhérence (5 minutes).
+- `node tools/audit/sols-vrais.js --ecrire` : à relancer juste après, pour les temps sur neige, glace, boue, sable, gravier et herbe (un quart d'heure).
 
 ## Les sensations
 

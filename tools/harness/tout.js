@@ -45,6 +45,7 @@ const G = {
     { n: 'promesses-1', c: H + 'promesses.js --part=1/2', t: 400, d: 66, r: 2 },
     { n: 'promesses-2', c: H + 'promesses.js --part=2/2', t: 400, d: 288, r: 2 },
     { n: 'tours-vrais', c: A + 'tours-vrais.js', t: 400, d: 82, r: 2 },
+    { n: 'sols-vrais', c: A + 'sols-vrais.js', t: 400, d: 90, r: 2 },
     { n: 'tenir', c: H + 'tenir.js', t: 600, d: 162, r: 2 },          // une voiture neuve, conduite comme un joueur, finit la course
     { n: 'batterie-fe-1', c: H + 'batterie-fe.js --tracks=city', t: 1200, d: 440, r: 2 },          // les adversaires de la Formule électrique finissent aussi
     { n: 'batterie-fe-2', c: H + 'batterie-fe.js --tracks=rovalin,corniche', t: 1200, d: 630, r: 2 },
@@ -265,6 +266,7 @@ const TABLE = [
   [/journal|temps-forts|career|save/, ['journal']],
   [/quick|15c-rules|15n-race|15-game|zd-modes|strategie|modes3|13b-meta/, ['promesses']],
   [/phys|05-car|05c-bodies|05b-mech|10-ai|10b-ligne|track|circuits|epoques|05zt-tours|cats2/, ['tours-vrais']],
+  [/phys|05-car|05c-bodies|05se-versions|05zu-sols|sols-vrais/, ['sols-vrais']],
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/05-car|05b-mech|10-ai|audio2|zzd-radio|schema|tele|classement|flashback|15-game|07-pit/, ['enchainements']],
