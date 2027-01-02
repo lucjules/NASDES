@@ -277,7 +277,8 @@ const AI = (() => {
         if (!clear) vLim = Math.min(vLim, o.vs + Math.sqrt(2 * aF * Math.max(0, gap - (o === calm ? 1.5 * gapDes + 2 : gapDes))) - (pitIn ? 0.3 * Math.max(0, gapDes - gap) : 0));        // je dois pouvoir m'arrêter derrière elle
         /* refonte 2027 (fil 1.2) : derrière un humain, la vitesse qui laisse s'arrêter même s'il freine à fond tout de suite. Un pilote de l'ordinateur freine
            au même endroit que moi ; toi, tu peux freiner trop tôt, lever le pied ou te rater, et je te rentrais dedans */
-        if (!clear && human(G, o) && !pit && adl < car.hw + o.hw + 0.6) { const b = 0.95 * pf.brake, bt = b * 0.08; vLim = Math.min(vLim, Math.max(Math.min(o.vs, 6), -bt + Math.sqrt(bt * bt + 2 * b * Math.max(0, gap - 1.2) + 0.95 * o.vs * o.vs))); }
+        if (!clear && human(G, o) && !pit && adl < car.hw + o.hw + 0.6 && !(ai.mode === 'pass' && o === ai.passTarget && (car.hw + o.hw + 0.6 - adl) / 3.5 + 0.1 < gap / Math.max(0.5, clo))) {          // je le double et je serai à côté avant de le toucher : je ne freine pas
+          const b = 0.95 * pf.brake, bt = b * 0.08; vLim = Math.min(vLim, Math.max(Math.min(o.vs, 6), -bt + Math.sqrt(bt * bt + 2 * b * Math.max(0, gap - 1.2) + 0.985 * o.vs * o.vs))); }
         if (!clear && clo > (packK ? 0.8 : 0) && gap < clo * clo / (2 * (Phys.real ? 6 : 9)) + (packK ? 1.4 : 2.5) + 2 * st0) emergency = true;    // la distance de freinage fort dépasse l'écart
         if (clo > 8 && !normalPace(ai, ds, o.vs)) {          // avant : toute voiture qui freinait pour un virage 50 m devant passait pour un danger ; on quittait la ligne pour « l'éviter », et on ratait le virage
           const ttc = gap / clo; if (ttc < threatTtc) { threatTtc = ttc; threat = o; } }
