@@ -18,8 +18,10 @@ Object.assign(CFG.career.skies, {
 for (const k of ['dawn', 'golden']) if (!Save.SKIES.includes(k)) Save.SKIES.push(k);
 QUICK_SKIES.length = 0;
 QUICK_SKIES.push(['dawn', 'Aube'], ['day', 'Jour'], ['hot', 'Plein soleil'], ['golden', 'Fin d\'après-midi'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']);
-/* une course longue (4 min et plus) qui part à l'aube ou en fin de journée voit le ciel changer */
-const SKY_PATH = { dawn: ['dawn', 'day'], golden: ['golden', 'dusk', 'night'], dusk: ['dusk', 'night'] };
+const SKY_PATH = { dawn: ['dawn', 'day', 'golden'], day: ['day', 'golden', 'dusk', 'night'], hot: ['hot', 'golden', 'dusk', 'night'], golden: ['golden', 'dusk', 'night'], dusk: ['dusk', 'night', 'dawn'], grey: ['grey', 'dusk', 'night'], night: ['night', 'dawn', 'day'] };
+/* l'heure avance dans toutes les longues courses (refonte 1.3) : dès 4 min, une étape (le jour devient fin d'après-midi) ; dès 10 min deux ; dès 30 min tout le chemin.
+   h : réglage « L'heure avance » de la course rapide, 0 jamais, 1 longues courses, 2 toujours */
+const skyPath = (sky, dur, h) => { const P = SKY_PATH[sky], n = dur >= 1800 ? 4 : dur >= 600 || h === 2 ? 3 : 2; return !P || !h || (h < 2 && dur < 240) ? null : P.slice(0, Math.max(2, n)); };
 const SKY_SUN = (k) => (k === 'night' ? -1 : k === 'hot' ? 12 : k === 'grey' ? 2 : k === 'dusk' ? 3 : 8);          // mêmes valeurs que Weather.make
 const SKY_AIR = (k) => (k === 'night' ? -9 : k === 'hot' ? 5 : k === 'grey' || k === 'dusk' ? -3 : 0);
 
@@ -364,9 +366,8 @@ const Amb = (() => {
   }
   /* ---- branchements ---- */
   function onStart(G) {
-    const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRace(Track.def, G.curDisc);
-    // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
-    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) && !Salles.on() ? { path, dur } : null; green = 0;
+    const sky = G.raceSky(), dur = G.race.laps * lapRace(Track.def, G.curDisc), q = Save.quick.last, path = skyPath(sky, dur, G.mode === 'quick' && !G.special && !G.netRun && !G.champRun && q.heure != null ? q.heure : 1);
+    evo = path && (!G.special || /^(endu|cup|daily)$/.test(G.special.id)) && !(typeof Tuto !== 'undefined' && Tuto.on) && !Salles.on() ? { path, dur } : null; green = 0;
     if (heat) heat.fill(0);
     fxK = Look.level >= 4 ? 2 : 1;
     if (evo) skyBlend(G, 0);

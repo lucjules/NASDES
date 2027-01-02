@@ -283,6 +283,7 @@ Object.assign(Game, {
     if (k === 'eram') { const L = Epoques.list(q.cat), i = L.findIndex((e) => e.id === Epoques.clean(q.cat, q.era)); return this.quickAct('era:' + L[(i + (+v) + L.length) % L.length].id, el); }
     if (k === 'track') { if (v === q.track && el && el.classList.contains('qtrk') && this.qView === 'trk') { this.quickNext(); return; } q.track = v; this.qTrackFix(q); return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
+    if (k === 'heure') { if (+v === 1) delete q.heure; else q.heure = +v; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
     if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'ttLaps', 'duoN', 'elN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen', 'tm', 'seat', 'skill'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
     if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
