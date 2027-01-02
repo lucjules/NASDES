@@ -9,7 +9,7 @@
 const ZERO_UP = { engine: 0, tires: 0, body: 0, crew: 0 };
 const SETUP_BASE = setupDefaults();
 const QUICK_FIELDS = [0, 8, 12, 16, 22, 27, 30, 36];          // 27 Indy, 36 stock-car
-const QUICK_TITLES = { race: 'COURSE', fun: 'KART FUN', hall: 'SOIRÉE EN SALLE', elim: 'ÉLIMINATION', duel: 'DUELS', duo: 'À PLUSIEURS', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFIS', week: 'DÉFIS', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
+const QUICK_TITLES = { race: 'COURSE', fun: 'KART FUN', party: 'COURSE FUN', hall: 'SOIRÉE EN SALLE', elim: 'ÉLIMINATION', duel: 'DUELS', duo: 'À PLUSIEURS', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFIS', week: 'DÉFIS', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
 const QARR = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>'];
 const fmtKm = (m) => { const mi = typeof Game !== 'undefined' && Game.profile && Game.profile.opt.units; return (Math.round(m / (mi ? 16.0934 : 10)) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + (mi ? ' mi' : ' km'); };          // B40 : miles si les unités sont en mph
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
@@ -132,7 +132,7 @@ Object.assign(Game, {
   /* suite : l'écran d'après, ou le départ */
   quickNext() { const S = this.qSteps(), i = S.indexOf(this.qView === 'era' ? 'cat' : this.qView); if (i < 0 || i === S.length - 1) { this.quickGo(); return; } this.qView = S[i + 1]; this.renderQuick(); },
   /* Entrée sans bouton choisi : la suite ; sur « ton envie », une course */
-  quickEnter() { const v = this.qView; if (v === 'fun') this.quickAct('mode:fun'); else if (v === 'envie' || v === 'cats' || v === 'fiche') this.quickAct('mode:race'); else this.quickNext(); },
+  quickEnter() { const v = this.qView; if (v === 'fun') this.quickAct('mode:party'); else if (v === 'envie' || v === 'cats' || v === 'fiche') this.quickAct('mode:race'); else this.quickNext(); },
   qSection: (h, body) => '<div class="qsec"><div class="qh">' + h + '</div>' + body + '</div>',
   qSport(q) { return Sport.of((CAT[q.cat] || {}).disc); },          // fiche de règles du sport choisi (05z-sports.js)
   /* B34/B32 : résumé compact des paramètres effectifs (règles, météo, conduite, usure, gommes, aides) */
@@ -286,7 +286,7 @@ Object.assign(Game, {
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
     if (k === 'heure') { if (+v === 1) delete q.heure; else q.heure = +v; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
-    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'ttLaps', 'duoN', 'elN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen', 'tm', 'seat', 'skill'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
+    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'ttLaps', 'duoN', 'elN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen', 'tm', 'seat', 'skill', 'fspd', 'fgrav', 'fmix', 'fjeu'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
     if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
     if (k.startsWith('aid-')) { q[k.slice(4)] = +v; return redraw(); }
     if (k === 'paint') { const t = this.qTab, w = this.qView; this.hideQuick(); this.openPanel('paint', () => this.showQuick(t, w)); return; }
@@ -319,6 +319,7 @@ Object.assign(Game, {
     const D = DISC[k.disc]; this.qTrackFix(q); if (!(tab === 'duel' && duelState(this.root.meta).run)) QMem.note(tab, q); if (D.scoring === 'drift' && tab === 'race') Fun2.serie();          // drift : une série de manches neuve (15zzzs-fun2.js)
     this.persist(); this.hideQuick(); Save.clearOver();
     if (tab === 'fun') { this.funGo(); return; }
+    if (tab === 'party') { this.partyGo(); return; }
     if (tab === 'hall') { this.soirGo(); return; }
     if (tab === 'elim') { this.elimGo(); return; }
     if (tab === 'duel') { this.duelGo(); return; }
@@ -339,7 +340,7 @@ Object.assign(Game, {
     if (this.qm && this.qm.id === 'duel') { this.duelSettle(); return; }          // duels : ni victoires ni podiums comptés pour une course à deux
     if (this.qm && this.qm.id === 'inv') { this.invSettle(); return; }          // épreuve sur invitation : réglée dans la carrière
     const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
-    if (!this.netRun && !this.race.cut) { QMem.settle(Save.quick.last, rank, p.bestLap, KartFun.active()); const ed = Editions.check(this, Save.quick.last.cat); if (ed) setTimeout(() => this.toast(T('Livrée gagnée : {n}. Elle t\'attend au garage.', { n: Editions.name(ed) }), 4200), 1500); }          // tes places et tes temps, par voiture et par circuit
+    if (!this.netRun && !this.race.cut) { QMem.settle(Save.quick.last, rank, p.bestLap, Fun.party() ? 2 : KartFun.active() ? 1 : 0); const ed = Editions.check(this, Save.quick.last.cat); if (ed) setTimeout(() => this.toast(T('Livrée gagnée : {n}. Elle t\'attend au garage.', { n: Editions.name(ed) }), 4200), 1500); }          // tes places et tes temps, par voiture et par circuit
     const nul = !!this.race.cut;          // en ligne, l'hôte a tout arrêté avant la mi-course : ni victoire, ni trophée, ni étoiles (avant : un départ de l'hôte au premier virage donnait une victoire)
     const o = this.profile.opt, assisted = CatchUp.peak > 0.004 || (this.flashbacks || 0) >= 3 || (o.assist >= 2 && o.brakeA >= 2) || (Save.quick.last && Save.quick.last.skill < 25);          /* C45 : aides fortes ou adversaires très lents hors carrière = résultat assisté */ this._assistedWhy = assisted;          // volet C : une victoire au rattrapage ne compte pas comme victoire aux compteurs/trophées (la course, elle, est bien gagnée à l'écran)
     if (!nul) { st.races++; if (!assisted) st.passes += this.passes; if (out) st.dnf++; else if (!assisted) { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
@@ -349,7 +350,7 @@ Object.assign(Game, {
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
     if (!nul && rank === 1 && this.fieldN > 1 && !this.netRun) this.ouvreMiroir();
-    if (KartFun.active() && !nul) this.funSettle(); if (Soiree.now()) this.soirSettle();
+    if (Fun.active() && !nul) this.funSettle(); if (Soiree.now()) this.soirSettle();
   },
   /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */
   resultsBack() {

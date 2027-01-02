@@ -43,6 +43,7 @@ const SLIDE_DISC = new Set(['drift', 'dirt', 'rx', 'sprint', 'midget', 'derby', 
 const SLIDE_DEG = { drift: 46, sprint: 26, midget: 28, dirt: 20, rx: 26, derby: 20, mower: 16, monster: 14 };
 /* applique la discipline aux caractéristiques d'une voiture (après le calcul de base) */
 function applyDiscipline(car, d) {
+  if (typeof Fun !== 'undefined' && Fun.party()) { setVehDim(car, (d || DISCIPLINES[0]).body); Fun.fit(car, d || DISCIPLINES[0]); return; }          // Course fun : la même conduite pour toutes (15zzzi1-moteur-fun.js)
   const D0 = d || DISCIPLINES[0], k = D0.kf && !Phys.real && typeof KartFun !== 'undefined' && KartFun.active() ? D0.kf : D0.k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
   P.aero = d && d.era ? d.aero : AERO_OF[(d || DISCIPLINES[0]).id] || 0; P.stab = d && d.era ? d.stab : STAB_OF[(d || DISCIPLINES[0]).id] || null; P.slide = SLIDE_DISC.has((d || DISCIPLINES[0]).id);
   P.slDeg = SLIDE_DEG[(d || DISCIPLINES[0]).id] || 0; P.drift = (d || DISCIPLINES[0]).scoring === 'drift'; P.wetK = Sport.of((d || DISCIPLINES[0]).id).tyres === 'one' && !P.drift ? 0.5 : 1;          // wetK : pneu unique, taillé pour tous les temps ; le drift garde ses semi-slicks et glisse davantage
