@@ -12,7 +12,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), { chromium
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const OUT = arg('out', ''), ONLY = arg('only', '').split(',').filter(Boolean), fails = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fails.push(m); }; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ovalia-rj-')), errs = [];
-const br = { newContext: (o) => chromium.launchPersistentContext(DIR, Object.assign({}, o, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })) };
+const br = { newContext: (o) => chromium.launchPersistentContext(DIR, Object.assign({}, o, { args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })) };
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/saves-v4/carriere.json'), 'utf8'));
 const SAVE = JSON.stringify(Object.assign({}, FIX, { opt: Object.assign({}, FIX.opt, { quality: 1, qualy: 0, tvintro: 0, lang: 1, msgs: 0 }), meta: Object.assign({}, FIX.meta, { tuto: 1 }) }));
 const store = { 'ovalia.save.v3': SAVE, 'ovalia.welcome.v1': '1' };
