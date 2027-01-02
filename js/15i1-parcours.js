@@ -41,6 +41,7 @@ const QUICK_MOODS = [
 ];
 /* l'écran FUN : id, nom, phrase, couleur, pictogramme, action ; top : aussi sur l'écran « ton envie » */
 const FUN_HUB = [
+  { id: 'idees', n: 'Les 25 idées folles', d: 'Chaque voiture a son jeu à elle et son pouvoir : le plafond, le billard, la couronne, la grande tonte…', col: '#7a5cff', g: 'round-star', a: 'view:idees', big: 1, top: 1 },
   { id: 'party', n: 'Course fun', d: 'N\'importe quelle voiture, des objets à lancer, des tremplins, un pouvoir pour chacune.', col: '#ff5da8', g: 'race-car', a: 'mode:party', big: 1, top: 1 },
   { id: 'fun', n: 'Kart fun', d: 'Freine en tournant, relâche : turbo ! Des karts et des tenues à gagner avec tes étoiles.', col: '#ff8a3d', g: 'steering-wheel', a: 'mode:fun', big: 1, top: 1 },
   { id: 'hall', n: 'Soirée en salle', d: 'Essais, deux manches, puis la finale lumières baissées, avec un kart tiré au sort.', col: '#9b6bff', g: 'stopwatch', a: 'mode:hall', big: 1, top: 1 },
@@ -52,7 +53,7 @@ const FUN_HUB = [
   { id: 'duo', n: 'Entre amis', d: 'Deux, trois ou quatre joueurs sur le même écran.', col: '#22c4a6', g: 'round-star', a: 'mode:duo', big: 1 }
 ];
 /* écrans : la fonction qui les dessine, et stage = la voiture en 3D se voit derrière (15zl-accueil.js) */
-const QUICK_VIEWS = { envie: ['qkEnvie', 1], fun: ['qkFun', 0], cats: ['qkCats', 0], fiche: ['qkFiche', 1], cat: ['qkCar', 1], era: ['qkCar', 1], trk: ['qkTrack', 0], opt: ['qkOptions', 0], page: ['qkPage', 0] };
+const QUICK_VIEWS = { envie: ['qkEnvie', 1], fun: ['qkFun', 0], idees: ['qkIdees', 0], cats: ['qkCats', 0], fiche: ['qkFiche', 1], cat: ['qkCar', 1], era: ['qkCar', 1], trk: ['qkTrack', 0], opt: ['qkOptions', 0], page: ['qkPage', 0] };
 const QUICK_STEP = { cat: 'Voiture', trk: 'Circuit', opt: 'Options', page: 'Départ' };
 
 /* ---------- ce que le jeu retient (Save.quick : cars, rec, best ; lecture et tri dans 12-save.js) ---------- */
@@ -67,7 +68,7 @@ const QMem = {
   },
   fun: (k) => /^fun\d?$/.test(k) || (k[0] === 'p' && !!CAT[k.slice(1).replace(/\d$/, '')]),          // résultat d'un mode fun (Kart fun, Course fun) : il ne compte pas dans le bilan de la catégorie
   trackKey: (q) => (typeof Versions !== 'undefined' && Versions.key(q)) || q.track,          // le tracé vraiment couru (sens, variante : fil des circuits)
-  key(q, fun) { const v = fun && q.fspd != null ? q.fspd : ''; return (fun === 2 ? 'p' + q.cat + v : fun ? 'fun' + v : Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era, q.track) : q.cat) + ':' + this.trackKey(q); },
+  key(q, fun) { const v = fun === 2 && q.fjeu === 2 ? 3 + (q.fspd == null ? 1 : q.fspd) : fun && q.fspd != null ? q.fspd : ''; return (fun === 2 ? 'p' + q.cat + v : fun ? 'fun' + v : Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era, q.track) : q.cat) + ':' + this.trackKey(q); },
   of(q, fun) { return Save.quick.best[this.key(q, fun)] || null; },
   /* fin de course : nombre de courses, victoires, meilleure place, meilleur tour */
   settle(q, rank, lap, fun) {
@@ -92,12 +93,12 @@ Object.assign(Game, {
     if (!QUICK_VIEWS[this.qView] || (QUICK_STEP[this.qView] && this.qView !== 'era' && !S.includes(this.qView))) this.qView = S[0];
     const v = this.qView, key = this.qTab + '|' + (v === 'era' ? 'cat' : v), same = this._qSeen === key && this.quickOpen, cols = ['.qmain', '.qside', '.qlist'], keep = cols.map((s) => { const e = same && body.querySelector(s); return e ? e.scrollTop : 0; });
     const cur = typeof Nav !== 'undefined' && Nav.cur, f = cur && box.contains(cur) && cur.dataset.q, kb = f && Nav.dev !== 'mouse' && Nav.dev !== 'touch';
-    $('qkTitle').textContent = v === 'envie' ? T('COURSE') : v === 'fun' ? T('FUN') : v === 'cats' ? T('TOUTES LES CATÉGORIES') : v === 'fiche' ? T(CAT[q.cat].name).toUpperCase() : T(QUICK_TITLES[this.qTab] || 'COURSE');
+    $('qkTitle').textContent = v === 'envie' ? T('COURSE') : v === 'fun' ? T('FUN') : v === 'idees' ? T('LES 25 IDÉES FOLLES') : v === 'cats' ? T('TOUTES LES CATÉGORIES') : v === 'fiche' ? T(CAT[q.cat].name).toUpperCase() : T(QUICK_TITLES[this.qTab] || 'COURSE');
     $('qkTabs').innerHTML = this.qStepper(q, S); body.innerHTML = this[QUICK_VIEWS[v][0]](q);
     box.dataset.view = v; box.classList.toggle('stage', this.qStage()); box.style.setProperty('--fc', v === 'fun' ? '#ff5da8' : catFam(q.cat)[2]);
     cols.forEach((s, i) => { const e = body.querySelector(s); if (e && keep[i]) e.scrollTop = keep[i]; });
     if (!same) { const on = body.querySelector('.qmain .on[data-q],.qlist .on[data-q]'); if (on) { const sc = on.closest('.qmain,.qlist'), a = on.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.bottom > b.bottom) sc.scrollTop += a.bottom - b.bottom + 24; } }          // la ligne choisie se voit dès l'ouverture
-    this._qSeen = key; this.barOn && this.barOn(v === 'fun' || QUICK_MODES[this.qTab].e === 'fun' && QUICK_STEP[v] ? 'tFun' : 'tQuick');
+    this._qSeen = key; this.barOn && this.barOn(v === 'fun' || v === 'idees' || QUICK_MODES[this.qTab].e === 'fun' && QUICK_STEP[v] ? 'tFun' : 'tQuick');
     if (kb && !cur.isConnected) { const see = (s) => [...box.querySelectorAll(s)].find((x) => x.offsetParent), e = (same && see('[data-q="' + CSS.escape(f) + '"]')) || see('[data-nav=first]') || see('#qkBody .on[data-q]') || see('.qgo'); if (e) Nav.focus(e); }
     if (this.qTab === 'tt' || this.qTab === 'week') this.boardPull();          // classement du monde (15zzt-classements.js)
   },
@@ -218,7 +219,7 @@ Object.assign(Game, {
   qMode(q) {
     const t = this.qTab, lv = this.qLevels(q), base = this.qSlider(q) + this.qSky(q) + this.qDmg(q), won = (txt, n) => (n ? '<br>' + T(txt, { n }) : ''), rule = (x) => '<div class="qnote qmrule">' + x + '</div>';
     const lapO = SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]);
-    if (t === 'party') return { sub: T(q.fjeu ? '{n} voitures · 2 min' : '{n} voitures · environ 3 min', { n: this.partyField(q) }), note: this.partyNote(q), opts: this.qFun(q, 1) + lv + this.qWeather(q), adv: this.qSlider(q) + this.qSky(q) };
+    if (t === 'party') return { sub: T(q.fjeu === 1 || (q.fjeu === 2 && (FUN_IDEES[CAT[q.cat].disc] || {}).pts) ? '{n} voitures · 2 min' : q.fjeu === 2 && CAT[q.cat].disc === 'proto' ? (q.flong ? '{n} voitures · 24 min' : '{n} voitures · 8 min') : '{n} voitures · environ 3 min', { n: this.partyField(q) }), note: this.partyNote(q), opts: this.qFun(q, 1) + lv + this.qWeather(q), adv: this.qSlider(q) + this.qSky(q) };
     if (t === 'fun') return { sub: T('{n} karts · environ 3 min', { n: FUN.field }), note: this.funNote(), opts: this.qFun(q) + lv + this.qWeather(q), adv: this.qSlider(q) + this.qSky(q) };
     if (t === 'hall') return { sub: T('{n} pilotes · environ {m} min', { n: SOIR.field, m: Math.round((SOIR.essais + SOIR.sec[0] + SOIR.sec[1] + SOIR.sec[2]) / 60) + 1 }), note: this.soirNote(q), opts: lv + this.qWeather(q), adv: this.qSlider(q) };
     if (t === 'elim') {
@@ -254,8 +255,10 @@ Object.assign(Game, {
     const m = Save.quick.cars[id]; if (m) { delete q.era; Object.assign(q, QMem.cfg(id, m)); } else { q.cat = id; q.tm = 0; q.start = 0; q.field = 0; q.cgen = 0; delete q.era; }
     this.qTrackFix(q);
   },
+  /* les circuits proposés : ceux de la catégorie, ou ceux qui vont à l'idée fun choisie */
+  qCircuits(q) { const d = CAT[q.cat].disc; return this.qTab === 'party' && q.fjeu === 2 && FUN_IDEES[d] && this.qView !== 'fiche' ? Idees.circuits(d) : DISC[d].tracks; },
   qTrackFix(q) {
-    const D = DISC[CAT[q.cat].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; if (this.qTab === 'hall' && !TRACKS[q.track].salle) q.track = SALLES[0];
+    const L = this.qCircuits(q); if (!L.includes(q.track)) q.track = L[0]; if (this.qTab === 'hall' && !TRACKS[q.track].salle) q.track = SALLES[0];
     if (typeof Versions === 'undefined') return;          // un sens, un tracé ou une surface que ce circuit n'a pas : le normal
     for (const [k, L] of [['trace', Versions.traces && Versions.traces(q.track, q.cat)], ['ver', Versions.list && Versions.list(q.track, q.cat, q.trace)], ['surf', Versions.surfaces && Versions.surfaces(q.track, q.cat)]]) if (q[k] && !(L || []).some((x) => x.id === q[k] && !x.locked)) q[k] = '';
   }

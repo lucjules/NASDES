@@ -377,7 +377,7 @@ const Game = {
     if (this.player && this.root) { this.player._paintSig = null; this.applyPaint(); }
   },
   setTrack(id) {
-    const W = PitLayout.want, fun = Fun.active(), pk = W.disc + '|' + id + '|' + W.n + (fun ? '|fun' : '');
+    const W = PitLayout.want, fun = Fun.active(), pk = W.disc + '|' + id + '|' + W.n + (fun ? '|fun' + Idees.cle() : '');
     if (!TRACKS[id] || (this.trackId === id && this.worldLevel === this.sceneryLevel() && this.pitKey === pk)) return false;        // le décor est reconstruit si le circuit, le niveau de détail ou les stands (catégorie, plateau) changent
     if (this.trackId !== id) { Track.configure(TRACKS[id]); AI.sync(); this.trackId = id; } else PitLayout.apply(W.disc, W.n);
     this.pitKey = pk; KartFun.on = fun; Vif.stop();

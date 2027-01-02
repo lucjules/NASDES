@@ -18,7 +18,7 @@ const FUN = {
 
 /* formes posées au sol du circuit (tapis, raccourcis, tremplins) : elles suivent la route et son relief */
 const FunSol = () => {
-  const f = {}, pt = (s, lat, up) => { Track.frame(Track.wrap(s), f); return [f.x + f.lx * lat, Track.heightAt(f.bank, lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(Track.wrap(s)) : 0) + up, f.z + f.lz * lat]; };
+  const f = {}, q = {}, pt = (s, lat, up) => { Track.frame(Track.wrap(s), f); if (Idees.pli(s, lat, q)) { const y0 = Track.heightAt(f.bank, lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(Track.wrap(s)) : 0), l = q.x - Math.sin(q.r) * up; return [f.x + f.lx * l, y0 + q.y + Math.cos(q.r) * up, f.z + f.lz * l]; } return [f.x + f.lx * lat, Track.heightAt(f.bank, lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(Track.wrap(s)) : 0) + up, f.z + f.lz * lat]; };
   return { pt, geo: () => ({ p: [], c: [] }), C: (h) => rgb(h).map(lin),
     quad: (o, a, b, c, d, col) => { for (const p of [a, b, c, a, c, d]) { o.p.push(p[0], p[1], p[2]); o.c.push(col[0], col[1], col[2]); } },
     mesh: (parent, o, mat) => { if (!o.p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); g.computeVertexNormals();
@@ -33,7 +33,7 @@ const KartFun = (() => {
   const EDGE = 1.18, RAMP = 9;          // bord de piste → pneus ; longueur des biais d'entrée et de sortie
   let key = '', L = { cuts: [], pads: [] };
   function layout() {
-    const d = Track.def, k = d.id + '|' + Track.total + '|' + (PitLayout.key || ''); if (k === key) return L;
+    const d = Track.def, k = d.id + '|' + Track.total + '|' + (PitLayout.key || '') + Idees.cle(); if (k === key) return L;
     key = k; L = { cuts: [], pads: [] };
     const HW = Track.HW, PT = CFG.pit, f = {}, o = {}, cand = [], kart = DISC.kart.tracks.includes(d.id);          // raccourcis : circuits de kart seulement (leur ligne de pneus s'écarte)
     const pit = (s) => PT.K && !PT.none && Track.sSigned(s) > PT.entryS - 30 && Track.sSigned(s) < PT.exitS + 30;
@@ -55,6 +55,7 @@ const KartFun = (() => {
     at.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
     for (const [s] of at.slice(0, kart ? 5 : clamp(Math.round(Track.total / 260), 5, 14)).sort((a, b) => a[0] - b[0])) { L.pads.push({ s: Track.wrap(s), lat: sg * (HW - 1.9) }); sg = -sg; }
     for (const c of L.cuts) L.pads.push({ s: c.s, lat: c.side * (HW + (EDGE + c.D) / 2), cut: 1 });
+    if (!Idees.garde('pads')) L.pads = []; const X = Idees.J[Idees.id]; if (X && X.tapis) X.tapis(L.pads);          // tapis d'une idée : au plafond, sur un étage
     return L;
   }
   const depth = (c, s) => { const u = Math.abs(Track.wrapDelta(s, c.s)); return u >= c.half ? 0 : c.D * smooth01((c.half - u) / RAMP); };
@@ -84,9 +85,9 @@ const KartFun = (() => {
         quad(signs, q(0.14, 1.72), q(0.6, 1.72), q(0.6, 1.98), q(0.14, 1.98), YEL); quad(signs, q(0.56, 1.42), q(0.9, 1.85), q(0.9, 1.85), q(0.56, 2.28), YEL); }
     }
     for (const p of L.pads) {
-      const w = p.cut ? 0.95 : 1.25; quad(pads, pt(p.s - 1.8, p.lat - w, 0.05), pt(p.s - 1.8, p.lat + w, 0.05), pt(p.s + 1.8, p.lat + w, 0.05), pt(p.s + 1.8, p.lat - w, 0.05), DARK);
+      const w = p.cut ? 0.95 : 1.25, h = p.h || 0; quad(pads, pt(p.s - 1.8, p.lat - w, h + 0.05), pt(p.s - 1.8, p.lat + w, h + 0.05), pt(p.s + 1.8, p.lat + w, h + 0.05), pt(p.s + 1.8, p.lat - w, h + 0.05), DARK);
       for (let j = 0; j < 3; j++) { const s = p.s - 1.5 + j * 1.05, col = j === 1 ? YEL : CY;          // trois chevrons dans le sens de la course
-        for (const m of [-1, 1]) quad(pads, pt(s, p.lat + m * w * 0.86, 0.062), pt(s + 0.4, p.lat + m * w * 0.86, 0.062), pt(s + 1, p.lat, 0.062), pt(s + 0.6, p.lat, 0.062), col); }
+        for (const m of [-1, 1]) quad(pads, pt(s, p.lat + m * w * 0.86, h + 0.062), pt(s + 0.4, p.lat + m * w * 0.86, h + 0.062), pt(s + 1, p.lat, h + 0.062), pt(s + 0.6, p.lat, h + 0.062), col); }
     }
     const mesh = (o, mat) => K.mesh(parent, o, mat);
     const po = { vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
@@ -148,7 +149,7 @@ Object.assign(Game, {
     this.qmRace({ id: 'fun' }, q);
   },
   funStart() {
-    Fun.start(this); Arene.start(this); if (Fun.active() && !this.derby && KartFun.meta().n < 2) this.toast(T('Freine en tournant pour déraper, puis relâche : turbo !'), 5000);
+    Fun.start(this); Arene.start(this); if (Fun.active() && !this.derby && !Idees.on() && KartFun.meta().n < 2) this.toast(T('Freine en tournant pour déraper, puis relâche : turbo !'), 5000);
   },
   /* jauge de dérapage : trois paliers, au-dessus du kart */
   funHud() {

@@ -9,7 +9,7 @@
    ===================================================================== */
 const Arene = (() => {
   const N = 3, TIME = 120, LIEUX = ['derbyarena', 'stadium', 'lawn', 'dirt3', 'derbyneige'];          // petites arènes : on se croise tout le temps
-  const on = () => !!(Game.derby && Game.derby.fun);
+  const on = () => !!(Game.derby && Game.derby.fun === 1);
   const lieu = () => { const L = LIEUX.filter((t) => TRACKS[t]), q = Save.quick.last.track; return L[Math.floor(Math.random() * L.length)] || q; };
   let grp = null, sets = new Map(), geo = null;
   const COL = [0xff4d6d, 0xffd23f, 0x38d6ff];
@@ -25,7 +25,7 @@ const Arene = (() => {
     Fun.onHurt = hit; Fun.onTouch = ram; Fun.onStep = draw; G.toast(T('Crève les ballons des autres : objets, ou un bon choc en turbo !'), 4200);
   }
   function hit(c, how, by) {
-    if (how === 'bolt' || !(c.fbl > 0) || Game.derby.done) return; c.fbl--; if (by && by !== c) by.fkl++;
+    if (Fun.DOUX[how] || !(c.fbl > 0) || Game.derby.done) return; c.fbl--; if (by && by !== c) by.fkl++;
     for (let i = 0; i < 8; i++) FX.smoke(c.x, c.y + 2, c.z, c.vx * 0.5 + (i % 3 - 1) * 4, 2 + i % 4, c.vz * 0.5 + (i % 4 - 1.5) * 3, 0.16, 0.5, 1, 0.3 + 0.2 * (i % 3), 0.45, 0.9, 1);
     const p = Game.player; if (c === p || by === p) Sound.beep(c === p ? 300 : 1200, 0.06, 0.25); if (c === p && c.fbl) Game.detail(T(c.fbl > 1 ? 'Il te reste {n} ballons' : 'Dernier ballon !', { n: c.fbl }), 1600);
   }

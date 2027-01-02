@@ -14,6 +14,8 @@ const Paquets = (() => {
     /* carrosseries */
     caisse: [['05t-stockcar']], kart: [['05t-kart']], mono: [['05u-monoplaces']], epoquesF1: [['05u-epoques'], ['mono']], terre: [['05v-terre']], lourds: [['05va-lourds'], ['terre']],
     fermees: [['05u-fermees'], ['caisse']], endurance: [['05w-endurance'], ['fermees']], rallycross: [['05x-terre-fermees'], ['fermees', 'terre']], epoques: [['05xa-epoques-fermees', '05xb-epoques-tourisme'], ['endurance', 'rallycross']],
+    /* une idée fun par voiture : les règles et les décors (15zzzi3-idees.js) */
+    idees: [['15zzzi4-idees-jeux']],
     /* avant et après la course */
     gestes: [['06h-gestes']], grilles: [['15zzhb-grilles']], fete: [['06m-fete', '06n-fete-lieux', '15zfb-arrivees']],
     circuit: [['15zfc-arrivees-circuit'], ['fete']], routes: [['15zfd-arrivees-routes'], ['fete']], ovales: [['15zfe-arrivees-ovales'], ['fete']], pistes: [['15zff-arrivees-terre'], ['fete']], spectacle: [['15zfg-arrivees-spectacle'], ['fete']],

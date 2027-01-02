@@ -999,12 +999,17 @@
  },
  {
   "f": "js/15zzzi1-moteur-fun.js",
-  "h": "c75624e3af0b",
+  "h": "52cdf9246f25",
   "c": "interne"
  },
  {
   "f": "js/15zzzi1-moteur-fun.js",
   "h": "f24fdcee3eb7",
+  "c": "statique"
+ },
+ {
+  "f": "js/15zzzi4-idees-jeux.js",
+  "h": "da7836ff5d5a",
   "c": "statique"
  },
  {

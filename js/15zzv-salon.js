@@ -525,7 +525,7 @@ const NetRace = {
   fxAll(m, but) { for (const P of NetRoom.peers.values()) if (P !== but && P.g > 0 && P.p.open) P.p.send(m); },
   onFx(P, m) {
     if (!this.live || !Fun.active() || !['u', 'p', 'b', 'x', 'h'].includes(m.k)) return; const g = m.g | 0, c = Game.cars[this.loc(g)]; if (!c || c.absent || !c.net) return;
-    const e = { k: m.k, g, it: typeof m.it === 'string' ? m.it.slice(0, 12) : '', id: clamp(m.id | 0, 0, 1 << 20), i: clamp(m.i | 0, 0, 255), how: ['banana', 'proj', 'wave', 'squash', 'bolt', 'block', 'pop'].includes(m.how) ? m.how : 'block' };
+    const e = { k: m.k, g, it: typeof m.it === 'string' ? m.it.slice(0, 12) : '', id: clamp(m.id | 0, 0, 1 << 20), i: clamp(m.i | 0, 0, 255), how: ['banana', 'proj', 'wave', 'squash', 'bolt', 'block', 'pop', 'coupe', 'fumee', 'herbe', 'tornade', 'geyser', 'caisse', 'rebond', 'blinde'].includes(m.how) ? m.how : 'block' };
     if (P) {          // un invité
       if (g !== P.g || (e.k === 'u' && (e.id >> 12) !== g)) return; const t = netNow(); P.fxN = Math.max(0, (P.fxN || 0) - (t - (P.fxT || t)) * 15) + 1; P.fxT = t; if (P.fxN > 30) return;
       this.fxAll(Object.assign({ t: 'fx' }, e), P);

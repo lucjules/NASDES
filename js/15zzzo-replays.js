@@ -142,6 +142,7 @@ const Rejeux = (() => {
       if (m.v !== V || !DISC[m.disc]) { G.toast(T('Ce replay vient d\'une autre version du jeu : il ne peut pas être relu'), 3200); return false; }
       if (!TRACKS[m.track]) { G.toast(T('Le circuit « {t} » n\'existe plus : ce replay ne peut pas être relu', { t: m.name }), 3600); return false; }
       const D = await tx('readonly', (a, d) => d.get(id)); if (!D) throw new Error('replay absent');
+      if (m.fcfg && m.fcfg.jeu === 2) await Idees.charge();          // replay d'une idée fun : ses règles et son décor
       const chunks = RepPack.unpack(D.buf, D.idx, D.n, D.NV, G.cars.length, Replay.CHUNK);
       await new Promise((ok, ko) => G.loaded(() => { try { open(m, D, chunks); ok(); } catch (e) { ko(e); } }));
       return !!now;
