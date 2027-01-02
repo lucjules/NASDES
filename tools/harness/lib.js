@@ -20,7 +20,9 @@ function server() {          // une seule attente, partagée par les pages ouver
   return ready || (ready = new Promise((ok) => { srv = start(0, (s) => ok(s.address().port), require('./faux-serveur.js').hook); }));          // + faux serveur en ligne (?online=local)
 }
 async function browser() {
-  return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--no-proxy-server'] });          // bancs 100 % locaux : un proxy d'environnement sature les 246 scripts et fausse les temps
+  /* pas de --use-angle=swiftshader : il fait aussi passer la page entière (menus, captures) par la carte graphique simulée, bien plus lent
+     (docs/TESTS-RAPIDES.md). La 3D, elle, passe toujours par SwiftShader : il n'y a pas de carte graphique */
+  return chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--no-proxy-server'] });          // bancs 100 % locaux : un proxy d'environnement sature les 246 scripts et fausse les temps
 }
 /* réglages de référence des bancs : ceux avec lesquels leurs attentes ont été mesurées. Les réglages de départ du joueur ont changé fin décembre 2026
    (tour de formation, essais libres, arrêt obligatoire, aides légères, tous les messages, règles complètes) : sans cela, un banc attend une course et

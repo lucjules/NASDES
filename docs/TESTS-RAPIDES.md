@@ -10,7 +10,7 @@ Les bancs jouaient déjà les courses en accéléré (`L.sim`, pas fixe de 1/60 
 | À chaque course, herbe, arbres et tribunes étaient reconstruits (les trois quarts du temps en carrière) | mode rapide 2 : en plus, pas de décor, seulement les barrières |
 | La position de chaque voiture sur la piste recalculait les mêmes sinus (un tiers du temps d'une course) | calculés une fois par circuit (`js/03-track.js`) : le jeu en profite aussi |
 | Au lancement, la place des stands était calculée pour les 71 circuits, juste pour dessiner leurs vignettes | seulement le tracé (`Track.sketch`) : le jeu s'ouvre plus vite |
-| Chaque envoi relançait tous les bancs, sur 18 machines | sur une branche, seulement les bancs des fichiers changés, sur juste ce qu’il faut de machines (6 au plus) |
+| Chaque envoi relançait tous les bancs, sur 18 machines | sur une branche, seulement les bancs des fichiers changés, sur juste ce qu’il faut de machines |
 | Des machines finissaient en 10 minutes, d'autres en 32 | durées remesurées, bancs trop longs coupés, trois bancs à la fois par machine |
 
 ## Les trois modes
@@ -50,16 +50,43 @@ et **chaque lundi tout tourne en jeu complet**, bancs longs compris (à la deman
 
 ## Sur GitHub
 
-- Branche de travail : les bancs des fichiers changés (`--modifies`, comparé au point de départ de la branche ; `--plan` compte les machines).
+- Branche de travail : les bancs des fichiers changés (`--modifies`, comparé au point de départ de la branche).
   `lib.js`, `serve.js`, `faux-serveur.js`, `vendor/` ou `bancs.yml` changés : tout est relancé.
-- Après une fusion, sur `main` : tous les bancs, sur 6 machines au plus, pour ne pas bloquer les branches.
-- Dès qu'une demande est fusionnée ou fermée, les bancs de sa branche s'arrêtent : `main` refait tout.
+- Après une fusion, sur `main` : tous les bancs, sauf ceux déjà passés sur exactement les mêmes fichiers (voir plus bas).
+- Dès qu'une demande est fusionnée ou fermée, les bancs de sa branche s'arrêtent : `main` refait ce qui manque.
+
+### Janvier 2027 : ne rien refaire, mieux répartir, de meilleures machines
+
+Avant : 55 minutes sur `main`, 25 à 46 minutes pour une branche.
+
+| Cause | Ce qui change |
+|---|---|
+| Après une fusion, tout repassait, même ce que la branche venait de montrer | `memo.js` : un banc passé **du premier coup** sur exactement les mêmes fichiers n'est pas relancé. Un passage arrêté garde aussi ce qu'il a montré |
+| Durées écrites à la main, fausses de un à trois ; 10 parts pour 6 machines | les durées viennent des derniers passages, et chaque part a sa machine (12 au plus, selon ce qui est libre ; 3 restent pour la mise en ligne) |
+| Un banc de 20 minutes retenait toute sa machine | `contexte`, `weekend`, `effets`, `public`, `tele`, `pilote`, `batterie-fe` coupés en parts ; mêmes vérifications |
+| `--use-angle=swiftshader` faisait dessiner toute la page par la carte graphique simulée | option retirée, la 3D reste dessinée par SwiftShader |
+| Machines x64 | machines ARM de GitHub (`ubuntu-26.04-arm`), gratuites pour un dépôt public |
+
+Mesuré sur GitHub le 2 janvier 2027 (trois bancs à la fois) :
+
+| Banc | x64 | x64 sans `--use-angle` | ARM | Mac |
+|---|---|---|---|---|
+| contexte gp, niveaux 3 et 4 | 680 s | 347 s | 534 s | 127 s |
+| garage | 617 s | 411 s | | |
+| races-1 | 185 s | 187 s | 105 s | 209 s |
+| determinism | 322 s | | 251 s | **échec** |
+
+Le Mac dessine vite mais calcule autrement : les courses n'y sont pas les mêmes (`determinism` échoue), donc pas pris. Mesa (llvmpipe) à la place de
+SwiftShader : essayé ici, pas plus rapide. Quatre bancs à la fois, `/dev/shm` et l'anticrénelage coupé : aucun gain net.
+
+« Les mêmes fichiers » : une empreinte de tout le dépôt, sauf les textes et les scripts des *autres* bancs (un texte cité par un banc compte pour lui).
+Un fichier du jeu, `lib.js` ou `bancs.yml` changé : plus rien n'est gardé. Seuls les passages de ce dépôt comptent, pendant 7 jours. Le lundi et à la
+demande (Run workflow), tout est relancé, sans exception. Une panne de la mémoire ne coûte que du temps : tout est lancé.
 
 ### Mise en ligne « Failed » en série (25 décembre 2026)
 
 Le site n'était pas cassé. GitHub prête 20 machines ; les bancs de cinq branches déjà fusionnées les occupaient. La mise en ligne attendait
-une machine, et chaque fusion suivante annulait celle qui attendait. D'où l'arrêt des bancs à la fusion, et 6 machines au plus par branche
-(6 pour `main`). Si cela revient : ne plus rien fusionner jusqu'à ce que « pages build and deployment » soit vert.
+une machine, et chaque fusion suivante annulait celle qui attendait. D'où l'arrêt des bancs à la fusion, et trois machines toujours laissées libres. Si cela revient : ne plus rien fusionner jusqu'à ce que « pages build and deployment » soit vert.
 
 ## Pour un nouveau banc
 
@@ -93,12 +120,13 @@ coup. Vérifié par `mise-a-jour.js`, y compris pour un joueur qui a encore l'an
 | [Playwright Clock](https://playwright.dev/docs/clock) | la même chose, déjà dans l'outil que nous utilisons | à prendre si un banc attend surtout l'horloge |
 | [playwright-tia](https://github.com/MathiasPaulenko/playwright-tia) | ne lance que les tests qui utilisent un fichier changé | pas pris : il compte par fichier, et le jeu charge tous ses fichiers à chaque fois ; tout serait relancé |
 | [gamecheck](https://github.com/xallindrome-labs/gamecheck) | avance l'horloge d'un jeu image par image | page impossible à lire ce jour-là : jugé sur son résumé seulement, même idée que `L.sim` |
+| [skip-duplicate-actions](https://github.com/fkirc/skip-duplicate-actions) | saute un passage si les mêmes fichiers ont déjà réussi | idée reprise, banc par banc (`memo.js`) : l'outil saute tout ou rien |
+| [split-tests](https://github.com/scruplelesswizard/split-tests) | répartit les tests selon leurs durées passées | idée reprise : il ne connaît ni nos bancs « seuls », ni trois bancs à la fois |
 
 ## Reste à faire sur les tests (pause du 27 décembre 2026)
 
 - Bancs encore lents en jeu complet, à passer à `r: 1` avec `L.image` : contexte (1083 s sur GitHub), effets (872), public (694), garage (438), modeles (425),
   sechage (399). Et sans dessin mais longs : pilote-3 (882), ui-en-2 (905), weekend-4 (824), tele et temps-forts (470).
-- Remettre à jour les `d:` de `tout.js` après un passage complet sur `main`.
 - `superpositions` (petit · gp · tele) a signalé une fois sur trois « btnPit × drsTag » : défaut rare de l'écran ou du banc, cause non trouvée.
 - Une branche d'avant la PR 154 qui touche `tout.js` : prendre le fichier de `main`, y remettre ses lignes (`d` et `r` sur la ligne du banc). Ne pas
   fusionner ce fichier avec `merge=union` : essayé, l'ancienne forme revient sans conflit et le fichier est cassé.
