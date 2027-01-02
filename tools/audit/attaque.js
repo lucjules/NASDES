@@ -7,14 +7,14 @@
       laisse jamais de place. L'IA doit pouvoir attaquer sans te percuter fort.
    B. course : plateau complet ; rythme moyen (distance parcourue, de 30 s après le départ à la fin) rapporté au tour seul en piste d'un pilote moyen,
       dépassements, chocs entre voitures (dont forts, 10 m/s et plus), murs, hors-piste, abandons.
-   Usage : node tools/audit/attaque.js [--pairs=gt:road,…] [--seeds=1,2,3] [--sec=150] [--skip=A,B,C] [--skill=50] [--phys=0] [--root=autre exemplaire du jeu]
-   Sortie 1 si : erreur de page ; moins de 70 % des duels gagnés en 120 s (refonte 2027 : 41 sur 48 mesurés, objectif 80 % ; la marge évite les échecs au hasard) ; plus de 1 choc fort par course en moyenne ; un choc fort (10 m/s) où l'IA te percute
+   Usage : node tools/audit/attaque.js [--pairs=gt:road,…] [--seeds=1,2,3] [--duels=1,2,3,4 : graines des duels seuls] [--sec=150] [--skip=A,B,C] [--skill=50] [--phys=0] [--root=autre exemplaire du jeu]
+   Sortie 1 si : erreur de page ; moins de 70 % des duels gagnés en 120 s (refonte 2027 : 42 sur 48 mesurés, 15 sur 20 au banc, objectif 80 % ; la marge évite les échecs au hasard) ; plus de 1 choc fort par course en moyenne ; un choc fort (10 m/s) où l'IA te percute
    par l'arrière dans un duel (si elle est passée et que ce pilote aveugle lui rentre dedans, ce n'est pas sa faute). */
 const path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const ROOT = path.resolve(arg('root', path.join(__dirname, '..', '..'))), L = require(path.join(ROOT, 'tools', 'harness', 'lib.js'));
 const pairs = arg('pairs', 'gt:road,stock:inter,gp:riviera,kart:kart2').split(',').map((x) => x.split(':')), seeds = arg('seeds', '1,2').split(',').map(Number);
-const sec = +arg('sec', 150), SKIP = arg('skip', '').split(','), skill = +arg('skill', 50), phys = +arg('phys', 0), lent = +arg('lent', 0.965), TRACE = process.argv.includes('--trace');
+const duels = arg('duels', seeds.join(',')).split(',').map(Number), sec = +arg('sec', 150), SKIP = arg('skip', '').split(','), skill = +arg('skill', 50), phys = +arg('phys', 0), lent = +arg('lent', 0.965), TRACE = process.argv.includes('--trace');
 
 function setup([d, t, seed, skill, phys]) {
   const N = window.NASDES, G = N.Game, AI = N.AI, q = Save.quick.last; q.rules = 'simple'; if (window.__field != null) q.field = window.__field; G.profile.opt.phys = phys; G.profile.opt.skill = skill;
@@ -85,7 +85,7 @@ function humain([d, t, seed, skill, phys, sec, trace]) {
   const tailD = []; let nH = 0, won = 0, nD = 0, hard = 0, nR = 0, pl = 0;
   const show = (r) => r.map((x) => { if (TRACE) console.log(x.TR.join('\n')); return x; }).map((x) => (x.pass >= 0 ? x.pass.toFixed(0) + ' s' : 'jamais (' + x.gap + ' m)') + (x.hit ? ' choc ' + x.hit : '')).join(' · ');
   for (const [d, t] of pairs) {
-    if (!SKIP.includes('A')) { const r = []; for (const s of seeds) r.push(await page.evaluate(duel, [d, t, s, skill, phys, lent, false, TRACE])); nD += r.length; won += r.filter((x) => x.pass >= 0).length; console.log('duel   ' + d + ':' + t + ' · ' + show(r)); }
+    if (!SKIP.includes('A')) { const r = []; for (const s of duels) r.push(await page.evaluate(duel, [d, t, s, skill, phys, lent, false, TRACE])); nD += r.length; won += r.filter((x) => x.pass >= 0).length; console.log('duel   ' + d + ':' + t + ' · ' + show(r)); }
     if (!SKIP.includes('C')) { const r = []; for (const s of seeds) r.push(await page.evaluate(duel, [d, t, s, skill, phys, lent, true, TRACE])); pl = Math.max(pl, ...r.map((x) => x.tail)); console.log('contre toi ' + d + ':' + t + ' · ' + show(r)); }
     if (!SKIP.includes('D')) {
       const r = []; for (const s of seeds) r.push(await page.evaluate(humain, [d, t, s, skill, phys, +arg('secD', 60), TRACE])); nH += r.length; const all = (k) => r.reduce((x, y) => x.concat(y[k]), []), f = (k) => { const a = all(k); return a.length + ' (plus fort ' + Math.max(0, ...a) + ')'; };

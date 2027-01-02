@@ -380,8 +380,8 @@ const Rules = {
         const o = c._gb.o;
         if (o.gone || o.out || o.pit || o.absent || c.rank > o.rank || R.flag === 'yellow') this.gbEnd(c);          // place rendue (ou l'autre n'est plus là)
         else if (now - c._gb.t > 6) { const why = c._gb.why; this.gbEnd(c); this.penalize(G, c, why); }
-        else if (c.ai && c !== p) {          // l'IA lève le pied (15 % sous ce que la piste permet ici) pour laisser repasser ; se caler sur la vitesse de l'autre ne marchait pas : il la suivait, et les deux ralentissaient ensemble
-          const cap = Math.max(12, 0.85 * this.vNeed(c)); if (!c.capV || c.capV === c._gb.cap || cap < c.capV) { c.capV = cap; c._gb.cap = cap; }
+        else if (c.ai && c !== p) {          // l'IA lève le pied (30 % sous ce que la piste permet ici ; à 15 %, elle ne rendait souvent la place qu'après les 6 s) pour laisser repasser ; se caler sur la vitesse de l'autre ne marchait pas : il la suivait, et les deux ralentissaient ensemble
+          const cap = Math.max(12, 0.7 * this.vNeed(c)); if (!c.capV || c.capV === c._gb.cap || cap < c.capV) { c.capV = cap; c._gb.cap = cap; }
           if (o.ai && o.ai.cool > 0) o.ai.cool = 0;          // et celle de derrière tente sa chance tout de suite
         }
       } else if (below && !c.pen && !R.formation && R.flag !== 'yellow' && c._rk != null && c.rank < c._rk) {
