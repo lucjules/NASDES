@@ -60,9 +60,9 @@ const CFG = {
   ai: { pace: 1.0, laneRate: 3.2, mistakes: 1.0 },   // mistakes : multiplicateur de la fréquence des erreurs de pilotage (multiplié par le réglage de difficulté)
   /* réglages du joueur (menu RÉGLAGES) : se MULTIPLIENT aux valeurs de base ci-dessus */
   diff: [   // pace : allure des adversaires en virage · mist : fréquence de leurs erreurs (un débutant se trompe plus qu'une légende ; avant, c'était l'inverse) · prog : progression d'une course à l'autre · pay : gains de position et dépassements
-    { name: 'Facile', pace: 0.975, mist: 1.4, prog: 0.7, pay: 0.8, line: 0.64 },
-    { name: 'Normal', pace: 1.0, mist: 1.0, prog: 1.0, pay: 1.0, line: 0.91 },
-    { name: 'Difficile', pace: 1.03, mist: 0.65, prog: 1.25, pay: 1.25, line: 0.97 }          // line (lot 7) : un débutant n'utilise pas toute la largeur de la piste ni tout le freinage ; audit 8 (lot A) : 0,6 · 0,85 · 0,95 (avant 0,45 · 0,7 · 0,9 ; puis 0,64 · 0,91 · 0,97 en décembre 2026, adversaires jugés trop lents : au niveau Normal, l'IA ne suivait la ligne qu'à 70 % et finissait 6 % derrière le tour optimal)
+    { name: 'Facile', pace: 0.965, mist: 1.3, prog: 0.7, pay: 0.8, line: 0.64 },
+    { name: 'Normal', pace: 1.005, mist: 1.0, prog: 1.0, pay: 1.0, line: 0.93 },
+    { name: 'Difficile', pace: 1.035, mist: 0.75, prog: 1.25, pay: 1.25, line: 0.99 }          // line (lot 7) : un débutant n'utilise pas toute la largeur de la piste ni tout le freinage ; audit 8 (lot A) : 0,6 · 0,85 · 0,95 (avant 0,45 · 0,7 · 0,9 ; puis 0,64 · 0,91 · 0,97 en décembre 2026, adversaires jugés trop lents : au niveau Normal, l'IA ne suivait la ligne qu'à 70 % et finissait 6 % derrière le tour optimal)
   ],
   lapOptions: [8, 10, 15],            // ≈ 5 min, 7 min, 10 min
   dmgLevels: [0.6, 1, 1.4],           // Légers, Réalistes, Extrêmes : multiplicateur des dégâts

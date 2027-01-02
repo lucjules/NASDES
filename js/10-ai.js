@@ -75,7 +75,7 @@ const AI = (() => {
        retirés au sort à chaque départ : le même nom était prudent un jour et agressif le lendemain. Le nombre d'or répartit l'agressivité
        également, quel que soit le plateau (tirée par hash2, la moyenne montait de 0,1) */
     if (!A.trait && perf && car !== Game.player) { A.trait = TRAIT_IDS[(car.id * 7 + 3) % TRAIT_IDS.length]; A.aggr = clamp((AIProg.seed ? A.aggr : 0.2 + 0.75 * ((car.id * 0.618034) % 1)) + TRAITS[A.trait].aggr, 0.05, 1); }
-    A.foe = -1; A.revenge = 0; A.mem = 0; A.memOn = false; A.hitT = -99;          // rancune (Humeur, en bas de ce fichier)
+    A.foe = -1; A.revenge = 0; A.mem = 0; A.memOn = false; A.hitT = -99; A.ram = A.ramT = 0;          // rancune (Humeur, en bas de ce fichier)
     A.lapK = 1; A.lapSeen = null; A.press = 0; A.dive = false; A.xoT = 0; A.xoBy = null; A.mvFol = null; A.mvT = -99; A.blockD = 0; A.lockT = 0; A.nbD = null;
     if (A.trait === 'start') A.react = Math.max(0.13, A.react * 0.75);          // « Bon départ » : réagit vite aux feux (audit 8 : 0,13 s au mieux, un très bon réflexe humain ; avant ×0,4, jusqu'à 0,06 s)
     tune(A); A.lw = 0; A.lsS = null; A.lsL = 0;
@@ -374,19 +374,20 @@ const AI = (() => {
       /* en ligne droite, plus rapide qu'elle et assez près pour devoir lever le pied : je sors de l'aspiration avec mon élan au lieu de le perdre. Au pire, je me range derrière au freinage */
       const elan = road && !hazard && !bend && !st0 && cloT * Math.min(tZ, 7) > gapT - 0.6 * LL && tZ > 1.2 && aT > 0.15 && vLim < v + 0.7;
       const want = hazard || plante || (xo && tgDs < 30 && (!road || (cloT > -1 && !bend))) || (road ? clean || dive || beside || elan : tgDs < 28 + 16 * aT && (vTop > tg.vs + 0.7 + 2.5 * st0 || (car.draft > 0.25 && ai.aggr + ai.skill > 0.95 && !st0)));
-      if (window.DBG) ai.etat = 'gT' + gapT.toFixed(1) + ' c' + cloT.toFixed(1) + ' tZ' + tZ.toFixed(1) + ' gZ' + gZ.toFixed(1) + ' L' + late.toFixed(1) + ' in' + inS + (clean ? ' clean' : '') + (dive ? ' dive' : '') + (elan ? ' elan' : '') + (beside ? ' beside' : '') + (want ? ' W' : '') + (bend ? ' bend' : '') + 'c' + ai.cool.toFixed(1) + (st0 ? 'st' + st0 : ''); //DBG
       if (want) {
         let bestSide = 0, bestScore = -1;
         for (const sd of [1, -1]) {                                                // gauche ou droite
           const c = clamp(tg.pj.lat + sd * POFF, LANE_MIN - (road ? 0.8 + fin : 0), LANE_MAX + (road ? 0.8 + fin : 0)), out = inS && sd !== inS;
           if (road && !hazard && !xo && !plante && out && !clean && !(gZ < -1.2 * LL)) continue;          // par l'extérieur : seulement si je serai presque devant au freinage
           if (Math.abs(c - tg.pj.lat) < POFF - 0.9 || !sideFree(G, car, c, v, !hazard) || (sd !== inS && !roomBy(tg, sd, POFF, v))) continue;
-          const lossM = road && !hazard ? pathLoss(car, sd > 0 ? c : -99, sd > 0 ? 99 : c, Math.min(250, (zone ? ai.vcD : 0) + 2 * v)) : 0; if (window.DBG) ai.etat += ' LOSS' + lossM.toFixed(1);
+          const lossM = road && !hazard ? pathLoss(car, sd > 0 ? c : -99, sd > 0 ? 99 : c, Math.min(250, (zone ? ai.vcD : 0) + 2 * v)) : 0;
           if (lossM > 5 + 5 * aT) continue;          // de ce côté, je perdrais plus que je ne gagne
           const sc = 1 - Math.abs(c - (road ? pj.lat : ai.baseLat)) / 24 + (sd === inS ? 0.8 : 0) + (sd > 0 ? 0.05 * ai.aggr : 0) + (Math.abs(kIn) > 1 / 200 && sd * kIn > 0 ? 0.6 : 0);
           if (sc > bestScore) { bestScore = sc; bestSide = sd; }
         }
-        if (bestSide) { ai.mode = 'pass'; ai.passTarget = tg; ai.passSide = bestSide; ai.passT = 0; ai.dived = false; ai.passIn = bestSide === inS; if (xo) aiSt(G).xo++; }
+        if (bestSide) { ai.mode = 'pass'; ai.passTarget = tg; ai.passSide = bestSide; ai.passT = 0; ai.dived = false; ai.passIn = bestSide === inS; if (xo) aiSt(G).xo++;
+          /* feinte, de temps en temps : loin du freinage, un petit écart de l'autre côté avant de partir pour de bon */
+          if (elan && tZ > 2.5 && gapT > 4 && G.rand() < 0.5 * aT && sideFree(G, car, clamp(pj.lat - bestSide * 2.2, LANE_MIN, LANE_MAX), v, true)) { ai.feint = 0.35; aiSt(G).feint++; } }
         else if (!hazard) ai.cool = road ? 0.15 : 0.4;                                           // coincé : on réessaiera
       }
     }
@@ -438,7 +439,7 @@ const AI = (() => {
       if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 0.3) { close = true; if (ds > 0.5) aheadV = Math.min(aheadV, o.vs); }
       if (Math.abs(ds) < 5.5 && Math.abs(dl) < LW + 2.5) side = true;          // à sa hauteur, à moins d'un couloir et demi
     }
-    if (ai.ram > 0) { ai.ram -= dt; const p = G.player, d = T.wrapDelta(p.pj.s, pj.s); if (Math.abs(d) > 4 || p.pit || yellow) ai.ram = 0; else { lo = lmin; hi = lmax; latT = p.pj.lat; close = side = false; bLo = -99; bHi = 99; } }          // voir Humeur.expres
+    if (ai.ram > 0) { ai.ram -= dt; const p = G.player, d = T.wrapDelta(p.pj.s, pj.s); if (Math.abs(d) > 4 || p.pit || yellow) ai.ram = ai.ramT = 0; else { lo = lmin; hi = lmax; latT = p.pj.lat; close = side = false; bLo = -99; bHi = 99; } }          // voir Humeur.expres
     ai.closeP = close; ai.sideP = side;
     /* plus assez de place pour deux largeurs (trois de front, ou serré contre le bord) : je tiens ma place, sans sortir de la piste, et la moins avancée lève le
        pied pour se ranger. Avant : chacune tenait tout droit, et la moins bien placée finissait dans le mur */
@@ -676,7 +677,7 @@ const Humeur = (() => {
   function expres(G, c) {
     const a = c.ai, p = G.player, R = G.race; if (G._ramT > G.time || G._ramN || a.mem < 4 || mood(a) < 1 || !store(G) || G.noPen || !Sport.of(G).contact || R.state !== 'green' || G.time - (R.greenTime || 0) < 30) return;
     if (Math.abs(Track.wrapDelta(p.pj.s, c.pj.s)) > 2.5 || Math.abs(Track.curvAt(c.pj.s)) > 1 / 500 || c.vf < 12) return;
-    G._ramT = G.time + 25; if (G.rand() < 0.34) { a.ram = 0.9; G._ramN = 1; }
+    G._ramT = G.time + 25; if (G.rand() < 0.34) { a.ram = 1.4; a.ramT = G.time + 3; G._ramN = 1; }
   }
   /* un seul message par course, quand le premier fâché est tout près */
   function warn(G, c) {

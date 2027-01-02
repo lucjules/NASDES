@@ -512,8 +512,8 @@ const Rules = {
     const R = G.race;
     if (!ev.b || ev._ruled || R.state !== 'green' || R.formation || R.rolling || G.derby) return; ev._ruled = true;
     const K = Sport.of(G).contact; if (!K) return;          // sport sans commissaires
-    const a = ev.a, b = ev.b, ex = [[a, b], [b, a]].find(([x, y]) => y === G.player && x.ai && x.ai.ram > 0);
-    if (ex) { ex[0].ai.ram = 0; Humeur.even(G, ex[0], true); this.mark(G, a, b); (R.inq || (R.inq = [])).push({ x: a, y: b, t: G.time, at: typeof Replay !== 'undefined' ? Replay.abs : 0, vn: ev.vn, off: ex[0], vic: ex[1], why: 'expres', d: 'coup volontaire sur {v}', soft: false, k0: ex[1].rank, dm0: ex[1].dmg, lap1: false, done: false }); return; }          // coup exprès (Humeur.expres) : toujours puni
+    const a = ev.a, b = ev.b, ex = [[a, b], [b, a]].find(([x, y]) => y === G.player && x.ai && x.ai.ramT > G.time);
+    if (ex) { ex[0].ai.ram = ex[0].ai.ramT = 0; Humeur.even(G, ex[0], true); this.mark(G, a, b); (R.inq || (R.inq = [])).push({ x: a, y: b, t: G.time, at: typeof Replay !== 'undefined' ? Replay.abs : 0, vn: ev.vn, off: ex[0], vic: ex[1], why: 'expres', d: 'coup volontaire sur {v}', soft: false, k0: ex[1].rank, dm0: ex[1].dmg, lap1: false, done: false }); return; }          // coup exprès (Humeur.expres) : toujours puni
     if (ev.vn < 4 * K || a.pit || b.pit || a.gone || b.gone || a.absent || b.absent || a.finished || b.finished) { this.mark(G, a, b); return; }
     const L = R.inq || (R.inq = []), p = G.player;
     const same = L.find((q) => !q.done && ((q.x === a && q.y === b) || (q.x === b && q.y === a)) && G.time - q.t < 3);          // le même accrochage : jugé une fois, sur le choc le plus fort
