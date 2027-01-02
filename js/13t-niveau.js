@@ -90,7 +90,7 @@ const Progres = (() => {
       const c = (m.ct || (m.ct = {}))[cat] || (m.ct[cat] = [0, 0]); c[0]++; if (rank === 1 && !(G.mode !== 'career' && !sp && G._assistedWhy)) c[1]++;
       const t1 = tier(m, cat); won = t1 > t0 ? t1 : 0;
     }
-    r.niv = { st, xp, a, b, lots: LOTS.filter((l) => l[0] > a.n && l[0] <= b.n), cat, won, purse: inCareer(G) ? null : stars(m) };
+    r.niv = { st, xp, a, b, lots: LOTS.filter((l) => l[0] > a.n && l[0] <= b.n), cat, won, sec: Fiche.found(G, cat), purse: inCareer(G) ? null : stars(m) };
     G.persist(); return r.niv;
   }
   /* la ligne sous les résultats */
@@ -98,7 +98,7 @@ const Progres = (() => {
     const N = r && r.niv; if (!N) return ''; const p = (x) => (x.need ? Math.round(100 * x.in / x.need) : 100), up = N.b.n > N.a.n;
     return (N.purse == null ? '' : '<b class="nst">★ +' + N.st + '</b><small>' + T('{n} en poche', { n: N.purse }) + '</small>') +
       '<b class="nlv' + (up ? ' up' : '') + '">' + T('Niveau {n}', { n: N.b.n }) + '</b><i class="nbar" style="--a:' + (up ? 0 : p(N.a)) + '%;--b:' + p(N.b) + '%"></i><small>+' + N.xp + '</small>' +
-      N.lots.map((l) => '<span>' + T('Débloqué : {n}', { n: escH(lotName(l)) }) + '</span>').join('') + (N.won ? '<span>' + tic('trophy') + escH(T(TIERS[N.won - 1][0]) + ' · ' + keyName(N.cat)) + '</span>' : '');
+      N.lots.map((l) => '<span>' + T('Débloqué : {n}', { n: escH(lotName(l)) }) + '</span>').join('') + (N.won ? '<span>' + tic('trophy') + escH(T(TIERS[N.won - 1][0]) + ' · ' + keyName(N.cat)) + '</span>' : '') + (N.sec || []).map((n) => '<span>' + tic('trophy') + escH(T('Voiture secrète trouvée : {n}', { n })) + '</span>').join('');
   }
   return { MAX, LOTS, TIERS, NAMES, at, level, next, lotName, stars, pay, keys, keyName, tier, total, famKeys, rows, san, migrate, before, settle, line };
 })();

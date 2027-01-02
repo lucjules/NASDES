@@ -31,7 +31,7 @@ const Save = (() => {
     started: false, level: 1, phys: 0, seed: 1, ecoV: 4, prio: 0, boss: null, t: null, inv: null, perso: null, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', proj: [], fac: 0, reg: null }, staff: { eng: 0, tech: 0 } });
-  const metaDefaults = () => ({ mdl: {}, kit: {}, cs: {}, ach: {}, medals: {}, medalCfg: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
+  const metaDefaults = () => ({ mdl: {}, sec: {}, kit: {}, cs: {}, ach: {}, medals: {}, medalCfg: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
     unlock: { cats: (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []).filter((k) => k.open).map((k) => k.id) } });
   /* course rapide : sa propre configuration (catégorie, circuit, durée, niveau des IA, règles, aides pour la course), ses favoris, ses records */
   const QTABS = ['race', 'duo', 'tt', 'elim', 'duel', 'fun', 'hall'];          // modes qu'on peut reprendre ou garder en favori
@@ -195,6 +195,7 @@ const Save = (() => {
       o.paint.pat = int(m.paint.pat, 0, LIVERY.PATTERNS.length - 1, 1); o.paint.bc = int(m.paint.bc, -1, 0xffffff, -1); o.paint.ac = int(m.paint.ac, -1, 0xffffff, -1); o.paint.font = int(m.paint.font, 0, LIVERY.FONTS.length - 1, 0);
       o.paint.ncol = int(m.paint.ncol, 0, LIVERY.NUMCOL.length - 1, 0); o.paint.rim = int(m.paint.rim, 0, LIVERY.RIMS.length - 1, 0); o.paint.wing = int(m.paint.wing, 0, LIVERY.WINGS.length - 1, 0); o.paint.logo = int(m.paint.logo, -1, MARQUES.length - 1, -1); if (typeof custPaint === 'function') custPaint(m.paint, o.paint); }
     o.kit = Argent.sanKit(m.kit);          // casques achetés en carrière (13n-argent.js)
+    o.sec = Fiche.sane(m.sec);          // voitures secrètes trouvées (05sx-fiche.js)
     o.mdl = Modeles.san(m.mdl);          // modèle de voiture choisi dans chaque catégorie (05s-modeles.js)
     if (typeof custLivsSan === 'function') o.livs = custLivsSan(m.livs);          // livrées enregistrées (15q-custom.js)
     if (typeof circSan === 'function') circSan(m, o);          // circuits dessinés dans l'éditeur (15x-editor.js) : avant le reste, qui y fait référence (championnat, courses mémorisées)

@@ -4,81 +4,92 @@
    Avant, toute la grille d'une catégorie avait la même carrosserie. Dans les séries où plusieurs constructeurs s'affrontent
    en vrai, chaque écurie engage maintenant un modèle ; les séries à voiture unique (Formule régionale, Formule électrique,
    karting…) n'en ont toujours qu'un.
-   - Un modèle change la carrosserie, l'emplacement du moteur, les feux et le son. Il ne change ni la vitesse, ni la tenue de route,
-     ni la taille pour les chocs : comme avec l'équivalence des performances des vraies séries. Ce sont les écuries (13j-concepts.js)
-     qui rendent une voiture meilleure en ligne droite ou en virage.
+   - Un modèle change la carrosserie, l'emplacement du moteur, les feux, le son et le caractère : un point fort et un point faible, qui se
+     compensent sur un tour (05sx-fiche.js). Jamais la taille pour les chocs. Les écuries (13j-concepts.js) ajoutent leurs propres réglages.
+   - fort, faible : v ligne droite, hs virages rapides (ou freinage, sans appui), ls virages lents, tr sorties de virage, pneu, sol (solidité).
+   - secret : { id, hint, test } : voiture cachée, toujours à la FIN de la liste. Aucune écurie ne l'a ; elle se gagne par un défi caché.
+   - engin : modèle de cette voiture dans une autre catégorie, pour le son (facultatif).
    - Modèle 0 : la voiture d'origine. Voitures à carrosserie creuse à part : stock-cars (05t), GT, tourisme, camions (05u), hypercars, prototype, anciennes, drift (05w). Poids lourds : 05va-lourds.js. Roues à la même place d'un modèle à l'autre.
    ===================================================================== */
 const MODELES = {
   gt: [
-    { name: 'Morvane Tempête', desc: 'Long capot, moteur V8 à l\'avant.' },
-    { name: 'Valdoro Vespro', desc: 'Berlinette basse, moteur V10 au milieu.', eng: [0, 0.9, -1.2], lamp: [0.68, 0.57, 2.02], brake: [0.57, 0.62, -2.29, 0.12, 0.12, [0.47, 0.67], 1] },
-    { name: 'Rheinau Habicht', desc: 'Toit rond, six cylindres à plat à l\'arrière.', eng: [0, 0.85, -1.8], lamp: [0.66, 0.68, 1.95], brake: [0.4, 0.648, -2.31, 0.76, 0.04] },
-    { name: 'Redstone Bison', desc: 'Haute et carrée, gros V8 à l\'avant.', lamp: [0.72, 0.62, 2.27], brake: [0.6, 0.715, -2.254, 0.085, 0.16, [0.465, 0.605, 0.745]] }
+    { name: 'Morvane Tempête', fort: 'v', faible: 'ls', desc: 'Long capot, moteur V8 à l\'avant.' },
+    { name: 'Valdoro Vespro', fort: 'hs', faible: 'tr', desc: 'Berlinette basse, moteur V10 au milieu.', eng: [0, 0.9, -1.2], lamp: [0.68, 0.57, 2.02], brake: [0.57, 0.62, -2.29, 0.12, 0.12, [0.47, 0.67], 1] },
+    { name: 'Rheinau Habicht', fort: 'tr', faible: 'hs', desc: 'Toit rond, six cylindres à plat à l\'arrière.', eng: [0, 0.85, -1.8], lamp: [0.66, 0.68, 1.95], brake: [0.4, 0.648, -2.31, 0.76, 0.04] },
+    { name: 'Redstone Bison', fort: 'sol', faible: 'pneu', desc: 'Haute et carrée, gros V8 à l\'avant.', lamp: [0.72, 0.62, 2.27], brake: [0.6, 0.715, -2.254, 0.085, 0.16, [0.465, 0.605, 0.745]] }
   ],
   hyper: [
-    { name: 'Morvane Zénith', desc: 'Dérive dorsale et grand aileron, moteur V12.' },
-    { name: 'Valdoro Ombra', desc: 'Sans aileron : la caisse et le fond plat font l\'appui. V6 turbo.', lamp: [0.7, 0.5, 2.1], brake: [0.67, 0.58, -2.383, 0.34, 0.03, 0, 0, 0.115] },
-    { name: 'Kitano Raijin', desc: 'Ailes carrées, prise d\'air sur le toit, aileron en pont. V8 turbo.', lamp: [0.7, 0.55, 2.2], brake: [0.858, 0.57, -2.362, 0.05, 0.2] }
+    { name: 'Morvane Zénith', fort: 'hs', faible: 'v', desc: 'Dérive dorsale et grand aileron, moteur V12.' },
+    { name: 'Valdoro Ombra', fort: 'v', faible: 'ls', desc: 'Sans aileron : la caisse et le fond plat font l\'appui. V6 turbo.', lamp: [0.7, 0.5, 2.1], brake: [0.67, 0.58, -2.383, 0.34, 0.03, 0, 0, 0.115] },
+    { name: 'Kitano Raijin', fort: 'tr', faible: 'hs', desc: 'Ailes carrées, prise d\'air sur le toit, aileron en pont. V8 turbo.', lamp: [0.7, 0.55, 2.2], brake: [0.858, 0.57, -2.362, 0.05, 0.2] }
   ],
   drift: [
-    { name: 'Kitano Sora', desc: 'Coupé à malle, six cylindres turbo.' },
-    { name: 'Kitano Hachi', desc: 'Petit coupé à hayon et phares escamotables, quatre cylindres.', lamp: [0.53, 0.775, 1.82], brake: [0.46, 0.695, -2.118, 0.28, 0.11, 0, 0, 0.107] },
-    { name: 'Rheinau Kombi', desc: 'Un break de famille avec un V8 sous le capot.', lamp: [0.5, 0.58, 2.28], brake: [0.67, 0.66, -2.17, 0.17, 0.08, 0, 0, 0.12] }
+    { name: 'Kitano Sora', fort: 'pneu', faible: 'tr', desc: 'Coupé à malle, six cylindres turbo.' },
+    { name: 'Kitano Hachi', fort: 'ls', faible: 'pneu', desc: 'Petit coupé à hayon et phares escamotables, quatre cylindres.', lamp: [0.53, 0.775, 1.82], brake: [0.46, 0.695, -2.118, 0.28, 0.11, 0, 0, 0.107] },
+    { name: 'Rheinau Kombi', fort: 'tr', faible: 'ls', desc: 'Un break de famille avec un V8 sous le capot.', lamp: [0.5, 0.58, 2.28], brake: [0.67, 0.66, -2.17, 0.17, 0.08, 0, 0, 0.12] }
   ],
   rx: [
-    { name: 'Morvane Cigale', desc: 'Compacte haute à grand becquet.' },
-    { name: 'Valdoro Puce', desc: 'Toute petite et toute ronde.', lamp: [0.6, 0.8, 1.84], brake: [0.62, 0.88, -2.02, 0.1, 0.1, [0.62], 1] },
-    { name: 'Kitano Yama', desc: 'Berline à malle, prise d\'air sur le capot et aileron haut.', lamp: [0.6, 0.71, 2.12], brake: [0.64, 0.86, -2.1, 0.28, 0.09] }
+    { name: 'Morvane Cigale', fort: 'tr', faible: 'hs', desc: 'Compacte haute à grand becquet.' },
+    { name: 'Valdoro Puce', fort: 'ls', faible: 'v', desc: 'Toute petite et toute ronde.', lamp: [0.6, 0.8, 1.84], brake: [0.62, 0.88, -2.02, 0.1, 0.1, [0.62], 1] },
+    { name: 'Kitano Yama', fort: 'v', faible: 'ls', desc: 'Berline à malle, prise d\'air sur le capot et aileron haut.', lamp: [0.6, 0.71, 2.12], brake: [0.64, 0.86, -2.1, 0.28, 0.09] }
   ],
   stock: [
-    { name: 'Redstone Grizzly', desc: 'Haute et carrée, flancs droits.', lamp: [0.5, 0.58, 2.31], brake: [0.54, 0.74, -2.32, 0.44, 0.12] },
-    { name: 'Halcyon Breaker', desc: 'Nez plongeant et toit qui file jusqu\'à la malle.', lamp: [0.49, 0.52, 2.22], brake: [0.44, 0.7, -2.33, 0.52, 0.05] },
-    { name: 'Ironwood Rapid', desc: 'Grande calandre droite, vraie malle.', lamp: [0.6, 0.64, 2.3], brake: [0.64, 0.74, -2.32, 0.24, 0.2] }
+    { name: 'Redstone Grizzly', fort: 'tr', faible: 'v', desc: 'Haute et carrée, flancs droits.', lamp: [0.5, 0.58, 2.31], brake: [0.54, 0.74, -2.32, 0.44, 0.12] },
+    { name: 'Halcyon Breaker', fort: 'v', faible: 'ls', desc: 'Nez plongeant et toit qui file jusqu\'à la malle.', lamp: [0.49, 0.52, 2.22], brake: [0.44, 0.7, -2.33, 0.52, 0.05] },
+    { name: 'Ironwood Rapid', fort: 'ls', faible: 'tr', desc: 'Grande calandre droite, vraie malle.', lamp: [0.6, 0.64, 2.3], brake: [0.64, 0.74, -2.32, 0.24, 0.2] }
   ],
   truck: [
-    { name: 'Redstone Hauler', desc: 'Le pick-up de travail, tout en angles.' },
-    { name: 'Ironwood Timber', desc: 'Double cabine moderne, large calandre.', lamp: [0.76, 0.92, 2.6], brake: [0.88, 0.985, -2.543, 0.065, 0.38] },
-    { name: 'Halcyon Drover', desc: 'Un vieux pick-up tout rond, à ailes séparées.', lamp: [0.7, 0.94, 2.2], brake: [0.72, 0.9, -2.558, 0.13, 0.13, [0.72], 1] }
+    { name: 'Redstone Hauler', fort: 'tr', faible: 'ls', desc: 'Le pick-up de travail, tout en angles.' },
+    { name: 'Ironwood Timber', fort: 'v', faible: 'tr', desc: 'Double cabine moderne, large calandre.', lamp: [0.76, 0.92, 2.6], brake: [0.88, 0.985, -2.543, 0.065, 0.38] },
+    { name: 'Halcyon Drover', fort: 'pneu', faible: 'sol', desc: 'Un vieux pick-up tout rond, à ailes séparées.', lamp: [0.7, 0.94, 2.2], brake: [0.72, 0.9, -2.558, 0.13, 0.13, [0.72], 1] }
   ],
   vintage: [
-    { name: 'Redstone Sultan', desc: 'Coupé rond, quatre phares cerclés de chrome.' },
-    { name: 'Halcyon Condor', desc: 'Nez en pointe et aileron géant : dessinée pour les grands ovales.', lamp: [0.46, 0.67, 2.25], brake: [0.46, 0.655, -2.612, 0.64, 0.1, 0, 0, 0.11] },
-    { name: 'Ironwood Baron', desc: 'Longue berline carrée, phares l\'un sur l\'autre.', lamp: [0.74, 0.64, 2.65], brake: [0.58, 0.655, -2.568, 0.54, 0.13, 0, 0, 0.08] }
+    { name: 'Redstone Sultan', fort: 'tr', faible: 'hs', desc: 'Coupé rond, quatre phares cerclés de chrome.' },
+    { name: 'Halcyon Condor', fort: 'v', faible: 'ls', desc: 'Nez en pointe et aileron géant : dessinée pour les grands ovales.', lamp: [0.46, 0.67, 2.25], brake: [0.46, 0.655, -2.612, 0.64, 0.1, 0, 0, 0.11] },
+    { name: 'Ironwood Baron', fort: 'sol', faible: 'pneu', desc: 'Longue berline carrée, phares l\'un sur l\'autre.', lamp: [0.74, 0.64, 2.65], brake: [0.58, 0.655, -2.568, 0.54, 0.13, 0, 0, 0.08] }
   ],
   late: [
-    { name: 'Redstone Flint', desc: 'Caisse en coin et grand becquet plat.' },
-    { name: 'Ironwood Splinter', desc: 'Un vrai coin : nez au sol, poupe très haute.', lamp: [0.67, 0.46, 2.1], brake: [0.61, 0.8, -2.272, 0.4, 0.07] }
+    { name: 'Redstone Flint', fort: 'ls', faible: 'v', desc: 'Caisse en coin et grand becquet plat.' },
+    { name: 'Ironwood Splinter', fort: 'v', faible: 'ls', desc: 'Un vrai coin : nez au sol, poupe très haute.', lamp: [0.67, 0.46, 2.1], brake: [0.61, 0.8, -2.272, 0.4, 0.07] }
   ],
   derby: [
-    { name: 'Redstone Grizzly 78', desc: 'Une grosse berline qui a déjà beaucoup servi.' },
-    { name: 'Ironwood Familiale', desc: 'Un long break cabossé.', lamp: [0.755, 0.67, 2.48] }
+    { name: 'Redstone Grizzly 78', fort: 'sol', faible: 'tr', desc: 'Une grosse berline qui a déjà beaucoup servi.' },
+    { name: 'Ironwood Familiale', fort: 'tr', faible: 'sol', desc: 'Un long break cabossé.', lamp: [0.755, 0.67, 2.48] }
   ],
   tour: [
-    { name: 'Morvane Bourrasque', desc: 'Berline à malle, ailes carrées et grand aileron.' },
-    { name: 'Valdoro Lesto', desc: 'Compacte à hayon, courte et haute.', lamp: [0.58, 0.64, 2.24], brake: [0.735, 0.8, -2.205, 0.1, 0.22] },
-    { name: 'Kitano Hayai', desc: 'Nez bas et toit qui file jusqu\'à la malle.', lamp: [0.6, 0.57, 2.19], brake: [0.4, 0.858, -2.325, 0.76, 0.04] }
+    { name: 'Morvane Bourrasque', fort: 'hs', faible: 'v', desc: 'Berline à malle, ailes carrées et grand aileron.' },
+    { name: 'Valdoro Lesto', fort: 'ls', faible: 'tr', desc: 'Compacte à hayon, courte et haute.', lamp: [0.58, 0.64, 2.24], brake: [0.735, 0.8, -2.205, 0.1, 0.22] },
+    { name: 'Kitano Hayai', fort: 'v', faible: 'ls', desc: 'Nez bas et toit qui file jusqu\'à la malle.', lamp: [0.6, 0.57, 2.19], brake: [0.4, 0.858, -2.325, 0.76, 0.04] },
+    { name: 'Rheinau Kantor', fort: 'tr', faible: 'hs', desc: 'Un break : long toit, poupe droite. Cinq cylindres sous le capot.', lamp: [0.585, 0.61, 2.24], brake: [0.77, 0.815, -2.275, 0.08, 0.27] },
+    { name: 'Redstone Colt', fort: 'sol', faible: 'pneu', desc: 'Un gros coupé au capot long, V8 à l\'avant.', lamp: [0.565, 0.625, 2.27], brake: [0.59, 0.78, -2.275, 0.35, 0.16] },
+    { name: 'Valdoro Fournil', fort: 'ls', faible: 'v', desc: 'La fourgonnette du boulanger. Le pain tient bon.', lamp: [0.6, 0.68, 2.18], brake: [0.77, 0.76, -2.235, 0.1, 0.16],
+      secret: { id: 'fournil', hint: 'Le boulanger livre par tous les temps, et jamais une tarte abîmée.', test: (r) => r.wet && r.rank === 1 && r.n >= 8 && r.dmg < 1 } },
+    { name: 'Ironwood Maraude', fort: 'tr', faible: 'v', desc: 'Un taxi tout rond, damier sur les flancs, lanterne allumée.', lamp: [0.62, 0.7, 2.24], brake: [0.64, 0.74, -2.285, 0.13, 0.13, [0.64], 1],
+      secret: { id: 'maraude', hint: 'La nuit, il part du fond de la file et il dépose tout le monde.', test: (r) => r.night && r.start >= 10 && r.rank > 0 && r.start - r.rank >= 8 } }
   ],
   heavy: [
-    { name: 'Rheinau Kolossal', desc: 'Cabine avancée, haute et carrée.', hood: [1.95, 2.95] },
-    { name: 'Redstone Convoy', desc: 'Le long nez américain, tout en chromes.', eng: [0, 1.4, 1.9], lamp: [1.0, 1.0, 2.62], stack: [1.08, 2.75, -0.62], decal: { side: { x: 1.1, y: 1.38, z: 0.13, s: 0.56 }, top: { y: 2.62, z: -0.02, s: 0.5, front: 1 } }, hood: [2.1, 0.95] },
-    { name: 'Morvane Cyclope', desc: 'Cabine ronde et surbaissée, pare-brise géant.', lamp: [0.86, 0.8, 2.76], hood: [1.8, 2.95], decal: { side: { x: 1.2, y: 1.38, z: 0.72, s: 0.56 }, top: { y: 2.83, z: 0.66, s: 0.36, front: 1 } } }
+    { name: 'Rheinau Kolossal', fort: 'hs', faible: 'v', desc: 'Cabine avancée, haute et carrée.', hood: [1.95, 2.95] },
+    { name: 'Redstone Convoy', fort: 'v', faible: 'ls', desc: 'Le long nez américain, tout en chromes.', eng: [0, 1.4, 1.9], lamp: [1.0, 1.0, 2.62], stack: [1.08, 2.75, -0.62], decal: { side: { x: 1.1, y: 1.38, z: 0.13, s: 0.56 }, top: { y: 2.62, z: -0.02, s: 0.5, front: 1 } }, hood: [2.1, 0.95] },
+    { name: 'Morvane Cyclope', fort: 'ls', faible: 'tr', desc: 'Cabine ronde et surbaissée, pare-brise géant.', lamp: [0.86, 0.8, 2.76], hood: [1.8, 2.95], decal: { side: { x: 1.2, y: 1.38, z: 0.72, s: 0.56 }, top: { y: 2.83, z: 0.66, s: 0.36, front: 1 } } }
   ],
   monster: [
-    { name: 'Redstone Goliath', desc: 'Un pick-up sur des roues géantes.' },
-    { name: 'Ironwood Mammouth', desc: 'Un fourgon sur des roues géantes.', lamp: [0.76, 2.18, 2.34], brake: [0.93, 2.3, -2.355, 0.1, 0.32] }
+    { name: 'Redstone Goliath', fort: 'tr', faible: 'sol', desc: 'Un pick-up sur des roues géantes.' },
+    { name: 'Ironwood Mammouth', fort: 'sol', faible: 'tr', desc: 'Un fourgon sur des roues géantes.', lamp: [0.76, 2.18, 2.34], brake: [0.93, 2.3, -2.355, 0.1, 0.32] }
   ]
 };
 const Modeles = (() => {
   /* Époques (05y-epoques.js) : toute la grille roule avec des voitures de la même génération. Le numéro de modèle désigne aussi la carrosserie
      d'époque : au Grand Prix, c'est le rang dans EPOQUES_F1 (05u-epoques.js) ; ailleurs, les carrosseries d'époque suivent les modèles
      d'aujourd'hui (ERA_BODIES, 05xa-epoques-fermees.js), avec un ou plusieurs modèles par époque. Ce numéro n'est jamais enregistré. */
-  const CAT = { f1: 'gp', stock: 'stock', hyper: 'hyper', rx: 'rx', kart: 'kart' };
   const list = (kind) => MODELES[kind || 'stock'] || null, count = (kind) => (list(kind) || [0]).length;
+  const open = (kind) => { const L = list(kind); return L ? L.filter((m) => !m.secret).length : 1; };          // sans les voitures secrètes : ce que les écuries et les adversaires se partagent
+  /* une voiture secrète est-elle gagnée ? (meta.sec) */
+  const free = (kind, i, G) => { const m = (list(kind) || [])[i], g = G || Game; return !m || !m.secret || !!(g.root && g.root.meta && g.root.meta.sec && g.root.meta.sec[m.secret.id]); };
+  const avail = (G, kind) => Array.from({ length: count(kind) }, (_, i) => i).filter((i) => free(kind, i, G));
   const bodies = (kind) => (kind === 'f1' ? EPOQUES_F1 : kind === 'kart' ? KARTS : ERA_BODIES[kind || 'stock']) || [], base = (kind) => (kind === 'f1' ? 0 : count(kind));
   const isEra = (kind, i) => i >= base(kind) && bodies(kind).length > 0 && (kind !== 'f1' || i > 0);
   /* numéros des modèles de l'époque en cours, ou null : la voiture d'aujourd'hui */
-  const eras = (kind) => { const k = kind || 'stock', e = CAT[k] && Epoques.now(CAT[k]), o = []; if (e) bodies(k).forEach((x, i) => { if (x.id === e.id) o.push(base(k) + i); }); return o.length ? o : k === 'f1' ? [0] : null; };
+  const eras = (kind) => { const k = kind || 'stock', c = Epoques.catOfKind(k), e = c && Epoques.now(c), o = []; if (e) bodies(k).forEach((x, i) => { if (x.id === e.id) o.push(base(k) + i); }); return o.length ? o : k === 'f1' ? [0] : null; };
   const inEra = (kind, n) => { const E = eras(kind); return E ? E[(n | 0) % E.length] : -1; };
   const get = (kind, i) => { i |= 0; const b = base(kind); return (i >= b ? bodies(kind)[i - b] : (list(kind) || [])[i]) || null; };
   const fit = (kind, i) => clamp(i | 0, 0, count(kind) - 1), any = (kind, i) => clamp(i | 0, 0, base(kind) + bodies(kind).length - 1);          // any : époques comprises
@@ -86,22 +97,24 @@ const Modeles = (() => {
   const key = (kind, i) => (i > 0 && get(kind, i) ? (kind || 'stock') + i : kind || 'stock');
   const snd = (kind, i) => (kind !== 'f1' && isEra(kind, i) && get(kind, i) ? get(kind, i).id : key(kind, i));
   /* le modèle choisi par le joueur au garage ou en course rapide (meta.mdl : une valeur par silhouette) */
-  const saved = (G, kind) => { const m = G && G.root && G.root.meta && G.root.meta.mdl; return fit(kind, m ? m[kind || 'stock'] : 0); };
+  const saved = (G, kind) => { const m = G && G.root && G.root.meta && G.root.meta.mdl, i = fit(kind, m ? m[kind || 'stock'] : 0); return free(kind, i, G) ? i : 0; };
   const own = (G, kind) => { const i = saved(G, kind), e = inEra(kind, i); return e >= 0 ? e : i; };
   /* combien de voitures au choix à l'époque en cours, et la suivante ou la précédente */
-  const choices = (kind) => { const E = eras(kind); return E ? E.length : count(kind); };
-  const step = (G, kind, v) => { const n = choices(kind); pick(G, kind, (saved(G, kind) % n + v + n) % n); };
+  const choices = (kind) => { const E = eras(kind); return E ? E.length : avail(Game, kind).length; };
+  const step = (G, kind, v) => { const E = eras(kind), A = E ? E.map((_, i) => i) : avail(G, kind), n = A.length, at = E ? saved(G, kind) % n : Math.max(0, A.indexOf(saved(G, kind))); pick(G, kind, A[((at + v) % n + n) % n]); };
+  /* toutes les voitures à montrer, à l'époque en cours : i, ce qu'on choisit (pick) ; n, le numéro de carrosserie ; lock, secrète et pas encore trouvée */
+  const options = (G, kind) => { const E = eras(kind), at = saved(G, kind); return E ? E.map((n, i) => ({ i, n, m: get(kind, n), on: i === at % E.length, lock: false })) : (list(kind) || []).map((m, i) => ({ i, n: i, m, on: i === at, lock: !free(kind, i, G) })); };
   /* le modèle d'une écurie : toujours le même, d'une course et d'une saison à l'autre. L'écurie du pilote-patron roule avec le sien */
   function ofTeam(kind, ti, G) {
     const cr = G && G.mode === 'career' ? G.career : null; if (cr && cr.started && Patron.on(cr) && cr.boss.t === ti) return own(G, kind);
-    const n = Math.max(0, ti), e = inEra(kind, n); return e >= 0 ? e : n % count(kind);
+    const n = Math.max(0, ti), e = inEra(kind, n); return e >= 0 ? e : n % open(kind);
   }
   /* voiture d'une IA : celle de son écurie ; sans écurie (défis), une de chaque à tour de rôle ; « voitures identiques » : la tienne */
   function forCar(kind, c, G) {
     if (c.rjMdl != null) return c.rjMdl;          // replay gardé : le modèle de la course filmée (js/15zzzo-replays.js)
-    const E = eras(kind); if (!G || (E ? E.length : count(kind)) < 2) return E ? E[0] : 0;
+    const E = eras(kind); if (!G || (E ? E.length : open(kind)) < 2) return E ? E[0] : 0;
     if (G.mode === 'quick' && !G.special && !G.netRun && Save.quick && Save.quick.last.same) return mine(G, kind);
-    return c.tm >= 0 ? ofTeam(kind, c.tm, G) : E ? inEra(kind, c.id) : (c.id | 0) % count(kind);
+    return c.tm >= 0 ? ofTeam(kind, c.tm, G) : E ? inEra(kind, c.id) : (c.id | 0) % open(kind);
   }
   /* voiture du joueur : celle de l'écurie qui l'emploie, sinon la sienne ; dans le garage, toujours la sienne */
   function mine(G, kind) {
@@ -138,5 +151,5 @@ const Modeles = (() => {
     if (Fermees.has(kind)) return Fermees.build(kind, bodyHex, accentHex, lv);          // voitures à carrosserie creuse : 05u-fermees.js, 05w-endurance.js, 05x-terre-fermees.js
     return kind === 'heavy' ? Lourds.build(bodyHex, accentHex, lv) : null;          // poids lourds : 05va-lourds.js
   }
-  return { list, count, choices, step, saved, base, isEra, eras, get, fit, any, key, snd, own, ofTeam, forCar, mine, teamOf, pick, san, build, curve };
+  return { list, count, open, free, options, choices, step, saved, base, isEra, eras, get, fit, any, key, snd, own, ofTeam, forCar, mine, teamOf, pick, san, build, curve };
 })();

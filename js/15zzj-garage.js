@@ -98,9 +98,9 @@ const Garage = (() => {
   function cars(G) {
     const k = kind(G);
     return Object.keys(MODELES).sort((a, b) => (b === k) - (a === k)).map((b) => {
-      const E = Modeles.eras(b), L = E ? E.map((n) => Modeles.get(b, n)) : MODELES[b], i = Modeles.saved(G, b) % L.length, D = DISCIPLINES.find((d) => d.body === b);
-      return '<div class="pcard" data-gs="car"><h3>' + escH(T(D.name).toUpperCase()) + '</h3><div class="chips">' + L.map((m, j) => '<div class="chip' + (i === j ? ' on' : '') + '" data-pn="g3.car:' + b + '=' + j + '" role="button">' + escH(m.name) + '</div>').join('') + '</div><div class="note">' + escH(T(L[i].desc)) + '</div></div>';
-    }).join('') + '<div class="pcard" data-gs="car"><div class="note">' + T('Toutes les voitures d\'une catégorie ont les mêmes performances : choisis celle qui te plaît. Quand tu cours pour une écurie, tu conduis la sienne.') + '</div></div>';
+      const L = Modeles.options(G, b), me = L.find((o) => o.on) || L[0], D = DISCIPLINES.find((d) => d.body === b);
+      return '<div class="pcard" data-gs="car"><h3>' + escH(T(D.name).toUpperCase()) + '</h3><div class="chips">' + L.filter((o) => !o.lock).map((o) => '<div class="chip' + (o.on ? ' on' : '') + '" data-pn="g3.car:' + b + '=' + o.i + '" role="button">' + escH(o.m.name) + '</div>').join('') + '</div><div class="note">' + Fiche.chips(me.m, D.id) + ' ' + escH(T(me.m.desc)) + '</div>' + L.filter((o) => o.lock).map((o) => '<div class="note">' + tic('lock') + ' ' + escH(T('Voiture secrète')) + ' : ' + escH(T(o.m.secret.hint)) + '</div>').join('') + '</div>';
+    }).join('') + '<div class="pcard" data-gs="car"><div class="note">' + T('Chaque voiture a un point fort et un point faible, qui se compensent sur un tour : choisis selon tes goûts et le circuit. Quand tu cours pour une écurie, tu conduis la sienne.') + '</div></div>';
   }
   function bar() {
     const b = (pn, t, al) => '<div class="chip' + (al ? ' on' : '') + '" data-pn="' + pn + '" role="button">' + t + '</div>';

@@ -105,7 +105,7 @@ const Incidents = (() => {
     let want = 'local';
     /* ovale : voiture de sécurité pour un gros choc, une voiture qui ne repart pas ou des débris dans la trajectoire ; un accrochage ou un tête-à-queue
        dont on repart = jaune local (audit 6 : avant, le moindre choc à 13 m/s neutralisait, et 41 à 80 % des courses se roulaient au pas) */
-    if (grp === 'oval') want = z.sev >= 2 || (stoppedOn >= 1 && et > 4) || (z.kind === 'debris' && z.parts.some((p) => p.on && p.zone === z && Math.abs(p.lat) < Track.HW - 1.5)) ? 'sc' : 'local';
+    if (grp === 'oval') want = z.sev >= 2 || (stoppedOn >= 1 && et > 4) || (z.kind === 'debris' && z.parts.some((p) => p.on && !p.soft && p.zone === z && Math.abs(p.lat) < Track.HW - 1.5)) ? 'sc' : 'local';
     else if (grp === 'road') want = z.sev >= 3 || stoppedOn >= 2 ? 'sc' : stoppedOn >= 1 && et > (z.sev >= 2 ? 5 : 8) ? 'vsc' : 'local';          // d'abord le jaune local : la VSC si la voiture ne repart pas
     /* sous neutralisation, la zone la prolonge tant qu'il reste du travail sur la piste (épave, voiture arrêtée, débris) ; audit 7 : plus pendant que
        les commissaires rentrent à pied à leur poste (avant, la voiture de sécurité attendait leur retour : 110 à 160 s de neutralisation) */

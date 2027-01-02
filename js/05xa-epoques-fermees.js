@@ -226,7 +226,10 @@ const ERA_BODIES = (() => {
 
   /* ---------- places des numéros ---------- */
   const nums = (y, z, s, ty, tz, ts) => ({ side: { x: 0.99, y, z, s }, top: { y: ty, z: tz, s: ts, front: 1 } });
-  const car = (id, name, desc, S, lamp, brake, o) => Object.assign({ id, name, desc, S, lamp, brake }, OLD[id] && { volant: 'stock' }, o), OLD = { sk70: 1, en70: 1, en88: 1, rx86: 1 }, MID = { eng: [0, 0.8, -1.2] };
+  /* point fort et point faible (05sx-fiche.js) : dans une même époque, l'une rend ce que l'autre prend */
+  const FORT = { 'Halcyon Faucon': 'v-ls', 'Redstone Sultan 500': 'ls-v', 'Ironwood Regent': 'tr-v', 'Redstone Comète': 'v-ls', 'Ironwood Vaillant': 'ls-v', 'Rheinau Zwölf': 'v-ls', 'Valdoro Dodici': 'ls-v', 'Rheinau Komet': 'v-ls', 'Kitano Shinden': 'hs-v', 'Morvane Éclair': 'tr-hs', 'Rheinau Volta': 'hs-tr', 'Halcyon Zéphyr': 'v-tr', 'Morvane Fureur': 'tr-ls', 'Rheinau Sturm': 'ls-tr', 'Kitano Raiden': 'tr-ls', 'Morvane Luciole': 'ls-tr' };
+  const duo = (n) => { const [fort, faible] = (FORT[n] || '').split('-'); return faible ? { fort, faible } : null; };
+  const car = (id, name, desc, S, lamp, brake, o) => Object.assign({ id, name, desc, S, lamp, brake }, duo(name), OLD[id] && { volant: 'stock' }, o), OLD = { sk70: 1, en70: 1, en88: 1, rx86: 1 }, MID = { eng: [0, 0.8, -1.2] };
   return {
     stock: [
       car('sk70', 'Halcyon Faucon', 'Nez en pointe et aileron géant : dessinée pour l\'aspiration.', FAUCON, [0.42, 0.62, 2.3], [0.58, 0.645, -2.64, 0.44, 0.12, 0, 0, 0.1]),

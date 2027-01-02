@@ -188,7 +188,63 @@ const Fermees = (() => {
         const { BLACK, TAIL, DARK } = K.C; rearSkin(K, [[-0.8, 0.79], [0.8, 0.79], [0.79, 0.91], [-0.79, 0.91]], BLACK, 0.006, 1); rearSkin(K, [[-0.785, 0.835], [0.785, 0.835], [0.78, 0.88], [-0.78, 0.88]], TAIL, 0.014, 1); rearSkin(K, rect(-0.3, 0.3, 0.58, 0.7), DARK, 0.008, 1);
         tourRear(K); lip(K, 1.4, 0.06); swan(K, 1.72, 0.32, 1.3, -2.12, 0.42, { ep: 0.26, dz: 0.2 });
       },
-      trim(K) { seams(K, [[0.62, 0.98], [0.58, 1.4], [0.5, 1.84], [0, 1.88]], [[0.56, -2.03], [0.56, -2.16], [0, -2.17]]); vents(K, 0.12, 0.38, 1.5, 3, 0.09); roofScoop(K); } })
+      trim(K) { seams(K, [[0.62, 0.98], [0.58, 1.4], [0.5, 1.84], [0, 1.88]], [[0.56, -2.03], [0.56, -2.16], [0, -2.17]]); vents(K, 0.12, 0.38, 1.5, 3, 0.09); roofScoop(K); } }),
+    /* Rheinau Kantor : le break. Un long toit plat jusqu'à une poupe droite, des galeries de toit, des feux hauts */
+    tour({ z: [-2.26, 2.24], top: [[-2.26, 1.0], [-1.5, 1.02], [0.6, 0.96], [1.45, 0.9], [2.0, 0.81], [2.24, 0.7]], wid: [[-2.26, 0.86], [-1.35, 0.905], [0, 0.89], [1.35, 0.905], [2.24, 0.82]], cab: [-2.2, -1.98, -0.02, 0.84], yr: 1.44, yrR: 1.42, xr: 0.63, xrR: 0.61, xb: 0.79, xbR: 0.76, q: [0.14, 0.12], head: [0.34, 1.11, -0.36], hs: 0.98, bow: [0.08, 0.03],
+      front(K) {
+        const { BLACK, LITE } = K.C; splitter(K, 1.8, 0.11, 0.14, { rod: 0.5 }); for (const x of [0.17]) mouth(K, [[x - 0.12, 0.53], [x + 0.12, 0.53], [x + 0.13, 0.67], [x - 0.13, 0.67]], 4, { col: K.C.CHROME }); mouth(K, [[-0.64, 0.19], [0.64, 0.19], [0.6, 0.4], [-0.6, 0.4]], 5, { one: 1, off: 0.015 });
+        skin(K, 'nose', [[0.42, 0.55], [0.77, 0.55], [0.77, 0.68], [0.42, 0.67]], BLACK, { off: 0.008 }); for (const x of [0.5, 0.67]) lens(K, x, 0.612, 0.05, LITE, K.face(x, 0.612) + 0.012);
+      },
+      rear(K) {
+        const { BLACK, TAIL, DARK } = K.C; rearSkin(K, [[0.62, 0.66], [0.82, 0.66], [0.81, 0.97], [0.7, 0.97]], BLACK, 0.006); rearSkin(K, [[0.72, 0.68], [0.8, 0.68], [0.8, 0.95], [0.74, 0.95]], TAIL, 0.014); rearSkin(K, [[0.64, 0.68], [0.7, 0.68], [0.71, 0.76], [0.65, 0.76]], TAIL, 0.014); rearSkin(K, rect(-0.3, 0.3, 0.62, 0.74), DARK, 0.008, 1);
+        tourRear(K); const z = K.rb - 0.06, y = K.YR(K.rb) + 0.05; if (K.L < 1) K.box(1.4, 0.05, 0.34, 0, y, z, K.acc, 1); else CarFinish.wing(K.B, 1.42, 0.34, 0.045, 0, y, z, 0.14, K.acc, 1); K.pair(0.022, 0.2, 0.4, 0.72, y - 0.03, z, DARK, 1);
+      },
+      trim(K) {
+        seams(K, [[0.7, 0.94], [0.68, 1.4], [0.6, 2.0], [0, 2.04]], null); rearDoor(K); vents(K, 0.24, 0.5, 1.5, 3, 0.09); roofScoop(K);
+        if (K.L >= 1) for (const s of [1, -1]) { const x = K.XR(-1) - 0.06, y = (z) => K.roofY(x, z) + 0.055; K.bar([s * x, y(-0.35), -0.35], [s * x, y(-1.8), -1.8], 0.022, K.C.STEEL); for (const z of [-0.35, -1.08, -1.8]) K.bar([s * x, y(z) - 0.06, z], [s * x, y(z), z], 0.022, K.C.DARK); }          // galerie
+      } }),
+    /* Redstone Colt : le gros coupé. Capot long et plat, deux grosses bosses, feux en barres, becquet de malle */
+    tour({ z: [-2.26, 2.26], top: [[-2.26, 0.98], [-1.5, 1.0], [0.4, 0.96], [1.4, 0.93], [2.0, 0.87], [2.26, 0.78]], wid: [[-2.26, 0.87], [-1.35, 0.91], [0, 0.89], [1.35, 0.91], [2.26, 0.85]], cab: [-1.9, -0.92, -0.14, 0.66], yr: 1.38, yrR: 1.34, xr: 0.61, xrR: 0.56, xb: 0.79, xbR: 0.72, q: [0.5, 0.42], head: [0.34, 1.07, -0.5], hs: 0.98, bow: [0.05, 0.03], fl: [0.08, 0.45, 0.7],
+      front(K) {
+        const { BLACK, LITE, CHROME } = K.C; splitter(K, 1.84, 0.11, 0.16, { rod: 0.56 }); mouth(K, [[-0.78, 0.53], [0.78, 0.53], [0.76, 0.72], [-0.76, 0.72]], 5, { one: 1 }); for (const x of [0.48, 0.65]) { lens(K, x, 0.625, 0.07, CHROME, K.face(x, 0.625) + 0.012); lens(K, x, 0.625, 0.056, LITE, K.face(x, 0.625) + 0.03); } mouth(K, [[-0.5, 0.2], [0.5, 0.2], [0.56, 0.38], [-0.56, 0.38]], 4, { one: 1, off: 0.015 }); skin(K, 'nose', [[0.64, 0.22], [0.8, 0.22], [0.8, 0.38], [0.68, 0.38]], BLACK);
+      },
+      rear(K) {
+        const { BLACK, TAIL, DARK } = K.C; rearSkin(K, [[-0.82, 0.68], [0.82, 0.68], [0.81, 0.88], [-0.81, 0.88]], BLACK, 0.006, 1); for (const x of [0.46, 0.59, 0.72]) rearSkin(K, rect(x - 0.045, x + 0.045, 0.7, 0.86), TAIL, 0.014);
+        diffuser(K, 1.4, 0.4, 6, 0.4); pipes(K, [[0.5, 0.38], [0.62, 0.38]], 0.04); const z = -2.08, y = K.deckY(0.4, z) + 0.2; if (K.L < 1) K.box(1.66, 0.05, 0.32, 0, y, z, K.acc, 1); else CarFinish.wing(K.B, 1.66, 0.32, 0.045, 0, y, z, 0.16, K.acc, 1); K.pair(0.024, 0.28, 0.4, 0.84, y - 0.05, z, K.acc, 1); K.pair(0.03, 0.22, 0.12, 0.4, y - 0.1, z + 0.04, DARK, 1);
+      },
+      trim(K) {
+        const { BLACK } = K.C; seams(K, [[0.7, 0.76], [0.68, 1.3], [0.64, 2.02], [0, 2.06]], [[0.6, -1.96], [0.62, -2.18], [0, -2.2]]); vents(K, 0.14, 0.32, 1.1, 2, 0.1); roofScoop(K);
+        for (const s of [1, -1]) { const g = CarFinish.rbox(0.3, 0.07, 1.0, 0.03); K.B.addGeo(g, new THREE.Matrix4().makeRotationX(0.03).setPosition(s * 0.42, K.deckY(0.42, 1.45) + 0.005, 1.45), (x, y, z) => K.paint(x, y, z, 0, 1, 0), 1); }          // les deux bosses du capot
+        skin(K, 'side', [[-1.02, 0.66], [-0.86, 0.66], [-0.86, 0.8], [-1.02, 0.82]], BLACK);
+      } }),
+    /* Valdoro Fournil : la fourgonnette du boulanger (voiture secrète). Une caisse haute, un nez court, un pain sur le toit */
+    tour({ z: [-2.22, 2.18], top: [[-2.22, 1.04], [-1.4, 1.05], [0.7, 1.0], [1.4, 0.94], [1.9, 0.84], [2.18, 0.68]], wid: [[-2.22, 0.88], [-1.35, 0.905], [0, 0.89], [1.35, 0.905], [2.18, 0.8]], cab: [-2.2, -2.12, 0.34, 1.14], yr: 1.7, yrR: 1.7, xr: 0.7, xrR: 0.72, xb: 0.82, xbR: 0.84, q: [0.1, 0.05], bg: [0.34, 0.9], head: [0.36, 1.2, -0.06], hs: 1, bow: [0.14, 0.03], zd: 1.06,
+      front(K) {
+        const { BLACK, LITE, CHROME } = K.C; splitter(K, 1.72, 0.12, 0.12, { rod: 0.46 }); for (const x of [0.6]) { lens(K, x, 0.68, 0.125, CHROME, K.face(x, 0.68) - 0.01); lens(K, x, 0.68, 0.1, LITE, K.face(x, 0.68) + 0.022); } mouth(K, [[-0.34, 0.56], [0.34, 0.56], [0.26, 0.72], [-0.26, 0.72]], 4, { one: 1, col: CHROME }); mouth(K, [[-0.6, 0.2], [0.6, 0.2], [0.52, 0.4], [-0.52, 0.4]], 5, { one: 1 });
+      },
+      rear(K) {
+        const { BLACK, TAIL, DARK } = K.C; rearSkin(K, rect(0.7, 0.84, 0.66, 0.98), BLACK, 0.006); rearSkin(K, rect(0.72, 0.82, 0.68, 0.84), TAIL, 0.014); rearSkin(K, rect(0.72, 0.82, 0.86, 0.96), [1, 0.55, 0.12], 0.014); if (K.L >= 1) { K.bar([0, 0.5, K.z0 - 0.008], [0, 1.02, K.z0 - 0.008], 0.012, BLACK); K.box(0.16, 0.03, 0.03, 0.14, 0.82, K.z0 - 0.02, DARK); }
+        tourRear(K); const y = K.YR(K.rb) + 0.03, z = K.rb - 0.02; if (K.L < 1) K.box(1.4, 0.05, 0.28, 0, y, z, K.acc, 1); else CarFinish.wing(K.B, 1.44, 0.28, 0.04, 0, y, z, 0.16, K.acc, 1);
+      },
+      trim(K) {
+        const { BLACK } = K.C, CROUTE = [0.72, 0.42, 0.16], MIE = [0.93, 0.76, 0.46]; seams(K, [[0.66, 1.2], [0.62, 1.5], [0.5, 1.92], [0, 1.95]], null);
+        for (const s of [1, -1]) if (K.L >= 1) { K.bar([s * (K.side(-1.9, 0.96) + 0.004), 0.96, -1.9], [s * (K.side(-0.3, 0.96) + 0.004), 0.96, -0.3], 0.016, BLACK); K.box(0.02, 0.03, 0.14, s * (K.side(-0.36, 0.86) + 0.006), 0.86, -0.36, K.C.DARK); }          // rail de la porte coulissante
+        const y = K.roofY(0, -0.5) + 0.13, n = K.L >= 3 ? 18 : 8; K.B.addGeo(new THREE.SphereGeometry(0.16, n, K.L >= 3 ? 12 : 6).scale(1, 0.75, 3.1), new THREE.Matrix4().makeTranslation(0, y, -0.55), () => CROUTE, 0); if (K.L >= 1) for (let i = 0; i < 4; i++) K.bar([-0.09, y + 0.1, -0.86 + i * 0.2], [0.09, y + 0.1, -0.78 + i * 0.2], 0.035, MIE); K.box(0.1, 0.1, 0.5, 0, y - 0.1, -0.55, K.C.DARK);          // le pain, et son support
+      } }),
+    /* Ironwood Maraude : le taxi de nuit (voiture secrète). Une berline ronde, des chromes, un damier et une lanterne sur le toit */
+    tour({ z: [-2.26, 2.22], top: [[-2.26, 0.94], [-1.6, 1.01], [0.6, 0.98], [1.4, 0.96], [1.9, 0.9], [2.22, 0.76]], cen: [[-2.26, 0.92], [-1.5, 1.03], [0.7, 1.02], [1.5, 1.0], [2.22, 0.8]], hx: [0.44, 0.2], wid: [[-2.26, 0.82], [-1.35, 0.905], [0, 0.89], [1.35, 0.905], [2.22, 0.8]], cab: [-1.72, -1.1, 0.04, 0.7], yr: 1.48, yrR: 1.44, crown: 0.07, xr: 0.63, xrR: 0.59, xb: 0.79, xbR: 0.74, q: [0.34, 0.34], fl: [0.08, 0.46], head: [0.34, 1.14, -0.34], hs: 0.98, bow: [0.1, 0.07],
+      front(K) {
+        const { LITE, CHROME, DARK } = K.C; for (const x of [0.62]) { lens(K, x, 0.7, 0.12, CHROME, K.face(x, 0.7) - 0.005); lens(K, x, 0.7, 0.098, LITE, K.face(x, 0.7) + 0.022); } mouth(K, [[-0.44, 0.5], [0.44, 0.5], [0.4, 0.72], [-0.4, 0.72]], 6, { one: 1, col: CHROME }); K.box(1.66, 0.1, 0.08, 0, 0.4, K.z1 + 0.04, CHROME, 2); K.pair(0.05, 0.18, 0.06, 0.3, 0.42, K.z1 + 0.07, CHROME, 2); splitter(K, 1.7, 0.12, 0.1, {}); K.box(1.4, 0.14, 0.03, 0, 0.26, K.z1 - 0.03, DARK, 2);
+      },
+      rear(K) {
+        const { TAIL, DARK, CHROME } = K.C; for (const s of [1, -1]) { K.cyl(0.085, 0.05, s * 0.64, 0.74, K.z0 + 0.01, CHROME, 'z', K.L >= 3 ? 20 : 8); K.cyl(0.066, 0.03, s * 0.64, 0.74, K.z0 - 0.02, TAIL, 'z', K.L >= 3 ? 20 : 8); } K.box(1.66, 0.1, 0.08, 0, 0.48, K.z0 - 0.04, CHROME); rearSkin(K, rect(-0.26, 0.26, 0.6, 0.71), DARK, 0.008, 1);
+        tourRear(K); lip(K, 1.4, 0.1);
+      },
+      trim(K) {
+        const { BLACK } = K.C, JAUNE = [1, 0.84, 0.3]; seams(K, [[0.56, 0.84], [0.54, 1.4], [0.46, 1.9], [0, 1.94]], [[0.5, -1.8], [0.5, -2.1], [0, -2.14]]); rearDoor(K);
+        const n = K.L >= 2 ? 14 : 7, a = 0.92, b = -0.86, h = 0.055; if (K.L >= 1) for (let i = 0; i < n; i++) for (const r of [0, 1]) { const z0 = K.sp(a, b, i / n), z1 = K.sp(a, b, (i + 1) / n), y = 0.62 + r * h; skin(K, 'side', rect(z1, z0, y, y + h), (i + r) % 2 ? BLACK : [0.95, 0.95, 0.93], { n: 1, off: 0.007 }); }          // le damier
+        const z = -0.42, y = K.roofY(0, z); K.box(0.52, 0.03, 0.24, 0, y + 0.015, z, K.C.DARK); K.box(0.46, 0.15, 0.16, 0, y + 0.1, z, JAUNE); K.box(0.3, 0.05, 0.166, 0, y + 0.1, z, BLACK);          // la lanterne
+      } })
   ];
 
   /* ---------- camions : pick-up de course, cabine courte, benne bâchée ---------- */
@@ -246,5 +302,5 @@ const Fermees = (() => {
   const ALL = { gt: GT, tour: TOUR, truck: TRUCK };
   const has = (kind) => !!ALL[kind];
   const build = (kind, bodyHex, accentHex, lv) => { const a = ALL[kind]; return StockCar.shell(a[clamp((lv && lv.mdl) | 0, 0, a.length - 1)], bodyHex, accentHex, lv); };
-  return { has, build, ALL, T: { skin, rect, lens, mouth, almond, roundLamp, splitter, diffuser, swan, seams, vents, rearSkin, pipes, sidePipe, lip, bed, cabSeam, gate, rearDoor, roofScoop } };          // T : outils de détail, pour les autres fichiers, qui ajoutent aussi leurs voitures à ALL (05w-endurance.js, 05x-terre-fermees.js)
+  return { has, build, ALL, T: { skin, rect, lens, mouth, almond, roundLamp, splitter, diffuser, swan, seams, vents, rearSkin, pipes, sidePipe, lip, bed, cabSeam, gate, rearDoor, roofScoop, tour, tourRear } };          // T : outils de détail, pour les autres fichiers, qui ajoutent aussi leurs voitures à ALL (05w-endurance.js, 05x-terre-fermees.js)
 })();
