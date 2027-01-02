@@ -72,6 +72,9 @@ const Panneaux = (() => {
       else if (nx > 0.5 && ax > 0.8 * hw && y > r * 1.1 && y < 0.78 * yT) { if (z > zf - 0.5 && z < z1 - 0.24) id = x > 0 ? PART.wingL : PART.wingR; else if (z > -0.72 && z < zf - 0.52) id = x > 0 ? PART.doorL : PART.doorR; }
       if (id) o[i] = o[i + 1] = o[i + 2] = id;
     }
+    /* un carreau fait deux triangles qui se suivent (même premier sommet, une diagonale commune) : ils vont ensemble, le bord du panneau est droit */
+    const eq = (a, b) => Math.abs(R[a * 3] - R[b * 3]) + Math.abs(R[a * 3 + 1] - R[b * 3 + 1]) + Math.abs(R[a * 3 + 2] - R[b * 3 + 2]) < 1e-5;
+    for (let i = 0; i + 5 < n; i += 3) if (eq(i, i + 3) && (eq(i + 1, i + 4) || eq(i + 1, i + 5) || eq(i + 2, i + 4) || eq(i + 2, i + 5))) { const id = o[i] || o[i + 3]; if (o[i] !== o[i + 3] && !(part && (part[i] || part[i + 3]))) o[i] = o[i + 1] = o[i + 2] = o[i + 3] = o[i + 4] = o[i + 5] = id; i += 3; }
     return o;
   }
   /* sous la tôle arrachée : le creux noir, 5 cm plus loin, avec la bosse que la tôle avait déjà. Sans toucher aux glaces ni aux roues */
