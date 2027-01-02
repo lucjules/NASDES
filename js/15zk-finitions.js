@@ -299,8 +299,10 @@ const Loader = (() => {
     const p = this.player;
     if (prev === 'grid' && R.state === 'grid' && R.t < 0.1 && freeStart(this) && this.startMode === 'flag' && !this._fsSaid) { this._fsSaid = true; this[(this.root.meta.cnt.races || 0) < 3 ? 'toast' : 'detail'](T('Départ au drapeau : attends qu\'il s\'abaisse, un faux départ est pénalisé'), 2600); }
     if (R.state !== 'grid') this._fsSaid = false;
-    if (prev !== 'green' && R.state === 'green' && !R.formation && !this.derby && Starts.arrested(this.startMode) && !this._aiStartDone) { this._aiStartDone = true; for (const c of this.cars) { if (c === p || c.absent || c.gone || c.out) continue; const r = this.rand(); if (r < 0.012) { Rules.penalize(this, c, 'jump', { k: Rules.PEN.jump }); this.detail(T('Faux départ de {n} : pénalité', { n: c.name }), 2600); } else if (r < 0.03) { c.hold = true; c._stallT = 1.4 + this.rand(); this.detail(T('{n} a calé au départ !', { n: c.name }), 2600); } } }          // A19/A20 : les IA aussi peuvent rater leur départ (rare, graine de la course)
-    if (R.state === 'grid') this._aiStartDone = false;
+    if (prev !== 'green' && R.state === 'green' && !R.formation && !this.derby && Starts.arrested(this.startMode) && !this._aiStartDone) { this._aiStartDone = true; const dit = this._depDit = []; for (const c of this.cars) { if (c === p || c.absent || c.gone || c.out) continue; const r = this.rand(); if (r < 0.012) { Rules.penalize(this, c, 'jump', { k: Rules.PEN.jump }); dit.push(T('Faux départ de {n} : pénalité', { n: c.name })); } else if (r < 0.03) { c.hold = true; c._stallT = 1.4 + this.rand(); dit.push(T('{n} a calé au départ !', { n: c.name })); } } }          // A19/A20 : les IA aussi peuvent rater leur départ (rare, graine de la course)
+    if (R.state === 'grid') { this._aiStartDone = false; this._depDit = null; this._depT = 0; }
+    /* ces nouvelles attendent 3 s : au départ, les feux sont encore affichés et on regarde la route, pas un message (en 640 × 360, il n'avait même pas de place) */
+    if (this._depDit && this._depDit.length && R.state === 'green' && (this._depT = (this._depT || 0) + dt) > 3) { this._depT = 0.2; this.detail(this._depDit.shift(), 2600); }
     if (prev !== 'green' && R.state === 'green' && p && p._jump) {
       const d = p._jumpD || 0; p._jump = false;
       if (d > 6 && p._gs != null) { p.place(p._gs, p._glat); p.dist = p._gd; p.prevS = p.pj.s; p.vx = p.vz = 0; }          // A19 : au-delà de 6 m, remis sur sa place, l'avance ne se garde pas
