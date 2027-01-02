@@ -30,7 +30,7 @@ Code : `js/10-ai.js`, règles dans `js/15c-rules.js`. Bancs : `tools/audit/attaq
 ## Mesures (2 janvier 2027)
 | Mesure | Résultat |
 |---|---|
-| Voiture 3,5 % plus rapide, passe en 2 minutes | 26 duels sur 32 (81 %), huit catégories |
+| Voiture 3,5 % plus rapide, passe en 2 minutes | 41 duels sur 48 (85 %), huit catégories |
 | Courses avec un pilote humain simulé | 64, aucun choc de 8 m/s ou plus par l'arrière |
 | Coup volontaire | 6 sur 6 punis et annoncés, 3,3 m/s au plus |
 
@@ -38,5 +38,5 @@ Le pilote simulé lève le pied et freine au hasard. Un choc par l'arrière comp
 
 ## Limites
 - Un joueur parfait, à peine plus lent, qui ne laisse jamais de place, reste presque impossible à passer.
-- Le karting est la catégorie où les duels échouent le plus.
+- Le Grand Prix est la catégorie où les duels échouent le plus (3 réussis sur 6).
 - Les chiffres varient d'une graine à l'autre : comparer trois graines au moins.

@@ -8,7 +8,7 @@
    B. course : plateau complet ; rythme moyen (distance parcourue, de 30 s après le départ à la fin) rapporté au tour seul en piste d'un pilote moyen,
       dépassements, chocs entre voitures (dont forts, 10 m/s et plus), murs, hors-piste, abandons.
    Usage : node tools/audit/attaque.js [--pairs=gt:road,…] [--seeds=1,2,3] [--sec=150] [--skip=A,B,C] [--skill=50] [--phys=0] [--root=autre exemplaire du jeu]
-   Sortie 1 si : erreur de page ; moins de 60 % des duels gagnés en 120 s (refonte 2027 : 26 sur 32 mesurés, objectif 80 % ; la marge évite les échecs au hasard) ; plus de 1 choc fort par course en moyenne ; un choc fort (10 m/s) où l'IA te percute
+   Sortie 1 si : erreur de page ; moins de 70 % des duels gagnés en 120 s (refonte 2027 : 41 sur 48 mesurés, objectif 80 % ; la marge évite les échecs au hasard) ; plus de 1 choc fort par course en moyenne ; un choc fort (10 m/s) où l'IA te percute
    par l'arrière dans un duel (si elle est passée et que ce pilote aveugle lui rentre dedans, ce n'est pas sa faute). */
 const path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -32,7 +32,8 @@ function duel([d, t, seed, skill, phys, lent, blind, trace]) {
   R.state = 'green'; R.flag = 'green'; R.t = 999; R.goTime = 0; R.greenTime = G.time - 100; R.rsT = 0; R.laps = 99;
   CatchUp.base = null;          // sans l'aide « Rattrapage », qui rendait au joueur la vitesse retirée ci-dessous
   Object.assign(b.P, a.P); a.P.vMax *= 1 - (1 - lent) / 2;
-  const s0 = T.wrap(T.total * (0.13 + 0.29 * seed));
+  a.ai.strat = b.ai.strat = null; a.ai.lineK = b.ai.lineK; a.fuel = b.fuel; a.comp = b.comp; a.ai.lOff = b.ai.lOff;          // vraiment identiques : avant, celle de derrière pouvait économiser son essence toute la course
+  let s0 = T.wrap(T.total * (0.13 + 0.29 * seed)); for (let n = 0, ok = false; !ok && n < 60; n++) { ok = true; for (let d = 0; d <= 160; d += 10) if (Math.abs(T.curvAt(s0 + d)) > 1 / 400) ok = false; if (!ok && T.R1 < 200 && n < 59) s0 = T.wrap(s0 + 15); }          // posées en ligne droite : lancées à 170 km/h devant une épingle, elles partaient dans le décor
   [a, b].forEach((c, i) => { c.ai.skill = 0.6; c.ai.aggr = 0.55; c.ai.trait = null; c.ai.cool = 0; c.ai.react = 0; c.ai.lapK = i ? 1 : lent; const s = T.wrap(s0 + (i ? 0 : 25)), f = T.frame(s, {}); c.place(s, 0); c.prevS = c.pj.s; const v = c.P.vMax * 0.5; c.vx = Math.sin(f.th) * v; c.vz = Math.cos(f.th) * v; });
   let hit = 0, tail = 0, ahead = 0, pass = -1, gap = -25, pa = a.pj.s, pb = b.pj.s; const pi = G.processImpacts;
   G.processImpacts = function (dt) { for (const ev of Impacts) if (ev.b) { hit = Math.max(hit, ev.vn); if (gap < -3) tail = Math.max(tail, ev.vn); } return pi.call(this, dt); };
@@ -97,7 +98,7 @@ function humain([d, t, seed, skill, phys, sec, trace]) {
       console.log('course ' + d + ':' + t + ' · seule ' + m('solo', 2) + ' s · en course : 1re +' + m('first', 1) + ' %, médiane +' + m('med', 1) + ' % · neutralisé ' + m('yT') + ' s · dépassements ' + m('pass') + ' · chocs ' + m('cc', 1) + ' (forts ' + m('hard', 1) + ') · murs ' + m('wall', 1) + ' · hors piste ' + m('off', 1) + ' s · abandons ' + m('outs', 1));
     }
   }
-  const bad = []; if (tailD.length) bad.push('gros chocs par l\'arrière contre toi : ' + tailD.length + ' en ' + nH + ' courses'); if (errs.length) bad.push('erreurs de page : ' + errs[0]); if (nD && won < 0.6 * nD) bad.push('duels gagnés : ' + won + ' sur ' + nD); if (pl >= 10) bad.push('choc fort par l\'arrière contre le joueur : ' + pl); if (nR && hard > nR) bad.push('chocs forts : ' + hard + ' en ' + nR + ' courses');
+  const bad = []; if (tailD.length) bad.push('gros chocs par l\'arrière contre toi : ' + tailD.length + ' en ' + nH + ' courses'); if (errs.length) bad.push('erreurs de page : ' + errs[0]); if (nD && won < 0.7 * nD) bad.push('duels gagnés : ' + won + ' sur ' + nD); if (pl >= 10) bad.push('choc fort par l\'arrière contre le joueur : ' + pl); if (nR && hard > nR) bad.push('chocs forts : ' + hard + ' en ' + nR + ' courses');
   console.log(bad.length ? 'ÉCHEC ' + bad.join(' · ') : 'ok    duels gagnés ' + won + '/' + nD + ' · chocs forts ' + hard + ' en ' + nR + ' courses · plus fort choc par l\'arrière contre toi : ' + pl);
   await br.close(); L.close(); process.exit(bad.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

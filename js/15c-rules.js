@@ -228,7 +228,8 @@ const Rules = {
     const ld = G.order.find((x) => !x.gone && !x.out && !x.absent);          // phase « leader » : voitures dans le tour du leader
     return !ld || c.dist > ld.dist - Track.total * 0.9;
   },
-  /* phases des stands + dépassements IA sous neutralisation (le joueur est jugé par Incidents.passCheck) */
+  /* phases des stands + dépassements IA sous neutralisation (le joueur est jugé par Incidents.passCheck). Refonte 2027 : une voiture passée par les stands
+     ou déjà renvoyée en queue ne compte plus ; avant, toutes celles de derrière étaient « passées devant elle » et punies l'une après l'autre */
   cautionStep(G, dt) {
     const R = G.race; if (R.flag !== 'yellow' || !R._frozen) return;
     if (R._pitPhase === 'closed' && G.time >= R._pitLeadAt) { R._pitPhase = 'lead'; G.detail(T('Stands ouverts pour les voitures dans le tour du leader'), 3000); }
@@ -238,10 +239,10 @@ const Rules = {
     const byId = {}; for (const c of G.cars) byId[c.id] = c;
     for (let i = 1; i < R._frozen.length; i++) {
       const c = byId[R._frozen[i]]; if (!c || c === G.player || c.gone || c.out || c.pit || c._ypDone) continue;
-      let f = null; for (let k = i - 1; k >= 0; k--) { const o = byId[R._frozen[k]]; if (o && !o.gone && !o.out && !o.pit && Math.hypot(o.vx, o.vz) > 9 && o.dmg < 70) { f = o; break; } }
+      let f = null; for (let k = i - 1; k >= 0; k--) { const o = byId[R._frozen[k]]; if (o && !o.gone && !o.out && !o.pit && !o._ypDone && !(R._pitCaution && R._pitCaution.has(o.id)) && Math.hypot(o.vx, o.vz) > 9 && o.dmg < 70) { f = o; break; } }
       if (f && c.dist > f.dist + 7) {
         c._ypT = (c._ypT || 0) + dt;
-        const cap = CFG.race.paceSpeed * 0.78; if (!c.capV || cap < c.capV) c.capV = cap;          // elle lève le pied pour rendre la place
+        const cap = CFG.race.paceSpeed * 0.6; if (!c.capV || cap < c.capV) c.capV = cap;          // elle lève le pied pour rendre la place (à 0,78, elle roulait comme la file et ne la rendait jamais)
         if (c._ypT > 6) { c._ypDone = true; c._ypT = 0; this.penalize(G, c, 'yellow'); G.detail(T('Dépassement sous neutralisation : {n} relancera en queue de file', { n: c.name }), 3000); }
       } else c._ypT = Math.max(0, (c._ypT || 0) - dt);
     }

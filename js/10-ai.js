@@ -163,7 +163,7 @@ const AI = (() => {
          elle, même volant compensé (plus bas), la voiture ne tourne qu'à (1 − |pull|)^1,25 de sa rotation maximale ; on y prévoit moins
          d'adhérence (5 % de marge sur ce que les pneus laissent). Avant : prévue comme une voiture saine, elle partait large */
       const pK = pl && T.curvAt(s + d) * pl < 0 ? Math.min(1, 1.05 * Math.pow(1 - Math.min(0.5, Math.abs(pl)), 1.25)) : 1;
-      LM[i] = cornerSpeed(Math.min(kLine, bD > 0 && d <= bD ? 0.99 : 9) * (ai.outP ? 0.95 : ai.closeP ? 0.975 : 1) * (1 - 0.03 * eO), gb * pK, a, rr); QG[i] = Math.abs(qN) / (gb * pK);          // QG · v² / aeroF : part de l'adhérence latérale prise par le virage à cette vitesse (courbure à ce point, sans la fenêtre de 20 m de la vitesse limite)
+      LM[i] = cornerSpeed(Math.min(kLine, bD > 0 && d <= bD ? 0.99 : 9) * (ai.outP && !finesse(car) ? 0.965 : ai.closeP ? 0.975 : 1) * (1 - 0.03 * eO), gb * pK, a, rr); QG[i] = Math.abs(qN) / (gb * pK);          // QG · v² / aeroF : part de l'adhérence latérale prise par le virage à cette vitesse (courbure à ce point, sans la fenêtre de 20 m de la vitesse limite)
     }
     /* audit 8 (lot A) : passe arrière, du plus loin au plus près. Freiner en tournant prend de l'adhérence latérale (ellipse, 05-car.js :
        sqrt(1 − 0,45·frein²)) : là où le virage a déjà commencé, le freinage possible baisse. Avant : freinage plein jusqu'au sommet, prévu
@@ -343,7 +343,7 @@ const AI = (() => {
     else if (ai.mode === 'pass') {
       ai.passT += dt;
       const tg = ai.passTarget, dsT = tg ? T.wrapDelta(tg.pj.s, pj.s) : -99, LL = tg ? car.hl + tg.hl : 5, road = smart() && !hazard;
-      let stop = !tg || tg.gone || dsT < -(road ? LL + 2 : 10) || (dsT > 50 && !(wreck && tg === threat)) || ai.passT > 12 || (zy && !hazard);          // doublée, échappée, trop long ; audit 8 (lot E) : sauf pour éviter un danger (épave vue à 110 m)
+      let stop = !tg || tg.gone || dsT < -(road ? LL + 2 : 10) || (dsT > 50 && !(wreck && tg === threat)) || ai.passT > 12 || ((zy || yellow) && !hazard && !plante);          // doublée, échappée, trop long ; audit 8 (lot E) : sauf pour éviter un danger (épave vue à 110 m) ; refonte 2027 : neutralisation : une attaque lancée s'arrête là
       if (!stop && road) {
         /* refonte 2027 (fil 1.2) : renoncer tôt et à peu de frais. Au point de braquage, il faut être assez à sa hauteur (la moitié de la voiture,
            les deux tiers contre le joueur) ; sinon la corde est à elle et je me range derrière. En ligne droite, je renonce si je ne gagne plus rien */
