@@ -117,7 +117,7 @@ Object.assign(Game, {
     const cup = this.careerSide && this.careerSide.kind === 'cup'; if (cup) this.cupSwap(true);
     ss.call(this); if (cup) this.cupSwap(false);
     const cs = this.careerSide, cr = this.root.career; if (!cs || !cr || !cr.started) return;
-    const r = this.report && this.report.special, medal = r ? r.medal || 0 : 0;
+    const r = this.report && this.report.special, medal = r ? Math.min(3, r.medal || 0) : 0;
     if (cs.kind === 'cup' && r && r.cup && r.cup.done) { const m = Argent.round([0, 6000, 3500, 2000, 1000][Math.min(4, r.cup.me || 4)] * ecoOf(cr)); cr.money += m; cr.cupOffer = null; cr.cup = null; Career2.mail(cr, 'Coupe d\'intersaison', 'Fin de la coupe', 'Tu termines {r} de la coupe : prime de {m}.', { r: ord(r.cup.me), m: fmtMoney(m) }); if (r) r.careerPrize = m; }
     this.persist();
   };

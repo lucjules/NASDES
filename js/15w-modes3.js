@@ -428,7 +428,7 @@ Object.assign(Game, {
     st.call(this);
     if (sp && sp.id === 'ta' && sp.week != null && this.report && this.report.special) {          // chrono de la semaine
       const W = Week.state(meta), best = isFinite(p.bestLap) ? p.bestLap : 0, c = Week.make(W.w).list[0];
-      if (best && c.track === sp.track) { W.n++; if (!W.tt || best < W.tt) W.tt = Math.round(best * 100) / 100; const m = ttMedal(W.tt, c.track, c.cat); if (m > W.m[0]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[0] = m; }
+      if (best && c.track === sp.track) { W.n++; if (!W.tt || best < W.tt) W.tt = Math.round(best * 100) / 100; const m = Math.min(3, ttMedal(W.tt, c.track, c.cat)); if (m > W.m[0]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[0] = m; }
         if (W.tt) W.proof[0] = { m, kind: 'tt', tt: W.tt, cat: c.cat, track: c.track }; }          /* C46 v7 */
       this.report.special.week = { i: 0, name: c.name, m: W.m.slice() }; this.report.special.medal = W.m[0]; this.persist();
       if (ACH.find((x) => x.id === 'week_gold').ok(meta)) this.m3Award('week_gold');

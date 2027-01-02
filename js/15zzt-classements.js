@@ -60,7 +60,7 @@ const Boards = {
     const q0 = pp[0], c0 = list[0];
     if (q0 && q0.kind === 'tt' && q0.cat === c0.cat && q0.track === c0.track && q0.tt > 0 && Math.abs((+tt || 0) - q0.tt) < 0.011) {
       out.tt = Math.round(q0.tt * 100) / 100;
-      out.m[0] = Math.min(clamp(mm[0] | 0, 0, 3), ttMedal(out.tt, c0.track, c0.cat));
+      out.m[0] = Math.min(clamp(mm[0] | 0, 0, 3), ttMedal(out.tt, c0.track, c0.cat), 3);
       if (out.m[0] > 0 || out.tt > 0) out.proof[0] = { m: out.m[0], kind: 'tt', tt: out.tt, cat: c0.cat, track: c0.track };
       if (!out.m[0]) out.proof[0] = out.tt > 0 ? out.proof[0] : null;
     }
