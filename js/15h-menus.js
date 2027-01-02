@@ -360,7 +360,7 @@ Object.assign(Game, {
   benchDue() { return !Save.opt.autoLv && !this.netRun && !this._benchBusy && !/[?&]fixedres=1/.test(location.search); },
   async benchFirst() {
     await this.runBench(false);
-    if (this.worldLevel !== this.sceneryLevel()) { this.setTrack(Track.id); PitPaint.paint(this); Vif.start(this); }          // décor du niveau retenu
+    if (this.worldLevel !== this.sceneryLevel()) this.refaitDecor();          // décor du niveau retenu
   },
   /* état hors ligne / voix, rempli après le rendu (lectures asynchrones du cache) */
   async pwaEtatMaj() {

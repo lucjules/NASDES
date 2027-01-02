@@ -127,9 +127,9 @@ Object.assign(Game, {
     if (p._paintSig === sig) return; p._paintSig = sig;
     p.color = body; p.accent = acc; p.num = this.carNum(p); p.fxPal = null;
     if (this.fond) {          // derrière un menu : le garage construit sa propre voiture, d'après ce qui suit ; celle de la course attend le lancement (Game.prepare)
-      const k = p.kind || 'stock'; p.vide = true; p.kind = k; p.mdl = lv && lv.mdl != null ? Modeles.any(k, lv.mdl) : Modeles.forCar(k, p, this); p.livery = lv || null; p.spo = Marques.car(p); setVehDim(p, k); return;
+      const k = p.kind || 'stock'; p.vide = true; p.attend = null; p.kind = k; p.mdl = lv && lv.mdl != null ? Modeles.any(k, lv.mdl) : Modeles.forCar(k, p, this); p.livery = lv || null; p.spo = Marques.car(p); setVehDim(p, k); return;
     }
-    p.vide = false; rebuildCar(p, p.kind || 'stock', lv); if (Look.level >= 0) Look.reapply(this);
+    rebuildCar(p, p.kind || 'stock', lv); if (Look.level >= 0) Look.reapply(this);
     if (typeof PitPaint !== 'undefined') PitPaint.paint(this);          // la boîte du joueur prend sa nouvelle couleur
   },
 

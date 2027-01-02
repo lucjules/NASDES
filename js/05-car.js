@@ -143,7 +143,7 @@ class Car {
     this.y = 0; this.vp = this.vb = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
     this.pivot = new THREE.Group(); this.pivot.rotation.order = 'YXZ'; this.group.add(this.pivot);
-    this.vide = !!opts.vide;          // carrosserie construite plus tard (Game.habille)
+    this.vide = !!opts.vide || !Paquets.pret('caisse');          // carrosserie construite plus tard (Game.habille, rebuildCar)
     if (this.vide) this.geo = carVide(); else { CarFinish.begin('stock', this.comp); try { this.geo = CarFinish.prep(buildCarGeometry(this.color, this.accent)); } finally { CarFinish.end(); } }
     this.restPos = this.geo.attributes.position.array.slice(); this.baseCol = this.geo.attributes.color.array.slice();
     this.dentAmt = new Float32Array(this.geo.attributes.position.count);

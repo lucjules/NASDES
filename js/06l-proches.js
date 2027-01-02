@@ -36,13 +36,13 @@ const Proches = (() => {
     h.visible = true; s.hat = h;
   }
   /* ---------- la pose d'un Fig (angles, mains tenues) → celle du corps ---------- */
-  const croises = Perso.GESTES.bras_croises(0, { id: 0, look: {} }, {});
+  let croises = null;
   function bras(o, sg, H, a, e) {
     if (H) {          // la main va sur l'objet
       const dx = H[0] - o.x, dy = H[1] - (o.y || 0), dz = H[2] - o.z, c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), x = dx * c - dz * s, z = dx * s + dz * c, ln = o.lean || 0, sy = (o.hip == null ? 0.86 : o.hip) + 0.6 * Math.cos(ln), sz = 0.6 * Math.sin(ln); d1.set(x - sg * 0.2, dy - sy, z - sz).normalize(); const f = [d1.x * sg, d1.y + 0.25, d1.z + 0.15];
       return { r: 'r', k: 1, palm: 1, t: [x * sg, dy, z], f, n: [-0.8, -0.5, 0.1], g: 'tient', p: [0.6, -0.75, -0.5], but: [x, dy, z] };
     }
-    if (a === -0.35 && e === 1.5) return croises[sg > 0 ? 'aL' : 'aR'];          // ce que Fig dessine pour « bras croisés »
+    if (a === -0.35 && e === 1.5) return (croises = croises || Perso.GESTES.bras_croises(0, { id: 0, look: {} }, {}))[sg > 0 ? 'aL' : 'aR'];          // ce que Fig dessine pour « bras croisés »
     const el = e != null ? e : 0.22 + Math.max(0, -a - 0.4) * 0.35 + Math.max(0, a) * 0.25, ou = o.out || 0.08, y = -0.3 * Math.cos(a) - 0.27 * Math.cos(a - el), z = -0.3 * Math.sin(a) - 0.27 * Math.sin(a - el), k = 0.57;
     return { t: [(-y * Math.sin(ou) + 0.02) / k, y * Math.cos(ou) / k, z / k + 0.03], g: el > 0.8 || Math.abs(a) > 0.9 ? 'large' : 'repos', p: [0.5, -0.45, -0.8] };
   }

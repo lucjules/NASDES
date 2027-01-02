@@ -214,8 +214,8 @@ const Game = {
   prepare(seed) { this._fond = true; try { this.startRace(seed); } finally { this._fond = false; } this.race.state = 'menu'; },
   /* la carrosserie d'un adversaire ; derrière un menu, on note seulement qu'elle reste à faire */
   habille(c, kind) {
-    if (!this.fond) { c.vide = false; rebuildCar(c, kind); return; }
-    c.vide = true; c.kind = kind; c.mdl = Modeles.forCar(kind, c, this); c.lod = CarLOD.of(c); setVehDim(c, kind);
+    if (!this.fond) { rebuildCar(c, kind); return; }
+    c.vide = true; c.attend = null; c.kind = kind; c.mdl = Modeles.forCar(kind, c, this); c.lod = CarLOD.of(c); setVehDim(c, kind);
   },
   /* la piste va se voir alors que la course n'était que préparée (course simulée, rediffusion) : on finit le travail */
   complete() {
@@ -384,10 +384,16 @@ const Game = {
     if (this.fond) { this.worldLevel = null; MiniMap.init(); this.applyScene(Salles.sky(this.raceSky())); return true; }          // derrière un menu : le décor sera construit au lancement
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
-    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); if (!PaceCar.car) PaceCar.init(this.scene); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); if (!PaceCar.car) PaceCar.init(this.scene); this.salleTard(); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
     MiniMap.init(); ChaseCam.snap(); this.applyScene(Salles.sky(this.raceSky()));          // une salle a son éclairage (05sb-salles.js)
     return true;
   },
+  /* la serre et le hangar ont leur fichier (00a-paquets.js) : s'il arrive après la piste, le décor est refait avec lui */
+  salleTard() {
+    const id = Track.id; if (!Paquets.SALLES.includes(Track.lieuId) || Paquets.pret('salles')) return;
+    Paquets.charge('salles').then(() => { if (Track.id === id && !this.fond) this.refaitDecor(); });
+  },
+  refaitDecor() { this.worldLevel = null; this.setTrack(Track.id); PitPaint.paint(this); Vif.start(this); },
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
   },
@@ -884,7 +890,10 @@ const Game = {
     IN.sens = SENS[o.sens]; IN.dead = DEADZ[o.dead]; IN.ret = RETS[o.ret]; IN.curve = kc[0]; IN.speedK = kc[1]; IN.padK = PADK[o.padk]; IN.tiltRange = TILTK[o.tiltk]; IN.tiltInv = !!o.tiltinv;
     Input.setTilt(o.scheme === 4);
     const lg = o.lang === 2 ? 'en' : o.lang === 1 ? 'fr' : detectLang();
-    if (lg !== I18N.lang) { setLang(lg); this.relang(); }
+    if (lg !== I18N.lang) {
+      const va = () => { setLang(lg); this.relang(); }; this._lg = lg;
+      if (lg === 'en' && !Paquets.pret('en')) chargeAnglais().then(() => { if (this._lg === 'en') va(); }); else va();
+    }
     Assist.level = o.assist; Assist.brake = o.brakeA; this.player.esp = o.esp | 0; this.player.absOff = !o.abs; this.player.tcOff = 2 - o.tc; this.player.manual = o.gearbox === 1;          // lot B : aide de stabilité
     Sound.setMix({ eng: volOf(o.veng), fx: volOf(o.vfx), mus: volOf(o.vmus, 60) });
     const B = document.body, st = document.documentElement.style;
@@ -1828,7 +1837,7 @@ const Game = {
   render() {
     if (this.careersOpen || this.settingsOpen || (this.quickOpen && !this.qStage())) return;           // écrans opaques : inutile de dessiner la scène en dessous
     if (this.fond && (this.race.state !== 'menu' || Podium.scene || Photo.on || Replay.on.v)) this.complete();          // résultats d'une course simulée, rediffusion : la piste se voit
-    if (!this.fond) for (const c of this.cars) if (c.vide && !c.absent) this.habille(c, c.kind || 'stock');          // une voiture absente au départ revient (duo, rediffusion, podium)
+    if (!this.fond) for (const c of this.cars) if (c.vide && !c.attend && !c.absent) this.habille(c, c.kind || 'stock');          // une voiture absente au départ revient (duo, rediffusion, podium)
     const cam = this.camera, p = this.player; Miroir.regle(!!Track.def.flip && !Showroom.montre(this));          // version en miroir : l'image est retournée (02c-miroir.js)
     if (Podium.scene) Podium.frame(cam); else if (Photo.on) Photo.apply(cam); else Vues.frame();
     this.sky.position.copy(cam.position);

@@ -56,6 +56,7 @@ async function tryOpen(br, q, opts) {
   try {
     await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'domcontentloaded', timeout: lim });          // pas 'load' : une ressource lente (voix, SW) bloquait des bancs alors que le jeu était prêt (vérifié juste après)          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
     await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 120000 });
+    if (opts.paquets !== 0) await page.evaluate(() => (typeof Paquets !== 'undefined' ? Paquets.tout() : 0));          // tous les fichiers à la demande d'un coup (00a-paquets.js) ; paquets: 0 pour juger leur arrivée (demarrage.js)
     if (!opts.defauts) await page.evaluate(([O, Q, save]) => {
       const G = window.NASDES.Game, o = G.profile && G.profile.opt, d = save ? JSON.parse(save) : {};
       if (o && !save) Object.assign(o, O);

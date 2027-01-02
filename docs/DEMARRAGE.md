@@ -21,6 +21,28 @@ sécurité, les reflets, les textures du sol relues par la carte graphique, puis
 - **Auto vise 60 images par seconde** : il baisse aussi d'un niveau quand la cadence reste sous 85 % de la cible alors que la netteté a déjà baissé
   d'un quart. Un niveau choisi à la main ne bouge pas.
 
+## Fichiers chargés à la demande (js/00a-paquets.js)
+
+Le jeu chargeait ses 255 fichiers de code à chaque démarrage. 26 d'entre eux (1,6 Mo sur 7,6) n'arrivent plus que quand ils servent :
+
+| Paquets | Quand |
+|---|---|
+| carrosseries : `caisse`, `kart`, `mono`, `terre`, `lourds`, `fermees`, `endurance`, `rallycross`, `epoques`, `epoquesF1` | une voiture de cette sorte est montrée au garage ou prend le départ |
+| arrivées : `fete` et l'un de `circuit`, `routes`, `ovales`, `pistes`, `spectacle` ; `grilles`, `gestes` | la course de ce sport |
+| `salles` | la serre ou le hangar |
+| `lieux` | une discussion de la carrière |
+| `en` | le jeu est en anglais |
+
+- `rebuildCar` demande lui-même la forme qui manque : la voiture reste vide (`car.vide`, `car.attend`) puis se construit dès que le fichier est là.
+- Le garage garde l'ancienne voiture à l'écran jusqu'à ce que la nouvelle soit prête.
+- L'écran de chargement d'une course attend les paquets demandés (20 secondes au plus). La course préparée au menu les demande en fond.
+- Le réseau coupe : le fichier est redemandé, de moins en moins souvent. Hors ligne, tout est déjà dans la copie du jeu (`sw.js`).
+- Les noms des voitures d'époque sont dans `05s-modeles.js` ; seules leurs formes arrivent après.
+
+**Ajouter un fichier à la demande** : une ligne dans `LISTE` (00a-paquets.js), une dans `sw.js`, aucune dans `index.html`. Il ne doit ni entourer ni
+remplacer une fonction d'un autre fichier. Qui s'en sert teste `Paquets.pret()`, sinon `Paquets.charge()`. Banc : `demarrage.js`.
+Les autres bancs chargent tout dès l'ouverture (`lib.js`).
+
 ## Mesures
 
 Rendu logiciel (sans carte graphique), même machine, du clic à la première image du menu.
@@ -29,7 +51,8 @@ Rendu logiciel (sans carte graphique), même machine, du clic à la première im
 |---|---|---|
 | Réseau local | 4,7 s | 0,9 s |
 | Téléphone simulé (processeur ralenti 4 fois, réseau local) | 16,0 s | 3,9 s |
-| Téléphone simulé, réseau 9 Mb/s | 16,7 s | 7,0 s |
+| Téléphone simulé, réseau 9 Mb/s | 16,7 s | 5,5 s |
+| Téléchargé pour arriver au menu | 3,15 Mo | 2,67 Mo |
 | Mémoire du jeu au menu | 270 Mo | 40 Mo |
 
 La première course se lance en 2 à 3 s (avant : environ 2 s, mais après 4,7 s d'attente au démarrage) ; les suivantes en 0,3 s environ.

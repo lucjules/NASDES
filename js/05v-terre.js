@@ -337,12 +337,10 @@ const Terre = (() => {
     return K.B.build();
   }
 
-  const has = (k) => k === 'sprint' || k === 'midget' || k === 'mod' || k === 'mower';
   function build(kind, bodyHex, accentHex, lv) {
     const K = kit(bodyHex, accentHex, lv || {});
     return kind === 'mower' ? mower(K) : kind === 'mod' ? modified(K) : kind === 'sprint' ? openCar(K, SPRINT, true) : openCar(K, MIDGET, false);
   }
   /* sorties d'échappement [x, y, z] : sur les côtés, devant les roues arrière (flammes, 15zf-extras.js) */
-  const EXH = { sprint: [[0.58, 0.45, -0.42], [-0.58, 0.45, -0.42]], midget: [[-0.5, 0.37, -0.32]], mod: [[0.73, 0.2, -0.62], [-0.73, 0.2, -0.62]] };
-  return { has, build, kit, EXH };
+  return { build, kit };
 })();

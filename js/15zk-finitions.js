@@ -57,6 +57,13 @@ const Loader = (() => {
   /* après la construction : on prépare les effets (compilation) derrière l'écran, puis 3 images dessinées avant de le retirer */
   function after(G) {
     if (armed) return; armed = true; G._loadHold = true; hold = 3; if (el) fill(G, false);
+    if (Paquets.enCours) {          // les fichiers de cette course arrivent (00a-paquets.js) : l'écran reste, puis les voitures sont construites
+      test = true; clearTimeout(safety); safety = setTimeout(() => { hide(G); G.toast(T('Connexion lente : la fin du chargement se fait pendant la course.'), 4000); }, 20000);
+      Paquets.calme().then(() => { if (armed) { test = false; clearTimeout(safety); safety = setTimeout(() => hide(G), 6000); suite(G); } }); return;
+    }
+    suite(G);
+  }
+  function suite(G) {
     requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) prepare(G); if (G.podiumPrepAll) G.podiumPrepAll(); } catch (e) {} try { FarBody.warm(G); } catch (e) { console.warn('voitures lointaines', e); } try { warmDents(G.cars); } catch (e) { console.warn('bosses', e); } });
     if (G.benchDue()) {          // une seule fois : l'écran reste le temps du test, puis les effets du niveau retenu sont préparés
       test = true; clearTimeout(safety); safety = setTimeout(() => hide(G), 15000); if (el) $('rlSub').textContent = T('Réglage de l\'image pour ton appareil (une seule fois)…');
@@ -88,6 +95,7 @@ const Loader = (() => {
   G.finStart = function () {
     const p = this.player; if (p) { p._jump = false; p._gx = null; p._jumpT = null; }
     for (const c of this.cars) if (c.ghostT) { c.ghostT = 0; if (!c.gone) c.group.visible = true; }
+    if (!this.fond) { Paquets.charge(...Paquets.course(Podium.discOf(this))); if (!Loader.busy && Paquets.enCours) Loader.show(this, false); }
     if (Loader.busy) Loader.after(this);
   };
   const rd = G.render; G.render = function () { const r = rd.apply(this, arguments); Loader.frame(this); return r; };
