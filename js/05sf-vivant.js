@@ -59,7 +59,7 @@ const Vif = (() => {
   const chemin = (s, lat) => !!cut && cut.ouvert && lat > Track.HW && lat < Track.HW + fond(s) + 0.6;          // sur le raccourci ouvert : il porte comme la piste, et les limites de piste n'y comptent pas
 
   function permis(G) {
-    const D = G.curDisc || {}, sp = G.special; if (!G.profile || !G.profile.opt.vif || G.mode === 'menu' || G.netRun || Tuto.on || (sp && !/^(cup|daily|endu)$/.test(sp.id)) || (G.qm && !/^(elim|fun|soir)$/.test(G.qm.id))) return false;
+    const D = G.curDisc || {}, sp = G.special; if (Fou.on() || !G.profile || !G.profile.opt.vif || G.mode === 'menu' || G.netRun || Tuto.on || (sp && !/^(cup|daily|endu)$/.test(sp.id)) || (G.qm && !/^(elim|fun|soir)$/.test(G.qm.id))) return false;
     return !D.scoring && !/^(derby|monster|drift)$/.test(D.id) && !!Track.def.segs;
   }
   function vide() { if (grp) { if (grp.parent) grp.parent.remove(grp); grp.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); if (x.isInstancedMesh) x.dispose(); }); grp = null; } }

@@ -427,7 +427,7 @@ const AI = (() => {
     // interdit de croiser une voiture : à côté (< 5,5 m) ou devant nous SI on la rattrape (portée = 5,5 m + 1,6 s de vitesse de rapprochement)
     // (une voiture qui suit à vitesse égale n'est pas retenue : elle doit pouvoir changer de côté pour dépasser)
     /* circuit vivant : une barrière avance sur la route ; on se range d'avance du côté libre */
-    VB.lo = lmin; VB.hi = lmax; const viv = !pit && Vif.bornes(pj.s, v, VB);
+    VB.lo = lmin; VB.hi = lmax; const viv = !pit && (Fou.on() ? Fou.bornes(pj.s, v, VB) : Vif.bornes(pj.s, v, VB));
     const kOut = T.curvAt(pj.s + 0.5 * v); let lo = lmin, hi = lmax, close = false, side = false, outP = false, aheadV = 1e9;          // aheadV : vitesse de la plus lente des voisines un peu devant moi
     for (let i = 0; i < G.cars.length; i++) {
       const o = G.cars[i]; if (o === car || o.gone) continue;

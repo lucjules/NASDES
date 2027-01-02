@@ -487,7 +487,7 @@ function resolveContact(car, rx, rz, nx, nz, pen, e, mu, mat) {
 
 const _wp = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
 function collideWalls(car) {
-  const hl = car.hl, hw = car.hw;
+  const hl = car.hl, hw = car.hw; if (car.fpg) return;          // dans un passage secret (05sg-circuits-fous.js)
   for (let it = 0; it < 3; it++) {
     const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
     let worst = 0, nx = 0, nz = 0, rx = 0, rz = 0, mat = null;
@@ -815,7 +815,7 @@ function syncCar(car, dt, blobs) {
   /* grain de la route : une caisse dure sautille vite et peu, une caisse molle ondule */
   if (vk > 15 && !car.air && !lift && !calme) hop += Math.sin(pj.s * 0.9) * Math.sin(pj.s * 0.37 + 1) * 0.0016 * Math.min(1, vk / 60) * (1 + 0.3 * su[0]);
   car.pivot.rotation.set(car.dp + hop, 0, car.dr + hop * 0.8);
-  if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
+  if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, Fou.ombre(_bm)); }
   if (car._bandComp !== car.comp) CarFinish.band(car);          // R12 : la bande des pneus suit la gomme montée
   if ((car.kind === 'f1' || car.kind === 'fs') && (car.drs || car._flap)) drsFlap(car, dt);          // audit 8 (lot D) : le volet de l'aileron s'ouvre avec le DRS (05f-gp.js)
 }

@@ -128,6 +128,7 @@ const FX = (() => {
   const points = new THREE.Points(geo, smat); points.frustumCulled = false;
   let mi = 0, lvl = 4, load = 1, cover = 0, alive = 0;
   function smoke(x, y, z, vx, vy, vz, size, life, r, g, b, a, k) {
+    { const q = Fou.bouffee(x, y, z, vx, vy, vz); if (q) [x, y, z, vx, vy, vz] = q; }          // looping, mur, plafond (05sg-circuits-fous.js)
     const s = SM[mi]; mi = (mi + 1) % CAP[lvl]; k = k || 0;
     s.x = x; s.y = y; s.z = z; s.life = life; s.max = life; s.vx = vx; s.vy = vy; s.vz = vz; s.s0 = size; s.grow = size * GROW[k]; s.a0 = a; s.k = k; s.gy = y - 0.35;
     s.r = lin(r); s.g = lin(g); s.b = lin(b); s.rot = rnd() * 6.283; s.spin = k < 4 ? (rnd() - 0.5) * 1.6 : 0;

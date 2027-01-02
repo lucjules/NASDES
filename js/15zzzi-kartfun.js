@@ -18,7 +18,7 @@ const FUN = {
 
 /* formes posées au sol du circuit (tapis, raccourcis, tremplins) : elles suivent la route et son relief */
 const FunSol = () => {
-  const f = {}, pt = (s, lat, up) => { Track.frame(Track.wrap(s), f); return [f.x + f.lx * lat, Track.heightAt(f.bank, lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(Track.wrap(s)) : 0) + up, f.z + f.lz * lat]; };
+  const f = {}, pt = (s, lat, up) => { if (Fou.on()) return Fou.at(s, lat, up); Track.frame(Track.wrap(s), f); return [f.x + f.lx * lat, Track.heightAt(f.bank, lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(Track.wrap(s)) : 0) + up, f.z + f.lz * lat]; };
   return { pt, geo: () => ({ p: [], c: [] }), C: (h) => rgb(h).map(lin),
     quad: (o, a, b, c, d, col) => { for (const p of [a, b, c, a, c, d]) { o.p.push(p[0], p[1], p[2]); o.c.push(col[0], col[1], col[2]); } },
     mesh: (parent, o, mat) => { if (!o.p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); g.computeVertexNormals();
@@ -52,7 +52,7 @@ const KartFun = (() => {
     const at = []; let sg = 1;
     d.segs.forEach((g, i) => { if (g[0] === 'S' && g[1] >= 45) at.push([i ? segS(d, i, 0.3) : 45, g[1]]); });
     if (!kart) d.segs.forEach((g, i) => { if (g[0] === 'S') for (let u = 200; u < g[1] - 40; u += 160) at.push([segS(d, i, 0) + u, g[1] - u]); });          // longues lignes droites : plusieurs tapis
-    at.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    at.sort((a, b) => b[1] - a[1] || a[0] - b[0]); if (d.fou) for (let i = at.length - 1; i >= 0; i--) if (!Fou.libre(at[i][0], 6) && !Fou.zone(at[i][0]) || Fou.sauts.some((q) => Math.abs(Track.wrapDelta(q.s, at[i][0])) < 12)) at.splice(i, 1);          // ni au-dessus d'un vide, ni sur un tremplin
     for (const [s] of at.slice(0, kart ? 5 : clamp(Math.round(Track.total / 260), 5, 14)).sort((a, b) => a[0] - b[0])) { L.pads.push({ s: Track.wrap(s), lat: sg * (HW - 1.9) }); sg = -sg; }
     for (const c of L.cuts) L.pads.push({ s: c.s, lat: c.side * (HW + (EDGE + c.D) / 2), cut: 1 });
     return L;

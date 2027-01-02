@@ -58,7 +58,7 @@ const Skid = (() => {
       if (c.gone) { c._sk = null; continue; }
       const spd = Math.hypot(c.vx, c.vz), slide = glisse(c);
       const wet = Weather.wet > 0 ? wetAt(c) : 0; c._skOn = slide > (c._skOn ? 2.3 : 3.2);          // un peu d'écart entre le début et la fin : une trace continue, pas des pointillés
-      const on = c._skOn && spd > 6 && wet < 0.7 && !c.pit && Math.hypot(c.x - cp.x, c.z - cp.z) < 240;
+      const on = c._skOn && spd > 6 && wet < 0.7 && !c.pit && !c.fpg && !(Fou.on() && Fou.zone(c.pj.s)) && Math.hypot(c.x - cp.x, c.z - cp.z) < 240;
       if (!on) { c._sk = null; continue; }
       // assez léger : plusieurs passages au même endroit foncent la trace sans la rendre noire
       const al = clamp(0.2 + (slide - 2.3) / 14, 0.2, dirt ? 0.3 : 0.42) * (1 - wet), sn = Math.sin(c.th), cs = Math.cos(c.th), rz = -(c.wb || 2.6) / 2, hx = (c.hw || 0.95) - 0.18;

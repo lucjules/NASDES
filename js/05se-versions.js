@@ -114,7 +114,7 @@ const Versions = (() => {
 
   /* versions d'un circuit : [{ id, name, short, locked, why }], la normale d'abord ; une seule : rien à choisir */
   function list(t, cat, tr) {
-    const lieu = base(t), d = lieu && TRACKS[lieu], L = [{ id: '', name: T(NOM['']), short: T('Normal'), locked: false, why: '' }]; if (!d || d.user) return L;
+    const lieu = base(t), d = lieu && TRACKS[lieu], L = [{ id: '', name: T(NOM['']), short: T('Normal'), locked: false, why: '' }]; if (!d || d.user || d.fou) return L;
     const ok = gagne(lieu), add = (id, locked) => L.push({ id, name: T(NOM[id]), short: T(id === 'invmir' ? 'Les deux' : NOM[id]), locked, why: locked ? T(WHY.mir) : '' });
     add('inv', false); if (!pareil(tr && own(lieu + '_' + tr) ? lieu + '_' + tr : lieu)) { add('mir', !ok); add('invmir', !ok); } return L;
   }
@@ -131,7 +131,7 @@ const Versions = (() => {
     return [{ id: '', name: T(o || 'D\'origine'), short: T(o || 'D\'origine'), locked: false, why: '' }].concat(L.map((k) => ({ id: k, name: T(SOLS[k].nom), short: T(SOLS[k].nom), locked: false, why: '' })));
   }
   /* une victoire ouvre le miroir de ce circuit ; renvoie vrai la première fois */
-  function victoire(t) { const lieu = base(t), d = lieu && TRACKS[lieu], m = meta(), id = typeof t === 'string' ? t : t.id; if (!d || d.user || !m || pareil(TRACKS[id].trace ? lieu + '_' + TRACKS[id].trace : lieu) || gagne(lieu)) return false; (m.mir = m.mir || {})[lieu] = 1; return true; }
+  function victoire(t) { const lieu = base(t), d = lieu && TRACKS[lieu], m = meta(), id = typeof t === 'string' ? t : t.id; if (!d || d.user || d.fou || !m || pareil(TRACKS[id].trace ? lieu + '_' + TRACKS[id].trace : lieu) || gagne(lieu)) return false; (m.mir = m.mir || {})[lieu] = 1; return true; }
 
   /* ---------- pour le décor : repères du circuit d'origine → ceux de la version en cours ---------- */
   const ici = (k, f) => { const d = Track.def, c = d.conv ? d.conv(k, f) : [k, f]; return d.rev ? [c[0] ? d.segs.length - c[0] : 0, 1 - c[1]] : c; }, seg = (k) => ici(k, 0.5)[0];

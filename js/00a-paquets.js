@@ -17,6 +17,8 @@ const Paquets = (() => {
     /* avant et après la course */
     gestes: [['06h-gestes']], grilles: [['15zzhb-grilles']], fete: [['06m-fete', '06n-fete-lieux', '15zfb-arrivees']],
     circuit: [['15zfc-arrivees-circuit'], ['fete']], routes: [['15zfd-arrivees-routes'], ['fete']], ovales: [['15zfe-arrivees-ovales'], ['fete']], pistes: [['15zff-arrivees-terre'], ['fete']], spectacle: [['15zfg-arrivees-spectacle'], ['fete']],
+    /* décor des circuits du fun */
+    fous: [['05sh-lieux-fous']],
     /* lieux des discussions de la carrière */
     lieux: [['06n-lieux-kart', '06o-lieux-sports', '06p-lieux-familles']]
   };
