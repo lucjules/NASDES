@@ -411,6 +411,6 @@ const ACH_META = {
   rival5: ['career', 2], promo1: ['career', 1], div2: ['career', 2], div3: ['career', 4], champion: ['career', 3], seasons5: ['career', 2], seasons10: ['career', 3], seasons20: ['career', 4], titles3: ['career', 3], titles5: ['career', 4], dominant: ['career', 4], young_champ: ['career', 3], old40: ['career', 2], relay: ['career', 2], dynasty3: ['career', 4], cats3: ['career', 2], wincats3: ['career', 3], par_title: ['career', 3], par_double: ['career', 4], teams3: ['career', 2],
   team_change: ['boss', 1], garage_full: ['boss', 3], owner: ['boss', 2], rich: ['boss', 3], tech_full: ['boss', 3], tech_cap: ['boss', 2], mgr_win: ['boss', 2], mgr_title: ['boss', 4],
   fans10k: ['media', 1], fans100k: ['media', 2], fans1m: ['media', 4], press10: ['media', 2], viral: ['media', 2],
-  medal_gold: ['coll', 1], medals6: ['coll', 2], lic_c: ['coll', 1], lic_b: ['coll', 2], lic_a: ['coll', 3]
+  medal_gold: ['coll', 1], medal_plat: ['coll', 3], medals6: ['coll', 2], lic_c: ['coll', 1], lic_b: ['coll', 2], lic_a: ['coll', 3]
 };
 const achMeta = (id) => ACH_META[id] || ['coll', 1];

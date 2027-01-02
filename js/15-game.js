@@ -1010,7 +1010,7 @@ const Game = {
     }
     /* R7 : anciennes surcouches de 15i-quick.js (record), 15w-modes3.js (fantôme reçu battu), 15x-editor.js (tour sur un circuit dessiné) */
     this._lapSaid = false;          // A38 : pas de record sur un tour annulé ; record ou défi annoncé : le message ordinaire du tour ne passe pas par-dessus
-    if (idx >= 1 && !this.player._lapBadDone && Ghost.lap(this, lapTime)) { this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400); Moments.record(this, lapTime); this._lapSaid = true; }
+    if (idx >= 1 && !this.player._lapBadDone && Ghost.lap(this, lapTime)) { this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }) + ttSay(lapTime, Track.def, this.curDisc), 3000); Moments.record(this, lapTime); this._lapSaid = true; }
     if (idx >= 1 && Soiree.lap(this, lapTime)) this._lapSaid = true;          // record de la salle (15zzzk-soiree.js)
     if (this.defiLap(idx, lapTime)) this._lapSaid = true;          // fantôme d'un ami : écart avec son temps (15zzzg-defi.js)
     if (idx >= 1 && isFinite(lapTime) && Track.def && Track.def.user) this.m3Award('ed_lap');
@@ -1684,7 +1684,7 @@ const Game = {
     const r = this.report;
     if (r && r.special) {
       const s = r.special, nm = specialName(s.id); $('againTxt').textContent = T('REJOUER'); $('btnGarage').textContent = T('MODES');
-      const rg = $('resGains'), html = '<h3>' + (duo && duo.length > 2 ? T('Écran partagé à {n}', { n: duo.length }) : T(nm)).toUpperCase() + '</h3>' + (s.hist ? '' : '<div style="font-size:26px;margin:8px 0">' + [1, 2, 3].map((q) => '<span class="medal' + (s.medal >= q ? ' m' + q : '') + '" style="width:26px;height:26px"></span>').join('') + '</div><div class="g"><span>' + T(['Aucune médaille', 'Bronze', 'Argent', 'Or'][s.medal]) + (s.first ? ' · ' + T('nouveau record !') : '') + '</span><em></em></div>') + (isFinite(s.best) ? '<div class="g"><span>' + T('Meilleur tour') + '</span><em>' + fmtTime(s.best) + '</em></div>' : '') + (solo && !s.out ? '' : '<div class="g"><span>' + T('Position') + '</span><em>' + (s.out ? T('Abandon') : ord(s.rank)) + '</em></div>');
+      const rg = $('resGains'), html = '<h3>' + (duo && duo.length > 2 ? T('Écran partagé à {n}', { n: duo.length }) : T(nm)).toUpperCase() + '</h3>' + (s.hist ? '' : '<div style="font-size:26px;margin:8px 0">' + (s.id === 'ta' && !s.week ? [1, 2, 3, 4] : [1, 2, 3]).map((q) => '<span class="medal' + (s.medal >= q ? ' m' + q : '') + '" style="width:26px;height:26px"></span>').join('') + '</div><div class="g"><span>' + T(MEDAILLES[s.medal]) + (s.first ? ' · ' + T('nouveau record !') : '') + '</span><em></em></div>') + (isFinite(s.best) ? '<div class="g"><span>' + T('Meilleur tour') + '</span><em>' + fmtTime(s.best) + '</em></div>' : '') + (solo && !s.out ? '' : '<div class="g"><span>' + T('Position') + '</span><em>' + (s.out ? T('Abandon') : ord(s.rank)) + '</em></div>');
       let html2 = html;
       if (s.cup) html2 += '<div class="note">' + T('Coupe : manche {a}/{b} · tu es {r}', { a: s.cup.round, b: s.cup.n, r: ord(s.cup.me) }) + '</div>' + s.cup.table.map((q, i) => '<div class="g' + (q.me ? ' me' : '') + '"><span>' + (i + 1) + '. ' + escH(q.name) + '</span><em>' + q.p + '</em></div>').join('') + (s.cup.done ? '<div class="note"><b>' + T('Coupe terminée !') + '</b></div>' : '');
       if (duo) html2 += duo.map((c, i) => '<div class="g"><span>' + T('Joueur {n}', { n: i + 1 }) + '</span><em>' + duoPos(c) + '</em></div>').join('');

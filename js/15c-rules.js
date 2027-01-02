@@ -52,9 +52,11 @@ const isPod = (r) => r === 1 || (r > 1 && r <= 3 && ((Game.mode === 'career' && 
 const raceSecs = (n, t, k, ph) => 5 + n * lapReal(t, k, ph) * 1.03;
 const lapsForMin = (min, t, k, ph) => Math.max(3, Math.round((min * 60 - 5) / (lapReal(t, k, ph) * 1.03)));
 /* contre-la-montre : l'or se gagne au rythme d'un bon pilote dans toutes les catégories (avant : donné en endurance, dur en kart) */
-const TT_K = [0, 1.09, 1.04, 1.01];
+const TT_K = [0, 1.09, 1.04, 1.01, 0.98], MEDAILLES = ['Aucune médaille', 'Bronze', 'Argent', 'Or', 'Platine'];          // platine : mieux que le bon pilote, un tour sans faute
 const ttGoal = (m, t, k) => lapReal(t, k, 0) * TT_K[m];          // le chrono se court toujours en conduite Facile, la même pour tous (15-game.js)
-const ttMedal = (sec, t, k) => (sec > 0 && isFinite(sec) ? [3, 2, 1].find((m) => sec <= ttGoal(m, t, k)) || 0 : 0);
+const ttMedal = (sec, t, k) => (sec > 0 && isFinite(sec) ? [4, 3, 2, 1].find((m) => sec <= ttGoal(m, t, k)) || 0 : 0);
+/* au passage de la ligne : la médaille de ce tour, et ce qui manque pour la suivante */
+const ttSay = (sec, t, k) => { const m = ttMedal(sec, t, k), n = m < 4 ? sec - ttGoal(m + 1, t, k) : 0; return (m ? ' · ' + T(MEDAILLES[m]) : '') + (n > 0 ? ' · ' + T('{m} à {s} s', { m: T(MEDAILLES[m + 1]), s: dec(n, 2) }) : ''); };
 const ttKey = (gk) => 'ta:' + gk.replace(':', '_');          // médaille du chrono : par catégorie et par circuit (gk = « catégorie:circuit »)
 /* circuit de l'éditeur : le modèle de tour est refait avec la pointe, l'accélération, l'adhérence et le freinage de la catégorie
    (audit 6 : avec un simple coefficient, l'estimation était fausse de 20 % en GT et de 85 % en karting sur un grand circuit, où la pointe compte plus) */

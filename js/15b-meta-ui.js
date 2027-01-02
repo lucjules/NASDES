@@ -86,15 +86,15 @@ Object.assign(Game, {
         '<div class="pcard" data-gs="stick"><h3>' + T('LOGO') + '</h3><div class="chips"><div class="chip' + (m.paint.logo == null || m.paint.logo < 0 ? ' on' : '') + '" data-pn="logo:-1" role="button">' + T('Sponsor de saison') + '</div>' + MARQUES.map((b, i) => '<div class="chip mqc' + (m.paint.logo === i ? ' on' : '') + '" data-pn="logo:' + i + '" role="button" aria-label="' + b.n + '">' + Marques.html(i) + '</div>').join('') + '</div></div>';
       L.innerHTML += '<div class="pcard" data-gs="save"><h3>' + T('LES ÉCURIES') + '</h3><div class="note">' + T('Renomme les écuries et leurs pilotes, repeins leurs voitures. Ces réglages restent sur ton appareil ; un code permet de les partager.') + '</div><div class="chips"><div class="chip" data-bs="teamed" role="button">' + T('Ouvrir l\'éditeur d\'écuries ▸') + '</div></div></div>';          // audit 8 (lot G)
     } else if (k === 'special') {
-      const m = this.root.meta; $('pnTitle').textContent = T('MODES SPÉCIAUX'); $('pnSub').textContent = T('Défis sans argent ni contrats : médailles bronze, argent et or, enregistrées par circuit.');
+      const m = this.root.meta; $('pnTitle').textContent = T('MODES SPÉCIAUX'); $('pnSub').textContent = T('Défis sans argent ni contrats : des médailles à gagner sur chaque circuit.');
       L.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('CIRCUIT') + '</h3><div class="chips">' + TRACK_ORDER.map((id) => '<div class="chip' + (this.spTrack === id ? ' on' : '') + '" data-pn="sptrack:' + id + '" role="button">' + T(TRACKS[id].name) + '</div>').join('') + '</div>' +
-        SPECIAL.map((s) => { const md = m.medals[s.id + ':' + this.spTrack] || 0; return '<div class="kcard' + (this.spMode === s.id ? ' on' : '') + '" data-pn="spmode:' + s.id + '" role="button"><b>' + T(s.name) + '</b> <span style="float:right">' + [1, 2, 3].map((q) => '<span class="medal' + (md >= q ? ' m' + q : '') + '"></span>').join('') + '</span><br>' + T(s.desc) + '</div>'; }).join('');
+        SPECIAL.map((s) => { const md = m.medals[s.id + ':' + this.spTrack] || 0; return '<div class="kcard' + (this.spMode === s.id ? ' on' : '') + '" data-pn="spmode:' + s.id + '" role="button"><b>' + T(s.name) + '</b> <span style="float:right">' + (s.id === 'ta' ? [1, 2, 3, 4] : [1, 2, 3]).map((q) => '<span class="medal' + (md >= q ? ' m' + q : '') + '"></span>').join('') + '</span><br>' + T(s.desc) + '</div>'; }).join('');
       R.innerHTML = '<div class="pcard"><h3>' + T(SPECIAL.find((s) => s.id === this.spMode).name).toUpperCase() + '</h3><div class="note" style="opacity:.9">' + T(this.specialGoal(this.spMode)) + '</div>' + (m.medals[this.spMode + ':' + this.spTrack] ? '<div class="note">' + T('Médaille gagnée avec : {c}', { c: MedalCfg.text(m, this.spMode + ':' + this.spTrack) }) + '</div>' : '<div class="note">' + T('Tes aides et flashbacks restent libres ; ils seront affichés à côté de la médaille.') + '</div>') + '<div class="btn" style="margin-top:10px" data-pn="spgo" role="button">' + T('LANCER LE DÉFI') + '</div></div>';
     }
   },
   specialGoal(id) {
     const g = (m) => ttGoal(m, this.spTrack, DISC[this.raceDiscId] ? this.raceDiscId : 'stock').toFixed(1);
-    return { ta: T('Or : meilleur tour sous {g} s · Argent : sous {s} s · Bronze : sous {b} s.', { g: g(3), s: g(2), b: g(1) }),
+    return { ta: T('Platine : meilleur tour sous {p} s · Or : sous {g} s · Argent : sous {s} s · Bronze : sous {b} s.', { p: g(4), g: g(3), s: g(2), b: g(1) }),
       start: T('Or : être dans les 4 premiers à la fin du tour · Argent : 7 premiers · Bronze : 11 premiers.'), endu: T('Or : podium · Argent : top 8 · Bronze : finir la course.'), rev: T('Or : gagner · Argent : top 4 · Bronze : top 9.') }[id];
   },
   panelAct(a) {
@@ -148,7 +148,7 @@ Object.assign(Game, {
     const key = sp.gk ? ttKey(sp.gk) : sp.id + ':' + sp.track, old = meta.medals[key] || 0; if (medal > old) meta.medals[key] = medal;
     const first = medal > old; let gold = false;
     Ach.count(meta, { rank, out, passes: this.passes }, p);
-    const got = Ach.check(meta, { rep: { rank, out }, dmg: p.dmg, start: 99, wet: 0, sky: 'day', sim: false, promoLevel: 0, champion: false, seasonsDone: 0, teamChange: false, maxed: false, gold: medal === 3 });
+    const got = Ach.check(meta, { rep: { rank, out }, dmg: p.dmg, start: 99, wet: 0, sky: 'day', sim: false, promoLevel: 0, champion: false, seasonsDone: 0, teamChange: false, maxed: false, gold: medal >= 3, plat: medal === 4 });
     for (const a of got) this.toast(T('Trophée : {n}', { n: T(a.name) }), 3200);
     this.persist();
     this.report = { special: { id: sp.id, medal, best: p.bestLap, first, rank, out }, rank, out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };

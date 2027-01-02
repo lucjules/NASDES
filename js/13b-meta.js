@@ -288,6 +288,7 @@ const ACH = [
   { id: 'garage_full', name: 'Voiture parfaite', desc: 'Améliorer au maximum moteur, pneus, carrosserie et équipe.', ok: (m, x) => x.maxed },
   { id: 'sim_win', name: 'Pilote complet', desc: 'Gagner en conduite réaliste.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.sim },
   { id: 'medal_gold', name: 'Médaille d\'or', desc: 'Décrocher une médaille d\'or dans un mode spécial.', ok: (m, x) => x.gold },
+  { id: 'medal_plat', name: 'Médaille de platine', desc: 'Décrocher le platine en contre-la-montre.', ok: (m, x) => x.plat },
   { id: 'medals6', name: 'Collectionneur', desc: 'Gagner 6 médailles en modes spéciaux.', ok: (m) => Object.keys(m.medals).length >= 6 },
   { id: 'lic_c', name: 'Licence C', desc: 'Toutes les leçons de l\'école en bronze.', ok: () => false },
   { id: 'lic_b', name: 'Licence B', desc: 'Toutes les leçons de l\'école en argent.', ok: () => false },

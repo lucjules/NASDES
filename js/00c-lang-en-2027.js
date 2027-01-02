@@ -1933,5 +1933,6 @@ Object.assign(I18N.en, {          /* volet A v6 : écran partagé */
 "Pendant la course, une barrière se déplace, une moitié de pont se lève ou un raccourci s'ouvre, et c'est annoncé. Pas en ligne, ni en contre-la-montre": "During the race a barrier moves, half a bridge lifts or a shortcut opens, and it is announced. Not online, nor in time trial",
 "Un raccourci vient de s'ouvrir : dans un virage, suis la terre": "A shortcut has just opened: in a corner, follow the dirt",
 "Le pont se lève : passe à gauche": "The bridge is lifting: keep left", "Le pont se lève : passe à droite": "The bridge is lifting: keep right",
-"La barrière bouge : passe à gauche": "The barrier is moving: keep left", "La barrière bouge : passe à droite": "The barrier is moving: keep right"
+"La barrière bouge : passe à gauche": "The barrier is moving: keep left", "La barrière bouge : passe à droite": "The barrier is moving: keep right",
+"{m} à {s} s": "{m} {s} s away", "Médaille de platine": "Platinum medal", "Décrocher le platine en contre-la-montre.": "Earn platinum in a time trial."
 });
