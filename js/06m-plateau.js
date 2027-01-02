@@ -23,7 +23,7 @@ const Plateau = (() => {
     mesh(m) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); return new THREE.Mesh(g, m); }
   }
   /* ---------- toiles peintes ---------- */
-  function toile(w, h, f, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; }
+  function toile(w, h, f, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; Miroir.nu(() => f(c.getContext('2d'), w, h)); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return Miroir.suivi(c, t); }
   /* sols : grain, taches et détails propres à chaque matière ; m : mètres couverts par la toile */
   const SOLS = {
     gravier: { c: [150, 141, 126], v: 46, n: 26000, s: 2.4, m: 4 }, herbe: { c: [86, 112, 52], v: 44, n: 30000, s: 2, m: 5, brin: 1 }, asphalte: { c: [82, 84, 88], v: 30, n: 30000, s: 1.6, m: 5, fente: 1 }, mouille: { c: [40, 43, 50], v: 16, n: 24000, s: 1.6, m: 6, fente: 1 },

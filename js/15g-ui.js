@@ -39,7 +39,7 @@ const HudX = (() => {
     let L = 0, Rr = 0;
     if (o.spot !== 0 && (R.state === 'green' || R.state === 'qualy') && !p.out) {
       const sn = Math.sin(p.th), cs = Math.cos(p.th);
-      for (const c of G.cars) { if (c === p || c.gone) continue; const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs; if (Math.abs(fwd) > 6) continue; const lat = rx * cs - rz * sn; if (Math.abs(lat) < 1.1 || Math.abs(lat) > 6) continue; const k = 1 - Math.abs(fwd) / 6; if (lat > 0) L = Math.max(L, k); else Rr = Math.max(Rr, k); }
+      for (const c of G.cars) { if (c === p || c.gone) continue; const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs; if (Math.abs(fwd) > 6) continue; const lat = Miroir.s * (rx * cs - rz * sn); if (Math.abs(lat) < 1.1 || Math.abs(lat) > 6) continue; const k = 1 - Math.abs(fwd) / 6; if (lat > 0) L = Math.max(L, k); else Rr = Math.max(Rr, k); }
     }
     const sl = $('spotL'), sr = $('spotR'); sl.style.opacity = L ? (0.35 + 0.65 * L).toFixed(2) : '0'; sr.style.opacity = Rr ? (0.35 + 0.65 * Rr).toFixed(2) : '0';
     if ((tT += dt) < 0.15) return; tT = 0;
@@ -49,7 +49,7 @@ const HudX = (() => {
     else { const t = (d >= 0 ? '+' : '−') + dec(Math.abs(d), 2); if (de._t !== t) { de._t = t; de.textContent = t; de.style.display = 'block'; de.style.color = d <= 0 ? UIC.good() : UIC.bad(); } }
     // 4 pneus
     const ty = $('tyres');
-    if (o.tyres) { ty.style.display = 'grid'; let h = ''; for (const [n, w, temp, zones, grain] of HudX.tyres(p)) h += '<div class="ty" style="border-color:' + UIC.lvl(w, 0.45, 0.75) + '"><b>' + T(n) + '</b><span>' + Math.round(w * 100) + '%</span>' + (Phys.temp ? '<em>' + Math.round(temp) + '°</em>' : '') + (zones ? '<i class="tz">' + zones.map((z) => '<u style="background:' + tzCol(z) + '" title="' + Math.round(z) + '° · ' + T(z < 70 ? 'froid' : z < 85 ? 'bon' : z < 105 ? 'chaud' : 'trop chaud') + '"></u>').join('') + '</i>' + (grain > 0.15 ? '<small class="tg">' + T('grainage') + '</small>' : '') : '') + '</div>'; if (ty._h !== h) { ty._h = h; ty.innerHTML = h; } } else ty.style.display = 'none';
+    if (o.tyres) { ty.style.display = 'grid'; let h = ''; for (const [n, w, temp, zones, grain] of Miroir.gd(HudX.tyres(p))) h += '<div class="ty" style="border-color:' + UIC.lvl(w, 0.45, 0.75) + '"><b>' + T(n) + '</b><span>' + Math.round(w * 100) + '%</span>' + (Phys.temp ? '<em>' + Math.round(temp) + '°</em>' : '') + (zones ? '<i class="tz">' + zones.map((z) => '<u style="background:' + tzCol(z) + '" title="' + Math.round(z) + '° · ' + T(z < 70 ? 'froid' : z < 85 ? 'bon' : z < 105 ? 'chaud' : 'trop chaud') + '"></u>').join('') + '</i>' + (grain > 0.15 ? '<small class="tg">' + T('grainage') + '</small>' : '') : '') + '</div>'; if (ty._h !== h) { ty._h = h; ty.innerHTML = h; } } else ty.style.display = 'none';
     // classement relatif : 3 devant, 3 derrière dans l'ordre de la piste (refonte R1, js/15zzb-classement.js)
     const re = $('relative');
     if (o.relative && R.state !== 'menu') { re.style.display = 'block'; Classement.relative(G, re); }

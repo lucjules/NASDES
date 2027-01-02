@@ -229,7 +229,7 @@ const Podium = (() => {
   function update(dt) {
     if (!on) return; const p0 = t; t += dt; if (t > C.T) { end(); return; } C.t = t; C.dt = dt; C.at = (x) => p0 < x && t >= x;
     const P = gelT; let da = dt; if (P) { if (C.at(P.t)) photo(P); if (t >= P.t && t < P.t + (P.d || 2.6)) da = 0; else if (C.at(P.t + (P.d || 2.6))) photo(null); }          // image arrêtée
-    if (C.podium && D.film) filmStep(dt); if (C.podium && FL && da) FL.update(t); if (C.podium && K.ecrans) { C.ecT = (C.ecT || 0) - dt; if (C.ecT <= 0 || t < 0.1) { C.ecT = 0.1; for (const e of K.ecrans) { const g = e.cv.getContext('2d'); e.draw(g, e.cv.width, e.cv.height, t, C); e.t.needsUpdate = true; } } }
+    if (C.podium && D.film) filmStep(dt); if (C.podium && FL && da) FL.update(t); if (C.podium && K.ecrans) { C.ecT = (C.ecT || 0) - dt; if (C.ecT <= 0 || t < 0.1) { C.ecT = 0.1; for (const e of K.ecrans) { const g = e.cv.getContext('2d'); Miroir.nu(() => e.draw(g, e.cv.width, e.cv.height, t, C)); Miroir.face(e.cv); e.t.needsUpdate = true; } } }
     if (C.podium ? D.vie : C.Z.vie) (C.podium ? D.vie : C.Z.vie)(t, da, C); for (const a of A) play(a, da); if (figs) figs.flush();
     let i = says.length - 1; while (i >= 0 && says[i][0] > t) i--; if (i !== sayI) { sayI = i; const e = $('podSay'), s = says[i]; e.classList.toggle('on', !!(s && s[2])); if (s && s[2]) e.innerHTML = (s[1] ? '<b>' + escH(s[1]) + '</b>' : '') + '<span>' + escH(s[2]) + '</span>'; }
     partsStep(da);

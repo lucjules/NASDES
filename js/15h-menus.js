@@ -34,7 +34,16 @@ const TRACK_SVG = (() => {
   Track.sketch = false; Track.configure(TRACKS.inter);
   return out;
 })();
-const trackSvg = (id, cls) => '<svg class="' + (cls || 'trk') + '" viewBox="0 0 160 100" aria-hidden="true"><path d="' + (TRACK_SVG[id] || 'M50 22H110A28 28 0 0 1 110 78H50A28 28 0 0 1 50 22Z') + '"/></svg>';
+/* une version d'un circuit (05se-versions.js) garde le dessin de l'original ; retourné si elle est en miroir (à l'envers, le dessin ne change pas) */
+/* grand dessin : une flèche au départ donne le sens (05se-versions.js) ; en miroir, tout le dessin est retourné */
+function fleche(p, rev) {
+  const q = (p.match(/-?\d+(\.\d+)?/g) || []).map(Number), [x, y] = q; let i = 2; while (i + 1 < q.length && Math.hypot(q[i] - x, q[i + 1] - y) < 6) i += 2; if (!(i + 1 < q.length)) return '';
+  const l = Math.hypot(q[i] - x, q[i + 1] - y) * (rev ? -1 : 1), a = (q[i] - x) / l, b = (q[i + 1] - y) / l, r = (n) => n.toFixed(1); return '<path class="fl" d="M' + r(x + a * 11) + ' ' + r(y + b * 11) + 'L' + r(x - a * 7 - b * 10) + ' ' + r(y - b * 7 + a * 10) + 'L' + r(x - a * 7 + b * 10) + ' ' + r(y - b * 7 - a * 10) + 'Z"/>';
+}
+const trackSvg = (id, cls) => {
+  const p = TRACK_SVG[id] || TRACK_SVG[Versions.base(id)] || 'M50 22H110A28 28 0 0 1 110 78H50A28 28 0 0 1 50 22Z', d = '<path d="' + p + '"/>' + (/\bbig\b/.test(cls || '') && TRACK_SVG[Versions.base(id)] ? fleche(p, /_inv/.test(id)) : '');
+  return '<svg class="' + (cls || 'trk') + '" viewBox="0 0 160 100" aria-hidden="true">' + (/_(inv)?mir$/.test(id) ? '<g transform="translate(160,0) scale(-1,1)">' + d + '</g>' : d) + '</svg>';
+};
 const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',

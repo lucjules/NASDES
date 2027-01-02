@@ -26,7 +26,7 @@ const Tribunes = (() => {
 
   /* type de chaque zone : la principale et les autres, selon le genre ; une zone qui tourne de plus de 0,5 rad est « en virage » */
   function plan() {
-    const g = Track.lieu.genre, f = {}, zones = [], id0 = [...String(Track.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);          // la tribune principale change d'un circuit routier à l'autre
+    const g = Track.lieu.genre, f = {}, zones = [], id0 = [...String(Track.lieuId)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);          // la tribune principale change d'un circuit routier à l'autre
     const turn = (a, b) => { Track.frame(a, f); const t0 = f.th; Track.frame(b, f); let dt = f.th - t0; while (dt > Math.PI) dt -= TAU; while (dt < -Math.PI) dt += TAU; return Math.abs(dt) > 0.5; };
     for (const [a, b, t, princ] of Track.stands || []) {
       const main = !!princ, cor = !main && turn(a, b);
@@ -69,7 +69,7 @@ const Tribunes = (() => {
   /* ---- tableaux en direct (pylône des positions, écran géant) : une texture de canevas, redessinée deux fois par seconde ---- */
   function board(w, h, pw, ph) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const tx = srgbTex(new THREE.CanvasTexture(c));
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tx })); m.userData.board = { c, g: c.getContext('2d'), tx, key: '' };
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tx })); m.userData.board = { c, g: c.getContext('2d'), tx, key: '' }; Miroir.suivi(c, tx);
     return m;
   }
   function liveData(G) {
@@ -91,14 +91,14 @@ const Tribunes = (() => {
       g.fillStyle = hexC(r.col); g.fillRect(10, 100 + k * rh + 8, 10, rh - 16);
       g.fillStyle = r.me ? '#ffd23f' : '#f4f6fa'; g.font = '900 ' + Math.round(rh * 0.62) + 'px "Arial Black",Impact,Arial,sans-serif'; g.fillText(String(r.n), W / 2 + 6, y + 2);
     }
-    b.tx.needsUpdate = true;
+    Miroir.face(c); b.tx.needsUpdate = true;
   }
   function drawScreen(b, D) {
     const { g, c } = b, W = c.width, H = c.height; g.fillStyle = '#081020'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
     g.fillStyle = '#12305a'; g.fillRect(0, 0, W, 54); g.fillStyle = '#ffd23f'; g.textAlign = 'left'; g.font = 'italic 900 34px "Arial Black",Impact,Arial,sans-serif';
     const name = Track.def && Track.def.name ? T(Track.def.name).toUpperCase() : '';
     g.fillText(name.length > 26 ? name.slice(0, 25) + '…' : name, 16, 29);
-    if (D.idle) { g.fillStyle = '#f4f6fa'; g.textAlign = 'center'; g.font = '900 64px "Arial Black",Impact,Arial,sans-serif'; g.fillText(CFG.brand ? CFG.brand.name : '', W / 2, 160); b.tx.needsUpdate = true; return; }
+    if (D.idle) { g.fillStyle = '#f4f6fa'; g.textAlign = 'center'; g.font = '900 64px "Arial Black",Impact,Arial,sans-serif'; g.fillText(CFG.brand ? CFG.brand.name : '', W / 2, 160); Miroir.face(c); b.tx.needsUpdate = true; return; }
     g.textAlign = 'right'; g.fillStyle = '#f4f6fa'; g.font = '900 30px "Arial Black",Impact,Arial,sans-serif'; g.fillText(T('Tour {n}', { n: D.lap + '/' + D.laps }), W - 16, 29);
     for (let k = 0; k < 5 && k < D.rows.length; k++) {
       const r = D.rows[k], y = 80 + k * 34;
@@ -107,7 +107,7 @@ const Tribunes = (() => {
       g.textAlign = 'left'; g.fillStyle = r.me ? '#ffd23f' : '#f4f6fa'; g.font = '900 24px "Arial Black",Impact,Arial,sans-serif'; g.fillText((k + 1) + '   #' + r.n, 30, y + 1);
       g.font = '700 22px Arial,sans-serif'; g.fillText(String(r.name).toUpperCase().slice(0, 22), 190, y + 1);
     }
-    b.tx.needsUpdate = true;
+    Miroir.face(c); b.tx.needsUpdate = true;
   }
 
   /* ======================================================================================================================
@@ -349,7 +349,7 @@ const Tribunes = (() => {
     /* ---- entre le mur et le premier rang : une allée de béton (au niveau du socle) quand le public est tout près, sinon une voie de service ---- */
     function allee(runs) {
       const near = F - E > -10.5, C1 = rgb(0x8f949b), C2 = rgb(0x878c93), ROAD = rgb(0x50565f), snow = Track.def.surface === 'ice', dirt = Track.dirt, A = snow ? [rgb(0xe6ecf2), rgb(0xdde4eb)] : dirt ? [rgb(0x94806a), rgb(0x8b7862)] : [C1, C2];
-      if (Track.def.id === 'lawn' || LV < 0) return;
+      if (Track.lieuId === 'lawn' || LV < 0) return;
       for (const r of runs) for (let j = 0; j < r.n; j++) {
         const i = (r.i0 + j) % N; if (r.type === 'talus' && near && P0.genre === 'kart') continue;
         const b0 = BH[i], b1 = BH[i + 1], y = 0.05, q = (la, lb, c) => B.quad(S.pt(i, la, b0 + y), S.pt(i, lb, b0 + y), S.pt(i + 1, lb, b1 + y), S.pt(i + 1, la, b1 + y), c, UP);
@@ -378,7 +378,7 @@ const Tribunes = (() => {
     const mainRun = api.runs.filter((r) => r.main).sort((a, b) => b.n - a.n)[0], g = P0.genre;
     const PJ = { s: 0, lat: 0 }, pitZ = typeof pitFootprint === 'function' ? pitFootprint() : null;
     const roadGap = (x, z) => { Track.project(x, z, PJ); return Math.abs(PJ.lat) - Track.HW; };
-    const lakeAt = (x, z) => { const d = Track.def; if (d.id === 'roval' || d.noLake || d.id === 'road') return false; const lr = clamp(Track.R1 * 0.3, 22, 60); return (x / (2.3 * lr)) ** 2 + (z / lr) ** 2 < 1.3; };
+    const lakeAt = (x, z) => { const d = Track.def; if (Track.lieuId === 'roval' || d.noLake || Track.lieuId === 'road') return false; const lr = clamp(Track.R1 * 0.3, 22, 60); return (x / (2.3 * lr)) ** 2 + (z / lr) ** 2 < 1.3; };
     /* place libre : loin de toute piste (m mètres au-delà du bord), hors des stands, hors du lac, hors d'une autre réserve ; carré de demi-côté h */
     const clearAt = (x, z, yaw, hu, hv, m) => { const c = Math.cos(yaw), s = Math.sin(yaw);
       for (let a = -1; a <= 1; a += 0.5) for (let b = -1; b <= 1; b += 0.5) { const px = x + c * a * hu + s * b * hv, pz = z - s * a * hu + c * b * hv; if (roadGap(px, pz) < m || (pitZ && pitZ(px, pz)) || lakeAt(px, pz) || reserved(px, pz)) return false; }

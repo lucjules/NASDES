@@ -255,7 +255,7 @@ const Cockpit = (() => {
     if (t === txt) return; txt = t;
     cx.setTransform(SC, 0, 0, SC, 0, 0); cx.fillStyle = '#05070a'; cx.fillRect(0, 0, 256, 96);
     if (m) drawMfd(m); else if (an) drawAnalog(c, g, rpm); else if (style === 'kart') drawKart(G, c, g, rpm); else drawDigital(G, c, v, g, rpm, !leds.length);
-    tex.needsUpdate = true;
+    Miroir.face(cv); tex.needsUpdate = true;
   }
   /* ---------- pièces du volant ---------- */
   function led(parent, w, x, y, z) { const m = new THREE.MeshBasicMaterial({ color: LEDC.off, toneMapped: false }); const o = box(parent, w, 0.008, 0.006, x, y, z, m); leds.push(o); return o; }
@@ -343,7 +343,7 @@ const Cockpit = (() => {
     /* plaque au nom de la voiture, côté passager */
     const n = Modeles.get(kind, c.mdl); if (n && Math.abs(cx0 + SG * 0.42) < xw - 0.1) {
       const k = document.createElement('canvas'); k.width = 256; k.height = 48; const q = k.getContext('2d'); q.fillStyle = '#c9ced6'; q.font = 'italic 700 26px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(n.name, 128, 25, 246);
-      const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.049), new THREE.MeshBasicMaterial({ map: t, transparent: true })), x = cx0 + SG * 0.42; o.position.set(x, y - 0.075, fz(x) - 0.008); o.rotation.y = Math.PI; root.add(o);
+      const t = Miroir.suivi(k, new THREE.CanvasTexture(k)); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.049), new THREE.MeshBasicMaterial({ map: t, transparent: true })), x = cx0 + SG * 0.42; o.position.set(x, y - 0.075, fz(x) - 0.008); o.rotation.y = Math.PI; root.add(o);
     }
     if (C) return;
     box(root, 0.24, 0.3, 0.7, 0, y - 0.36, E[2] + 0.5, dark);          // tunnel

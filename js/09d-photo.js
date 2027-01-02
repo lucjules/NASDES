@@ -41,15 +41,15 @@ const Photo = (() => {
   const larg = (cam) => Math.tan(P.fov * Math.PI / 360) * P.dist * (cam.aspect || 1.7);
   function apply(cam) {
     const c = P.target; if (!c) return; if (P.ui) manette();
-    const cp = Math.cos(P.pitch), dx = Math.sin(P.yaw) * cp, dy = Math.sin(P.pitch), dz = Math.cos(P.yaw) * cp, k = -P.cote / 100 * larg(cam) * 0.8 / Math.max(0.05, cp);
+    const cp = Math.cos(P.pitch), dx = Math.sin(P.yaw) * cp, dy = Math.sin(P.pitch), dz = Math.cos(P.yaw) * cp, k = -Miroir.s * P.cote / 100 * larg(cam) * 0.8 / Math.max(0.05, cp);
     const ax = c.x + dz * k, ay = c.y + 0.9 + P.haut, az = c.z - dx * k, pos = cam.position.set(ax + dx * P.dist, ay + dy * P.dist, az + dz * P.dist);
-    pos.y = Math.max(pos.y, sol(pos.x, pos.z, c) + 0.2); Plafonds.borne(pos, c); cam.lookAt(ax, ay, az); if (P.roul) cam.rotateZ(-P.roul * Math.PI / 180);
+    pos.y = Math.max(pos.y, sol(pos.x, pos.z, c) + 0.2); Plafonds.borne(pos, c); cam.lookAt(ax, ay, az); if (P.roul) cam.rotateZ(-Miroir.s * P.roul * Math.PI / 180);
     if (cam.near !== 0.3) { cam.near = 0.3; cam.userData.tvNear = false; cam.updateProjectionMatrix(); }          // la caméra télé d'un replay éloigne le plan proche jusqu'à 12 m : la photo coupait la voiture et la piste
     if (P.ui && Math.abs(cam.aspect - innerWidth / innerHeight) > 0.01) { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }          // écran partagé : la photo reprend tout l'écran
     if (Math.abs(cam.fov - P.fov) > 0.01) { cam.fov = P.fov; cam.updateProjectionMatrix(); }
   }
   const mini = () => Math.max(1.6, ((P.target && P.target.hl) || 2.3) * 1.1);
-  function orbit(dx, dy) { P.yaw -= dx * 0.008; P.pitch = clamp(P.pitch + dy * 0.006, -0.3, 1.45); }
+  function orbit(dx, dy) { P.yaw -= Miroir.s * dx * 0.008; P.pitch = clamp(P.pitch + dy * 0.006, -0.3, 1.45); }
   function zoom(k) { P.dist = clamp(P.dist * k, mini(), 80); maj('dist'); }
   /* manette : stick droit pour tourner, gâchettes pour s'approcher ; la croix et A servent aux réglages (15zzg-nav.js) */
   let tPad = 0;
@@ -177,6 +177,7 @@ const Photo = (() => {
   function save(canvas) {                // juste après le dessin, dans la même image
     P.shot = false; let src = canvas;
     try {
+      if (Miroir.on) { canvas = document.createElement('canvas'); canvas.width = src.width; canvas.height = src.height; canvas.getContext('2d').drawImage(src, 0, 0); Miroir.retourne(canvas); src = canvas; }
       if (P.ui) { const q = coupe(canvas.width, canvas.height); src = document.createElement('canvas'); src.width = q.w; src.height = q.h; const g = src.getContext('2d'); g.drawImage(canvas, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); cadre(g, { x: 0, y: 0, w: q.w, h: q.h }, Game); }
       const nom = (CFG.brand.slug || 'ovalia') + '-' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '.png'; Photo.last = { w: src.width, h: src.height, nom };
       src.toBlob((b) => {
@@ -231,7 +232,7 @@ const Photo = (() => {
   function cache(on) { document.body.classList.toggle('phnu', on); if (on) dit('Touche l\'image pour retrouver les réglages'); else $('phTop').classList.remove('on'); }
   /* le point net choisi sur l'image : une voiture, sinon le sol à cet endroit */
   function vise(x, y) {
-    if (!flou()) return; const cam = Game.camera, o = cam.position, d = V.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(cam).sub(o).normalize().clone(); cam.getWorldDirection(FW); let t = Infinity, qui = null;
+    if (!flou()) return; const cam = Game.camera, o = cam.position, d = V.set(Miroir.s * (x / innerWidth * 2 - 1), 1 - y / innerHeight * 2, 0.5).unproject(cam).sub(o).normalize().clone(); cam.getWorldDirection(FW); let t = Infinity, qui = null;
     for (const c of Game.cars) { if (c.gone || c.absent) continue; const ax = c.x - o.x, ay = c.y + 0.6 - o.y, az = c.z - o.z, s = ax * d.x + ay * d.y + az * d.z, r = Math.max(1, (c.hl || 2.3) * 0.62); if (s > 0.5 && s < t && ax * ax + ay * ay + az * az - s * s < r * r) { t = s; qui = c; } }
     if (!qui) { t = 300; for (let s = 1; s < 300; s *= 1.03) if (o.y + d.y * s < sol(o.x + d.x * s, o.z + d.z * s, P.target)) { t = s; break; } }
     P.nette = qui === P.target ? 0 : clamp(t * d.dot(FW), 1.5, 300); if (page !== 'net') { page = 'net'; peint(); } else maj('nette');

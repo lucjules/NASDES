@@ -42,7 +42,7 @@ const Lieux = (() => {
   const hashId = (id) => { let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return h; };
   /* genre du lieu (§ 2.12 : « selon le genre du lieu ») */
   function genre(d, total) {
-    const th = d.theme || '', id = d.id || '', segs = d.segs || [], dirt = d.surface === 'dirt';
+    const th = d.theme || '', id = d.lieuId || d.id || '', segs = d.segs || [], dirt = d.surface === 'dirt';
     if (d.salle) return 'salle';
     if (th === 'scrap' || th === 'stadium') return 'arene';
     if (th === 'foire' || th === 'fair') return 'foire';
@@ -60,7 +60,7 @@ const Lieux = (() => {
   /* fiche du lieu ; total : longueur du circuit */
   function fiche(d, total) {
     const k = d.id + '|' + d.theme + '|' + d.surface + '|' + Math.round(total); if (last && key === k && last.def === d) return last;
-    const g = genre(d, total), F = Object.assign({ grillage: 'partout', jaune: false, mats: false }, G[g], ID[d.id], { genre: g, def: d });
+    const g = genre(d, total), F = Object.assign({ grillage: 'partout', jaune: false, mats: false }, G[g], ID[d.lieuId || d.id], { genre: g, def: d });
     if (d.surface === 'dirt') F.jaune = false;          // pas de peinture sur la terre
     key = k; return (last = F);
   }

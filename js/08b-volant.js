@@ -108,12 +108,12 @@ const Volant = (() => {
     if (essai) return essaie(dt);
     const o = Game.profile && Game.profile.opt, niv = o ? NIV[o.ffb] || 0 : 0, g = manette();
     if (!niv || !g || !connu(g) || !conduit(Game)) { M.gain = 0; M.f = 0; M.choc = 0; M.imp = Game.player ? Game.player.impact || 0 : 0; M.air = false; pousse(0); if (o && !o.ffb && libre) rend(); return; }
-    const car = Game.player, p = Input.padOut.fin || 0, hw = -brut(g), seul = Math.abs(Input.state.steer - p) < 0.06;
+    const car = Game.player, mi = Miroir.s, p = (Input.padOut.fin || 0) * mi, hw = -brut(g) * mi, seul = Math.abs(Input.state.steer * mi - p) < 0.06;
     M.dv += ((hw - M.hw) / Math.max(dt, 1e-3) - M.dv) * (1 - Math.exp(-dt / 0.03)); M.hw = hw;
     M.gain = Math.min(1, M.gain + dt / 0.8);          // la force arrive en douceur, elle part d'un coup
     M.f += (force(car, p, seul, dt) - clamp(M.dv * 0.2, -0.5, 0.5) - M.f) * (1 - Math.exp(-dt / 0.03));          // amorti : le volant lâché revient au centre sans osciller
     const s = secousses(car, dt) * (SEC[o.ffbv] == null ? 1 : SEC[o.ffbv]);
-    pousse(clamp(M.f + s, -1, 1) * M.gain * niv * (o.ffbi ? -1 : 1));
+    pousse(clamp(M.f + s, -1, 1) * Miroir.s * M.gain * niv * (o.ffbi ? -1 : 1));
   }
 
   /* ---------- essai ----------

@@ -226,7 +226,8 @@ gl_Position = projectionMatrix * mvPosition;`);
   }
   /* x, z : pied ; h : hauteur (m) ; t : teinte [r, g, b] ; y : hauteur du sol si elle est déjà connue (sinon, celle du décor, au moment de flush) ;
      dy : pied au-dessus du sol (arbre en bac) */
-  function add(x, z, sp, h, t, y, dy) { if (GeoBuilder.zone && y === undefined && GeoBuilder.zone(x, z)) return; list.push([x, z, sp, h, t, y, dy]); }
+  let REP = null;          // repère d'un décor monté en miroir (05sb-salles.js) : (x, z) → place dans la scène
+  function add(x, z, sp, h, t, y, dy) { if (REP) [x, z] = REP(x, z); if (GeoBuilder.zone && y === undefined && GeoBuilder.zone(x, z)) return; list.push([x, z, sp, h, t, y, dy]); }
   const pending = () => list;
   const reset = () => { list = []; live = null; pris = []; };
   const garde = (x, z, r) => { pris.push([x, z, r]); };          // place gardée par un objet (poste, tour de télévision…) : aucun arbre à moins de r mètres
@@ -274,5 +275,5 @@ gl_Position = projectionMatrix * mvPosition;`);
   }
   const info = () => (live ? { n: live.n, near: live.near.reduce((a, m) => a + (m ? m.count : 0), 0), tris: live.near.reduce((a, m) => a + (m && m.count ? m.count * m.geometry.attributes.position.count / 3 : 0), 0) } : null);
   const poses = () => live;          // pour les bancs : positions, espèces et listes d'affichage
-  return { add, tint, garde, pending, reset, flush, step, regen, info, model, inNear, poses, image: () => RT };
+  return { add, repere: (f) => { REP = f; }, tint, garde, pending, reset, flush, step, regen, info, model, inNear, poses, image: () => RT };
 })();

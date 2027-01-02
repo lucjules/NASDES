@@ -21,9 +21,9 @@ const Decors = (() => {
   const EAU_Y = -1.25;          // niveau de l'eau (le sol plat du pays est à -1,6 autour d'un terrain en relief)
   let R0 = null;
   function river() {
-    const d = Track.def, F = FICHE[d.id], E = F && F.eau; if (!E || !d.terrain) return null;
+    const d = Track.def, F = FICHE[Track.lieuId], E = F && F.eau; if (!E || !d.terrain) return null;
     if (R0 && R0.def === d && R0.total === Track.total) return R0;
-    const C = new THREE.CatmullRomCurve3(E.pts.map(([x, z]) => new THREE.Vector3(x, 0, z))), P = C.getSpacedPoints(Math.round(C.getLength() / 12)).map((p) => [p.x, p.z]), q = {}, w = E.w;
+    const C = new THREE.CatmullRomCurve3(E.pts.map(([x, z]) => Versions.pt(x, z)).map(([x, z]) => new THREE.Vector3(x, 0, z))), P = C.getSpacedPoints(Math.round(C.getLength() / 12)).map((p) => [p.x, p.z]), q = {}, w = E.w;
     for (let it = 0; it < 8; it++) {          // derrière les protections : la berge commence après le dégagement
       for (const p of P) { Track.project(p[0], p[1], q); const lim = (q.lat < 0 ? Math.max(-Barriers.outer(q.s), Track.HW + 14) : Math.max(Barriers.inner(q.s), Track.HW + 14)) + w / 2 + 19, a = Math.abs(q.lat); if (a < lim) { const m = (lim - a) * (q.lat < 0 ? -1 : 1); p[0] += q.lx * m; p[1] += q.lz * m; } }
       if (it < 7) for (let k = 1; k + 1 < P.length; k++) { P[k][0] = (P[k - 1][0] + P[k][0] * 2 + P[k + 1][0]) / 4; P[k][1] = (P[k - 1][1] + P[k][1] * 2 + P[k + 1][1]) / 4; }
@@ -69,10 +69,12 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
   }
 
   /* =================== le sol : appelé pour chaque sommet du terrain (05h-tracks3.js) =================== */
+  /* place écrite pour le circuit d'origine → ici (05se-versions.js) ; gardée, car lue à chaque point du sol */
+  const PTS = new Map(); let ptsDe = null; const lieuxPt = (x, z) => { if (!Track.def.rev) return [x, z]; if (ptsDe !== Track.def) { ptsDe = Track.def; PTS.clear(); } const k = x + ',' + z; let p = PTS.get(k); if (!p) PTS.set(k, p = Versions.pt(x, z)); return p; };
   let shore = null;
   function sol(h, x, z, pj) {
-    const d = Track.def, F = FICHE[d.id], al = Math.abs(pj.lat);
-    if (F && F.buttes) { const c = smooth01((al - (Track.HW + 16) - Barriers.depth(pj.s, pj.lat)) / 45); if (c > 0) for (const [bx, bz, r0, r1, bh] of F.buttes) { const w = 1 - smooth01((Math.hypot(x - bx, z - bz) - r0) / (r1 - r0)); if (w > 0) h += (bh - h) * w * c; } }
+    const d = Track.def, F = FICHE[Track.lieuId], al = Math.abs(pj.lat);
+    if (F && F.buttes) { const c = smooth01((al - (Track.HW + 16) - Barriers.depth(pj.s, pj.lat)) / 45); if (c > 0) for (const [b0, b1, r0, r1, bh] of F.buttes) { const [bx, bz] = lieuxPt(b0, b1); const w = 1 - smooth01((Math.hypot(x - bx, z - bz) - r0) / (r1 - r0)); if (w > 0) h += (bh - h) * w * c; } }
     const R = river(); if (R) { const k = 1 - smooth01((riverDist(R, x, z) - R.w / 2 + 2) / 20); if (k > 0) h += (-4.5 - h) * k; }
     if (d.theme === 'sea') {          // la mer reste visible : avant, le terrain en relief la recouvrait
       if (!shore || shore.def !== d || shore.total !== Track.total) { const f = Track.frame(0, {}); shore = { def: d, total: Track.total, x: f.x, z: f.z, lx: f.lx, lz: f.lz, d: shoreDist(f, 70) }; }
@@ -92,8 +94,8 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
   }
   /* places gardées libres d'arbres : entre la piste et l'eau, et les perspectives */
   function vue(x, z) {
-    const F = FICHE[Track.def.id]; if (!F) return false;
-    if (F.vue) for (const [a, b, c, e] of F.vue) if (x > a && x < c && z > b && z < e) return true;
+    const F = FICHE[Track.lieuId]; if (!F) return false;
+    if (F.vue) for (const [a0, b, c0, e] of F.vue) { const p = lieuxPt(a0, b), q = lieuxPt(c0, e); if (x > Math.min(p[0], q[0]) && x < Math.max(p[0], q[0]) && z > p[1] && z < q[1]) return true; }
     const R = F.eau && river(); return !!R && riverDist(R, x, z) < R.w / 2 + 80;
   }
 
@@ -215,11 +217,11 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
     /* Circuit des Remparts : murailles le long de la piste, deux portes au-dessus, vieille ville sur sa butte, citadelle au sommet */
     remparts: { buttes: [[-60, 110, 60, 225, 25], [305, -195, 34, 96, 44]],
       lieu(k) {
-        const d = Track.def, S = (i, f) => segS(d, i, f);
-        gate(k, S(2, 0.45)); gate(k, S(20, 0.4)); rempart(k, S(18, 0.1), S(25, 0.9), 1, 9, 9); rempart(k, S(2, 0.05), S(2, 0.95), 1, 9, 9);
-        oldTown(k, -60, 110, [3, 4, 6, 7][k.LV]);
-        for (let a = -330; a <= 330; a += 8) for (let b = -230; b <= 230; b += 8) if (a * a / 1.9 + b * b < 52000) k.claim(-60 + a, 110 + b, 4, 7);          // prés autour de la ville : on la voit depuis la piste
-        const [cx, cz] = this.buttes[1], y = Paysage.groundY(cx, cz), c = [[-27, -27], [27, -27], [27, 27], [-27, 27]].map(([a, b]) => K().loc(cx, cz, 0.35, a, b));          // la citadelle
+        const d = Track.def, S = Versions.S, bout = (a, b) => [a, b].sort((p, q) => p - q);
+        gate(k, S(2, 0.45)); gate(k, S(20, 0.4)); rempart(k, ...bout(S(18, 0.1), S(25, 0.9)), 1, 9, 9); rempart(k, ...bout(S(2, 0.05), S(2, 0.95)), 1, 9, 9);
+        const [vx, vz] = lieuxPt(-60, 110); oldTown(k, vx, vz, [3, 4, 6, 7][k.LV]);
+        for (let a = -330; a <= 330; a += 8) for (let b = -230; b <= 230; b += 8) if (a * a / 1.9 + b * b < 52000) k.claim(vx + a, vz + b, 4, 7);          // prés autour de la ville : on la voit depuis la piste
+        const [cx, cz] = lieuxPt(...this.buttes[1]), y = Paysage.groundY(cx, cz), c = [[-27, -27], [27, -27], [27, 27], [-27, 27]].map(([a, b]) => K().loc(cx, cz, 0.35, a, b));          // la citadelle
         for (let q = 0; q < 4; q++) { const a = c[q], b = c[(q + 1) % 4], n = 5; for (let t = 0; t < n; t++) wall(k, [a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n], [a[0] + (b[0] - a[0]) * (t + 1) / n, a[1] + (b[1] - a[1]) * (t + 1) / n], 11, y - 2, y - 2); tower(k, a[0], a[1], y - 6, 6, 24, true); }
         box(k, cx, y - 3, cz, 19, 37, 19, 0.35, STONE); box(k, cx, y + 33, cz, 21, 1, 21, 0.35, STONE2); for (let q = -4; q <= 4; q++) for (const [a, b] of [[q * 2.4, -10], [q * 2.4, 10], [-10, q * 2.4], [10, q * 2.4]]) { const p = K().loc(cx, cz, 0.35, a, b); box(k, p[0], y + 34, p[1], 1.4, 1.5, 1.4, 0.35, STONE); }
         for (let q = 0; q < 4; q++) windows(k, cx, cz, 0.35 + q * Math.PI / 2, 17, y + 8, 3, 3, 9.55, 7); part(k, 'cyl', cx, y + 34, cz, 0.3, 14, 0.3, 0, WH); box(k, cx + 3, y + 44, cz, 6, 3.4, 0.1, 0, rgb(0xb3212f)); k.claim(cx, cz, 46, 6);
@@ -231,11 +233,11 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
       for (let q = 0; q < [6, 12, 20, 28][k.LV]; q++) { const a = at(-200 + q * 5.2, 9), c = [rgb(0x2f6fd6), rgb(0xd62839), rgb(0x1f8a4a), rgb(0xf2b134)][q % 4]; box(k, a[0], -0.3, a[1], 2.6, 2.7, 2.6, r, q & 1 ? WH : c); part(k, 'pyr', a[0], 2.4, a[1], 3.1, 1.2, 3.1, r, c); }          // cabanes
       const PK = rgb(0x9a8464), g = {}; for (let s = 0, n = 0; s < Track.total; s += k.LV >= 2 ? 1.6 : 5) { if (Math.sin(s * 0.013) < 0.15) continue; Track.frame(s, g); for (const sd of [1, -1]) { const lat = sd > 0 ? Barriers.inner(s) + 7 : Barriers.outer(s) - 7, x = g.x + g.lx * lat, z = g.z + g.lz * lat; if ((sd > 0 && nearPit(s, 50)) || !k.libre(x, z, 0)) continue; const y = Paysage.groundY(x, z); box(k, x, y - 0.2, z, 0.09, 1.35 + (n % 3) * 0.1, 0.12, 0, PK); if (n++ % 2 === 0) box(k, x, y + 0.75, z, 0.05, 0.08, 3.4, g.th, PK); } } void R; } },          // ganivelles qui retiennent le sable
     /* Circuit des Cyprès : ses arbres sont des cyprès (05e-content.js), routes bordées, et un village perché */
-    cypres: { buttes: [[60, 40, 60, 250, 30]], lieu(k) { oldTown(k, 60, 40, [2, 3, 4, 4][k.LV], [0xe8d8b8, 0xdcc49c, 0xe4cfae].map(rgb)); },
+    cypres: { buttes: [[60, 40, 60, 250, 30]], lieu(k) { oldTown(k, ...lieuxPt(60, 40), [2, 3, 4, 4][k.LV], [0xe8d8b8, 0xdcc49c, 0xe4cfae].map(rgb)); },
       apres(k) { let n = 0; for (const rd of k.roads) { if (rd.town) continue; for (let q = 1; q < rd.pts.length && n < 420; q++) { const [ax, az] = rd.pts[q - 1], [bx, bz] = rd.pts[q], l = Math.hypot(bx - ax, bz - az) || 1; for (const t of [0.25, 0.75]) for (const sd of [-1, 1]) { const x = ax + (bx - ax) * t - (bz - az) / l * sd * 6, z = az + (bz - az) * t + (bx - ax) / l * sd * 6; if (!k.libre(x, z, 10)) continue; cypress(k, x, z, 11 + K().R() * 5); n++; } } } } },
     /* Autodrome du Parc Royal : le château au bout de sa perspective, bassin et ifs taillés */
     parc: { vue: [[62, 215, 158, 560], [10, 360, 215, 560]], lieu(k) {
-      const x = 110, z = 190, y = Paysage.groundY(x, z), CR = rgb(0xe9dfc8), CR2 = rgb(0xd8cbb0), G1 = rgb(0x5fa04a), YEW = rgb(0x2f5a30);
+      const [x] = lieuxPt(110, 190), z = 190, y = Paysage.groundY(x, z), CR = rgb(0xe9dfc8), CR2 = rgb(0xd8cbb0), G1 = rgb(0x5fa04a), YEW = rgb(0x2f5a30);
       box(k, x, y - 2, z, 74, 17, 17, 0, CR); box(k, x, y + 14.6, z, 75, 0.7, 18, 0, CR2); K().put(k.B, K().unit().roof, x, y + 15.2, z, 18, 8, 75, Math.PI / 2, SLATE);
       for (const e of [-1, 1]) { box(k, x + e * 42, y - 2, z + 3, 18, 21, 24, 0, CR); part(k, 'pyr', x + e * 42, y + 19, z + 3, 18.6, 12, 24.6, 0, SLATE); windows(k, x + e * 42, z, 0, 17, y + 1, 4, 4, 15.05, 4.4); }
       box(k, x, y - 2, z + 2, 16, 23, 21, 0, CR2); part(k, 'dome', x, y + 21, z + 2, 15, 18, 15, 0, SLATE); part(k, 'cyl', x, y + 29, z + 2, 2.4, 5, 2.4, 0, CR); windows(k, x, z, 0, 66, y + 1, 20, 3, 8.6, 4.6); for (let q = -2; q <= 2; q++) part(k, 'cyl', x + q * 3.4, y, z + 13.4, 1.1, 14, 1.1, 0, WH);
@@ -245,7 +247,7 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
         for (const e of [-1, 1]) { const yy = Paysage.groundY(x + e * 15, za + 6); part(k, 'cone', x + e * 15, yy, za + 6, 3, 5.5, 3, 0, YEW); if (a >= 2 && a < 15) box(k, x + e * 6, yy - 0.4, za + 6, 0.8, 0.95, 12, 0, CR2); } if (a >= 2 && a < 15) box(k, x, Paysage.groundY(x, za + 6) - 0.4, za + 6, 11.4, 0.75, 12, 0, rgb(0x4d8fae)); }
     } },
     /* Tri-ovale des Trois-Croix : trois grandes croix de pierre sur un tertre, derrière la ligne opposée */
-    tri: { lieu(k) { const f = Track.frame(segS(Track.def, 4, 0.5), {}), lat = Track.wallLat - 46, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz), y = Paysage.groundY(x, z); part(k, 'dome', x, y - 1, z, 100, 12, 56, r, rgb(0x4f9a4c)); k.claim(x, z, 60, 6);
+    tri: { lieu(k) { const f = Track.frame(Versions.S(4, 0.5), {}), lat = Track.wallLat - 46, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz), y = Paysage.groundY(x, z); part(k, 'dome', x, y - 1, z, 100, 12, 56, r, rgb(0x4f9a4c)); k.claim(x, z, 60, 6);
       for (const [a, H] of [[-24, 19], [0, 27], [24, 19]]) { const p = K().loc(x, z, r, a, 0), y0 = y + (a ? 4.6 : 6); box(k, p[0], y0 - 1, p[1], 4.6, 2.4, 4.6, r, STONE2); box(k, p[0], y0, p[1], 1.9, H, 1.9, r, STONE); box(k, p[0], y0 + H * 0.66, p[1], H * 0.52, 1.9, 1.7, r, STONE); } } },
     /* Short track du Pré-Fleuri : le pré est en fleurs */
     short: { lieu(k) { flowers(k, [500, 1800, 4000, 6000][k.LV]); } },
@@ -265,7 +267,7 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
   }
   const vn1 = (x) => { const i = Math.floor(x), t = x - i; return lerp(hash2(i, 71), hash2(i + 1, 71), t * t * (3 - 2 * t)); };
   function belvedere(k, seg, fr, off) {          // terrasse à balustrade et kiosque à colonnes, tournés vers le pays
-    const s = segS(Track.def, seg, fr), f = Track.frame(s, {}); for (const sd of [1, -1]) { const lat = sd > 0 ? Barriers.inner(s) + off : Barriers.outer(s) - off, x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (!k.libre(x, z, 8)) continue; const y = Paysage.groundY(x, z);
+    const s = Versions.S(seg, fr), f = Track.frame(s, {}); for (const sd of [1, -1]) { const lat = sd > 0 ? Barriers.inner(s) + off : Barriers.outer(s) - off, x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (!k.libre(x, z, 8)) continue; const y = Paysage.groundY(x, z);
       part(k, 'cyl', x, y - 6, z, 24, 7.2, 24, 0, STONE); for (let q = 0; q < 20; q++) { const a = q * TAU / 20; box(k, x + Math.sin(a) * 11.4, y + 1.2, z + Math.cos(a) * 11.4, 3.3, 1, 0.35, a, STONE2); } for (let q = 0; q < 8; q++) { const a = q * TAU / 8; part(k, 'cyl', x + Math.sin(a) * 5, y + 1.2, z + Math.cos(a) * 5, 0.8, 7, 0.8, 0, WH); } part(k, 'cyl', x, y + 8.2, z, 12.4, 1.1, 12.4, 0, STONE); part(k, 'dome', x, y + 9.3, z, 11.6, 9, 11.6, 0, rgb(0x6f9a8a)); part(k, 'cone', x, y + 13.6, z, 0.8, 3, 0.8, 0, rgb(0xd9a62e)); k.claim(x, z, 16, 6); return; } }
   function cypress(k, x, z, h) { Arbres.add(x, z, 3, h, [0.42, 0.52, 0.42], Paysage.groundY(x, z) - 0.15); }
   function willow(k, x, z, h) { if (!Tribunes.treeOk(x, z, h * 0.5)) return; const e = 0.9 + K().R() * 0.2; Arbres.add(x, z, 10, h * 1.25, [e, e, e * 0.92], Paysage.groundY(x, z) - 0.15); k.claim(x, z, 5, 6); }
@@ -285,11 +287,11 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
 
   /* =================== appels du paysage =================== */
   function avant(k) {
-    const F = FICHE[Track.def.id]; k.libre = (x, z, m) => { const c = k.at(x, z); return c >= 0 && k.G.marg[c] >= (m || 0) && !(k.G.block[c] & 14); };          // libre de tout sauf du petit décor
+    const F = FICHE[Track.lieuId]; k.libre = (x, z, m) => { const c = k.at(x, z); return c >= 0 && k.G.marg[c] >= (m || 0) && !(k.G.block[c] & 14); };          // libre de tout sauf du petit décor
     const R = river(); if (R) { water(R, k.out); berges(k, R); } if (F && F.lieu) F.lieu(k);
     if (k.P.bati) quartiers(k, k.P.bati);
   }
-  function apres(k) { const F = FICHE[Track.def.id]; if (F && F.apres) F.apres(k); }
+  function apres(k) { const F = FICHE[Track.lieuId]; if (F && F.apres) F.apres(k); }
 
   /* =================== panneaux de distance avant les gros freinages =================== */
   /* 150, 100 et 50 m (et 200 quand on arrive très vite), du côté extérieur du virage, au-dessus de la protection.
@@ -304,7 +306,7 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
   let BTEX = null;
   function panneaux(B, parent, LV) {
     const g0 = Track.lieu && Track.lieu.genre; Decors.bornes = []; if (LV < 0 || !GENRES.has(g0)) return;
-    if (!BTEX) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const g = cv.getContext('2d'); [200, 150, 100, 50].forEach((m, k) => { g.fillStyle = '#fff'; g.fillRect(k * 128, 0, 128, 128); g.fillStyle = '#12151c'; g.fillRect(k * 128, 0, 128, 6); g.fillRect(k * 128, 122, 128, 6); g.font = '900 66px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m, k * 128 + 64, 48, 116); for (let b = 0; b < 4 - k; b++) { g.fillStyle = '#d62839'; g.fillRect(k * 128 + 64 - (4 - k) * 13 + b * 26 + 4, 88, 18, 24); } }); BTEX = srgbTex(new THREE.CanvasTexture(cv)); BTEX.anisotropy = 8; }
+    if (!BTEX) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const g = cv.getContext('2d'); [200, 150, 100, 50].forEach((m, k) => { g.fillStyle = '#fff'; g.fillRect(k * 128, 0, 128, 128); g.fillStyle = '#12151c'; g.fillRect(k * 128, 0, 128, 6); g.fillRect(k * 128, 122, 128, 6); g.font = '900 66px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m, k * 128 + 64, 48, 116); for (let b = 0; b < 4 - k; b++) { g.fillStyle = '#d62839'; g.fillRect(k * 128 + 64 - (4 - k) * 13 + b * 26 + 4, 88, 18, 24); } }); BTEX = Miroir.suivi(cv, srgbTex(new THREE.CanvasTexture(cv)), 4); BTEX.anisotropy = 8; }
     const f = {}, p = [], n = [], u = [], BOX = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), GREY = rgb(0x6b7280), W = 1.5, H = 1.5;
     for (const [s0, side, brake, L] of freinages()) [200, 150, 100, 50].forEach((m, k) => {
       if ((m === 200 && brake < 150) || m > L - 25) return; const s = Track.wrap(s0 - m); if (trackTunnel(s) || trackBridge(s) || Barriers.ouvrage(s)) return;
@@ -327,7 +329,7 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
   function numeros() {
     if (PTEX) return PTEX; const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 46px "Arial Black",Impact,Arial,sans-serif';
     for (let k = 0; k < POSTES; k++) { const x = (k % 8) * 64, y = (k >> 3) * 64; g.fillStyle = '#f7f8fa'; g.fillRect(x, y, 64, 64); g.fillStyle = '#12151c'; g.fillText(k + 1, x + 32, y + 35, 52); }
-    PTEX = new THREE.CanvasTexture(cv); PTEX.colorSpace = THREE.SRGBColorSpace; PTEX.anisotropy = 8; return PTEX;
+    PTEX = new THREE.CanvasTexture(cv); PTEX.colorSpace = THREE.SRGBColorSpace; PTEX.anisotropy = 8; return Miroir.suivi(cv, PTEX, 8);
   }
   function voile() {          // oriflamme : une voile étroite, arrondie en haut, bombée par le vent ; hauteur 1, mât en x = 0
     if (VOILE) return VOILE; const p = [], N = 7, w = (t) => 0.2 * Math.pow(Math.sin(Math.PI * (0.14 + 0.8 * t)), 0.6) * (t > 0.86 ? Math.sqrt(Math.max(0, 1 - ((t - 0.86) / 0.14) ** 2)) : 1), z = (t, u) => 0.035 * Math.sin(u * 2.6 + t * 5);
@@ -336,7 +338,7 @@ outgoingLight = mix( outgoingLight, fogColor * ( 0.9 + 0.35 * ( w2.x - 0.5 ) * p
   }
   function diodes() {          // grille de points lumineux du panneau : clairs, la couleur vient de l'état (feux)
     if (LED) return LED; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const g = cv.getContext('2d'); g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#fff'; for (let i = 0; i < 32; i++) for (let j = 0; j < 20; j++) { g.beginPath(); g.arc(i * 8 + 4, j * 8 + 4, 3.8, 0, 6.3); g.fill(); }
-    LED = srgbTex(new THREE.CanvasTexture(cv)); LED.anisotropy = 8; return LED;
+    LED = Miroir.suivi(cv, srgbTex(new THREE.CanvasTexture(cv))); LED.anisotropy = 8; return LED;
   }
   function droites() {          // [début, longueur] des portions presque droites (rayon de plus de 450 m)
     const T = Track.total, n = Math.floor(T / 10), ok = [], out = []; for (let i = 0; i < n; i++) ok.push(Math.abs(Track.cornerRadius(Track.wrap(i * T / n), 0)) >= 450);

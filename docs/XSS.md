@@ -20,7 +20,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 
 | Fichier:ligne | Raison |
 |---|---|
-| `js/15-game.js:1289` | division interne (nom et couleur du jeu) |
+| `js/15-game.js:1290` | division interne (nom et couleur du jeu) |
 | `js/15b-meta-ui.js:61` | nom d'écurie : renommages nettoyés par Ecuries.clean (ni < > " ` { } & \) et filtrés comme le chat |
 | `js/15b-meta-ui.js:90` | énumération interne du jeu, aucune donnée externe |
 | `js/15b-meta-ui.js:92` | énumération interne du jeu, aucune donnée externe |
@@ -29,7 +29,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 | `js/15e-modes.js:165` | objectif du jour construit par le jeu (m3Goal : nombres et libellés internes) |
 | `js/15e-modes.js:168` | mode spécial interne (nom et objectif du jeu) |
 | `js/15e-modes.js:170` | mode spécial interne (nom et objectif du jeu) |
-| `js/15h-menus.js:237` | énumération interne du jeu, aucune donnée externe |
+| `js/15h-menus.js:246` | énumération interne du jeu, aucune donnée externe |
 | `js/15u-ui3.js:418` | radio générée par le jeu (station et titre internes) |
 | `js/15v-career4.js:133` | énumération interne du jeu, aucune donnée externe |
 | `js/15zq-histoire.js:444` | portrait généré par le jeu (SVG/data-URL interne), nom en textContent à côté |

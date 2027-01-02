@@ -42,7 +42,7 @@ const Decor = (() => {
   }
   const grassy = () => { if (Track.def.salle) return false; const P = Track.def.pal || {}, c = P.grass ? P.grass[0] : 0x3aa25b, r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return g > r * 1.15 && g > b * 1.15 && P.trees !== 'none' && Track.def.surface !== 'ice' && !Track.dirt; };
   function lakeHit(x, z) {
-    const d = Track.def; if (d.id === 'roval' || d.noLake || d.id === 'road') return false;
+    const d = Track.def; if (Track.lieuId === 'roval' || d.noLake || Track.lieuId === 'road') return false;
     const lr = clamp(Track.R1 * 0.3, 22, 60); return (x / (lr * 2.3 + 3)) ** 2 + (z / (lr + 3)) ** 2 < 1;
   }
   /* ---------- touffes d'herbe en 3D, le long de la piste, par tronçons de 160 m (ceux hors champ ne sont pas dessinés) ---------- */

@@ -76,7 +76,7 @@ const Marques = (() => {
     const m = MARQUES[k], e = h * (cut ? 0.62 : 0.6), gap = h * 0.1, max = w - e - gap - h * (cut ? 0.34 : 0.3); let s = Math.round(h * 0.78);
     let t = word(g, m, s), tw = g.measureText(t).width; while (tw > max && s > 10) { s -= 2; t = word(g, m, s); tw = g.measureText(t).width; }
     const x0 = x + (w - e - gap - tw) / 2, cy = y + h / 2, ty = cy + s * (m.f === 2 || m.f === 3 ? 0.04 : 0.07), tX = x0 + e + gap;
-    g.save(); g.lineJoin = 'round';
+    g.save(); if (Miroir.t < 0) { g.translate(2 * x + w, 0); g.scale(-1, 1); } g.lineJoin = 'round';
     if (cut) {          // autocollant découpé au contour : la couleur du fond dépasse tout autour du dessin
       const o = h * 0.2; g.strokeStyle = g.fillStyle = m.bg; bar(g, x0 - o * 0.45, cy - e * 0.56, e + gap + o * 0.6, e * 1.12, e * 0.25); g.fill(); word(g, m, s); g.lineWidth = o; g.strokeText(t, tX, ty); bar(g, x0 + e * 0.6, cy - s * 0.28, tw + e * 0.4 + gap, s * 0.56, 6); g.fill();
     } else {
@@ -137,8 +137,9 @@ const Marques = (() => {
   }
   /* ---------- le logo dans les menus : une image ---------- */
   const cards = new Map();
-  function url(k) { if (cards.has(k)) return cards.get(k); const c = document.createElement('canvas'); c.width = 384; c.height = 128; draw(c.getContext('2d'), k, 0, 0, 384, 128, false); const u = c.toDataURL('image/png'); cards.set(k, u); return u; }
+  function url(k) { if (cards.has(k)) return cards.get(k); const c = document.createElement('canvas'); c.width = 384; c.height = 128; Miroir.nu(() => draw(c.getContext('2d'), k, 0, 0, 384, 128, false)); const u = c.toDataURL('image/png'); cards.set(k, u); return u; }
   function html(name) { const k = typeof name === 'number' ? name : of(name); if (k < 0) return ''; tex(); return '<span class="mq"><img src="' + url(k) + '" alt="' + MARQUES[k].n + '" width="150" height="50"><i>' + T(MARQUES[k].s) + '</i></span>'; }
+  Miroir.change(() => { if (tx) { paint(); tx.needsUpdate = true; } });
   return { N, tex, uv, mat, sheet, plane, draw, of, clean, names, pool, team, car, signed, html, get ready() { return ready; } };
 })();
 for (const m of MARQUES) I18N.en[m.n] = m.n;          // un nom de marque ne se traduit pas

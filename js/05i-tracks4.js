@@ -125,7 +125,7 @@ function woods(c, target, rows, d0, spread, pick) {
     pick(p[0], p[2], rnd(k, 7 + side), rnd(k, 9));
   }
 }
-const segRange = (i, f0, f1) => { const d = Track.def; return [segS(d, i, f0), segS(d, i, f1)]; };
+const segRange = (i, f0, f1) => [Versions.S(i, f0), Versions.S(i, f1)].sort((a, b) => a - b);          // segment du circuit d'origine, même à l'envers (05se-versions.js)
 const inSeg = (s, R) => { const T = Track.total; for (const [a, b] of R) { const u = ((s - a) % T + T) % T; if (u <= b - a) return true; } return false; };
 
 /* ---------- décors des 10 lieux (rien en Ultra bas, allégé en Bas, détails en plus en Hyper Max) ---------- */
@@ -139,7 +139,7 @@ Object.assign(THEMES3, {
       sea.rotation.x = -Math.PI / 2; sea.position.set(SEA.x + SEA.nx * (SEA.d0 + 1998), -0.55, SEA.z + SEA.nz * (SEA.d0 + 1998)); sea.rotation.z = Math.atan2(-SEA.nz, SEA.nx); sea.userData.noLift = true; parent.add(sea); }
     const tx = -SEA.nz, tz = SEA.nx, ry = Math.atan2(SEA.nx, SEA.nz), qx = SEA.x + SEA.nx * (SEA.d0 + 1), qz = SEA.z + SEA.nz * (SEA.d0 + 1);
     put(BOX, qx, -0.2, qz, 900, 1.7, 3, ry, rgb(0xd8cfbf), B2);          // quai
-    const nb = [4, 10, 18, 28][LV], fh = Track.frame(segS(Track.def, 14, 0.5), {}), a0 = (fh.x - SEA.x) * tx + (fh.z - SEA.z) * tz;          // centrés sur le port (ligne droite du quai)
+    const nb = [4, 10, 18, 28][LV], fh = Track.frame(Versions.S(14, 0.5), {}), a0 = (fh.x - SEA.x) * tx + (fh.z - SEA.z) * tz;          // centrés sur le port (ligne droite du quai)
     for (let k = 0; k < nb; k++) {          // yachts amarrés en épi
       const along = a0 + (k - nb / 2) * 13 + (rnd(k, 3) - 0.5) * 3, row = k % 2, L = 10 + rnd(k, 5) * 12, off = SEA.d0 + 4 + L / 2 + row * 30, x = SEA.x + tx * along + SEA.nx * off, z = SEA.z + tz * along + SEA.nz * off;
       put(BOX, x, 0.25, z, 3 + L * 0.08, 1.5, L, ry, rgb(0xf7f8fa), B2); put(BOX, x, 1.35, z, 2.2 + L * 0.05, 0.9, L * 0.45, ry, k % 3 ? rgb(0xe9edf2) : rgb(0x1f2a3a), B2);
@@ -158,7 +158,7 @@ Object.assign(THEMES3, {
     const pR = [segRange(14, 0, 1), segRange(12, 0, 1), segRange(7, 0.1, 0.9), segRange(0, 0.35, 0.95)];          // palmiers : port, place du casino, ligne droite
     if (LV >= 1) for (let i = 0; i < N; i += Math.max(1, Math.round((LV >= 2 ? 14 : 24) / ds))) { if (!inSeg(i * ds, pR) || !free(i, 10)) continue;
       for (const side of [0, 1]) { const p = side ? inner(i, 3.2) : outer(i, 3.2); if (clear(p[0], p[2], 2.5)) palmAt(c, p[0], p[2], 8 + rnd(i, 21 + side) * 4); } }
-    { const sc = segS(Track.def, 7, 0.5), f = Track.frame(sc, {}), i0 = Math.round(Track.wrap(sc) / ds) % N;          // casino : façade à colonnes, coupole, fontaine
+    { const sc = Versions.S(7, 0.5), f = Track.frame(sc, {}), i0 = Math.round(Track.wrap(sc) / ds) % N;          // casino : façade à colonnes, coupole, fontaine
       for (const sg of [1, -1]) { const lat = sg * (Track.HW + 24), x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (!clear(x, z, 16) || !land([x, 0, z], 20)) continue;
         const r = yaw(i0), cream = rgb(0xf4ead2); put(BOX, x, 7, z, 40, 14, 22, r, cream); put(BOX, x, 14.6, z, 42, 1.2, 23, r, rgb(0xe2d3b0)); put(SPH, x, 15, z, 11, 9, 11, 0, rgb(0x6f9a8a));
         for (const e of [-1, 1]) { const ex = x + Math.sin(r + Math.PI / 2) * e * 17, ez = z + Math.cos(r + Math.PI / 2) * e * 17; put(CYL, ex, 10, ez, 4, 20, 4, 0, cream); put(CONE, ex, 21.5, ez, 4.6, 3, 4.6, 0, rgb(0x6f9a8a)); }
@@ -183,7 +183,7 @@ Object.assign(THEMES3, {
     }
     fougeres(c, [0, 80, 220, 460][LV], 2, 18, 31);
     for (let k = 0; k < 24; k++) { const i = (k * 83 + 5) % N, p = (k & 1 ? inner : outer)(i, 3 + rnd(k, 13) * 10), s = 1 + rnd(k, 15) * 2.5; if (clear(p[0], p[2], 3)) put(DODE, p[0], s * 0.3, p[2], s, s * 0.7, s * 1.1, rnd(k, 17) * 6, (cx, cy, cz, nx, ny) => (ny > 0.4 ? rgb(0x4f7a3a) : rgb(0x6d7466))); }
-    if (LV >= 2) { const f = Track.frame(segS(Track.def, 16, 0.5), {}), lat = Track.infLat + 90, x = f.x + f.lx * lat, z = f.z + f.lz * lat, ST = rgb(0x8f8a80);          // ruine de château
+    if (LV >= 2) { const f = Track.frame(Versions.S(16, 0.5), {}), lat = Track.infLat + 90, x = f.x + f.lx * lat, z = f.z + f.lz * lat, ST = rgb(0x8f8a80);          // ruine de château
       if (clear(x, z, 30)) { put(CYL, x, 11, z, 9, 22, 9, 0, ST); for (let k = 0; k < 8; k++) if (k % 2 || MAX) put(BOX, x + Math.sin(k * 0.785) * 4.2, 22.8, z + Math.cos(k * 0.785) * 4.2, 1.6, 1.8, 1.2, k * 0.785, ST);
         put(BOX, x + 12, 5, z, 18, 10, 2.4, 0, ST); put(BOX, x + 18, 7, z + 6, 2.4, 14, 12, 0, ST); }
     }
@@ -202,16 +202,16 @@ Object.assign(THEMES3, {
       houseAt(c, p[0], p[2], r, 12, 9, 6, rgb(0xeee4d2), rgb(0x9a3b2a)); houseAt(c, p[0] + Math.sin(r) * 18, p[2] + Math.cos(r) * 18, r, 20, 12, 7, rgb(0x8a5a3a), rgb(0x5a5f66));
       if (LV >= 1) for (let n = 0; n < 6; n++) Paille.roll(c.B, p[0] + Math.sin(r + 1.6) * (14 + n * 3.5), 0, p[2] + Math.cos(r + 1.6) * (14 + n * 3.5), r + 1.6 + Math.PI / 2, 1.6, 1.3, k * 9 + n);
     }
-    { const sb = segS(d, 2, 0.5), f = Track.frame(sb, {}), r = Math.atan2(f.lx, f.lz), w = Track.HW + 6;          // passerelle publicitaire
+    { const sb = Versions.S(2, 0.5), f = Track.frame(sb, {}), r = Math.atan2(f.lx, f.lz), w = Track.HW + 6;          // passerelle publicitaire
       for (const sg of [1, -1]) put(BOX, f.x + f.lx * sg * w, 5, f.z + f.lz * sg * w, 1.6, 10, 1.6, r, rgb(0xd8dce2));
       put(BOX, f.x, 10.6, f.z, 2.6, 1.2, 2 * w + 1.6, r, rgb(0xd8dce2)); put(BOX, f.x, 12.4, f.z, 2.8, 2.4, 2 * w + 1.6, r, (cx, cy) => (cy > 12.4 ? rgb(0xf2c230) : rgb(0x1f3a8a))); }
-    if (LV >= 2) { const f = Track.frame(segS(d, 0, 0.75), {}), sg = (CFG.pit && 1) ? -1 : 1, lat = sg * (Track.HW + 70), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz) + Math.PI / 2;          // grande roue
+    if (LV >= 2) { const f = Track.frame(Versions.S(0, 0.75), {}), sg = (CFG.pit && 1) ? -1 : 1, lat = sg * (Track.HW + 70), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz) + Math.PI / 2;          // grande roue
       if (clear(x, z, 20)) { const R = 18, cy = R + 3, A = rgb(0xe8ecf2);
         put3(c, TOR, x, cy, z, R, R, R * 3, 0, r, 0, A); for (const e of [-1, 1]) { const off = Math.tan(0.32) * cy / 2; put3(c, BOX, x + Math.cos(r) * e * off, cy / 2, z - Math.sin(r) * e * off, 0.6, cy / Math.cos(0.32), 0.6, 0, r, e * 0.32, A); }
         for (let k = 0; k < (MAX ? 16 : 10); k++) { const a = k * Math.PI * 2 / (MAX ? 16 : 10), gx = Math.cos(a) * R, gy = Math.sin(a) * R; put3(c, BOX, x + Math.cos(r) * gx * 0.5, cy + gy * 0.5, z - Math.sin(r) * gx * 0.5, 0.25, R, 0.25, 0, r, a - Math.PI / 2, A);
           put(BOX, x + Math.cos(r) * gx, cy + gy - 1.2, z - Math.sin(r) * gx, 1.8, 1.8, 1.6, r, [rgb(0xd62839), rgb(0xf2b134), rgb(0x2f6fd6), rgb(0x2a9d8f)][k % 4]); } }
     }
-    if (MAX) { const f = Track.frame(segS(d, 17, 0.5), {}), lat = Track.infLat + 160, x = f.x + f.lx * lat, z = f.z + f.lz * lat;          // clocher du village voisin
+    if (MAX) { const f = Track.frame(Versions.S(17, 0.5), {}), lat = Track.infLat + 160, x = f.x + f.lx * lat, z = f.z + f.lz * lat;          // clocher du village voisin
       if (clear(x, z, 30)) { put(BOX, x, 9, z, 6, 18, 6, 0, rgb(0xe2d8c2)); put(PYR, x, 22, z, 6.4, 8, 6.4, 0, rgb(0x5a5f66)); houseAt(c, x + 10, z + 4, 0.3, 14, 10, 7, rgb(0xeee4d2), rgb(0x9a3b2a)); } }
   },
   /* Quadrilatère : bande de briques sur la ligne, tour à étages (pagode), mât des positions, golf dans l'infield */
@@ -240,9 +240,9 @@ Object.assign(THEMES3, {
     const top = [segRange(5, 0, 1), segRange(6, 0, 1), segRange(7, 0, 1), segRange(9, 0, 1), segRange(10, 0, 1), segRange(11, 0, 1)];
     for (let i = 0; i < N; i += Math.max(1, Math.round(9 / ds))) { if (!inSeg(i * ds, top) || rnd(i, 7) > [0.2, 0.35, 0.55, 0.7][LV]) continue;          // rochers et falaises du sommet
       const p = (i & 1 ? inner : outer)(i, 3 + rnd(i, 9) * 8), s = 1.5 + rnd(i, 11) * 4; if (clear(p[0], p[2], 3)) put(DODE, p[0], s * 0.35, p[2], s, s * 0.8, s * 1.2, rnd(i, 13) * 6, rgb(0x9a8a72)); }
-    if (LV >= 1) { const f = Track.frame(segS(d, 8, 0.5), {}), lat = Track.infLat + 26, x = f.x + f.lx * lat, z = f.z + f.lz * lat;          // tour d'observation au sommet
+    if (LV >= 1) { const f = Track.frame(Versions.S(8, 0.5), {}), lat = Track.infLat + 26, x = f.x + f.lx * lat, z = f.z + f.lz * lat;          // tour d'observation au sommet
       if (clear(x, z, 10)) { put(CYL, x, 7, z, 5, 14, 5, 0, rgb(0xb8ad96)); put(CYL, x, 14.6, z, 6.4, 1.2, 6.4, 0, rgb(0x8a7f6a)); put(CONE, x, 17, z, 6.6, 3.6, 6.6, 0, rgb(0x5a5f66)); if (MAX) put(CYL6, x, 20, z, 0.08, 5, 0.08, 0, rgb(0xdddddd)); } }
-    { const f = Track.frame(segS(d, 19, 0.35), {}), lat = -(-Track.wallLat + 8), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz);          // panneau au bord de la grande descente
+    { const f = Track.frame(Versions.S(19, 0.35), {}), lat = -(-Track.wallLat + 8), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz);          // panneau au bord de la grande descente
       if (clear(x, z, 4)) { put(BOX, x, 4, z, 0.4, 8, 0.4, r, rgb(0x6b7280)); put(BOX, x, 8.5, z, 12, 3.2, 0.3, r + Math.PI / 2, (cx, cy) => (cy > 8.5 ? rgb(0xd62839) : rgb(0xf2f4f7))); } }
   },
   /* Kartodrome des Tilleuls : piles de pneus, tilleuls, club-house et gradins */
@@ -265,10 +265,10 @@ Object.assign(THEMES3, {
       const p = side ? inner(i, 40 + rnd(i, 3 + side) * 30) : outer(i, 42 + rnd(i, 3 + side) * 30), s = 8 + rnd(i, 5 + side) * 9; if (!clear(p[0], p[2], 30)) continue;
       put(DODE, p[0], s * 0.4, p[2], s * 1.4, s, s * 1.2, rnd(i, 7) * 6, (cx, cy) => ST[(Math.floor(cy / 2.2) & 3)]); }
     for (let k = 0; k < [4, 8, 12, 16][LV]; k++) { const i = (k * 67 + 11) % N, p = (k & 1 ? inner : outer)(i, 16 + rnd(k, 3) * 14), h = 4 + rnd(k, 5) * 5; if (clear(p[0], p[2], 12)) put(CONE, p[0], h / 2, p[2], h * 2.4, h, h * 2.4, rnd(k, 7) * 3, [rgb(0xc9b48a), rgb(0x9a958c), rgb(0x6a655e)][k % 3]); }
-    { const f = Track.frame(segS(Track.def, 7, 0.5), {}), lat = Track.infLat + 26, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz), Y = rgb(0xf2b134), TY = rgb(0x1a1c20);          // tombereau
+    { const f = Track.frame(Versions.S(7, 0.5), {}), lat = Track.infLat + 26, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz), Y = rgb(0xf2b134), TY = rgb(0x1a1c20);          // tombereau
       if (clear(x, z, 8)) { put(BOX, x, 2.4, z, 4.2, 1.6, 9, r, Y); put(BOX, x, 3.6, z - Math.cos(r) * 2.8, 4.2, 2.2, 3.2, r, Y); put(BOX, x, 4.1, z + Math.cos(r) * 1.4, 4.4, 1.8, 5.6, r, rgb(0xc98a20));
         for (const [a, b] of [[-1.9, -3], [1.9, -3], [-1.9, 3], [1.9, 3]]) put3(c, CYL, x + Math.cos(r) * a + Math.sin(r) * b, 1.3, z - Math.sin(r) * a + Math.cos(r) * b, 2.6, 1.1, 2.6, 0, r, Math.PI / 2, TY); } }
-    if (LV >= 1) { const f = Track.frame(segS(Track.def, 2, 0.5), {}), lat = -(-Track.wallLat + 34), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz);          // concasseur et tapis
+    if (LV >= 1) { const f = Track.frame(Versions.S(2, 0.5), {}), lat = -(-Track.wallLat + 34), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz);          // concasseur et tapis
       if (clear(x, z, 14)) { put(BOX, x, 7, z, 10, 14, 10, r, rgb(0x6c7380)); put3(c, CONE, x, 15.5, z, 8, 3, 8, Math.PI, r, 0, rgb(0x8a9099)); put3(c, BOX, x + Math.sin(r) * 18, 7, z + Math.cos(r) * 18, 1.4, 0.6, 30, -0.42, r, 0, rgb(0x2a3038)); } }
     const J = Track.def.joker; if (J) { const s0 = Track.sOfU(J.u0), s1 = Track.sOfU(J.u1), f = {};          // tour joker : couloir balisé
       Cones.joker();                                                                                    // cônes que l'on peut renverser (04g-barriers.js)
