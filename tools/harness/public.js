@@ -75,6 +75,6 @@ async function pareil(br) {
 (async () => {
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
   const br = await L.browser(), jobs = []; for (const c of CAS) for (const lv of LEVELS) jobs.push(() => un(br, c, lv)); jobs.push(() => pareil(br));
-  await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await jobs.shift()(); }));          // trois pages à la fois
+  await Promise.all([0, 1].map(async () => { while (jobs.length) await jobs.shift()(); }));          // deux pages à la fois : à trois, avec deux autres bancs sur la machine, une page mettait plus de 90 s à s'ouvrir
   await br.close(); L.close(); console.log(bad ? bad + ' défaut(s)' : 'Tout est bon'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
