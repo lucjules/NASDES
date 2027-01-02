@@ -224,7 +224,7 @@ const Music = (() => {
   /* programme la mesure suivante à partir de t ; renvoie sa durée */
   function play(ctx, dest, t) {
     if (k >= SONG) newSong(false);
-    const S0 = STY[style]; key = TR[song % TR.length]; const S = Object.assign({}, S0, { key: S0.key + key }), B = 60 / S.bpm, bar = BARS[k], D = desk(ctx, dest), part = bar.p === 'B' ? 'B' : bar.p === 'P' ? 'P' : 'A', ch = part === 'P' ? S.P : S[part][song % S[part].length], chord = bar.p === 'fin' && bar.i === 3 ? (style === 'lofi' ? 0 : ch[0] === 0 ? 0 : ch[0]) : ch[bar.i % 4];
+    const S0 = STY[style]; key = TR[song % TR.length]; const S = Object.assign({}, S0, { key: S0.key + key }), B = 60 / (S.bpm * (ctx === ctxL ? tempo : 1)), bar = BARS[k], D = desk(ctx, dest), part = bar.p === 'B' ? 'B' : bar.p === 'P' ? 'P' : 'A', ch = part === 'P' ? S.P : S[part][song % S[part].length], chord = bar.p === 'fin' && bar.i === 3 ? (style === 'lofi' ? 0 : ch[0] === 0 ? 0 : ch[0]) : ch[bar.i % 4];
     const R = (i) => hash(song * 977 + k * 131 + i * 31 + 7), T = (n) => { const x = S.tr[n]; return track(ctx, D, style + n, x[0], x[1], x[2]); };
     const when = (q) => { const s = Math.round(q * 4); return t + q * B + (s % 2 ? S.swing * B : style === 'lofi' && s % 4 === 2 ? S.swing * B * 0.6 : 0); };
     let c = 0; const hum = () => 1 - 0.14 * R(500 + c++), late = () => (R(900 + c) - 0.35) * 0.007;          // personne ne joue comme une machine
@@ -245,10 +245,10 @@ const Music = (() => {
     }
     D.out.setTargetAtTime(S.g * [0.76, 0.8, 0.88, 1][bar.e], t, 0.05); k++; return 4 * B;          // le refrain s'ouvre
   }
-  let ctxL = null, bus = null, nextT = 0, last = -1, n = 0, tick = 0, tidied = '';
+  let tempo = 1, ctxL = null, bus = null, nextT = 0, last = -1, n = 0, tick = 0, tidied = '';
   const following = () => (MUSIC_STATIONS[station].style || STYLE_IDS[(STYLE_IDS.indexOf(style) + 1) % STYLE_IDS.length]);
-  function update(want, level) {                                        // appelé à chaque image ; want = faut-il de la musique maintenant
-    const a = Sound.api(); if (!a) return;
+  function update(want, level, speed) {                                        // appelé à chaque image ; want = faut-il de la musique maintenant
+    const a = Sound.api(); if (!a) return; tempo = speed || 1;          // modes fun : elle accélère au dernier tour
     if (!bus || ctxL !== a.ctx) { ctxL = a.ctx; bus = ctxL.createGain(); bus.gain.value = 0; bus.connect(a.mus); nextT = 0; last = -1; }
     const target = want && Sound.live() ? level : 0;
     if (target !== last) { bus.gain.setTargetAtTime(target, ctxL.currentTime, target ? 0.8 : 0.35); last = target; }

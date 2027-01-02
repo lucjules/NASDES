@@ -43,7 +43,6 @@ const KartDyn = (() => {
     car.kBias = 5;                                           // freins arrière seulement
     car.kScrub = 1 + 0.6 * (1 - lift);
     o.accel *= REF / mass(car);
-    if (car.fun) KartFun.perf(car, o);          // mode Kart fun (15zzzi-kartfun.js)
   }
   /* pose : un kart n'a pas de suspension, il roule peu ; il pivote autour de la ligne de ses roues extérieures, et la roue
      arrière intérieure se déleste dans les virages rapides (un centimètre au plus, comme en vrai : à 6,5 cm, tout le kart penchait et semblait
@@ -52,7 +51,6 @@ const KartDyn = (() => {
   function pose(car) {
     const R = car.wRig, rp = car.ovRoll != null, off = (rp ? car.ovRoll : car.flip || car.roof) || car._sunk || car._jk || (!rp && car.landT > 0);
     if (rp) car.kLift = smooth01((Math.abs(car.aLat || 0) / 9.81 - 1.1) / 0.6);          // replay : la roue se lève selon le virage rejoué, pas selon le dernier instant de course
-    if (car.fun) car.pivot.rotation.y = car.fyw;          // dérapage du mode Kart fun : le kart se met en travers
     if (off) {
       if (car._kPose) { car.pivot.position.x = 0; car.pivot.position.y = 0; car._kPose = false; if (R) for (let k = 0; k < R.W.length; k++) R.W[k].w.sy = 0; if (R) WheelRig.place(car); }
       return;
@@ -74,11 +72,12 @@ const KartDyn = (() => {
      après un kart garderait des freins arrière seuls et le frottement de l'essieu) */
   carPerf = function (car, out) {
     const o = cp.apply(this, arguments);
-    if (car.kind === 'kart') KartDyn.perf(car, o); else if (car.kBias != null) { car.kBal = car.kLift = 0; car.kScrub = 1; car.kBias = null; }
+    if (car.kind === 'kart' && !(car.fun && Fun.party())) KartDyn.perf(car, o); else if (car.kBias != null) { car.kBal = car.kLift = 0; car.kScrub = 1; car.kBias = null; }
+    if (car.fun) Fun.perf(car, o);          // modes fun (15zzzi1-moteur-fun.js)
     return o;
   };
   const sc = syncCar;
-  syncCar = function (car) { const r = sc.apply(this, arguments); if (car.kind === 'kart') KartDyn.pose(car); else if (car._kPose) { car.pivot.position.x = car.pivot.position.y = 0; car._kPose = false; } return r; };
+  syncCar = function (car) { const r = sc.apply(this, arguments); if (car.kind === 'kart') KartDyn.pose(car); else if (car._kPose) { car.pivot.position.x = car.pivot.position.y = 0; car._kPose = false; } if (car.fun) Fun.pose(car); return r; };
 }
 
 /* ---------- kartodromes : le décor du karting ----------

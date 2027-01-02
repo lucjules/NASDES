@@ -36,7 +36,7 @@ function modes4San(m, o) {
 Object.assign(Game, {
   qm: null,
   /* ---------- menu ---------- */
-  qmTab() { return this.qTab === 'elim' || this.qTab === 'duel' || this.qTab === 'fun' || this.qTab === 'hall'; },
+  qmTab() { return this.qTab === 'elim' || this.qTab === 'duel' || this.qTab === 'fun' || this.qTab === 'party' || this.qTab === 'hall'; },
   qmCat(k, t = this.qTab) { return catFree(k) && ((t !== 'fun' && t !== 'hall') || k.id === 'kart') && !((t === 'elim' || t === 'duel') && QM_NOT.has(k.disc)) && !(t === 'tt' && !Sport.of(k.disc).chrono); },          // la catégorie existe dans ce mode
   elimCars: (q) => Math.min(q.elN || 12, catMaxField(q.cat)),
   elimSec: (n) => ELIM.first + Math.max(0, n - 2) * ELIM.every,
@@ -82,11 +82,11 @@ Object.assign(Game, {
     this.qmRace({ id: 'duel', r: run.r, foe: duelFoe(run) }, cfg);
   },
   /* nombre de tours (Rules.laps) : en élimination, plus qu'on n'en fera ; c'est le chrono qui décide */
-  qmLaps() { if (this.qm && this.qm.id === 'inv') return this.invLaps(); const L = lapReal(Track.def, this.curDisc); return KartFun.active() ? Math.max(2, Math.round(FUN.sec / (lapRef(Track.def, this.curDisc) * FUN.pace))) : this.qm.id === 'soir' ? this.soirLaps() : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : duelLaps(Track.def, this.curDisc); },
+  qmLaps() { if (this.qm && this.qm.id === 'inv') return this.invLaps(); const L = lapReal(Track.def, this.curDisc); return Fun.party() ? Fun.laps() : KartFun.active() ? Math.max(2, Math.round(FUN.sec / (lapRef(Track.def, this.curDisc) * FUN.pace / FUN_SPEEDS[Fun.C.spd].k))) : this.qm.id === 'soir' ? this.soirLaps() : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : duelLaps(Track.def, this.curDisc); },
   /* fin de Game.startRace */
   qmStart() {
     Ambiances.clear(); const Q = this.qm; document.body.classList.toggle('evclimb', !!(Q && Q.top)); document.body.classList.toggle('evold', !!(Q && Q.old)); for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
-    this.qmHud(); this.funStart(); if (!Q || Q.id === 'fun') return; if (Q.id === 'inv') { this.invStart(); return; } if (Q.id === 'soir') { this.soirStart(); return; }
+    this.qmHud(); this.funStart(); if (!Q || Q.id === 'fun' || Q.id === 'party') return; if (Q.id === 'inv') { this.invStart(); return; } if (Q.id === 'soir') { this.soirStart(); return; }
     if (Q.id === 'elim') Object.assign(Q, { next: ELIM.first, n: 0, done: false, beep: 0 });
     else { const f = this.cars[Q.foe]; if (f && f.ai) f.ai.skill = Math.max(f.ai.skill, DUEL.lvl[Q.r]); Q.said = false; }          // l'adversaire est plus fort à chaque tour
   },
@@ -94,7 +94,7 @@ Object.assign(Game, {
   /* ---------- pendant la course (Game.tickSystems) ---------- */
   elimLive() { return this.order.filter((c) => !c.elim && !c.gone && !c.out && !c.absent); },
   qmTick(dt) {
-    this.funHud(); const Q = this.qm, R = this.race, p = this.player; Soiree.commissaire(this, dt); if (Q && Q.id === 'inv') { this.invTick(dt); return; } if (!Q || Q.id === 'fun' || Q.id === 'inv' || Q.id === 'soir' || R.state === 'menu') return;
+    this.funHud(); this.fxHud(); const Q = this.qm, R = this.race, p = this.player; Soiree.commissaire(this, dt); if (Q && Q.id === 'inv') { this.invTick(dt); return; } if (!Q || Q.id === 'fun' || Q.id === 'party' || Q.id === 'inv' || Q.id === 'soir' || R.state === 'menu') return;
     if (Q.id === 'duel') {          // adversaire hors course : ce tour est le dernier
       const f = this.cars[Q.foe]; if (R.state === 'green' && !Q.said && f && (f.out || f.gone)) { Q.said = true; R.laps = Math.min(R.laps, Math.max(1, p.lapNo)); this.toast(T('Adversaire hors course : finis ce tour'), 2600); }
       return;
@@ -147,7 +147,7 @@ Object.assign(Game, {
   },
   resQm() {          // appelé par Game.drawResults
     const r = this.report, Q = this.qm; if (r && r.fun && this.netRun) this.funResults(); if (!Q || !r) return; const p = this.player, set = (id, v) => { $(id).textContent = v; };
-    if (Q.id === 'fun') { if (r.fun) this.funResults(); return; } if (Q.id === 'inv') { if (r.inv) this.resInv(); return; } if (Q.id === 'soir') { if (r.soir) this.soirResults(); return; }
+    if (Q.id === 'fun' || Q.id === 'party') { if (r.fun) this.funResults(); return; } if (Q.id === 'inv') { if (r.inv) this.resInv(); return; } if (Q.id === 'soir') { if (r.soir) this.soirResults(); return; }
     if (Q.id === 'elim') { if (p.out) return; set('resTitle', T(p.rank === 1 ? 'VICTOIRE !' : 'ÉLIMINÉ')); set('resSub', T('Tu termines {r} sur {n}', { r: ord(p.rank), n: this.order.length })); return; }
     const d = r.duel; if (!d) return;
     set('resTitle', T(d.won ? (d.over ? 'TOURNOI GAGNÉ !' : 'DUEL GAGNÉ !') : 'DUEL PERDU')); set('againTxt', T(d.over ? 'NOUVEAU TOURNOI' : 'DUEL SUIVANT')); set('btnGarage', T('DUELS'));
@@ -156,6 +156,6 @@ Object.assign(Game, {
       '<div class="note"><b>' + escH(d.over ? (d.won ? T('Tu gagnes le tournoi !') : T('Vainqueur du tournoi : {n}', { n: qmName(d.win) })) : T('{t} contre {n}', { t: T(DUEL.rounds[d.r + 1]), n: qmName(foe) })) + '</b></div>';
     const rg = $('resGains'); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   },
-  qmAgain() { if (!this.qm || this.mode !== 'quick') return false; const id = this.qm.id; if (id === 'inv') return this.invAgain(); if (id === 'soir' && this.qm.car && !this.soir) return this.invBack(); this.m3Restore(); if (id === 'fun') this.funGo(); else if (id === 'soir') this.soirGo(true); else if (id === 'elim') this.elimGo(); else this.duelGo(); return true; },
+  qmAgain() { if (!this.qm || this.mode !== 'quick') return false; const id = this.qm.id; if (id === 'inv') return this.invAgain(); if (id === 'soir' && this.qm.car && !this.soir) return this.invBack(); this.m3Restore(); if (id === 'fun') this.funGo(); else if (id === 'party') this.partyGo(); else if (id === 'soir') this.soirGo(true); else if (id === 'elim') this.elimGo(); else this.duelGo(); return true; },
   qmBack() { if (!this.qm || this.mode !== 'quick') return false; if (this.qm.id === 'inv' || (this.qm.id === 'soir' && this.qm.car)) return this.invBack(); $('results').classList.remove('on'); this.showQuick(this.qm.id === 'soir' ? 'hall' : this.qm.id); return true; }
 });

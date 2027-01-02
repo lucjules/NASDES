@@ -34,7 +34,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
       }
       D.tgt = best; D.re = 1.5 + g.rand() * 1.5;
     }
-    const o = D.tgt; if (!o) return;
+    const o = (g.derby.fun && Arene.cible(car, D.tgt)) || D.tgt; if (!o) return;
     const dx = o.x - car.x, dz = o.z - car.z, d = Math.hypot(dx, dz), lead = clamp(d / Math.max(v, 8), 0, 1.1);
     let err = normAngle(Math.atan2(o.x + o.vx * lead - car.x, o.z + o.vz * lead - car.z) - car.th);
     // près d'un mur, on revient vers le milieu de la piste
@@ -53,12 +53,13 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     if (!g || !g.derby) return;
     if (car.dmg >= 100 || car.out || car.derbyOut) { car.thr = 0; car.brk = Math.hypot(car.vx, car.vz) > 0.3 ? 1 : 0; car.steer = 0; return; }          // épave : elle reste là
     if (g.derby.done || (g.race.state !== 'green' && !(net(g) && g.race.state === 'finished')) || car.flip || !car.ai || car.finished) return;
-    car.capV = 20;          // ~72 km/h : des chocs violents, et un derby qui dure
+    car.capV = g.derby.fun ? null : 20;          // ~72 km/h : des chocs violents, et un derby qui dure
     derbyDrive(car, dt, g);
   };
   /* derby : la tôle encaisse moins à chaque choc (sinon tout le monde est détruit en 30 s) */
   const DERBY_DMG = 0.42, DERBY_WEAR = 1.2;          // la tôle fatigue après une minute : le derby se finit entre survivants (avant : la moitié du plateau roulait encore à la limite de 3 min, « le dernier qui roule gagne » n'arrivait jamais)
   const hu = G.hurt; G.hurt = function (car, amount) {
+    if (car && car.fun) return;          // modes fun : les chocs font rire, ils n'abîment rien
     if (this.derby && (this.derby.done || car.derbyOut)) return;          // derby terminé : les épaves ne bougent plus de classement (ni « ABANDON » après coup)
     if (this.derby) { const a = Array.prototype.slice.call(arguments); a[1] = amount * DERBY_DMG * (1 + DERBY_WEAR * clamp((this.time - this.race.greenTime - 60) / 90, 0, 1)); return hu.apply(this, a); }
     return hu.apply(this, arguments);
@@ -66,12 +67,13 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
   /* élimination, fin du derby, classement */
   const order = (g) => g.cars.filter((c) => !c.absent).sort((a, b) => {
     const la = alive(a), lb = alive(b); if (la !== lb) return la ? -1 : 1;
+    if (g.derby && g.derby.fun) return la ? b.fbl - a.fbl || b.fkl - a.fkl || a.idx - b.idx : (b.elim || 0) - (a.elim || 0);          // ballons à crever (15zzzi2-arene-fun.js)
     if (la) return Math.round(a.dmg) - Math.round(b.dmg) || (net(g) ? NetRace.glob(a.idx) - NetRace.glob(b.idx) : a.dmg - b.dmg);          // survivants : le moins abîmé devant (en ligne, à égalité : le même ordre chez tous)
     return (b.elim || 0) - (a.elim || 0);          // éliminés : le dernier éliminé devant
   });
   function eliminate(g, c, why) {
     c.out = true; c.retired = false; c.elim = ++g.derby.elim; c.derbyWhy = why; c.thr = 0; c.capV = null;
-    if (c === g.player) { if (why !== 'quit') g.toast(T(why === 'idle' ? 'Éliminé : immobile trop longtemps' : why === 'roof' ? 'Éliminé : sur le toit' : 'Ta voiture est détruite'), 2600); }
+    if (c === g.player) { if (why !== 'quit') g.toast(T(why === 'pop' ? 'Plus de ballon : éliminé !' : why === 'idle' ? 'Éliminé : immobile trop longtemps' : why === 'roof' ? 'Éliminé : sur le toit' : 'Ta voiture est détruite'), 2600); }
     else if (g.cars.filter(alive).length <= 6) g.detail(T('{n} éliminé', { n: c.tag }), 1400);
   }
   /* en ligne, ta voiture est éliminée : ta place est faite, le derby continue pour les autres */
@@ -95,6 +97,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     p.finished = true; p.finishPos = rows.indexOf(p) + 1; p.derbyOut = p.out; p.out = false; p.retired = false;          // éliminé, on garde sa place (ce n'est pas un abandon)
     for (const c of g.cars) c.capV = null;
     const n = Dz.left = g.cars.filter(alive).length;
+    if (Dz.fun) { g.toast(n <= 1 && !p.derbyOut ? T('Dernier en jeu : victoire !') : T('Temps écoulé : tu termines {r}', { r: ord(p.finishPos) }), 3200); g.onPlayerFinish(); return; }
     g.toast(p.finishPos === 1 ? T('Dernier survivant : victoire !') : T('Fin du derby : tu termines {r}', { r: ord(p.finishPos) }) + (n > 1 && !p.derbyOut ? ' · ' + T('temps écoulé') : ''), 3200);
     g.onPlayerFinish();
   }
@@ -105,6 +108,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
       if (c.absent || c.gone || c.derbyOut) continue;
       if (c.out) { if (!c.elim) eliminate(this, c, c.roof ? 'roof' : 'dmg'); continue; }          // 100 % de dégâts ou sur le toit : la voiture s'arrête d'elle-même
       if (c.net) continue;          // sa voiture est conduite ailleurs : c'est là-bas qu'elle est éliminée
+      if (Dz.fun && !c.fbl) { eliminate(this, c, 'pop'); continue; }
       if (c.dmg >= 100) { eliminate(this, c, 'dmg'); continue; }
       const m = c._idle || (c._idle = { x: c.x, z: c.z, t: t });          // immobile 30 s : éliminé
       if (Math.hypot(c.x - m.x, c.z - m.z) > 4) { m.x = c.x; m.z = c.z; m.t = t; } else if (t - m.t > 30) eliminate(this, c, 'idle');
@@ -115,7 +119,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
       if (NetRoom.host && (n <= 1 || t >= DERBY_TIME || !NetRace.running(this).length)) netFinish(this);
       return;
     }
-    if ((this.player.out && !Duo.racing()) || n <= 1 || t >= DERBY_TIME) finish(this);          // à plusieurs sur un écran : le derby continue tant qu'un joueur roule
+    if ((this.player.out && !Duo.racing()) || n <= 1 || t >= (Dz.fun ? Arene.TIME : DERBY_TIME)) finish(this);          // à plusieurs sur un écran : le derby continue tant qu'un joueur roule
   };
   /* la voiture du joueur hors d'usage (ou abandon au menu) : c'est une élimination, pas une fin de course sans classement */
   const opo = G.onPlayerOut; G.onPlayerOut = function () {
@@ -145,14 +149,15 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
   /* ================= branchements communs ================= */
   /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
   G.modesStart = function () {
-    this.derby = isDerby(this) ? { elim: 0, done: false } : null;
+    this.derby = isDerby(this) ? { elim: 0, done: false } : Fun.party() && Fun.C.jeu ? { elim: 0, done: false, fun: 1 } : null;
     for (const c of this.cars) { c.dS = null; c.driftPts = 0; c.elim = 0; c._idle = null; c.derbyOut = false; if (c.ai) c.ai.derby = null; }
-    if (this.derby && (this.mode !== 'career' || this.special)) this.raceHint();
+    if (this.derby && !this.derby.fun && (this.mode !== 'career' || this.special)) this.raceHint();
   };
   G.driftTick = function (dt) {
     if (isDrift(this) && (this.race.state === 'green' || this.race.state === 'finished')) for (const c of this.cars) if ((c.ai || Duo.has(c)) && !c.absent && !c.gone && !c.net && !c.finished && c !== this.player) driftAI(c, dt);          // (à l'arrivée, le score ne bouge plus)
   };
   const gt = G.gapText; G.gapText = function (c) {
+    if (this.derby && this.derby.fun) return Arene.gap(c);
     if (this.derby) return c.out || c.derbyOut ? T(c.derbyWhy === 'idle' ? 'IMMOBILE' : c.derbyWhy === 'quit' ? 'ABANDON' : 'DÉTRUITE') : Math.round(c.dmg) + ' %';
     if (isDrift(this)) return fmtInt(drPts(this, c)) + ' ' + T('pts');
     return gt.call(this, c);
@@ -193,18 +198,19 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     if (!Dz) { if (this._derbyHud) { this._derbyHud = false; for (const id of ['lapLast', 'lapBest']) { const el = $(id); if (el && el.parentNode) el.parentNode.style.display = ''; } } if (dr !== !!this._driftHud) { this._driftHud = dr; for (const id of ['lapLast', 'lapBest']) $(id).parentNode.style.display = dr ? 'none' : ''; } return; }          // drift : des points, pas de temps au tour
     this._derbyHud = true;
     const n = this.cars.filter((c) => !c.absent).length, a = this.cars.filter(alive).length;
-    set('lapNo', T('SURVIVANTS {a}/{b}', { a, b: n }));
+    set('lapNo', T(Dz.fun ? 'EN JEU {a}/{b}' : 'SURVIVANTS {a}/{b}', { a, b: n }));
     for (const id of ['lapLast', 'lapBest']) { const el = $(id); if (el && el.parentNode) el.parentNode.style.display = 'none'; }          // pas de temps au tour en derby, même à l'arrivée
-    if (R.state === 'green' && !Dz.done) { const left = Math.max(0, DERBY_TIME - (this.time - R.greenTime)); set('lapCur', Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')); }
-    if (R.state === 'green' && R.flag !== 'yellow') set('mode', T('DERBY'));
+    if (R.state === 'green' && !Dz.done) { const left = Math.max(0, (Dz.fun ? Arene.TIME : DERBY_TIME) - (this.time - R.greenTime)); set('lapCur', Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')); }
+    if (R.state === 'green' && R.flag !== 'yellow') set('mode', T(Dz.fun ? 'BALLONS' : 'DERBY'));
   };
   /* écran d'arrivée : des points (drift) ou des dégâts (derby) pour tout le monde, pas un temps pour le premier */
   G.scoreRace = function () { return !!this.derby || isDrift(this) || !!(this.qm && this.qm.id === 'elim'); };          // R9 : le classement des résultats montre le score (Game.resTable)
   G.resScore = function () {          // R9 : appelé par Game.drawResults
     const dr = isDrift(this), Dz = this.derby; if (!Dz && !dr) return;
     const o = this.order, p = this.player;
-    if (this.derby) { const ti = $('resTitle'); if (ti) ti.textContent = T(p.rank === 1 ? 'VICTOIRE !' : 'FIN DU DERBY'); }
+    if (this.derby) { const ti = $('resTitle'); if (ti) ti.textContent = T(p.rank === 1 ? 'VICTOIRE !' : Dz.fun ? 'FIN DE LA PARTIE' : 'FIN DU DERBY'); }
     const sub = $('resSub'); if (!sub) return;
+    if (Dz && Dz.fun) { sub.textContent = T('Tu termines {r} sur {n}', { r: ord(p.rank), n: o.length }) + ' · ' + T('{n} ballon(s) gardé(s), {k} crevé(s)', { n: p.fbl, k: p.fkl }); return; }
     sub.textContent = dr ? T('Tu termines {r} sur {n} · {p} points', { r: ord(p.rank), n: o.length, p: fmtInt(drPts(this, p)) })
       : T('Tu termines {r} sur {n}', { r: ord(p.rank), n: o.length }) + ' · ' + T(p.derbyOut ? (p.derbyWhy === 'idle' ? 'éliminé : immobile' : p.derbyWhy === 'quit' ? 'abandon' : 'éliminé : voiture détruite') : 'encore en piste à la fin') + (p.derbyOut && Dz.left > 1 ? ' · ' + T('{n} voitures roulaient encore, classées selon leurs dégâts', { n: Dz.left }) : '');
   };
