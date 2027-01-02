@@ -34,8 +34,9 @@ const Mirror = (() => {
     }
     if (quadMat.map !== target.texture) { quadMat.map = target.texture; quadMat.needsUpdate = true; }
     const sz = renderer.getSize(new THREE.Vector2()), cv = renderer.domElement.getBoundingClientRect();
-    const vx = Math.round(rect.left - cv.left), vw = Math.round(rect.width), vh = Math.round(rect.height), vy = Math.round(sz.y - (rect.top - cv.top) - rect.height);
+    let vx = Math.round(rect.left - cv.left); const vw = Math.round(rect.width), vh = Math.round(rect.height), vy = Math.round(sz.y - (rect.top - cv.top) - rect.height);
     const ac = renderer.autoClear; renderer.autoClear = false;
+    if (Miroir.on) vx = Math.round(sz.x) - vx - vw;
     renderer.setViewport(vx, vy, vw, vh); renderer.setScissor(vx, vy, vw, vh); renderer.setScissorTest(true);
     renderer.clearDepth(); renderer.render(quadScene, quadCam);
     renderer.setScissorTest(false); renderer.setViewport(0, 0, sz.x, sz.y); renderer.autoClear = ac;

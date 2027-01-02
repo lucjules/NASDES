@@ -26,8 +26,8 @@ function lapRef(t, k) {
    Circuit de l'éditeur : l'écart habituel de la catégorie avec lapRef */
 const _tourK = {};
 function lapReal(t, k, ph = Phys.mode | 0) {
-  const id = k && typeof k === 'object' ? k.id : k, di = id && CAT[id] ? CAT[id].disc : id || 'stock', T0 = TOURS[di] || TOURS.stock || {}, tid = typeof t === 'string' ? t : Object.keys(T0).find((x) => TRACKS[x] === t);
-  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di, tid) : 0;
+  const id = k && typeof k === 'object' ? k.id : k, di = id && CAT[id] ? CAT[id].disc : id || 'stock', T0 = TOURS[di] || TOURS.stock || {}, tid = Versions.base(t), vd = typeof t === 'string' ? TRACKS[t] : t;
+  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di, tid) * ((vd && vd.tourK) || 1) : 0;          // tourK : tracé plus court ou plus long que l'original (05se-versions.js)
   if (!v) {
     if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di, x) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
     v = lapRef(t, k) * _tourK[di];
@@ -142,7 +142,7 @@ const Rules = {
   /* même calcul que setupField (et la limite de la catégorie, 15p), mais avant de charger le circuit : sert à dessiner le bon nombre de boîtes */
   fieldSize(G, tid) {
     const sp = G.special, len = G.cars.length; if (sp && sp.id === 'rejeu') return clamp(sp.n | 0, 1, len);          // replay gardé : les stands de la course filmée
-    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && Save.quick.last.field) || (G.curDisc && G.curDisc.fieldDef) || FIELD[tid] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
+    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && Save.quick.last.field) || (G.curDisc && G.curDisc.fieldDef) || FIELD[Versions.base(tid)] || 22)          // volet E : plateau de la discipline (Indy 27, régionale et endurance 30);
     const D = G.curDisc; if (D && D.field && (!sp || sp.id !== 'duo')) n = Math.min(n, D.field);
     if (sp && sp.id === 'ta') n = 1;
     return Math.max(1, n);
@@ -151,7 +151,7 @@ const Rules = {
     if (G.qm || KartFun.active()) return G.qmLaps();
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
     if (career) { const w = G.wkRun; return w && w.dist ? Math.max(3, Math.round(G.venue.laps * w.dist)) : G.venue.laps; }          // carrière : tours de la manche ; R4 : course sprint plus courte (distance du format de la série)
-    if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));
+    if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.lieuId] || 200) * D.pct / 100));
     return lapsForMin(D.min, tdef, G.curDisc);
   },
   /* manches et prolongation : règles des séries de stock-cars (NASCAR) seulement ; ni en karting, ni en monoplace, ni en endurance */

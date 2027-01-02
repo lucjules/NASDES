@@ -33,6 +33,7 @@ const Save = (() => {
   const metaDefaults = () => ({ mdl: {}, kit: {}, cs: {}, ach: {}, medals: {}, medalCfg: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
     unlock: { cats: (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []).filter((k) => k.open).map((k) => k.id) } });
   /* course rapide : sa propre configuration (catégorie, circuit, durée, niveau des IA, règles, aides pour la course), ses favoris, ses records */
+  const QTABS = ['race', 'duo', 'tt', 'elim', 'duel', 'fun', 'hall'];          // modes qu'on peut reprendre ou garder en favori
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'full',          // B28 : nouveau profil = Complet, comme les qualifications des Réglages
@@ -183,8 +184,8 @@ const Save = (() => {
   function sanMeta(m) {                // commun à tout le jeu : trophées, médailles, compteurs, livrée, catégories débloquées
     const o = metaDefaults(); if (!m || typeof m !== 'object') return o;
     if (m.ach && typeof m.ach === 'object') for (const a of ACH) if (m.ach[a.id]) o.ach[a.id] = 1;
-    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 1200)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,28}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
-    if (m.medalCfg && typeof m.medalCfg === 'object') for (const k of Object.keys(m.medalCfg).slice(0, 1200)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,28}$/.test(k) && typeof m.medalCfg[k] === 'string' && /^[a-z0-9 ]{1,40}$/.test(m.medalCfg[k])) o.medalCfg[k] = m.medalCfg[k];          /* C26 v3 : réglages de la médaille gardée */          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
+    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
+    if (m.medalCfg && typeof m.medalCfg === 'object') for (const k of Object.keys(m.medalCfg).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k) && typeof m.medalCfg[k] === 'string' && /^[a-z0-9 ]{1,40}$/.test(m.medalCfg[k])) o.medalCfg[k] = m.medalCfg[k];          /* C26 v3 : réglages de la médaille gardée */          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24);
       o.paint.pat = int(m.paint.pat, 0, LIVERY.PATTERNS.length - 1, 1); o.paint.bc = int(m.paint.bc, -1, 0xffffff, -1); o.paint.ac = int(m.paint.ac, -1, 0xffffff, -1); o.paint.font = int(m.paint.font, 0, LIVERY.FONTS.length - 1, 0);
@@ -197,6 +198,7 @@ const Save = (() => {
     if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
     if (typeof Ecuries !== 'undefined') o.teams = Ecuries.san(m.teams);          // audit 8 (lot G) : écuries renommées et repeintes
+    if (m.mir && typeof m.mir === 'object') { o.mir = {}; for (const k in m.mir) if (/^[a-z0-9]{2,20}$/.test(k) && TRACKS[k]) o.mir[k] = 1; }          // miroirs gagnés, circuit par circuit (05se-versions.js)
     o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = int(m.tuto, 0, 2, 0); if (m.cmd) o.cmd = int(m.cmd, 1, 2, 1);
     o.sflags = {}; if (m.sflags && typeof m.sflags === 'object') for (const k of Object.keys(m.sflags).slice(0, 120)) if (/^[a-z0-9_]{2,20}$/.test(k) && m.sflags[k]) o.sflags[k] = 1;          // trophées d'histoire (lot 6)
     if (m.cs && typeof m.cs === 'object') for (const k of Object.keys(m.cs).slice(0, 40)) { const s = m.cs[k]; if (!/^[a-z]{2,8}$/.test(k) || !s || typeof s !== 'object') continue; o.cs[k] = { races: int(s.races, 0, 1e6, 0), wins: int(s.wins, 0, 1e6, 0), podiums: int(s.podiums, 0, 1e6, 0), natWins: int(s.natWins, 0, 1e6, 0), roadWins: int(s.roadWins, 0, 1e6, 0), best: int(s.best, 1, 99, 99), titles: [0, 1, 2].map((i) => int(Array.isArray(s.titles) ? s.titles[i] : 0, 0, 999, 0)) }; }
@@ -244,6 +246,7 @@ const Save = (() => {
   function sanQCfg(d) {
     const o = QUICK_DEF(); if (!d || typeof d !== 'object') return o;
     if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === d.cat)) o.cat = d.cat; if (typeof d.track === 'string' && TRACKS[d.track]) o.track = d.track;
+    if (Versions.IDS.includes(d.ver) && d.ver) o.ver = d.ver;          // version du circuit (05se-versions.js), seulement si choisie
     o.laps = int(d.laps, 0, OPT_MAX.laps, 1); o.skill = int(d.skill, 0, 100, 50); o.start = int(d.start, 0, 40, 0); o.field = int(d.field, 0, 40, 0); o.weather = int(d.weather, 0, OPT_MAX.weather, 0);
     o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = physNo(d.phys); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'full';
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
@@ -256,12 +259,17 @@ const Save = (() => {
     return o;
   }
   function sanQuick(d) {
-    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.ttOld = {}; o.gh = [];
+    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.ttOld = {}; o.cv = 2; o.gh = []; o.cars = {}; o.rec = []; o.best = {};
     if (!d || typeof d !== 'object') return o;
     sanGarage(o, d); o.last = sanQCfg(d.last);
-    if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => ({ name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }));
-    if (d.ttOld && typeof d.ttOld === 'object') for (const k of Object.keys(d.ttOld).slice(0, 40)) { const r = d.ttOld[k]; if (/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,14}$/.test(k) && r && typeof r === 'object') o.ttOld[k] = { t: num(r.t, 5, 900, 900) }; }
-    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 40)) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,14}$/.test(k) || !r || typeof r !== 'object') continue; if (r.v !== 2) { o.ttOld[k] = { t: num(r.t, 5, 900, 900) }; continue; }          // record d'avant la grande refonte de la conduite : gardé pour mémoire, mais un nouveau compte à part (les vieux temps étaient imbattables)
+    if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => { const r = { name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }; if (typeof f.tab === 'string' && QTABS.includes(f.tab)) r.tab = f.tab; return r; });
+    /* ce que le jeu retient (QMem, 15i1-parcours.js ; cv : version de la conduite, les temps d'avant ne se comparent plus) : réglages par voiture (écarts aux réglages d'origine), trois dernières courses, tes places et temps par voiture et circuit */
+    const isO = (x) => x && typeof x === 'object' && !Array.isArray(x), K = typeof CATEGORIES !== 'undefined' ? CATEGORIES : [];
+    if (isO(d.cars)) for (const k of K) if (isO(d.cars[k.id])) { const c = sanQCfg(Object.assign(QUICK_DEF(), d.cars[k.id])), z = QUICK_DEF(), r = {}; for (const x in c) if (x !== 'cat' && c[x] !== z[x]) r[x] = c[x]; o.cars[k.id] = r; }
+    if (Array.isArray(d.rec)) o.rec = d.rec.slice(0, 3).filter((x) => isO(x) && QTABS.includes(x.tab)).map((x) => ({ tab: x.tab, cfg: sanQCfg(x.cfg) }));
+    if (isO(d.best)) for (const k of Object.keys(d.best).slice(0, 400)) { const b = d.best[k]; if (/^[a-z]{2,8}\d{0,3}:[a-z0-9_]{3,32}$/.test(k) && Array.isArray(b)) o.best[k] = [int(b[0], 0, 99999, 0), int(b[1], 0, 99999, 0), int(b[2], 0, 60, 0), d.cv === 2 ? num(b[3], 0, 900, 0) : 0]; }
+    if (d.ttOld && typeof d.ttOld === 'object') for (const k of Object.keys(d.ttOld).slice(0, 40)) { const r = d.ttOld[k]; if (/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,32}$/.test(k) && r && typeof r === 'object') o.ttOld[k] = { t: num(r.t, 5, 900, 900) }; }
+    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 40)) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,32}$/.test(k) || !r || typeof r !== 'object') continue; if (r.v !== 2) { o.ttOld[k] = { t: num(r.t, 5, 900, 900) }; continue; }          // record d'avant la grande refonte de la conduite : gardé pour mémoire, mais un nouveau compte à part (les vieux temps étaient imbattables)
       o.tt[k] = { v: 2, t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
     if (d.mem && typeof d.mem === 'object') { const m = {}; for (let id = 1; id < 64; id++) { const v = num(d.mem[id], 0, 10, 0); if (v > 0) m[id] = v; } if (Object.keys(m).length) o.mem = m; }          // rancunes de course rapide (Humeur, 10-ai.js)
     if (typeof ghSan === 'function') o.gh = ghSan(d.gh);          // fantômes reçus par code (15w-modes3.js)

@@ -535,12 +535,8 @@ const Fun2 = (() => {
     }
     cupNext = false; return fg.call(this);
   };
-  const qg = G.quickGo; G.quickGo = function () {
-    const q = Save.quick.last, k = typeof CAT !== 'undefined' ? CAT[q.cat] : null;
-    if (this.qTab === 'race' && k && DISC[k.disc] && DISC[k.disc].scoring === 'drift' && !seriesNext) series = { runs: [], foeId: null };
-    seriesNext = false; return qg.call(this);
-  };
-  return { get cup() { return cup; }, get series() { return series; }, encore, noteOf, proxQ, freeNote, noteCar: (c) => (S && c ? noteOf(driftState(c)) : 0), driftState: () => S && driftState(G.player), state: () => S, finish: (g) => { if (S) driftFinish(g); return g._driftRun; }, spectate: (x) => { specNext = x; }, specFoe: () => (specNext ? specNext.z : null), get spec() { return S && S.spec; } };
+  return { get cup() { return cup; }, get series() { return series; }, serie() { if (!seriesNext) series = { runs: [], foeId: null }; seriesNext = false; },          // série de drift neuve, sauf entre deux manches (Game.quickGo)
+    encore, noteOf, proxQ, freeNote, noteCar: (c) => (S && c ? noteOf(driftState(c)) : 0), driftState: () => S && driftState(G.player), state: () => S, finish: (g) => { if (S) driftFinish(g); return g._driftRun; }, spectate: (x) => { specNext = x; }, specFoe: () => (specNext ? specNext.z : null), get spec() { return S && S.spec; } };
 })();
 
 Object.assign(I18N.en, {

@@ -198,7 +198,7 @@ const Duo = (() => {
       let st = S.kb, thr = K.up || T2.g ? 1 : 0, brk = K.down || T2.b ? 1 : 0; const g = pad(i);
       if (g) { const ax = g.axes[0] || 0; if (Math.abs(ax) > 0.12) st = -ax; const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0; thr = Math.max(thr, rt, g.buttons[0] && g.buttons[0].pressed ? 1 : 0); brk = Math.max(brk, lt, g.buttons[1] && g.buttons[1].pressed ? 1 : 0); }
       const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
-      car.thr = thr; car.brk = brk; car.steer += (st - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
+      car.thr = thr; car.brk = brk; car.steer += (st * Miroir.s - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
     };
   }
   /* appelé par Game.simStep après le passage des lignes : chacun finit sa course, puis l'arrivée est prononcée pour tous.
@@ -432,7 +432,7 @@ const Duo = (() => {
      le surcoût reste celui d'un rétro solo, quel que soit le nombre de joueurs. */
   function render(G) {
     const r = G.renderer, sz = r.getSize(new THREE.Vector2()), R = RECTS[n];
-    const vp = (q) => { const x = Math.round(q[0] * sz.x), w = Math.round((q[0] + q[2]) * sz.x) - x, yTop = Math.round(q[1] * sz.y), h = Math.round((q[1] + q[3]) * sz.y) - yTop; return [x, sz.y - yTop - h, w, h]; };
+    const vp = (q) => { const x = Math.round(q[0] * sz.x), w = Math.round((q[0] + q[2]) * sz.x) - x, yTop = Math.round(q[1] * sz.y), h = Math.round((q[1] + q[3]) * sz.y) - yTop; return [Miroir.on ? sz.x - x - w : x, sz.y - yTop - h, w, h]; };
     const v0 = vp(R[0]); if (Math.abs(G.camera.aspect - v0[2] / v0[3]) > 0.01) resize(G);
     const mirs = []; for (let i = 0; i < n; i++) if (mirWanted(i)) mirs.push(i);
     const low = typeof Gfx !== 'undefined' && Gfx.level(G.profile.opt) <= 2;          // niveaux bas : un rétro recalculé une image sur deux

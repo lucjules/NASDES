@@ -178,12 +178,12 @@ Object.assign(Game, {
   funPickHtml() {
     const v = (this.funSee || KartFun.own()).split(',').map(Number);
     const row = (g, i) => { const need = FUN[g][i][1], ok = KartFun.has(g, i); return '<div class="funp' + (ok ? '' : ' lock') + '"><div class="qsb" data-q="' + g + ':-1" role="button" aria-label="' + T(g === 'karts' ? 'Kart précédent' : 'Tenue précédente') + '">' + QARR[0] + '</div><div class="qpn"><b>' + escH(T(FUN[g][i][0])) + '</b><small>' + (ok ? T(g === 'karts' ? 'Kart' : 'Tenue') : ICON.lock + T('{n} étoiles', { n: need })) + '</small></div><div class="qsb" data-q="' + g + ':1" role="button" aria-label="' + T(g === 'karts' ? 'Kart suivant' : 'Tenue suivante') + '">' + QARR[1] + '</div></div>'; };
-    return '<div class="qpick fun">' + row('karts', v[0]) + row('suits', v[1]) + '</div><div class="chip on qclose" data-q="view:" role="button">' + T('Fermer') + '</div>';
+    return '<div class="qpick fun">' + row('karts', v[0]) + row('suits', v[1]) + '</div>';
   },
-  funSide(q, lv) {
+  /* règle du Kart fun, tes étoiles et le prochain cadeau */
+  funNote() {
     const m = KartFun.meta(), nx = KartFun.next(m.st);
-    return this.qSide(q, T('{n} karts · environ 3 min', { n: FUN.field }),
-      this.qFuns() + '<div class="qnote qmrule"><span class="qmlong">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '<br></span><b class="funst">★ ' + m.st + '</b> ' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) : T('Tout est débloqué !')) + '</div>' + lv, T('DÉPART'), T('Plus d\'options'));
+    return '<div class="qnote qmrule"><span class="qmlong">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '<br></span><b class="funst">★ ' + m.st + '</b> ' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) : T('Tout est débloqué !')) + '</div>';
   },
   funGo() {
     const q = this.qmCopy(); this.funSee = ''; q.cat = 'kart'; q.field = FUN.field; q.start = FUN.start; q.same = 1; q.dmg = 0; q.phys = 0; q.tm = 0;

@@ -208,7 +208,6 @@ ACH.push(
 Object.assign(ACH_META, { split4: ['race', 2], ghost_beat: ['race', 2], week_gold: ['coll', 3], champ_win: ['coll', 2], story_end: ['coll', 2], story_gold: ['coll', 4] });
 
 /* ---------- écrans et actions ---------- */
-const M3_TABS = ['week', 'champ', 'story'];
 Object.assign(Game, {
   wkSel: 0, stSel: 0, champRun: false, _qBak: null,
   m3Award(id) { const m = this.root.meta, a = ACH.find((x) => x.id === id); if (!a || m.ach[id]) return; m.ach[id] = 1; this.toast(T('Trophée : {n}', { n: T(a.name) }), 3200); },
@@ -236,7 +235,7 @@ Object.assign(Game, {
       L += '<div class="wkcard' + (c === sel ? ' on' : '') + '" data-q="wksel:' + c.i + '" role="button"><div class="wkh"><b>' + (c.i + 1) + '. ' + escH(T(c.name)) + '</b>' + this.m3Dots(st.m[c.i]) + '</div>' + this.m3Tags(c) +
         (c.desc ? '<p>' + escH(T(c.desc)) + '</p>' : '') + '<p class="wkgoal">' + escH(goal) + '</p></div>';
     }
-    if (sel.type === 'tt') L += this.ghostBox(sel.cat, sel.track);
+    L += this.boardWeek(W, sel); if (sel.type === 'tt') L += this.ghostBox(sel.cat, sel.track);
     const R = '<div class="qprev">' + trackSvg(sel.track, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[sel.track].name)) + '</div><div class="qpsub">' + escH(T(CAT[sel.cat].name)) + ' · ' + escH(T(sel.name)) + '</div>' +
       this.m3Medals(st.m[sel.i]) + (sel.type === 'tt' && st.tt ? '<div class="qnote">' + T('Ton meilleur tour cette semaine : {t}', { t: fmtTime(st.tt) }) + '</div>' : '') +
       '<div class="qnote">' + T('Médailles d\'or au total : {n}', { n: st.g || 0 }) + '</div>' + (st.m[sel.i] ? '<div class="qnote">' + T('Médaille gagnée avec : {c}', { c: MedalCfg.text(this.root.meta, 'week:' + sel.i) }) + '</div>' : '') + '<div class="btn qgo" data-q="go" role="button">' + T('RELEVER LE DÉFI') + ' <small>(' + T('Entrée') + ')</small></div>';
@@ -333,20 +332,6 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  /* écran Course rapide : nos trois onglets, choix du nombre de joueurs, fantômes */
-  const rq = G.renderQuick;
-  G.renderQuick = function () {
-    const tab = this.qTab;
-    if (!M3_TABS.includes(tab)) {
-      rq.call(this);
-      if (tab === 'tt') { const q = quickCfg(), m = document.querySelector('#qkBody .qmain'); if (m) m.insertAdjacentHTML('beforeend', this.ghostBox(q.cat, q.track)); }
-      return;
-    }
-    { const tt = $('qkTitle'); if (tt) tt.textContent = T(QUICK_TITLES[tab] || 'COURSE RAPIDE'); }
-    $('qkTabs').innerHTML = QUICK_TABS.map(([id, n]) => '<div class="qtab' + (id === tab ? ' on' : '') + '" data-q="tab:' + id + '" role="tab" aria-selected="' + (id === tab) + '">' + T(n) + '</div>').join('');
-    const x = tab === 'week' ? this.quickWeek() : tab === 'champ' ? this.quickChamp() : this.quickStory();
-    $('qkBody').innerHTML = '<div class="qmain">' + x[0] + '</div><div class="qside">' + x[1] + '</div>';
-  };
   const qa = G.quickAct;
   G.quickAct = function (a, el) {
     const i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1), q = quickCfg(), meta = this.root.meta;
@@ -380,14 +365,10 @@ Object.assign(Game, {
     if (k === 'ghuse') {
       const g = GhostShare.list()[+v]; if (!g) return;
       if (!catFree(CAT[g.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
-      GhostShare.add(g); q.cat = g.cat; delete q.era; q.track = g.track; q.ghost = 2; this.qTab = 'tt'; return redraw();
+      GhostShare.add(g); q.cat = g.cat; delete q.era; q.track = g.track; q.ghost = 2; this.qTab = 'tt'; this.qView = 'opt'; return redraw();
     }
     return qa.call(this, a, el);
   };
-  const qg = G.quickGo;
-  G.quickGo = function () { if (M3_TABS.includes(this.qTab)) { this.m3Go(); return; } this.m3Restore(); return qg.call(this); };
-  const sq = G.showQuick;
-  G.showQuick = function (tab) { this.m3Restore(); this._chAsk = 0; return sq.call(this, tab); };
   const sm = G.setMode;
   G.setMode = function (m) { if (m !== 'quick') this.m3Restore(); return sm.call(this, m); };
   /* pas de rattrapage en championnat : à armes égales d'une manche à l'autre */

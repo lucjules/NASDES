@@ -1053,8 +1053,6 @@ Online.enter.olRoom = 'oljoin';
   G.setMode = function () { if (NetRace.live && !NetRace._beginning) NetRace.stop(this); return smd.apply(this, arguments); };
   const nb = NetRace.begin;
   NetRace.begin = function (Gm, m) { this._beginning = true; try { return nb.call(this, Gm, m); } finally { this._beginning = false; } };
-  const sq = G.showQuick;
-  G.showQuick = function (tab) { if (NetRace.live) NetRace.stop(this); return sq.apply(this, arguments); };
   const st = G.showTitle;
   if (st) G.showTitle = function () { if (NetRace.live) NetRace.stop(this); return st.apply(this, arguments); };
   /* écran Course rapide fermé : plus besoin de la liste des salons publics */

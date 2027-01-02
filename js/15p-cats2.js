@@ -4,7 +4,6 @@
    rallycross : surface mixte, tour joker obligatoire (couloir intérieur plus lent) · formule électrique : batterie, récupération
    au freinage, mode attaque (2 fois, touche X ou bouton) · drift : points de glisse (angle × vitesse × enchaînement), classement aux points ·
    derby : dégâts ×2,2, voiture détruite à 100 %, le dernier qui roule gagne · plateau réduit selon la catégorie ·
-   écran Course rapide : les catégories fun dans un menu coulissant.
    ===================================================================== */
 const DriftScore = { combo: 1, t: 0, calm: 0, pts: 0, tip: false };
 /* refonte R14 · budget d'énergie de la formule électrique. Comme en vrai, la batterie ne suffit pas à faire toute la course à fond :
@@ -29,7 +28,7 @@ const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0,
 const FE_USE = { city: [1.02, 0.99], roads: [1.02, 0.95], rovalin: [1, 1.01], corniche: [0.99, 1.01] }, FE_USE0 = [1.02, 1];
 const FE_GO = [0.95, 0.97], FE_LOW = 0.8, FE_ATK = 1.1;
 function feRate(G, laps, c) {
-  c = c || G.cars.find((x) => !x.absent && x !== G.player) || G.player; const mode = Phys.mode | 0, need = c === G.player || !c.ai ? FE_GO[mode] / (FE_USE[Track.id] || FE_USE0)[mode] : FE_NEED[mode], p = carPerf(c), a = (c.P && c.P.aero) || 0;
+  c = c || G.cars.find((x) => !x.absent && x !== G.player) || G.player; const mode = Phys.mode | 0, need = c === G.player || !c.ai ? FE_GO[mode] / (FE_USE[Track.lieuId] || FE_USE0)[mode] : FE_NEED[mode], p = carPerf(c), a = (c.P && c.P.aero) || 0;
   const P = { vMax: p.vMax, accel: p.accel, brake: p.brake, grip: (AI.gripOf ? AI.gripOf(c) : p.grip) / (a ? aeroF(a, c.vf || 0) : 1), aero: a }, o = {};
   let use = 0, back = 0;
   if (typeof Line !== 'undefined' && (Line.ensure(), Line.ready) && Line.lapTime(P, 'line', 1, o) > 0 && o.V) {
@@ -40,7 +39,7 @@ function feRate(G, laps, c) {
       else use += dt * (v1 > v0 + 0.01 || v >= 0.985 * vm ? 1 : 0.55) * (0.35 + 0.65 * v / vm);
     }
   }
-  const net = (use - back) * (FE_FIT[Track.id] || FE_FIT0)[Phys.mode | 0];
+  const net = (use - back) * (FE_FIT[Track.lieuId] || FE_FIT0)[Phys.mode | 0];
   return net > 1 ? 100 * need / (Math.max(1, laps) * net) : 100 / Math.max(30, laps * (Track.def.lapEst || 40) * 0.72) * 1.05;          // sans ligne de course (cas limite) : l'ancien calcul
 }
 
@@ -193,22 +192,4 @@ Object.assign(Game, {
   const fe = document.createElement('div'); fe.id = 'feHud'; fe.hidden = true; fe.innerHTML = '<span></span><button type="button" data-atk="1">' + T('ATTAQUE') + '</button>'; document.body.appendChild(fe);
   fe.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); Game.attack(); });
   const dh = document.createElement('div'); dh.id = 'driftHud'; dh.hidden = true; document.body.appendChild(dh);
-  /* écran Course rapide : catégories fun dans un menu coulissant */
-  G.qCats = function (q) {
-    const all = this.quickOpen && (this.qmTab() || this.qTab === 'tt') ? CATEGORIES.filter((k) => this.qmCat(k)) : CATEGORIES, fun = all.filter((k) => k.fun);          // élimination, duels : sans derby ni drift
-    let h = all.filter((k) => !k.fun).map((k) => {
-      const ok = true, play = catFree(k), tip = !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
-      return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + catLogo(k.id, 'sm') + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</div>';
-    }).join('');
-    const onFun = fun.some((k) => k.id === q.cat);
-    h += '<div class="qcat funbtn' + (onFun ? ' on' : '') + '" data-q="funmenu:1" role="button" aria-expanded="' + (this.funOpen ? 'true' : 'false') + '">' + T('Catégories fun') + ' ▸</div>';
-    h += '<div class="fundrawer' + (this.funOpen ? ' open' : '') + '" aria-hidden="' + (this.funOpen ? 'false' : 'true') + '"><div class="fdh"><b>' + T('Catégories fun') + '</b><span class="chip" data-q="funmenu:0" role="button">' + T('Fermer') + '</span></div>' +
-      fun.map((k) => '<div class="qcat' + (q.cat === k.id ? ' on' : '') + '" data-q="cat:' + k.id + '" role="button"><b>' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</b><small>' + escH(T(k.desc)) + '</small></div>').join('') + '</div>';
-    return h;
-  };
-  const qa = G.quickAct; G.quickAct = function (a, el) {
-    if (a === 'funmenu:1' || a === 'funmenu:0') { this.funOpen = a.endsWith('1'); this.renderQuick(); return; }
-    if (/^cat:/.test(a) && this.funOpen) this.funOpen = false;
-    return qa.call(this, a, el);
-  };
 }

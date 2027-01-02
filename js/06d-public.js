@@ -76,7 +76,7 @@ const Foule = (() => {
   const PAR_GENRE = { routier: 'course', campagne: 'campagne', speedway: 'ovale', ovale: 'ovale', terre: 'terre', foire: 'terre', rue: 'ville', kart: 'famille', rx: 'campagne', glace: 'neige', event: 'fete', arene: 'fete' };
   function tenue() {
     const d = Track.def || {}, P = d.pal || {}, th = d.theme || '';
-    return TENUES[d.surface === 'ice' || P.trees === 'snow' ? 'neige' : th === 'riviera' || th === 'sea' || d.id === 'dunes' ? 'mer' : th === 'desert' || th === 'sables' ? 'desert' : PAR_GENRE[Track.lieu && Track.lieu.genre] || 'course'];
+    return TENUES[d.surface === 'ice' || P.trees === 'snow' ? 'neige' : th === 'riviera' || th === 'sea' || Track.lieuId === 'dunes' ? 'mer' : th === 'desert' || th === 'sables' ? 'desert' : PAR_GENRE[Track.lieu && Track.lieu.genre] || 'course'];
   }
 
   /* ---- Bas : le public peint. Une frise de spectateurs par rang (un seul maillage, deux triangles pour dix personnes). Avant : tribunes

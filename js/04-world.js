@@ -9,7 +9,7 @@ const SPONSOR = [0xe63946, 0x1d6fd8, 0xf4b400, 0x2a9d5c, 0xffffff, 0xff7a1a].map
 function makeBannerTexture() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
   const g = c.getContext('2d');
-  const fonds = ['#12182a', '#7a1420', '#0f4a34', '#123f7a', '#5a3410', '#3d1f5c', '#1b1d22']; g.fillStyle = fonds[[...String((Track.def && Track.def.id) || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 3) % fonds.length]; g.fillRect(0, 0, 1024, 128);          // la toile du lieu, à sa couleur
+  const fonds = ['#12182a', '#7a1420', '#0f4a34', '#123f7a', '#5a3410', '#3d1f5c', '#1b1d22']; g.fillStyle = fonds[[...String((Track.def && Track.lieuId) || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 3) % fonds.length]; g.fillRect(0, 0, 1024, 128);          // la toile du lieu, à sa couleur
   const n = 8, cs = 128 / n;
   for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
     g.fillStyle = (i + j) & 1 ? '#fff' : '#111';
@@ -20,7 +20,7 @@ function makeBannerTexture() {
   let px = 78; g.textAlign = 'center'; g.textBaseline = 'middle';
   do { g.font = 'italic 900 ' + px + 'px "Arial Black",Impact,Arial,sans-serif'; if (g.measureText(txt).width <= 860) break; px -= 4; } while (px > 30);
   g.fillStyle = '#ffd23f'; g.fillText(txt, 512, 68);
-  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
+  return Miroir.suivi(c, AnisoTex.add(srgbTex(new THREE.CanvasTexture(c))));
 }
 
 /* style du lieu : couleurs des murs, des barrières, des sièges et forme du toit des tribunes (avant : le même stade et les mêmes murs presque partout).
@@ -33,7 +33,7 @@ const TRACK_STYLES = [
   { wall: 0xe8e4da, inner: [0xf2f4f7, 0xf07a1e], roof: 0xf2efe8, back: 0x5a4a3e, seat: [0x6a4f8a, 0x5d4579], roof3: 0, pan: 4 },
   { wall: 0xa9aeb6, inner: [0xf2f4f7, 0xd62839], roof: 0xb0423a, back: 0x3a2f2c, seat: [0x4a5060, 0x404656], roof3: 2, pan: 5 }
 ];
-function trackStyle() { const id = (Track.def && Track.def.id) || ''; let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return TRACK_STYLES[h % TRACK_STYLES.length]; }
+function trackStyle() { const id = (Track.def && Track.lieuId) || ''; let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return TRACK_STYLES[h % TRACK_STYLES.length]; }
 /* une butte du désert (base y = 0, sommet y = 1, rayon 1) : éboulis au pied, falaise ravinée, dessus presque plat (avant : un prisme lisse à 7 côtés, comme découpé dans du carton) */
 function mesaGeo(seed, S) {
   const pr = [[1, 0], [0.8, 0.2], [0.66, 0.36], [0.63, 0.62], [0.6, 0.66], [0.57, 0.95], [0.5, 1]], p = [], ix = [], K = pr.length, n = (a, f, s) => { const x = a / TAU * f, i = Math.floor(x), t = x - i; return lerp(hash2(i % f, s + seed * 7), hash2((i + 1) % f, s + seed * 7), t * t * (3 - 2 * t)); };
@@ -123,7 +123,7 @@ function buildWorld(parent) {
   const MIX = !!Track.def.mixed, mixA = (i, a, b) => [lerp(a[0], b[0], i), lerp(a[1], b[1], i), lerp(a[2], b[2], i)];
   const dirtK = (i) => { if (!MIX) return 0; const s = i * ds; if (Track.dirtAt(s)) return 1; let k = 0; for (let d = 4; d <= 36; d += 4) if (Track.dirtAt(s - d)) { k = Math.max(k, 0.55 * (1 - d / 40)); break; } return k; };
   strip(-HW, HW, 0, (i) => { const a = ((i / 12) | 0) & 1 ? A1 : A2, d = ((i / 12) | 0) & 1 ? D1 : D2, k = dirtK(i); return k >= 1 ? d : k > 0 ? mixA(k, a, d) : a; });
-  const APR0 = rgb(PAL.apron || (Track.def.id === 'lawn' ? 0x4c8a3a : DIRT ? 0x725840 : 0x6a6d71)), DAP = rgb(0x8c7054), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
+  const APR0 = rgb(PAL.apron || (Track.lieuId === 'lawn' ? 0x4c8a3a : DIRT ? 0x725840 : 0x6a6d71)), DAP = rgb(0x8c7054), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
   const APR = APR0, AO = Track.def.apronOuter, G1o = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2o = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   if (AO > 0) {                                                                  // bas-côté goudronné + herbe jusqu'au mur, côté extérieur
     strip(-HW - AO, -HW, 0, MIX ? APRf : () => APR); 
@@ -135,7 +135,7 @@ function buildWorld(parent) {
   strip(HW, Track.apronLat, 0, MIX ? APRf : () => APR);
   if (LIEU.jaune) strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);          // la ligne jaune est celle des ovales goudronnés
   if (Track.kerbW) {          // audit 8 (lot H) : vibreurs, aux couleurs du circuit (Track.kerbs)
-    const KC = [[0xd0312d, 0xf2f4f7], [0xd0312d, 0xf2f4f7], [0x1f5fbf, 0xf2f4f7], [0xd0312d, 0xffc93c], [0x1d8a4e, 0xf2f4f7]][[...String(Track.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 5].map(rgb), kw = Track.kerbW;
+    const KC = [[0xd0312d, 0xf2f4f7], [0xd0312d, 0xf2f4f7], [0x1f5fbf, 0xf2f4f7], [0xd0312d, 0xffc93c], [0x1d8a4e, 0xf2f4f7]][[...String(Track.lieuId)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 5].map(rgb), kw = Track.kerbW;
     for (const sd of [1, -1]) strip(sd > 0 ? HW - 0.28 : -HW - kw, sd > 0 ? HW + kw : -HW + 0.28, 0.056, (i) => (Track.kerbAt((i + 0.5) * ds, sd * HW, true) && !BRG(i) ? KC[i & 1] : null));
   }
   const G1 = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2 = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
@@ -288,7 +288,7 @@ function buildWorld(parent) {
   ground.rotation.x = -Math.PI / 2; ground.position.y = Track.def.terrain ? -1.6 : -0.4; parent.add(ground);
   if (scape) Paysage.tintGround(ground);
   if (Track.def.terrain && typeof buildTerrain === 'function') { buildTerrain(parent, LEVEL); trouerSol(ground); }          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
-  if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste
+  if (Track.lieuId !== 'roval' && !Track.def.noLake && Track.lieuId !== 'road') {                                                       // lac de l'infield, proportionné à la piste
     Decors.lac(parent, LEVEL);          // 05pb-decors.js
   }
   if (scape) { Paysage.build(parent); Paille.flush(parent); }          // forêts, champs, villages, fermes, routes, parkings, éoliennes (sur le vrai sol : pas de liftWorld)

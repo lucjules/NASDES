@@ -360,7 +360,7 @@ const Telem = (() => {
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if (!N || !LEN) return;
     if (!mapPts || mapPts.length !== N) { mapPts = []; for (let i = 0; i < N; i++) { const f = Track.frame((i + 0.5) / N * LEN, {}); mapPts.push([f.x, f.z]); } }
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of mapPts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    const k = Math.min((W - 16) / Math.max(1, x1 - x0), (H - 16) / Math.max(1, z1 - z0)), ox = (W - (x1 - x0) * k) / 2, oz = (H - (z1 - z0) * k) / 2, X = (x) => ox + (x - x0) * k, Z = (z) => oz + (z - z0) * k;
+    const k = Math.min((W - 16) / Math.max(1, x1 - x0), (H - 16) / Math.max(1, z1 - z0)), ox = (W - (x1 - x0) * k) / 2, oz = (H - (z1 - z0) * k) / 2, X = (x) => (Miroir.s > 0 ? ox + (x - x0) * k : W - ox - (x - x0) * k), Z = (z) => oz + (z - z0) * k;
     g.lineCap = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); mapPts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.stroke();
     if (A) {
       let vlo = 1e9, vhi = 0; for (let i = 0; i < N; i++) { vlo = Math.min(vlo, A.tr.spd[i]); vhi = Math.max(vhi, A.tr.spd[i]); }
@@ -374,7 +374,7 @@ const Telem = (() => {
     }
     /* numéros des virages, les mêmes que dans les conseils du coach */
     g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 9px system-ui, sans-serif';
-    for (const c of Coach.corners()) { const f = Track.frame(c.s, {}), o = -c.d * 11; g.fillText(c.lab, clamp(X(f.x) + f.lx * o, 6, W - 6), clamp(Z(f.z) + f.lz * o, 6, H - 6)); }
+    for (const c of Coach.corners()) { const f = Track.frame(c.s, {}), o = -c.d * 11; g.fillText(c.lab, clamp(X(f.x) + Miroir.s * f.lx * o, 6, W - 6), clamp(Z(f.z) + f.lz * o, 6, H - 6)); }
     const s0 = mapPts[0]; g.fillStyle = '#fff'; g.fillRect(X(s0[0]) - 2, Z(s0[1]) - 2, 4, 4);
     if (ci >= 0) { const p = mapPts[ci]; g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(p[0]), Z(p[1]), 5, 0, 6.2832); g.fill(); g.stroke(); }
   }

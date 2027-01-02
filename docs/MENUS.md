@@ -1,5 +1,36 @@
 # Les menus
 
+## Course en quatre écrans, FUN, page d'une catégorie (janvier 2027)
+
+La barre du bas : **Carrière, Course, FUN, En ligne, Garage, Réglages**. L'éditeur est dans Course (« Mes circuits », et « Dessiner mon circuit » à l'écran des circuits).
+
+| Écran | `Game.qView` | Ce qu'on y fait |
+|---|---|---|
+| 1. Ton envie | `envie` | Sérieux, Fun ou Défi : un appui sur le mode. Au-dessus : reprendre ta dernière course, le championnat en cours, tes favoris. Dessous : choisir par voiture, mes circuits |
+| 2. La voiture | `cat` (`era` : choix de l'époque) | les 25 catégories rangées en six familles de couleur, la voiture en 3D, son époque et son modèle |
+| 3. Le circuit | `trk` | la grille des circuits avec ta place et ton temps, le sens et le tracé quand il y en a plusieurs ; « Partir tout de suite » |
+| 4. Les options | `opt` | quatre choix, et le reste dans « Avancé » ; la course résumée à droite, DÉPART |
+
+- Le fil en haut de l'écran montre les quatre étapes ; on revient sur une étape d'un appui (Q et E, LB et RB).
+- Un second appui (ou Entrée) sur la voiture ou le circuit choisi fait avancer. Entrée sans bouton choisi fait la suite.
+- Championnat, défi du jour, défis de la semaine et tournoi en cours tiennent sur un seul écran (`page`).
+- **FUN** (`fun`) : un seul écran, trois portes : la barre du bas, Course, la page d'une catégorie.
+- **Page d'une catégorie** (`fiche`) : sa conduite, ses voitures, ses époques, ses circuits, tes résultats, et tous les modes qui se lancent de là.
+- **Toutes les catégories** (`cats`).
+
+Le code est dans `js/15i1-parcours.js` ; les actions et les départs dans `js/15i-quick.js`.
+
+- Nouveau mode : une ligne dans `QUICK_MODES`, un cas dans `Game.qMode` (ce que montre l'écran 4) et dans `Game.quickGo`.
+- Nouvelle carte FUN : une ligne dans `FUN_HUB`.
+- Nouvelle catégorie : son id dans `CAT_FAMS`. Oubliée, elle se range quand même (dans Fun ou Tourisme).
+
+**Ce que le jeu retient** (`QMem`, `Save.quick`) : `rec` les trois dernières courses lancées ; `cars` les réglages de chaque voiture (seulement
+ce qui change des réglages d'origine) ; `best` par voiture et circuit : courses, victoires, meilleure place, meilleur tour ; `favs` avec leur mode.
+
+Bancs : `nav.js` (clavier, retours), `modes.js` (téléphone et ordinateur).
+
+Ce qui suit est l'histoire des refontes précédentes : pour Course rapide, le tableau ci-dessus fait foi.
+
 Maquette retenue : « Autour de la voiture ». La refonte avance écran par écran.
 
 | Lot | Écrans | État |

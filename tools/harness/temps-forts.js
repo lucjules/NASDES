@@ -32,7 +32,7 @@ const FAM = [
   { id: 'indy', name: 'Monoplaces d\'ovale', disc: 'indy', track: 'super', laps: 3 },
   { id: 'kart', name: 'Karting', disc: 'kart', track: 'kart1', laps: 4 },
   { id: 'dirt', name: 'Terre (sprint cars)', disc: 'sprint', track: 'dirt', laps: 6 },
-  { id: 'truck', name: 'Camions', disc: 'truck', track: 'short', laps: 6 },
+  { id: 'truck', name: 'Pick-up', disc: 'truck', track: 'short', laps: 6 },
   { id: 'gt', name: 'GT', disc: 'gt', track: 'road', laps: 3 },
   { id: 'derby', name: 'Derby', disc: 'derby', track: 'eight', laps: 3 },
   { id: 'mower', name: 'Tondeuses', disc: 'mower', track: 'lawn', laps: 3 },

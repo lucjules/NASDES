@@ -92,7 +92,7 @@ const Vent = (() => {
     };
   }
   /* le vent arrive un peu plus d'un côté quand il souffle de travers ou que la voiture glisse */
-  const cote = (car) => { const x = car.vx - Weather.windX, z = car.vz - Weather.windZ; return clamp(-(x * Math.cos(car.th) - z * Math.sin(car.th)) / Math.max(12, Math.hypot(x, z)) * 0.9, -0.4, 0.4); };
+  const cote = (car) => { const x = car.vx - Weather.windX, z = car.vz - Weather.windZ; return Miroir.s * clamp(-(x * Math.cos(car.th) - z * Math.sin(car.th)) / Math.max(12, Math.hypot(x, z)) * 0.9, -0.4, 0.4); };
   return { VUES, CASQUE, FERME, place, air, force, voix, cote };
 })();
 Object.assign(I18N.en, { 'Bruit du vent': 'Wind noise', 'Selon la vue, la voiture et la vitesse': 'Depends on the view, the car and the speed' });
@@ -133,7 +133,7 @@ const Sfx = (() => {
         const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs, lat = rx * cs - rz * sn;
         if (Math.abs(fwd) > 30 || Math.abs(lat) > 14) { side.delete(c.idx); continue; }
         const sg = fwd > 0 ? 1 : -1, pv = side.get(c.idx); side.set(c.idx, sg);
-        if (pv && pv !== sg && nWh < 3) { const rel = Math.abs(Math.hypot(c.vx, c.vz) - v); if (rel > 4) { nWh++; stat.whoosh++; FxSound.whoosh(A.ctx, A.fx, A.ctx.currentTime, clamp(rel / 30, 0.25, 1), -clamp(lat / 8, -1, 1)); } }
+        if (pv && pv !== sg && nWh < 3) { const rel = Math.abs(Math.hypot(c.vx, c.vz) - v); if (rel > 4) { nWh++; stat.whoosh++; FxSound.whoosh(A.ctx, A.fx, A.ctx.currentTime, clamp(rel / 30, 0.25, 1), -Miroir.s * clamp(lat / 8, -1, 1)); } }
       }
     }
     const st = p.pit ? p.pit.stage : '';

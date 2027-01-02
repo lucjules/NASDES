@@ -9,7 +9,7 @@
 const Fete = (() => {
   const TX = {}, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), V2 = (x, y) => new THREE.Vector2(x, y);
   const hx = (n) => (typeof n === 'string' ? n : '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6)), FT = '"Barlow Condensed","Arial Narrow",Impact,Arial,sans-serif';
-  const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; Miroir.nu(() => f(c.getContext('2d'), w, h)); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return Miroir.suivi(c, t); };
   const speck = (g, w, h, n, col, r) => { const R = mulberry32(n * 7 + w); for (let i = 0; i < n; i++) { g.fillStyle = col[(R() * col.length) | 0]; g.fillRect(R() * w, R() * h, r * (0.5 + R()), r * (0.5 + R())); } };
   /* ---------- les dessins répétés, une fois pour toutes ---------- */
   const DRAW = {

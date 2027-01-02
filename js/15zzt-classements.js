@@ -153,7 +153,7 @@ Object.assign(Game, {
   /* nouveau record au contre-la-montre (et au chrono de la semaine) : il part avec son fantôme */
   olRecord(lapTime) {
     const sp = this.special; if (!sp || sp.id !== 'ta' || !sp.gk || !isFinite(lapTime)) return;
-    const [cat, track] = sp.gk.split(':'); if (!CAT[cat] || !TRACKS[track] || TRACKS[track].user || TRACKS[track].salle) return;          // une salle a son propre mur des records (15zzzk-soiree.js)
+    const [cat, track] = sp.gk.split(':'); if (!CAT[cat] || !TRACKS[track] || TRACKS[track].user || TRACKS[track].salle || TRACKS[track].ver) return;          // une salle a son propre mur des records (15zzzk-soiree.js)
     const r = Save.quick.tt[sp.gk], g = r && r.g && r.g.length >= 12 && Math.abs(r.t - lapTime) < 0.02 ? r.g : null;
     const code = g ? GhostShare.encode({ cat, track, t: lapTime, name: Online.me ? Online.me.name : '', g }) : null;
     const t = Math.round(lapTime * 1000) / 1000;
@@ -201,23 +201,14 @@ Online.parts.push({
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const rq = G.renderQuick;
-  G.renderQuick = function () {
-    rq.call(this);
-    const tab = this.qTab; if (!Online.cfg || (tab !== 'tt' && tab !== 'week')) return;
-    const main = document.querySelector('#qkBody .qmain'); if (!main) return;
-    let h = '';
-    if (tab === 'tt') { const q = quickCfg(); if (TRACKS[q.track] && !TRACKS[q.track].user) h = TRACKS[q.track].salle ? '' : Epoques.has(q.cat) && Epoques.keep(q.cat, q.era) ? '<div class="qsec olb"><div class="qh">' + T('Classement du monde') + '</div><div class="qnote">' + T('Les voitures d\'époque n\'ont pas de classement du monde : ton record reste sur ton appareil.') + '</div></div>'
-      : (() => { const ms = this.boardModeSel(); return this.boardBox(ms === 'all' ? Boards.ttKey(q.cat, q.track) : Boards.ttModeKey(q.cat, q.track, ms), T('Classement du monde'), ms); })(); }
-    else {
-      const W = Week.make(), sel = W.list[clamp(this.wkSel | 0, 0, 2)];
-      h = this.boardBox(Boards.medKey(W.w), T('Médailles de la semaine')) + (sel.type === 'tt' ? this.boardBox(Boards.wkKey(W.w, sel.cat, sel.track), T('Chrono de la semaine')) : '');
-    }
-    if (!h) return;
-    const gh = $('ghCode'), sec = gh && gh.closest('.qsec');
-    if (sec && sec.parentElement === main) sec.insertAdjacentHTML('beforebegin', h); else main.insertAdjacentHTML('beforeend', h);
-    if (Online.me) { this.olWeek(); Boards.flush(this); }
+  /* tableaux du monde des écrans contre-la-montre et Défis de la semaine (15i1-parcours.js, 15w-modes3.js) */
+  G.boardTT = function (q) {
+    if (!Online.cfg || !TRACKS[q.track] || TRACKS[q.track].user || TRACKS[q.track].salle) return '';
+    if (Epoques.has(q.cat) && Epoques.keep(q.cat, q.era)) return this.qSection(T('Classement du monde'), '<div class="qnote">' + T('Les voitures d\'époque n\'ont pas de classement du monde : ton record reste sur ton appareil.') + '</div>');
+    const ms = this.boardModeSel(), k = QMem.trackKey(q); return this.boardBox(ms === 'all' ? Boards.ttKey(q.cat, k) : Boards.ttModeKey(q.cat, k, ms), T('Classement du monde'), ms);
   };
+  G.boardWeek = function (W, sel) { return !Online.cfg ? '' : this.boardBox(Boards.medKey(W.w), T('Médailles de la semaine')) + (sel.type === 'tt' ? this.boardBox(Boards.wkKey(W.w, sel.cat, sel.track), T('Chrono de la semaine')) : ''); };
+  G.boardPull = function () { if (Online.cfg && Online.me) { this.olWeek(); Boards.flush(this); } };
   /* passage de ligne : nouveau record ? */
   const opl = G.onPlayerLap;
   G.onPlayerLap = function (idx, lapTime, rank) {

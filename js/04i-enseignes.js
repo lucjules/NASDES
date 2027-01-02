@@ -31,6 +31,8 @@ const Enseignes = (() => {
     for (let i = 0; i < N; i++) { const a = i / N * TAU; V.set(Math.cos(a) * r * face, Math.sin(a) * r, 0).applyMatrix4(M); b.p.push(V.x, V.y, V.z); b.uv.push(u + Math.cos(a) * 0.123, v + Math.sin(a) * 126 / SH); b.ix.push(n, n + 1 + i, n + 1 + (i + 1) % N); }
   }
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  /* un texte écrit dans sa case, retourné quand l'image l'est (02c-miroir.js) */
+  const ecrit = (g, t, x, y) => { if (Miroir.t > 0) { g.fillText(t, x, y); return; } g.save(); g.translate(x, y); g.scale(-1, 1); if (g.textAlign === 'left') g.textAlign = 'right'; g.fillText(t, 0, 0); g.restore(); };
   const tex = (c) => { const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c))); return t; };
   function mesh(b, mat) {
     if (!b.ix.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setIndex(b.ix); g.computeVertexNormals(); g.computeBoundingSphere();
@@ -46,7 +48,7 @@ const Enseignes = (() => {
   }
 
   /* ---------- les enseignes ---------- */
-  function fit(g, txt, x, y, w, size) { let s = size; do { g.font = '800 ' + s + 'px ' + FONT; s -= 3; } while (g.measureText(txt).width > w && s > 14); g.fillText(txt, x, y); }
+  function fit(g, txt, x, y, w, size) { let s = size; do { g.font = '800 ' + s + 'px ' + FONT; s -= 3; } while (g.measureText(txt).width > w && s > 14); ecrit(g, txt, x, y); }
   /* nom affiché : l'écurie, sinon le pilote ; sans écurie, le joueur court pour « OVALIA » ; zone commune : une marque */
   function label(c, k) {
     if (!c) return MARQUES[k % MARQUES.length].n; const t = Meta.team(c.tm); if (t) return T(t.name);

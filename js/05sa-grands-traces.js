@@ -19,7 +19,7 @@ const GRANDS = {
 /* trop courts pour un Grand Prix (moins de 3,3 km). Une saison déjà commencée les garde (champ calG, 13e-catcareer.js) */
 const GP_COURTS = ['road', 'roads', 'rovalin', 'vallon', 'city', 'urbain', 'port', 'riviera', 'desert', 'viaduc', 'col', 'lacets', 'tirebouchon', 'dunes'];
 /* un circuit permis dans cette discipline : ceux de la liste, et les anciens du Grand Prix (lien de défi, épreuve déjà commencée), qui ne sont plus proposés */
-const trackOk = (D, t) => D.tracks.includes(t) || D.id === 'gp' && GP_COURTS.includes(t);
+const trackOk = (D, v) => { const t = Versions.base(v) || v; return D.tracks.includes(t) || D.id === 'gp' && GP_COURTS.includes(t); };
 /* agrandir le dessin de k en gardant le rayon des virages (les droites s'allongent d'autant) : la piste reste fermée et les freinages
    restent francs. Tout agrandi, on tournait à 300 km/h de moyenne. Épingles et virages enchaînés sans ligne droite : rayon agrandi aussi. */
 function grandir(segs, k) {

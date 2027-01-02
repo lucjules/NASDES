@@ -250,7 +250,7 @@
  },
  {
   "f": "js/15g-ui.js",
-  "h": "0daf28865733",
+  "h": "0fd77d0938f9",
   "c": "interne"
  },
  {
@@ -281,17 +281,12 @@
  },
  {
   "f": "js/15i-quick.js",
-  "h": "c96f27867e9a",
-  "c": "interne"
- },
- {
-  "f": "js/15i-quick.js",
-  "h": "1c6f4701633b",
-  "c": "interne"
- },
- {
-  "f": "js/15i-quick.js",
   "h": "7d68d66ecfc7",
+  "c": "statique"
+ },
+ {
+  "f": "js/15i1-parcours.js",
+  "h": "794c6edbea61",
   "c": "statique"
  },
  {
@@ -463,33 +458,8 @@
  },
  {
   "f": "js/15w-modes3.js",
-  "h": "ef9db499b67c",
-  "c": "statique"
- },
- {
-  "f": "js/15w-modes3.js",
-  "h": "af38a137a8a0",
-  "c": "interne"
- },
- {
-  "f": "js/15w-modes3.js",
-  "h": "a5b5b49292fa",
-  "c": "interne"
- },
- {
-  "f": "js/15w-modes3.js",
   "h": "6d8b5f972205",
   "c": "statique"
- },
- {
-  "f": "js/15x-editor.js",
-  "h": "5d86a7b6c1cf",
-  "c": "interne"
- },
- {
-  "f": "js/15x-editor.js",
-  "h": "5af1b2d578a1",
-  "c": "interne"
  },
  {
   "f": "js/15ze-editor2.js",
@@ -784,23 +754,8 @@
   "c": "statique"
  },
  {
-  "f": "js/15zzs-enligne.js",
-  "h": "9c0584e74448",
-  "c": "interne"
- },
- {
-  "f": "js/15zzs-enligne.js",
-  "h": "ac36c8b60052",
-  "c": "interne"
- },
- {
   "f": "js/15zzt-classements.js",
   "h": "ea09c2ba6359",
-  "c": "statique"
- },
- {
-  "f": "js/15zzt-classements.js",
-  "h": "566bab8fb032",
   "c": "statique"
  },
  {

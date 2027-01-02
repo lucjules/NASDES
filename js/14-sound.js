@@ -49,7 +49,7 @@ const Sound = (() => {
   function update(p, cars, running, idle, at) {
     if (!live() || !eng) return;
     const t = ctx.currentTime, dt = clamp(t - J.last, 0, 0.1), v = Math.hypot(p.vx, p.vz), E = Moteurs.of(engOf(p)), rp = !!(at && at.rp), sp = rp ? clamp(Math.sqrt(at.rate), 0.32, 2) : 1; J.last = t; if (!at) earS.ok = false;          // ralenti : tout descend d'une octave ou deux
-    const Lx = at ? at.x : p.x, Lz = at ? at.z : p.z, Lvx = at ? at.vx : p.vx, Lvz = at ? at.vz : p.vz, Lth = at ? at.th : p.th, dopOf = (c, dx, dz, d) => 343 / clamp(343 + ((c.vx - Lvx) * dx + (c.vz - Lvz) * dz) / d, 250, 450), panOf = (dx, dz, d) => clamp(-(dx * Math.cos(Lth) - dz * Math.sin(Lth)) / Math.max(d, 4), -0.9, 0.9);
+    const Lx = at ? at.x : p.x, Lz = at ? at.z : p.z, Lvx = at ? at.vx : p.vx, Lvz = at ? at.vz : p.vz, Lth = at ? at.th : p.th, dopOf = (c, dx, dz, d) => 343 / clamp(343 + ((c.vx - Lvx) * dx + (c.vz - Lvz) * dz) / d, 250, 450), panOf = (dx, dz, d) => Miroir.s * clamp(-(dx * Math.cos(Lth) - dz * Math.sin(Lth)) / Math.max(d, 4), -0.9, 0.9);
     if (J.id !== p) { J.id = p; J.r = 0; J.thr = 0; J.gear = p.gear || 0; J.drs = !!p.drs; J.dead = 0; }
     eng.set(engOf(p));
     for (const c of cars) if (Moteurs.prepare(ctx, engOf(c))) break;          // les moteurs du peloton se calculent d'avance, un morceau par image : pas de saccade quand une autre catégorie approche
@@ -157,7 +157,7 @@ const MiniMap = (() => {
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     S = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (z1 - z0)); ox = (W - S * (x1 - x0)) / 2 - S * x0; oz = (H - S * (z1 - z0)) / 2 - S * z0;
   }
-  const X = (x) => ox + S * x, Z = (z) => oz + S * z;
+  const X = (x) => (Miroir.s > 0 ? ox + S * x : W - ox - S * x), Z = (z) => oz + S * z;
   function draw(G) {
     if (!g || document.body.classList.contains('nomap')) return;
     g.clearRect(0, 0, W, H);
@@ -168,11 +168,11 @@ const MiniMap = (() => {
     /* zones d'aileron en vert, le long du tracé ; secteurs : un trait et leur numéro, sauf là où l'on n'en chronomètre pas */
     const L = Track.total, D = G.curDisc || {}, f = {};
     if (G._drsOn) { g.lineWidth = 5 * dpr; g.strokeStyle = UIC.good(); for (const z of Drs.zones()) { const u = Track.wrap(z.b - z.a), n = Math.ceil(u / L * pts.length) + 1; g.beginPath(); for (let i = 0; i <= n; i++) { Track.frame(Track.wrap(z.a + u * i / n), f); if (i) g.lineTo(X(f.x), Z(f.z)); else g.moveTo(X(f.x), Z(f.z)); } g.stroke(); } }
-    const trait = (s, e, c) => { Track.frame(s, f); const nx = Math.cos(f.th) * e, nz = -Math.sin(f.th) * e; g.lineWidth = 2 * dpr; g.strokeStyle = c; g.beginPath(); g.moveTo(X(f.x) - nx, Z(f.z) - nz); g.lineTo(X(f.x) + nx, Z(f.z) + nz); g.stroke(); };
+    const trait = (s, e, c) => { Track.frame(s, f); const nx = Miroir.s * Math.cos(f.th) * e, nz = -Math.sin(f.th) * e; g.lineWidth = 2 * dpr; g.strokeStyle = c; g.beginPath(); g.moveTo(X(f.x) - nx, Z(f.z) - nz); g.lineTo(X(f.x) + nx, Z(f.z) + nz); g.stroke(); };
     if (!NO_SECTORS.has(D.id) && !Track.dirt) {
       g.font = '800 ' + (H > 100 * dpr ? 10 : 8) * dpr + 'px Barlow,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       for (let k = 0; k < 3; k++) {
-        if (k) trait(k * L / 3, 5 * dpr, '#dfe6f2'); Track.frame((k + 0.5) * L / 3, f); const e = (H > 100 * dpr ? 12 : 9) * dpr; let nx = Math.cos(f.th), nz = -Math.sin(f.th);
+        if (k) trait(k * L / 3, 5 * dpr, '#dfe6f2'); Track.frame((k + 0.5) * L / 3, f); const e = (H > 100 * dpr ? 12 : 9) * dpr; let nx = Miroir.s * Math.cos(f.th), nz = -Math.sin(f.th);
         if ((X(f.x) - W / 2) * nx + (Z(f.z) - H / 2) * nz < 0) { nx = -nx; nz = -nz; }          // le numéro à l'extérieur du tracé
         g.fillStyle = 'rgba(233,238,246,.8)'; g.fillText('S' + (k + 1), clamp(X(f.x) + nx * e, 7 * dpr, W - 7 * dpr), clamp(Z(f.z) + nz * e, 6 * dpr, H - 6 * dpr));
       }
@@ -205,7 +205,7 @@ const SETTINGS = [
   { key: 'skill', g: 'race', only: 'quick', type: 'range', label: 'Niveau des adversaires', hint: 'De 0 (débutant) à 100 (légende) : allure, erreurs et gains', opts: SKILL_PRESETS },
   { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Facile : la voiture accroche plus et pardonne, sans essence ni chaleur des pneus à surveiller · Réaliste : les performances de la vraie catégorie, tout compte', opts: ['Facile', 'Réaliste'] },
   { key: 'weather', g: 'race', only: 'quick', label: 'Météo', hint: 'Variable : la pluie peut arriver en cours de course. Éclaircie : départ mouillé, puis la piste sèche', opts: ['Sec', 'Variable', 'Pluie', 'Éclaircie'] },
-  { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
+  { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Pick-up', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },
   { key: 'laps', g: 'race', label: 'Durée de course', hint: 'En minutes, ou en % de la vraie distance (100 % ≈ 1 à 3 h) · course suivante', opts: ['5 min', '7 min', '10 min', '5 %', '10 %', '25 %', '50 %', '100 %'] },
   { key: 'formation', g: 'race', label: 'Tour de formation', hint: 'Monoplaces, GT, tourisme et camions : tour derrière la voiture de sécurité puis retour sur la grille ; endurance et ovale : tour de lancement complet. Courses de 3 tours et plus, pas en ligne ni au drapeau', opts: ['Non', 'Oui'] },
