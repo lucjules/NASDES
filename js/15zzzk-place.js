@@ -68,9 +68,9 @@ const HudPlace = (() => {
   /* téléphone, vues dans la voiture : le rétroviseur au milieu en haut, les boutons ronds de chaque côté, s'il y a la largeur (avant : le rétroviseur dessous, sur la route).
      Rend les deux moitiés de la barre, ou null si elle reste d'un bloc */
   function fente(L, R) {
-    const tb = el('tBar'), mi = el('mirror'), K = tb ? [...tb.children].filter((k) => k.offsetWidth) : [], m = document.body.classList.contains('touch') && mi && !mi.classList.contains('lfree') && K.length > 1 && rect(mi, 'mirror'), nl = Math.ceil(K.length / 2), nr = K.length - nl, w = m ? m.r - m.l : 0, c = innerWidth / 2;
-    const ok = !!m && c - w / 2 - 10 - nl * 48 + 8 >= L + ECART && c + w / 2 + 10 + nr * 48 - 8 <= R - ECART;
-    if (tb) { K.forEach((k, i) => { const v = ok && i === nl ? Math.round(w + 12) + 'px' : ''; if (k.style.marginLeft !== v) k.style.marginLeft = v; }); const v = ok && nl !== nr ? 'calc(50% - ' + (nl - nr) * 24 + 'px)' : ''; if (tb.style.left !== v) tb.style.left = v; }
+    const tb = el('tBar'), mi = el('mirror'), K = tb ? [...tb.children].filter((k) => k.offsetWidth) : [], m = document.body.classList.contains('touch') && mi && !mi.classList.contains('lfree') && K.length > 1 && rect(mi, 'mirror'), nl = Math.ceil(K.length / 2), nr = K.length - nl, w = m ? m.r - m.l : 0, c = innerWidth / 2, g = tb ? parseFloat(getComputedStyle(tb).columnGap) || 0 : 0, u = K.length ? K[0].getBoundingClientRect().width + g : 0;          // un bouton et son écart : 44 px sur tablette, pas 40
+    const ok = !!m && c - w / 2 - 10 - nl * u + g >= L + ECART && c + w / 2 + 10 + nr * u - g <= R - ECART;
+    if (tb) { K.forEach((k, i) => { const v = ok && i === nl ? Math.round(w + 12) + 'px' : ''; if (k.style.marginLeft !== v) k.style.marginLeft = v; }); const v = ok && nl !== nr ? 'calc(50% - ' + (nl - nr) * u / 2 + 'px)' : ''; if (tb.style.left !== v) tb.style.left = v; }
     if (!ok) return null; pose(tb, 0, 0); const r = rect(tb, 'tBar'); return r && [{ l: r.l, r: c - w / 2 - 10, a: r.a, b: r.b }, { l: c + w / 2 + 10, r: r.r, a: r.a, b: r.b }];
   }
   function calc() {
