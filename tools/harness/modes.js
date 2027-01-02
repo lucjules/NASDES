@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
-/* Banc des modes Kart fun, Élimination et Duels (docs/MODES.md). Usage : node tools/harness/modes.js [--only=menu|fun|elim|duels|net] [--out=dossier]
+/* Banc des modes Kart fun, Élimination et Duels (docs/MODES.md). Usage : node tools/harness/modes.js [--only=menu|fun|objets|elim|duels|net] [--out=dossier]
    A. menu : six onglets, les deux défis réunis, derby et drift absents, tout tient à l'écran (ordinateur, téléphone), anglais traduit ;
    B. élimination : la dernière sort à l'heure dite, une par une ; joueur éliminé, joueur vainqueur, voiture détruite, flashback ;
    C. duels : tournoi gagné, perdu, repris après rechargement, adversaire hors course, sauvegarde abîmée refusée ;
    E. Kart fun : dérapage, turbo, tapis, raccourcis, étoiles et déblocages, circuit remis en état après ;
+   J. objets (objets) : chacun des 21 fait ce qu'il dit, le bouclier et l'objet gardé protègent, le dérapage parfait, les pièces changent la conduite ;
    F. Kart fun en ligne (net) : salon réglé sur le mode, karts et dérapages vus chez l'autre, étoiles, retour au salon (seulement avec --only=net) ;
    G. Course fun (party) : un camion et un kart dans la même course avec objets, mêmes règles pour tous, aucun dégât, trois vitesses ;
    H. arène (arene) : ballons à crever, éliminés, classement ;
@@ -33,7 +34,7 @@ async function menu(br) {
         return { n, on, wide, go: b.height > 20 && b.right <= innerWidth + 1 && (t === 'week' || b.bottom <= innerHeight + 1), rule, cats: [...document.querySelectorAll('[data-q^="cat:"]')].map((e) => e.dataset.q), txt };
       }, t);
       ok(r.n === (t === 'week' ? 2 : 4) && r.on === 1 && r.go && r.rule && !r.wide, nm + ', ' + t + ' : le fil des écrans, un allumé, règle et départ visibles');
-      if (t === 'fun') ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#quick .funp .qsb')], q = document.querySelector('#quick .qside').getBoundingClientRect(); return b.length === 4 && b.every((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }) && q.width > 0; }), nm + ', fun : choix du kart et de la tenue visibles');
+      if (t === 'fun') ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#quick .funp .qsb, #quick .funr .qsb')], q = document.querySelector('#quick .qside').getBoundingClientRect(); return b.length === 10 && document.querySelectorAll('#quick .funs i').length === 5 && b.slice(6).concat(b.slice(0, 6)).every((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }) && q.width > 0; }), nm + ', fun : choix du kart et de la tenue visibles');
       else if (t !== 'week') ok(r.cats.length > 15 && !r.cats.includes('cat:derby') && !r.cats.includes('cat:drift'), nm + ', ' + t + ' : sans derby ni drift');
       if (lang) ok(!/Freine|étoiles|Requin|dernier|pilotes|Gagne|Voitures|semaine\b/.test(r.txt), 'anglais, ' + t + ' : traduit');
       await shot(p, 'menu-' + nm + '-' + t);
@@ -45,7 +46,7 @@ async function menu(br) {
 async function fun(br) {
   const a = await L.open(br, Q, { storage: SAVE(0), init: L.CLOCK }), p = a.page;
   await p.evaluate(() => { const q = Save.quick.last; q.cat = 'gp'; q.field = 16; NASDES.Game.showQuick('race'); }); const before = await p.evaluate(() => JSON.stringify(Save.quick.last));
-  await p.evaluate(() => { const G = NASDES.Game; G.showQuick('fun', 'cat'); G.quickAct('karts:1'); }); ok(await p.evaluate(() => NASDES.Game.funSee === '1,0' && KartFun.own() === '0,0' && document.querySelectorAll('#quick .funp.lock').length === 1), 'kart pas encore gagné : on le regarde, on ne le prend pas');
+  await p.evaluate(() => { const G = NASDES.Game; G.showQuick('fun', 'cat'); G.quickAct('karts:1'); }); ok(await p.evaluate(() => NASDES.Game.funSee === '1,0,0,0,0' && KartFun.own() === '0,0,0,0,0' && document.querySelectorAll('#quick .funp.lock').length === 1), 'kart pas encore gagné : on le regarde, on ne le prend pas');
   await go(p, 'fun', { track: 'kart3' });
   /* tracé : raccourcis et tapis sur les sept kartodromes, hors des murs */
   let r = await p.evaluate(() => { const L = KartFun.layout(), c = L.cuts[0], G = NASDES.Game; return { n: L.cuts.length, pads: L.pads.length, open: Math.abs(c.side > 0 ? Barriers.inner(c.s) : Barriers.outer(c.s)) - Track.HW, field: G.fieldN, laps: G.race.laps * lapRef(Track.def, G.curDisc) * FUN.pace, fk: G.cars.filter((x) => !x.absent && x !== G.player && x.fk).length }; });
@@ -70,7 +71,7 @@ async function fun(br) {
   r = await p.evaluate(() => { const G = NASDES.Game, F = G.report && G.report.fun && { stars: G.report.niv.st }; return { F, rank: G.report && G.report.rank, m: G.root.meta.fun }; }); ok(r.F && r.F.stars === [3, 2, 2][r.rank - 1] || (r.F && r.rank > 3 && r.F.stars === 1), 'arrivée ' + r.rank + 'e : ' + (r.F && r.F.stars) + ' étoile(s)');
   await sim(p, 6, { auto: 1 }); await shot(p, 'fun-resultats'); ok(await p.evaluate(() => /funres/.test(document.getElementById('resGains').innerHTML)), 'résultats : étoiles affichées');
   r = await p.evaluate(() => { const G = NASDES.Game; G.resultsBack(); const o = { tab: G.qTab }; G.root.meta.et = { t: 9, d: 0 }; G.funSee = ''; G.quickAct('karts:1'); G.quickAct('suits:1'); o.av = KartFun.own(); G.quickAct('funbuy:karts=1'); G.quickAct('funbuy:suits=1'); G.quickAct('funbuy:karts=2'); o.st = Progres.stars(G.root.meta); o.own = KartFun.own(); const s = {}; funSan({ fun: { st: 3, n: 1, k: 5, s: 'x' } }, s); o.san = JSON.stringify(s.fun); G.showQuick('race'); o.q = JSON.stringify(Save.quick.last); return o; });
-  ok(r.tab === 'fun' && r.av === '0,0' && r.own === '1,1' && r.st === 3, 'retour à l\'onglet ; kart et tenue achetés avec les étoiles, le troisième refusé faute d\'étoiles'); ok(r.san === '{"st":3,"n":1,"k":0,"s":0,"ow":[3,1]}', 'sauvegarde abîmée : remise en ordre'); ok(r.q === before, 'réglages et catégorie de Course rapide intacts');
+  ok(r.tab === 'fun' && r.av === '0,0,0,0,0' && r.own === '1,1,0,0,0' && r.st === 3, 'retour à l\'onglet ; kart et tenue achetés avec les étoiles, le troisième refusé faute d\'étoiles'); ok(r.san === '{"st":3,"n":1,"k":0,"s":0,"ow":[3,1],"p":[0,0,0],"vu":0}', 'sauvegarde abîmée : remise en ordre'); ok(r.q === before, 'réglages et catégorie de Course rapide intacts');
   await go(p, 'race', { cat: 'kart', track: 'kart3' }); ok(await p.evaluate(() => { const G = NASDES.Game; return !G.qm && !KartFun.on && !G.player.fun && !G.cars.some((c) => c.fk) && Math.abs(Barriers.inner(400)) < Track.HW + 1.5; }), 'course normale ensuite : ni raccourci, ni turbo, ni déguisement');
   ok(!a.errs.length, 'Kart fun : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
 }
@@ -160,11 +161,34 @@ async function arene(br) {
   ok(!a.errs.length, 'arène : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
 }
 
+/* J. les objets un par un, le dérapage parfait, les pièces (js/15zzzi3-objets-fun.js, 15zzzi-kartfun.js) */
+async function objets(br) {
+  const a = await L.open(br, Q, { storage: SAVE(0), init: L.CLOCK }), p = a.page; await go(p, 'fun', { track: 'kart3', weather: 0, fspd: 1 }); await green(p); await sim(p, 15, { auto: 1 });
+  const r = await p.evaluate(() => {
+    const G = NASDES.Game, c = G.player, out = {}, v = G.cars.filter((x) => !x.absent), K = ['fim', 'fsT', 'fqT', 'fgT', 'fmT', 'fsh', 'fgh', 'frk', 'fbz', 'fsl', 'fnk', 'fol', 'fbT', 'fmz', 'fh', 'fhv', 'fsw']; G.paused = true; if (!c.ai) AI.make(c, G.rng, 0, false);
+    const lay = () => { Fun.S.W.length = 0; Fun.S.cd.fill(1e9); v.forEach((x, i) => { for (const k of K) x[k] = 0; x.fit = ''; x.fic = 0; x.fpw = 0; const q = x === c ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 9; x.place(Track.wrap(300 + q), (i % 3 - 1) * 1.5); x.vx = Math.sin(x.th) * 18; x.vz = Math.cos(x.th) * 18; x.w = 0; }); for (let i = 0; i < 4; i++) G.simStep(1 / 60); };
+    for (const it of Object.keys(FUN_ITEMS)) {
+      lay(); const o = v[Fun.target(Object.assign(c, { ftg: -1 }), 60)], q = { foe: !!o }; if (it === 'ghost') { o.fit = 'giant'; o.fic = 1; } c.fit = it; c.fic = FUN_ITEMS[it].count || 1; q.n = c.fic; const g0 = o ? Fun.gap(c, o) : 0; q.used = Fun.useItem(c); q.left = c.fit; q.W = Fun.S.W.map((w) => w.k).join(); q.me = {}; q.them = {};
+      for (let i = 0; i < 150; i++) { for (const x of v) x.fpw = 0; G.simStep(1 / 60); if (i === 40 && o) q.gap = Fun.gap(c, o) - g0; for (const x of v) for (const k of K) if (x[k] > 0) (x === c ? q.me : q.them)[k] = 1; } q.nan = v.some((x) => !isFinite(x.x + x.z + x.vx)); out[it] = q;
+    }
+    /* protections : bouclier, objet gardé, clone */
+    const B = {}; for (const [k, set] of [['bouclier', () => { c.fsh = 9; }], ['gardé', () => { c.fit = 'banana'; c.fic = 1; }], ['clone', () => Fun.put(c, 'clone', 5, -3)], ['rien', () => 0]]) { lay(); set(); B[k] = Fun.hurt(c, 'proj', v[3]) ? 1 : 0; }
+    lay(); const o = v[3], n0 = o.vf; const H = {}; for (const [k, f] of [['oil', 'fol'], ['wall', 'fbz'], ['ball', 'fqT'], ['hole', 'fsT'], ['steal', 'fim']]) { o.fim = o.fsh = 0; o.fit = k === 'steal' ? 'giant' : ''; H[k] = Fun.hurt(o, k, c) && (k === 'steal' ? !o.fit : o[f] > 0) ? 1 : 0; for (const x of K) o[x] = 0; } return { out, B, H };
+  });
+  const O = r.out, t = (k, f) => O[k] && O[k].used && !O[k].nan && f(O[k]), E = { boost: (q) => q.me.fbT, shield: (q) => q.me.fsh, banana: (q) => /banana/.test(q.W), proj: (q) => /proj/.test(q.W) && q.them.fsT, spring: (q) => q.me.fh, bolt: (q) => q.them.fmT, giant: (q) => q.me.fgT, oil: (q) => /oil/.test(q.W), triple: (q) => q.n === 3 && q.left === 'triple', magnet: (q) => q.them.fmz && q.me.fbT, rocket: (q) => q.me.frk && !q.me.fsT, ink: (q) => q.them.fnk && !q.me.fnk, wall: (q) => /wall/.test(q.W), swap: (q) => q.gap > 5, bell: (q) => q.them.fbz && !q.me.fbz, ghost: (q) => q.left === 'giant' && q.me.fgh, hole: (q) => /hole/.test(q.W), clone: (q) => /clone/.test(q.W), rain: (q) => q.W.split('ball').length === 11, slow: (q) => q.them.fsl && !q.me.fsl, mystery: (q) => /boule/.test(q.W) || q.me.fgT || q.me.fsh };
+  ok(Object.keys(O).length === 21 && Object.keys(E).length === 21, '21 objets'); const bad = Object.keys(E).filter((k) => !t(k, E[k])); ok(!bad.length, 'chaque objet fait ce qu\'il dit' + (bad.length ? ' ; ratés : ' + bad.map((k) => k + JSON.stringify(O[k])).join(' ') : ''));
+  ok(Object.values(r.H).every(Boolean), 'huile, mur, ballon, trou noir et vol ont leur effet ' + JSON.stringify(r.H)); ok(r.B['bouclier'] === 0 && r.B['gardé'] === 0 && r.B.clone === 0 && r.B.rien === 1, 'bouclier, objet gardé et clone arrêtent un missile ' + JSON.stringify(r.B));
+  const d = await p.evaluate(() => { const G = NASDES.Game, c = G.player; for (const x of G.cars) if (x !== c) x.gone = true; Fun.S.W.length = 0; c.ai = null; const one = (ch) => { c.place(70, 0); c.vx = Math.sin(c.th) * 20; c.vz = Math.cos(c.th) * 20; c.w = c.fbT = c.touchT = c.impact = 0; c.vf = 20; c.fsT = c.fh = c.fhv = 0; c.fdir = 1; c.fch = ch; c.fpc = 0; c.ctrl = (x) => { x.steer = 0; x.thr = 1; x.brk = 0; Input.state.brake = 0; }; G.simStep(1 / 60); return [c.fbT, c.fpc]; };
+    const pf = one(FUN.chg[1] + 0.05), no = one(FUN.chg[1] + FUN.win + 0.1), P = []; for (const fk of ['0,0,0,0,0', '0,0,3,2,2', '0,0,1,3,1', 'x,9,9,-1,z']) { c.fk = ''; const s = KartFun.fkSan(fk); P.push([s, ...KartFun.pts(s)]); } return { pf, no, P, tot: ['chas', 'roue', 'mot'].map((g) => FUN[g].length).join() }; });
+  ok(d.pf[1] === 1 && d.no[1] === 0 && d.pf[0] > d.no[0] * 1.2, 'relâcher dans la zone dorée : turbo parfait, plus long (' + d.pf[0].toFixed(2) + ' contre ' + d.no[0].toFixed(2) + ' s)'); ok(d.P[1][1] > 3 && d.P[2][2] > 3 && d.P[3][0] === '0,0,0,0,0' && d.tot === '5,5,5', 'pièces : vitesse ou accélération selon l\'assemblage, valeurs folles remises à zéro');
+  ok(!a.errs.length, 'objets : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
+}
+
 /* F. Kart fun en ligne : un hôte et un invité, reliés par le faux serveur */
 async function net(br) {
   const port = await L.server(); await fetch('http://127.0.0.1:' + port + '/sb/__reset');
   const opts = (fun) => ({ storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 0, qv: 3, lang: 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 }, fun } }) }, viewport: out && !L.lente ? { width: 1280, height: 720 } : { width: 480, height: 270 }, timeout: 180000 });          // deux jeux à la fois : petite image sur une machine lente (la page de l'invité ne s'ouvrait plus en 90 s)
-  const A = await L.open(br, 'online=local&fixedres=1', opts({ st: 40, n: 5, k: 2, s: 1 })), B = await L.open(br, 'online=local&fixedres=1', opts({ st: 60, n: 5, k: 5, s: 4 }));
+  const A = await L.open(br, 'online=local&fixedres=1', opts({ st: 40, n: 5, k: 2, s: 1, p: [4, 0, 1] })), B = await L.open(br, 'online=local&fixedres=1', opts({ st: 60, n: 5, k: 5, s: 4, p: [1, 3, 2] }));
   const wait = (X, fn, a, ms) => X.page.waitForFunction(fn, a, { timeout: ms || 30000 }).then(() => true, () => false);
   await A.page.evaluate(async () => { await Online.register('Alice'); await NetRoom.create(false); }); await wait(A, () => NetRoom.on && !!NetRoom.code);
   await B.page.evaluate(async (c) => { await Online.register('Bob'); await NetRoom.join(c); }, await A.page.evaluate(() => NetRoom.code));
@@ -177,10 +201,13 @@ async function net(br) {
   let g = true; for (const X of [A, B]) g = (await wait(X, () => NetRace.live && Game.race.state === 'green' && Arbitre.on, null, 60000)) && g; ok(g, 'départ commun');
   const look = (X, g) => X.page.evaluate((g) => { const c = Game.cars[NetRace.loc(g)]; return { on: KartFun.on, fun: Game.cars.every((x) => x.absent || x.fun === 1), foe: c.fk, me: KartFun.mine(), cuts: KartFun.layout().cuts.length, mode: document.getElementById('mode') ? document.getElementById('mode').textContent : '' }; }, g);
   const a = await look(A, 1), b = await look(B, 0);
-  ok(a.on && b.on && a.fun && b.fun && a.cuts > 0 && a.cuts === b.cuts, 'raccourcis et règles du mode chez les deux'); ok(a.foe === '5,4' && b.foe === '2,1' && a.me === '2,1' && b.me === '5,4', 'chacun voit le kart et la tenue de l\'autre ' + JSON.stringify([a, b]));
+  ok(a.on && b.on && a.fun && b.fun && a.cuts > 0 && a.cuts === b.cuts, 'raccourcis et règles du mode chez les deux'); ok(a.foe === '5,4,1,3,2' && b.foe === '2,1,4,0,1' && a.me === '2,1,4,0,1' && b.me === '5,4,1,3,2', 'chacun voit le kart et la tenue de l\'autre ' + JSON.stringify([a, b]));
   /* lu dans les positions reçues (1,5 s gardées), pas sur l'image : une machine lente en dessine trop peu */
   const sees = (X, g) => wait(X, (g) => { const c = Game.cars[NetRace.loc(g)], B = (NetRace.tr.get(g) || { buf: [] }).buf, S = window._sd = window._sd || {}; if (c.net && B.some((s) => s.f & (NetCodec.F_LEFT | NetCodec.F_RIGHT))) S.d = 1; if (c.net && B.some((s) => s.f & NetCodec.F_TURBO)) S.t = 1; return S.d && S.t && c.net; }, g, 120000);
   const [sa, sb] = await Promise.all([sees(A, 1), sees(B, 0)]); ok(sa && sb, 'dérapages et turbos de l\'autre joueur visibles des deux côtés'); await shot(B.page, 'fun-en-ligne');
+  /* échange de place et fusée, lancés par l'invité : vus par l'hôte, et l'arbitre ne les prend pas pour une triche (contrôlé à l'arrivée) */
+  const use = (it) => B.page.evaluate(async (it) => { for (let i = 0; i < 400; i++) { const c = Game.player; if (!c.fsT && !c.fqT && !(c.frk > 0) && (it !== 'swap' || FUN_ITEMS.swap.aim(Fun, c) >= 0)) { c.fit = it; c.fic = 1; const d = c.dist; if (Fun.useItem(c)) { const g = Game.cars[c.ftg]; await new Promise((r) => setTimeout(r, 1500)); return { it, g: g ? g.name : '', d: Math.round(Game.player.dist - d) }; } } await new Promise((r) => setTimeout(r, 100)); } return null; }, it);
+  await A.page.evaluate(() => { window._fu = []; const h = Fun.hear; Fun.hear = (e) => { if (e.k === 'u') _fu.push(e.it); return h(e); }; }); const sw = await use('swap'), rk = await use('rocket'); ok(rk && (await A.page.evaluate(() => _fu.join())).includes('rocket'), 'échange et fusée de l\'invité vus par l\'hôte ' + JSON.stringify([sw, rk]));
   /* fin de course : la même arrivée, des étoiles chez chacun, sans rien signaler */
   for (const X of [A, B]) await X.page.evaluate(() => { Game.race.laps = 1; });
   let e = true; for (const X of [A, B]) e = (await wait(X, () => Game.report && Game.report.fun, null, 240000)) && e; const st = []; for (const X of [A, B]) st.push(await X.page.evaluate(() => ({ s: Game.report && Game.report.niv && Game.report.niv.st, st: Progres.stars(Game.root.meta), log: Arbitre.log.length, dsq: Game.cars.filter((c) => c.dsq).length })));
@@ -203,7 +230,7 @@ async function net(br) {
 
 (async () => {
   const br = await L.browser();
-  const P = { menu, fun, elim, duels, party, arene, net }, only = arg('only', '');
+  const P = { menu, fun, objets, elim, duels, party, arene, net }, only = arg('only', '');
   const run = (k) => P[k](br).catch((e) => ok(false, e.stack.split('\n').slice(0, 3).join(' | '))), ks = Object.keys(P).filter((k) => (only ? k === only : k !== 'net'));
   /* machine lente (GitHub) : l'une après l'autre ; à trois pages qui dessinent ensemble, une quatrième ne s'ouvrait plus en 90 s */
   if (L.lente) for (const k of ks) await run(k); else await Promise.all(ks.map(run));
