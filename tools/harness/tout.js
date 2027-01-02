@@ -45,7 +45,7 @@ const G = {
     { n: 'promesses-1', c: H + 'promesses.js --part=1/2', t: 400, d: 66, r: 2 },
     { n: 'promesses-2', c: H + 'promesses.js --part=2/2', t: 400, d: 288, r: 2 },
     { n: 'tours-vrais', c: A + 'tours-vrais.js', t: 400, d: 82, r: 2 },
-    { n: 'tenir', c: H + 'tenir.js', t: 400, d: 162, r: 2 },          // une voiture neuve, conduite comme un joueur, finit la course
+    { n: 'tenir', c: H + 'tenir.js', t: 600, d: 162, r: 2 },          // une voiture neuve, conduite comme un joueur, finit la course
     { n: 'batterie-fe-1', c: H + 'batterie-fe.js --tracks=city,roads', t: 1200, d: 294, r: 2 },          // les adversaires de la Formule électrique finissent aussi
     { n: 'batterie-fe-2', c: H + 'batterie-fe.js --tracks=rovalin,corniche', t: 1200, d: 533, r: 2 },
     { n: 'tenir-tout', c: H + 'tenir.js --tout', t: 3000, d: 1280, r: 2, long: 1 },

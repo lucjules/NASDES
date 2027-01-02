@@ -51,7 +51,7 @@ Les flèches commandent le menu rapide par défaut ; « conduire avec les flèch
 
 ## Le jeu
 ### Conduite
-- **Deux modes** : **Arcade** (doux, ni carburant ni température) et **Simulation** (carburant et masse, gommes, température et pression, aéro, vent, pluie).
+- **Deux conduites** ([détail](docs/CONDUITE.md)) : **Facile** (pardonne, ni carburant ni température) et **Réaliste** (la vraie fiche de chaque catégorie, carburant et masse, température et pression des pneus, aéro, vent, pluie).
 - **Direction plus lourde, avec inertie** ; les **glisses se rattrapent en contre-braquant**.
 - **Sensation de vitesse** renforcée (lignes de vitesse sur les bords, vibrations, champ de vision) **sans** changer la vitesse réelle.
 - **Aspiration plus forte**, **trains de voitures** plus rapides qu'une voiture seule, **poussette** (pare-chocs contre pare-chocs).
@@ -171,7 +171,7 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/02-utils.js` | utilitaires, `GeoBuilder` |
 | `js/03-track.js` | circuits (segments analytiques, projection monde ↔ piste, croisement du circuit en 8) |
 | `js/04-world.js`, `04c-scenery.js`, `04d-look.js`, `04e-gfx.js` | décor fusionné ; décor détaillé ; rendu réaliste (grain, relief, ombres, piste mouillée) ; niveaux graphiques, test de performance, voitures arrondies |
-| `js/04b-phys.js` | modes Arcade/Simulation, gommes, carburant, météo, réglages |
+| `js/04b-phys.js` | conduites Facile/Réaliste, gommes, carburant, météo, réglages |
 | `js/05-car.js`, `05b-mech.js`, `05c-bodies.js`, `05d-livery.js`, `05e-content.js` | voiture et dégâts ; boîte de vitesses, pannes, pièces détachées, tonneaux ; catégories et carrosseries ; éditeur de livrée ; contenu OVALIA 2 (nouveaux circuits, disciplines, silhouettes, relief, décors par lieu) |
 | `js/06-fx.js`, `06b-night.js`, `07-pit.js` | effets, nuit et pluie, stands |
 | `js/08-input.js`, `09-camera.js`, `09b-replay.js` | commandes, caméras, rétroviseur, replay, mode photo |

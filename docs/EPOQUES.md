@@ -62,8 +62,8 @@ Le bouton (`push`) sert à la même touche que l'aileron mobile :
 
 ## Pneus et batterie
 
-- Pneus sales : une seconde dans l'herbe ou le gravier coûte jusqu'à 14 % d'adhérence (8 % en Arcade). Ils se nettoient en 300 m environ sur la piste, ou au changement de pneus. L'écran affiche « SALES ».
-- Gomme brûlée : une longue glissade coûte jusqu'à 8 % (5 % en Arcade), puis la gomme refroidit en quelques secondes. L'écran affiche « BRÛLANTS ». Rien sur la terre battue ni en drift.
+- Pneus sales : une seconde dans l'herbe ou le gravier coûte jusqu'à 14 % d'adhérence (6 % en Facile). Ils se nettoient en 220 m environ sur la piste (100 m en Facile), ou au changement de pneus. L'écran affiche « SALES ».
+- Gomme brûlée : une longue glissade coûte jusqu'à 8 % (4 % en Facile), puis la gomme refroidit en quelques secondes. L'écran affiche « BRÛLANTS ». Rien sur la terre battue ni en drift.
 - Ces deux effets valent pour toutes les catégories sur asphalte (`car.gd`, `car.sf`, dans `stepCar`).
 - Batterie : la touche de l'aileron mobile allume le BOOST quand l'aileron et le bouton de dépassement ne sont pas disponibles (`Game.battKey`). Il s'éteint seul, batterie vide. Valable aussi en hypercar.
 - Les adversaires déploient leur batterie pour attaquer, pour se défendre, et la vident au dernier tour.

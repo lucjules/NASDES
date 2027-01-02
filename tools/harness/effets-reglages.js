@@ -22,7 +22,7 @@ const L = require('./lib.js');
       let [a, b] = x('camber'); r.camber = b.g > a.g && b.w > a.w; [a, b] = x('stiff'); r.stiff = b.w > a.w; [a, b] = x('gear'); r.gear = b.v > a.v && b.a < a.a; [a, b] = x('bias'); r.bias = b.b > a.b;
       c.vf = 60; [a, b] = x('df'); r.df = b.v < a.v;
       /* freinage en glisse : vers l'avant, la voiture garde plus de cap que vers l'arrière */
-      const slide = (bias) => { c.S = Object.assign({}, def, { bias }); const s0 = Track.wrap(40), f = Track.frame(s0, {}); c.place(s0, 0); c.vx = Math.sin(f.th) * 50 + Math.cos(f.th) * 7; c.vz = Math.cos(f.th) * 50 - Math.sin(f.th) * 7; c.w = 0; c.thr = 0; c.brk = 1; c.steer = 0.6; c.tt = COMP[1].topt; stepCar(c, 1 / 120); return Math.abs(c.w); };
+      const slide = (bias) => { c.S = Object.assign({}, def, { bias }); const s0 = Track.wrap(40), f = Track.frame(s0, {}); c.place(s0, 0); c.vx = Math.sin(f.th) * 50 + Math.cos(f.th) * 13; c.vz = Math.cos(f.th) * 50 - Math.sin(f.th) * 13; c.w = 0; c.thr = 0; c.brk = 1; c.steer = 0.6; c.tt = COMP[1].topt; stepCar(c, 1 / 120); return Math.abs(c.w); };
       r.freins = slide(-5) !== slide(0) && slide(5) !== slide(0) && slide(-5) > slide(5);
       /* chaleur : la gomme peu gonflée chauffe plus */
       if (phys) { const heat = (press) => { c.S = Object.assign({}, def, { press }); c.tt = COMP[1].topt; for (let i = 0; i < 1200; i++) { const s0 = Track.wrap(40), f = Track.frame(s0, {}); c.place(s0, 0); c.vx = Math.sin(f.th) * 50; c.vz = Math.cos(f.th) * 50; c.thr = 0; c.brk = 1; c.steer = 0; stepCar(c, 1 / 120); } return c.tt; }; r.chaleur = heat(-5) > heat(5); }

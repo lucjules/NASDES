@@ -16,7 +16,7 @@ Code : `js/15zzzg-defi.js`. Banc : `node tools/harness/defi.js --out=/tmp/defi`.
 - Ni compte ni serveur : tout est dans le lien, après `#defi=`. Le navigateur n'envoie jamais cette partie au site.
 - Le tour est allégé : un point sur quatre (0,48 s ; un sur deux pour la hauteur, à cause des bosses), au décimètre, puis une courbe repasse par les points. De 450 à 1 100 caractères au lieu de 3 000 à 8 000 avec les anciens codes `OVG1.`, qui marchent toujours.
 - Une somme de contrôle refuse un lien coupé ou abîmé (« Ce lien de défi est incomplet »).
-- Mêmes conditions pour tous : le contre-la-montre est déjà en conduite Arcade, sur piste sèche.
+- Mêmes conditions pour tous : le contre-la-montre est déjà en conduite Facile, sur piste sèche.
 
 ## Corrigé au passage
 
