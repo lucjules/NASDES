@@ -7,22 +7,24 @@
    variantes du son moteur (14-sound.js). Seule la voiture du joueur est concernée : sa livrée porte la marque `cust`.
    ===================================================================== */
 const CUSTOM = {
-  RIMST: ['Cinq branches', 'Multibranches', 'Disque plein', 'Six doubles', 'Trois branches', 'Rayons croisés'],          // pas « Pleine » : ce mot sert aussi à « Visibilité des commandes » (Full), une seule traduction par mot
+  RIMST: ['Cinq branches', 'Multibranches', 'Disque plein', 'Six doubles', 'Trois branches', 'Rayons croisés', 'Turbine', 'Cinq en Y', 'Disque ajouré', 'Pétales'],          // pas « Pleine » : ce mot sert aussi à « Visibilité des commandes » (Full), une seule traduction par mot
   TYRE: ['Pneus noirs', 'Lettres blanches', 'Lettres jaunes', 'Flanc blanc'],
-  NEON: [0x22e5ff, 0xff2bd6, 0x39ff6a, 0xff8a1a, 0x9b5cff, 0xff2a2a, 0x2a6bff, 0xffffff],
+  NEON: [0x22e5ff, 0xff2bd6, 0x39ff6a, 0xff8a1a, 0x9b5cff, 0xff2a2a, 0x2a6bff, 0xffffff, -2],          // -2 : arc-en-ciel, qui change tout seul
+  KIT: ['Kit d\'origine', 'Kit sport', 'Kit large', 'Kit de rue', 'Kit d\'endurance', 'Kit de rallye'],          // formes : 15q1-kits.js
+  SMK: [['Fumée normale', null], ['Fumée blanche épaisse', 0xffffff], ['Rouge', 0xff2a2a], ['Orange', 0xff8a1a], ['Jaune', 0xffd923], ['Vert', 0x2fe060], ['Cyan', 0x22e5ff], ['Bleu', 0x2a6bff], ['Violet', 0x9b5cff], ['Rose', 0xff4fb4], ['Noir', 0x15161a], ['Arc-en-ciel', -2]],
   LAMP: [{ name: 'Blanc', c: null }, { name: 'Halogène jaune', c: 0xffd27a }, { name: 'Xénon bleuté', c: 0xc9dcff }, { name: 'LED', c: 0xf0f6ff }, { name: 'Ambre rétro', c: 0xffad42 }, { name: 'Couleur libre', c: -1 }],
   HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag', 'Flammes', 'Éclair', 'Étoiles', 'Chrome', 'Cristal de glace', 'Braises', 'Gazon', 'Sommets', 'Quatre as', 'Deux étages', 'Torsade', 'Grande vague', 'Pixels', 'Galaxie'],
   GST: ['Gants unis', 'Gants bicolores', 'Gants dorés', 'Gants argentés', 'Gants néon'],
   /* R11 : la collection. Ce qui se gagne en carrière (victoires, titres, défis, licences) ; kit_… : les casques de créateur, achetés avec l'argent du pilote (13n-argent.js) */
-  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome', 'kit_ep_glaces', 'kit_ep_terre', 'kit_ep_tondeuses', 'kit_ep_belvedere', 'kit_ep_as', 'kit_ep_etages', 'niv_6', 'niv_10', 'niv_20', 'niv_40'], gst: [null, 'podium10', 'div3', 'niv_2', 'niv_16'] },          // niv_… : niveau de joueur (13t-niveau.js)
+  NEED: { rimSt: [null, null, null, null, null, 'lic_a', null, null, 'niv_18', 'niv_28'], kit: [null, null, null, 'niv_5', 'niv_9', 'niv_7'], smk: [null, null, null, null, null, null, null, null, null, null, null, 'niv_12'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome', 'kit_ep_glaces', 'kit_ep_terre', 'kit_ep_tondeuses', 'kit_ep_belvedere', 'kit_ep_as', 'kit_ep_etages', 'niv_6', 'niv_10', 'niv_20', 'niv_40'], gst: [null, 'podium10', 'div3', 'niv_2', 'niv_16'] },          // niv_… : niveau de joueur (13t-niveau.js)
   NPOS: ['Portières et toit', 'Portières', 'Toit'],
   NOUT: ['Contour fin', 'Contour épais', 'Sans contour'],
   SND: ['Standard', 'Grave', 'Rageur'],
-  STK: ['Étoile', 'Rond', 'Éclair', 'Flamme', 'Cœur', 'Damier', 'Couronne', 'Ailes'],
+  STK: ['Étoile', 'Rond', 'Éclair', 'Flamme', 'Cœur', 'Damier', 'Couronne', 'Ailes', 'Crâne', 'Patte', 'Fantôme', 'Trèfle', 'Grand soleil', 'Flèche', 'Dents de requin', 'Cible'],
   ZONES: ['Capot', 'Portières', 'Toit', 'Arrière'],
   SIZES: [0.2, 0.28, 0.38, 0.5, 0.64],
-  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 20], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 4] },
-  KEYS: ['c', 'a', 'pat', 'bc', 'ac', 'font', 'ncol', 'rim', 'wing', 'logo', 'z3', 'rimSt', 'tyre', 'neon', 'lamp', 'lampC', 'hc1', 'hc2', 'hpat', 'suit', 'glv', 'gst', 'npos', 'nout', 'nsh', 'snd', 'stk'],
+  FIELDS: { rimSt: [0, 9], tyre: [0, 3], neon: [-1, 8], kit: [0, 5], smk: [0, 11], lamp: [0, 5], hpat: [0, 20], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 4] },
+  KEYS: ['c', 'a', 'pat', 'bc', 'ac', 'font', 'ncol', 'rim', 'wing', 'logo', 'z3', 'rimSt', 'tyre', 'neon', 'lamp', 'lampC', 'hc1', 'hc2', 'hpat', 'suit', 'glv', 'gst', 'npos', 'nout', 'nsh', 'snd', 'kit', 'smk', 'stk'],
   SLOTS: 5, MAXSTK: 6
 };
 
@@ -88,7 +90,7 @@ function readLiveryCode(txt, meta) {
   const bb = buildBody;
   buildBody = function (kind, bodyHex, accentHex, lv) {
     const prev = CUR_LV; CUR_LV = lv && lv.cust ? Object.assign({ _body: bodyHex, _acc: accentHex }, lv) : null;
-    try { return bb(kind, bodyHex, accentHex, lv); } finally { CUR_LV = prev; }
+    try { const n0 = WHEEL_LOG.length, g = bb(kind, bodyHex, accentHex, lv); if (lv && lv.kit) Kits.add(g, kind, lv.kit | 0, accentHex, WHEEL_LOG.slice(n0)); return g; } finally { CUR_LV = prev; }
   };
   /* jantes : 5 modèles (visibles dès le niveau de détail 2 pour le joueur) ; pneus : lettrage ou flanc blanc */
   const rs = rimSpokes;
@@ -102,6 +104,12 @@ function readLiveryCode(txt, meta) {
     else if (st === 3) { spokes(6, 0.026, -0.11); spokes(6, 0.026, 0.11); }
     else if (st === 4) spokes(3, 0.09, 0);
     else if (st === 5) { spokes(4, 0.03, 0.26); spokes(4, 0.03, -0.26); spokes(4, 0.016, Math.PI / 4); }          // R11 : rayons croisés
+    else if (st === 6) { for (let k = 0; k < 9; k++) { R.makeRotationX(k * TAU / 9).multiply(Tm.makeTranslation(0, r * 0.52, 0)).multiply(new THREE.Matrix4().makeRotationX(sx * 0.55)).premultiply(Tm.makeTranslation(x + sx * 0.005, y, z)); B.addGeo(new THREE.BoxGeometry(0.03, r * 1.0, 0.045), R, () => col, 0); } }          // turbine : des pales penchées
+    else if (st === 7) { for (let k = 0; k < 5; k++) { const a = k * TAU / 5; R.makeRotationX(a).premultiply(Tm.makeTranslation(x + sx * 0.005, y, z)); B.addGeo(new THREE.BoxGeometry(0.032, r * 0.55, 0.05).translate(0, r * 0.25, 0), R, () => col, 0);
+      for (const d of [-1, 1]) { R.makeRotationX(a).multiply(Tm.makeTranslation(0, r * 0.48, 0)).multiply(new THREE.Matrix4().makeRotationX(d * 0.5)).premultiply(Tm.makeTranslation(x + sx * 0.005, y, z)); B.addGeo(new THREE.BoxGeometry(0.03, r * 0.56, 0.032).translate(0, r * 0.27, 0), R, () => col, 0); } } }          // cinq branches en Y
+    else if (st === 8) { R.makeRotationZ(Math.PI / 2).premultiply(Tm.makeTranslation(x - sx * 0.004, y, z)); B.addGeo(new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.024, 20), R, () => col, 0);
+      for (let k = 0; k < 16; k++) { const a = k * TAU / 16, q = k & 1 ? 0.5 : 0.78; R.makeRotationZ(Math.PI / 2).premultiply(Tm.makeTranslation(x + sx * 0.011, y + Math.cos(a) * r * q, z + Math.sin(a) * r * q)); B.addGeo(new THREE.CylinderGeometry(r * (k & 1 ? 0.07 : 0.1), r * (k & 1 ? 0.07 : 0.1), 0.012, 10), R, () => [0.05, 0.055, 0.065], 0); } }          // disque percé de trous
+    else if (st === 9) { for (let k = 0; k < 8; k++) { R.makeRotationX(k * TAU / 8).multiply(Tm.makeTranslation(0, r * 0.58, 0)).premultiply(Tm.makeTranslation(x + sx * 0.005, y, z)); B.addGeo(new THREE.SphereGeometry(1, 10, 6).scale(0.02, r * 0.42, r * 0.15), R, () => col, 0); } }          // huit pétales
     else spokes(5, 0.05, 0);
     const ty = L.tyre | 0; if (!ty) return;
     const xf = x - sx * 0.082, rr = y * 0.8, sc = y / 0.33, c = ty === 2 ? [1, 0.8, 0.12] : [0.95, 0.95, 0.93];
@@ -150,12 +158,12 @@ function decalPos(car, npos) {          // 1 : portières seules · 2 : toit seu
   p.needsUpdate = true; car.decals.geometry.userData.skin = null;
 }
 
-/* ---------- autocollants : atlas de 8 formes blanches, teintées par sommet, posées sur la coque par lancer de rayons ---------- */
+/* ---------- autocollants : atlas de 16 formes blanches, teintées par sommet, posées sur la coque par lancer de rayons ---------- */
 const STICKERS = (() => {
   let mat = null;
   function material() {
     if (mat) return mat;
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
     const cellAt = (k) => [(k % 4) * 128 + 64, Math.floor(k / 4) * 128 + 64];
     const draw = (k, fn) => { const [x, y] = cellAt(k); g.save(); g.translate(x, y); g.beginPath(); fn(); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 5; g.strokeStyle = 'rgba(10,12,18,0.85)'; g.stroke(); g.restore(); };
     draw(0, () => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 22 : 54; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } });
@@ -167,6 +175,16 @@ const STICKERS = (() => {
     draw(6, () => { for (const [a, b] of [[-50, 40], [-54, -30], [-26, 0], [0, -46], [26, 0], [54, -30], [50, 40]]) g.lineTo(a, b); });
     draw(7, () => { g.moveTo(-6, 12); g.bezierCurveTo(-30, -30, -50, -34, -60, -26); g.lineTo(-44, -16); g.lineTo(-56, -6); g.lineTo(-38, 0); g.lineTo(-48, 12); g.lineTo(-24, 14); g.lineTo(-6, 30);
       g.lineTo(6, 30); g.lineTo(24, 14); g.lineTo(48, 12); g.lineTo(38, 0); g.lineTo(56, -6); g.lineTo(44, -16); g.lineTo(60, -26); g.bezierCurveTo(50, -34, 30, -30, 6, 12); });
+    /* dessins détaillés : une forme blanche, puis des trous sombres */
+    const ink = (k, fn) => { const [x, y] = cellAt(k); g.save(); g.translate(x, y); g.fillStyle = 'rgba(10,12,18,0.92)'; fn(); g.restore(); }, disc = (x, y, a, b) => { g.beginPath(); g.ellipse(x, y, a, b || a, 0, 0, TAU); g.fill(); };
+    draw(8, () => { g.arc(0, -10, 42, Math.PI * 0.86, Math.PI * 2.14); g.lineTo(26, 30); g.lineTo(24, 52); g.lineTo(-24, 52); g.lineTo(-26, 30); }); ink(8, () => { disc(-17, -6, 12, 13); disc(17, -6, 12, 13); g.beginPath(); g.moveTo(0, 10); g.lineTo(-7, 24); g.lineTo(7, 24); g.fill(); for (const x of [-13, 0, 13]) g.fillRect(x - 1.5, 34, 3, 18); });
+    draw(9, () => { g.moveTo(0, 2); g.bezierCurveTo(26, 2, 44, 34, 26, 48); g.bezierCurveTo(12, 56, 8, 44, 0, 44); g.bezierCurveTo(-8, 44, -12, 56, -26, 48); g.bezierCurveTo(-44, 34, -26, 2, 0, 2); }); { const [x, y] = cellAt(9); g.fillStyle = '#fff'; for (const [a, b] of [[-42, -6], [-17, -32], [17, -32], [42, -6]]) { g.beginPath(); g.ellipse(x + a, y + b, 12, 17, a * 0.008, 0, TAU); g.fill(); g.stroke(); } }
+    draw(10, () => { g.arc(0, -12, 40, Math.PI, 0); g.lineTo(40, 50); g.lineTo(26, 36); g.lineTo(13, 52); g.lineTo(0, 36); g.lineTo(-13, 52); g.lineTo(-26, 36); g.lineTo(-40, 50); }); ink(10, () => { disc(-14, -10, 8, 12); disc(14, -10, 8, 12); disc(0, 14, 7, 9); });
+    draw(11, () => { for (const a of [0, 1, 2, 3]) { const t = a * Math.PI / 2, c1 = Math.cos(t), s1 = Math.sin(t), q = (u, v) => [u * c1 - v * s1, u * s1 + v * c1]; g.lineTo(0, 0); g.bezierCurveTo(...q(-38, -22), ...q(-24, -60), ...q(0, -42)); g.bezierCurveTo(...q(24, -60), ...q(38, -22), 0, 0); } });
+    draw(12, () => { for (let i = 0; i < 24; i++) { const a = i * TAU / 24, r = i % 2 ? 34 : 56; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } });
+    draw(13, () => { for (const [a, b] of [[-54, -16], [8, -16], [8, -42], [56, 0], [8, 42], [8, 16], [-54, 16]]) g.lineTo(a, b); });
+    draw(14, () => { g.moveTo(-58, -30); g.quadraticCurveTo(0, -6, 58, -30); g.lineTo(58, -10); for (let i = 0; i < 6; i++) { g.lineTo(58 - i * 19.3 - 9.6, 12 + 8 * Math.sin((i + 0.5) / 6 * Math.PI)); g.lineTo(58 - (i + 1) * 19.3, -12 + 10 * Math.sin((i + 1) / 6 * Math.PI)); } });
+    draw(15, () => g.arc(0, 0, 54, 0, TAU)); ink(15, () => { g.lineWidth = 11; g.strokeStyle = 'rgba(10,12,18,0.92)'; g.beginPath(); g.arc(0, 0, 36, 0, TAU); g.stroke(); disc(0, 0, 13); });
     const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
     return (mat = decalSkin(t, -3, { vertexColors: true, alphaTest: 0.3 }));
   }
@@ -216,7 +234,7 @@ const STICKERS = (() => {
     const pos = [], uv = [], col = [], idx = [];
     const quad = (c, r, u, h, s) => {          // centre, vecteur droite, vecteur haut (unitaires), demi-taille, autocollant
       const ang = s.a * Math.PI / 4, ca = Math.cos(ang), sa = Math.sin(ang), R = [r[0] * ca + u[0] * sa, r[1] * ca + u[1] * sa, r[2] * ca + u[2] * sa], U = [u[0] * ca - r[0] * sa, u[1] * ca - r[1] * sa, u[2] * ca - r[2] * sa];
-      const u0 = (s.s % 4) / 4, v1 = 1 - Math.floor(s.s / 4) / 2, u1 = u0 + 0.25, v0 = v1 - 0.5, C = rgb(s.c).map(lin), b = pos.length / 3;
+      const u0 = (s.s % 4) / 4, v1 = 1 - Math.floor(s.s / 4) / 4, u1 = u0 + 0.25, v0 = v1 - 0.25, C = rgb(s.c).map(lin), b = pos.length / 3;
       for (const [a, bb, uu, vv] of [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) { for (let k = 0; k < 3; k++) pos.push(c[k] + R[k] * a * h + U[k] * bb * h); uv.push(uu, vv); col.push(C[0], C[1], C[2]); }
       idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     };
@@ -236,7 +254,7 @@ const STICKERS = (() => {
     if (!pos.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
-  return { material, geometry };
+  return { material, geometry, cast };
 })();
 
 /* ---------- néons : halo additif sous la voiture, plus fort de nuit ---------- */
@@ -245,9 +263,9 @@ function setNeon(car, idx) {
   if (car.neonMesh) { car.pivot.remove(car.neonMesh); car.neonMesh.geometry.dispose(); car.neonMesh.material.dispose(); car.neonMesh = null; }
   if (idx == null || idx < 0 || !CUSTOM.NEON[idx]) return;
   const bb = new THREE.Box3().setFromBufferAttribute(car.geo.attributes.position), w = bb.max.x - bb.min.x, l = bb.max.z - bb.min.z;
-  const m = new THREE.MeshBasicMaterial({ map: NEON_TEX(), color: CUSTOM.NEON[idx], transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false });
+  const m = new THREE.MeshBasicMaterial({ map: NEON_TEX(), color: CUSTOM.NEON[idx] < 0 ? 0xffffff : CUSTOM.NEON[idx], transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.35, l * 1.15).rotateX(-Math.PI / 2), m); mesh.position.set(0, 0.05, (bb.max.z + bb.min.z) / 2); mesh.renderOrder = 1;
-  mesh.onBeforeRender = () => { m.opacity = Night.on ? 0.9 : 0.32; };
+  mesh.onBeforeRender = () => { m.opacity = Night.on ? 0.9 : 0.32; if (CUSTOM.NEON[idx] < 0) m.color.setHSL(performance.now() / 4000 % 1, 1, 0.55); };
   car.neonMesh = mesh; car.pivot.add(mesh);
 }
 /* optiques avant teintées : triangles clairs (masque 0) tournés vers l'avant, au bout du nez */
@@ -268,6 +286,7 @@ function tintLamps(car, hex) {
   rebuildCar = function (car, kind, lv) {
     rb(car, kind, lv);
     if (car.stkMesh) { car.pivot.remove(car.stkMesh); car.stkMesh.geometry.dispose(); car.stkMesh = null; }
+    car.smk = (lv && lv.smk) | 0;          // fumée de couleur (FX.tyre), aussi pour les autres pilotes en ligne
     const L = lv && lv.cust ? lv : null; if (!L) { setNeon(car, -1); return; }
     const lc = (CUSTOM.LAMP[L.lamp | 0] || CUSTOM.LAMP[0]).c; car.lampCol = lc === -1 ? L.lampC : lc; car.sndVar = L.snd | 0;
     if (car.lampCol != null) tintLamps(car, car.lampCol);
@@ -291,7 +310,7 @@ function tintLamps(car, hex) {
       const pick = (f, v, t) => '<label class="colpick">' + t + ' <input type="color" data-col="' + f + '" value="' + hex6(v) + '"></label>';
       const card = (h, b) => '<div class="pcard" data-gs="' + SEC[h] + '"><h3>' + T(h) + '</h3>' + b + '</div>', note = (t) => '<div class="note">' + t + '</div>';
       const lk = (f, i, html) => { const nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][i]; return !nd || liveryOk(m, nd) ? html : html.replace('class="chip', 'class="chip lock').replace('role="button"', 'role="button" title="' + escH(T('Débloqué par : {a}', { a: Garage.achName(nd) })) + '"'); };          // R11 : élément de la collection pas encore gagné
-      const SEC = { 'ZONES ET DÉGRADÉS': 'color', AUTOCOLLANTS: 'stick', 'MODÈLE DE JANTES ET PNEUS': 'parts', 'NÉONS': 'parts', PHARES: 'parts', 'TON PILOTE': 'pilot', 'CASQUE ET COMBINAISON': 'pilot', 'NUMÉRO : POSITION ET STYLE': 'num', 'SON DU MOTEUR': 'parts', 'LIVRÉES ENREGISTRÉES': 'save', 'CODE DE PARTAGE': 'save' };          // l'onglet du garage de chaque carte
+      const SEC = { 'ZONES ET DÉGRADÉS': 'color', AUTOCOLLANTS: 'stick', 'MODÈLE DE JANTES ET PNEUS': 'parts', 'NÉONS': 'parts', 'KIT DE CARROSSERIE': 'parts', 'FUMÉE DES PNEUS': 'parts', PHARES: 'parts', 'TON PILOTE': 'pilot', 'CASQUE ET COMBINAISON': 'pilot', 'NUMÉRO : POSITION ET STYLE': 'num', 'SON DU MOTEUR': 'parts', 'LIVRÉES ENREGISTRÉES': 'save', 'CODE DE PARTAGE': 'save' };          // l'onglet du garage de chaque carte
       const body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a];
       let h = Garage.bar() + MesVoitures.html(this) + Garage.cars(this) + Garage.card(this) + card('ZONES ET DÉGRADÉS', '<div class="chips">' + pick('z3', P.z3 >= 0 ? P.z3 : 0x333a44, T('Zone 3 (bas de caisse)')) + chip(P.z3 < 0, 'cu.auto:z3', T('Auto')) + '</div>' + note(T('Motifs « Trois zones », « Dégradé vertical » et « Dégradé diagonal » : carrosserie en haut, accent au milieu, zone 3 en bas.')));
       let sb = S.length ? '<div class="chips">' + S.map((s, i) => chip(i === sel, 'cu.stksel:' + i, '<i class="stkdot" style="background:' + hex6(s.c) + '"></i>' + T(CUSTOM.STK[s.s]) + ' · ' + T(CUSTOM.ZONES[s.z]))).join('') + '</div>' : '';
@@ -304,7 +323,9 @@ function tintLamps(car, hex) {
       if (S.length < CUSTOM.MAXSTK) sb += '<div class="chips">' + CUSTOM.STK.map((n, i) => chip(false, 'cu.stkadd:' + i, '+ ' + T(n))).join('') + '</div>';
       h += card('AUTOCOLLANTS', sb + note(T('Jusqu\'à {n} autocollants sur la coque : capot, portières (des deux côtés), toit ou arrière. Flèches pour les déplacer, − et + pour la taille, ↻ pour tourner.', { n: CUSTOM.MAXSTK })));
       h += card('MODÈLE DE JANTES ET PNEUS', '<div class="chips">' + CUSTOM.RIMST.map((n, i) => lk('rimSt', i, chip((P.rimSt | 0) === i, 'cu.set:rimSt=' + i, T(n)))).join('') + '</div><div class="chips">' + CUSTOM.TYRE.map((n, i) => chip((P.tyre | 0) === i, 'cu.set:tyre=' + i, T(n))).join('') + '</div>' + note(T('Jantes et lettrage visibles de près à partir du niveau Haut.')));
-      h += card('NÉONS', '<div class="swatches">' + sw(P.neon < 0, 'cu.set:neon=-1', 'repeating-linear-gradient(45deg,#2a2f3a 0 6px,#4a5160 6px 12px)', T('Aucun')) + CUSTOM.NEON.map((c, i) => sw(P.neon === i, 'cu.set:neon=' + i, hex6(c), T('Néon'))).join('') + '</div>' + note(T('Lumière sous la voiture, surtout visible de nuit.')));
+      h += card('KIT DE CARROSSERIE', '<div class="chips">' + CUSTOM.KIT.map((n, i) => lk('kit', i, chip((P.kit | 0) === i, 'cu.set:kit=' + i, T(n)))).join('') + '</div>' + note(Kits.ok(Garage.kind(this)) ? T('Le kit se pose sur toutes les voitures fermées, dans toutes les catégories. Il ne change rien à la conduite, et il s\'arrache dans les chocs.') : T('Cette voiture n\'a pas de carrosserie fermée : le kit se verra sur tes autres voitures.')));
+      h += card('FUMÉE DES PNEUS', '<div class="chips">' + CUSTOM.SMK.map((q, i) => lk('smk', i, chip((P.smk | 0) === i, 'cu.set:smk=' + i, '<i class="stkdot" style="background:' + (q[1] === -2 ? 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)' : hex6(q[1] == null ? 0xb9bec6 : q[1])) + '"></i>' + T(q[0])))).join('') + '</div>' + note(T('Elle sort quand les pneus glissent ou se bloquent sur le bitume.')));
+      h += card('NÉONS', '<div class="swatches">' + sw(P.neon < 0, 'cu.set:neon=-1', 'repeating-linear-gradient(45deg,#2a2f3a 0 6px,#4a5160 6px 12px)', T('Aucun')) + CUSTOM.NEON.map((c, i) => sw(P.neon === i, 'cu.set:neon=' + i, c < 0 ? 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)' : hex6(c), T(c < 0 ? 'Néon arc-en-ciel' : 'Néon'))).join('') + '</div>' + note(T('Lumière sous la voiture, surtout visible de nuit.')));
       h += card('PHARES', '<div class="chips">' + CUSTOM.LAMP.map((q, i) => chip((P.lamp | 0) === i, 'cu.set:lamp=' + i, T(q.name), 'box-shadow:inset 0 -3px 0 ' + hex6(q.c == null ? 0xfff4d6 : q.c < 0 ? (P.lampC == null ? 0xffffff : P.lampC) : q.c))).join('') + '</div><div class="chips">' + pick('lampC', P.lampC == null ? 0xffffff : P.lampC, T('Couleur libre')) + '</div>' + note(T('Optiques, faisceaux et halos de nuit. Les feux arrière restent rouges.')));
       if (this.career && this.career.driver && !NetRoom.on) h += card('TON PILOTE', '<div class="chips">' + chip(false, 'g3.face:1', T('Visage et corps')) + '</div>' + note(T('Peau, cheveux, yeux, traits, carrure et taille : ton pilote change partout dans le jeu.')));
       h += card('CASQUE ET COMBINAISON', '<div class="chips">' + pick('hc1', P.hc1 >= 0 ? P.hc1 : acc, T('Casque')) + pick('hc2', P.hc2 >= 0 ? P.hc2 : 0xf2f4f7, T('Décor')) + pick('suit', P.suit >= 0 ? P.suit : body, T('Combinaison')) + chip(P.hc1 < 0 && P.hc2 < 0 && P.suit < 0, 'cu.auto:helmet', T('Auto')) + '</div><div class="chips">' + CUSTOM.HPAT.map((n, i) => lk('hpat', i, chip((P.hpat | 0) === i, 'cu.set:hpat=' + i, T(n)))).join('') + '</div><div class="chips">' + pick('glv', P.glv >= 0 ? P.glv : P.suit >= 0 ? P.suit : body, T('Gants')) + CUSTOM.GST.map((n, i) => lk('gst', i, chip((P.gst | 0) === i, 'cu.set:gst=' + i, T(n)))).join('') + '</div>' + note(T('Le pilote se voit à travers les vitres à partir du niveau Hyper.')));
@@ -329,6 +350,9 @@ function tintLamps(car, hex) {
     switch (op) {
       case 'set': { const [f, x] = v.split('='), F = CUSTOM.FIELDS[f]; if (!F) break; const k = clamp(+x | 0, F[0], F[1]), nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][k];
         if (nd && !liveryOk(m, nd)) { this.toast(T('Pas encore débloqué : {a}', { a: Garage.achName(nd) }), 1800); return; } P[f] = k; if (f === 'snd') { const c = CATEGORIES.find((q) => q.id === this.custCat()), D = DISC[c ? c.disc : this.custCat()]; const kd = D ? D.body : 'stock'; Sound.rev(Modeles.key(kd, Modeles.own(this, kd)), k); } break; }          // audit 8 (lot H) : on l'entend tout de suite
+      case 'look': { const q = Kits.look(+v | 0); if (!q) break; if (!liveryOk(m, 'first_finish')) { this.toast(T('Termine une première course pour ouvrir les looks.'), 2000); return; }
+        const o = sanePaint(Object.assign(custCopy(P), q), m), miss = ['pat', 'rimSt', 'kit', 'smk'].filter((k) => o[k] !== q[k]), n = T(Kits.LOOKS[+v | 0][0]); Object.assign(P, o); this.stkSel = 0;
+        this.toast(miss.length ? T('Look posé : {n}. Une partie se gagne encore : {l}', { n, l: miss.map((k) => T(Garage.fieldName(k))).join(', ') }) : T('Look posé : {n}', { n }), miss.length ? 3200 : 1400); break; }
       case 'auto': if (v === 'helmet') { P.hc1 = -1; P.hc2 = -1; P.suit = -1; } else if (v === 'z3') P.z3 = -1; break;
       case 'stkadd': if (S.length < CUSTOM.MAXSTK) { S.push({ s: clamp(+v | 0, 0, CUSTOM.STK.length - 1), c: 0xffffff, z: 0, u: 0, v: 0, r: 2, a: 0 }); this.stkSel = S.length - 1; } break;
       case 'stksel': this.stkSel = clamp(+v | 0, 0, S.length - 1); break;
@@ -351,7 +375,7 @@ function tintLamps(car, hex) {
   G.playerLivery = function (kind) {
     const lv = pl.call(this, kind), M = this.root.meta.paint, n = (x, d) => (x == null ? d : x), P = this.mode === 'career' && !this.special && Patron.ace(this.career) ? Object.assign({}, M, { hc1: -1, hc2: -1, hpat: 0, suit: -1 }) : M;          // pilote engagé : pas ton casque ni ta combinaison
     return Object.assign(lv, { cust: 1, z3: n(P.z3, -1), rimSt: P.rimSt | 0, tyre: P.tyre | 0, neon: n(P.neon, -1), lamp: P.lamp | 0, lampC: n(P.lampC, 0xffffff), hc1: n(P.hc1, -1), hc2: n(P.hc2, -1), hpat: P.hpat | 0, suit: n(P.suit, -1),
-      glv: n(P.glv, -1), gst: P.gst | 0, npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) }, kind === 'kart' && KartFun.mine() ? { fk: KartFun.mine() } : null);          // Kart fun : ton kart et ta tenue (15zzzi-kartfun.js)
+      glv: n(P.glv, -1), gst: P.gst | 0, npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, kit: P.kit | 0, smk: P.smk | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) }, kind === 'kart' && KartFun.mine() ? { fk: KartFun.mine() } : null);          // Kart fun : ton kart et ta tenue (15zzzi-kartfun.js)
   };
   /* livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie (R4 : appelée au début de Game.startRace) */
   G.catLivery = function () {

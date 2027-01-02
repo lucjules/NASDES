@@ -54,6 +54,11 @@ const StockCar = (() => {
       for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j + 1 < P[i].length; j++) {
         const a = P[i][j], b = P[i + 1][j], c = P[i + 1][j + 1], d = P[i][j + 1];
         const cx = (a[0] + b[0] + c[0] + d[0]) / 4, cy = (a[1] + b[1] + c[1] + d[1]) / 4, cz = (a[2] + b[2] + c[2] + d[2]) / 4, h = out(cx, cy, cz, j), col = typeof colF === 'function' ? colF(cx, cy, cz, h) : colF;
+        if (mask && paint.fine && typeof colF === 'function') {          // motif aux bords fins : le carreau à cheval sur un bord est recoupé, les morceaux voisins de même couleur restent ensemble
+          const K = 3, at = (u, v) => [0, 1, 2].map((q) => (a[q] * (1 - u) + b[q] * u) * (1 - v) + (d[q] * (1 - u) + c[q] * u) * v), cc = (u, v) => { const p = at(u, v); return colF(p[0], p[1], p[2], h); }, df = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) > 0.05;
+          const C = []; let mixd = false; for (let m = 0; m < K; m++) for (let n = 0; n < K; n++) { const q = cc((n + 0.5) / K, (m + 0.5) / K); C.push(q); if (df(q, C[0])) mixd = true; }
+          if (mixd) { for (let m = 0; m < K; m++) for (let n = 0; n < K;) { let e = n + 1; const q = C[m * K + n]; while (e < K && !df(q, C[m * K + e])) e++; const A = at(n / K, m / K), E = at(e / K, m / K), F = at(e / K, (m + 1) / K), H = at(n / K, (m + 1) / K); tri(A, E, F, q, h, mask); tri(A, F, H, q, h, mask); n = e; } continue; }
+        }
         tri(a, b, c, col, h, mask); tri(a, c, d, col, h, mask);
       }
     };

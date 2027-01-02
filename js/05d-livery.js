@@ -10,13 +10,15 @@ const LIVERY = {
     { id: 'chevron', name: 'Chevrons', need: 'podium10' }, { id: 'checker', name: 'Damier', need: 'wins5' }, { id: 'side', name: 'Flancs', need: 'promo1' },
     { id: 'zones3', name: 'Trois zones', need: null }, { id: 'fadeV', name: 'Dégradé vertical', need: null }, { id: 'fadeD', name: 'Dégradé diagonal', need: null },
     { id: 'jour24', name: 'Vingt-quatre heures', need: 'kit_ep_peupliers' }, { id: 'ovale500', name: 'Grand Ovale', need: 'kit_ep_ovale' }, { id: 'annees70', name: 'Années 70', need: 'kit_ep_anciennes' }, { id: 'routier', name: 'Grand routier', need: 'kit_ep_geants' }, { id: 'rafistole', name: 'Rafistolée', need: 'kit_ep_derby' },          // gagnées dans une épreuve sur invitation (13p-epreuves.js)
-    { id: 'vague', name: 'Vague', need: 'niv_4' }, { id: 'eclats', name: 'Éclats', need: 'niv_8' }, { id: 'pixel', name: 'Pixels', need: 'niv_13' }, { id: 'rayons', name: 'Soleil levant', need: 'niv_25' }, { id: 'galaxie', name: 'Galaxie', need: 'niv_30' }, { id: 'diamant', name: 'Diamant', need: 'niv_50' }          // niveau de joueur (13t-niveau.js)
+    { id: 'vague', name: 'Vague', need: 'niv_4' }, { id: 'eclats', name: 'Éclats', need: 'niv_8' }, { id: 'pixel', name: 'Pixels', need: 'niv_13' }, { id: 'rayons', name: 'Soleil levant', need: 'niv_25' }, { id: 'galaxie', name: 'Galaxie', need: 'niv_30' }, { id: 'diamant', name: 'Diamant', need: 'niv_50' },          // niveau de joueur (13t-niveau.js)
+    { id: 'camo', name: 'Camouflage', need: null }, { id: 'zebre', name: 'Zébrures', need: null }, { id: 'losange', name: 'Grands losanges', need: null }, { id: 'diago', name: 'Rayures de biais', need: null }, { id: 'splash', name: 'Éclaboussures', need: null }, { id: 'nez', name: 'Nez peint', need: null },
+    { id: 'toile', name: 'Toile d\'araignée', need: 'niv_15' }, { id: 'lave', name: 'Coulées de lave', need: 'niv_22' }, { id: 'ecaille', name: 'Écailles', need: 'niv_35' }, { id: 'arcenciel', name: 'Arc-en-ciel', need: 'niv_45' }          // fil 1.5
   ],
   FONTS: [{ name: 'Course', f: 'italic 900 64px "Arial Black",Impact,Arial,sans-serif', need: null }, { name: 'Étroite', f: '900 70px Impact,"Arial Narrow",sans-serif', need: null },
     { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' },
     { name: 'Arrondie', f: 'bold 68px "Trebuchet MS",Verdana,sans-serif', need: 'sim_win' }, { name: 'Bloc', f: '900 74px "Arial Black",Arial,sans-serif', need: 'lic_a' }],          // R11 : deux polices de plus, gagnées en carrière
   NUMCOL: [0xffffff, 0x111827, 0xffd23f, 0xd62828, 0x1d4ed8, 0x16a34a],
-  RIMS: [0x9ea3ad, 0x1b1d22, 0xd4a017, 0xf2f4f7, -1],                 // -1 : couleur d'accent
+  RIMS: [0x9ea3ad, 0x1b1d22, 0xd4a017, 0xf2f4f7, -1, 0xb87333, 0xd62828, 0x1d5fd0],                 // -1 : couleur d'accent
   WINGS: [{ name: 'Standard', need: null }, { name: 'Bas', need: null }, { name: 'Haut', need: 'medal_gold' }, { name: 'Aucun', need: 'champion' }]
 };
 /* l'habillage d'une écurie adverse : motif et couleur des jantes, toujours les mêmes pour ses deux voitures. Avant : la même livrée à bandes et les mêmes
@@ -56,12 +58,14 @@ function helmTone(x, y, z, s, col) {
   };
 }
 const suitCol = (def) => (CUR_LV ? rgb(CUR_LV.suit >= 0 ? CUR_LV.suit : CUR_LV._body) : def);          // combinaison
+/* motifs dont les bords sont recoupés finement (GeoBuilder.fineTri) : seulement ceux du garage, jamais ceux des adversaires */
+const FINE_PAT = new Set(['camo', 'zebre', 'losange', 'diago', 'splash', 'nez', 'toile', 'lave', 'ecaille', 'vague', 'flame', 'bolt', 'rayons']);
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /* fonction de couleur de la caisse selon le motif ; (cx,cy,cz) centre du triangle, (nx,ny,nz) normale */
 function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
   yLo = yLo == null ? 0.4 : yLo; yMid = yMid == null ? 0.61 : yMid;
   const base = (cx, cy, cz, nx, ny, nz) => (ny < -0.5 ? dark : Math.abs(nx) > 0.5 && cy < yLo ? dark : nz > 0.5 && cy < yLo + 0.1 ? dark : null);
-  return (cx, cy, cz, nx, ny, nz) => {
+  const fn = (cx, cy, cz, nx, ny, nz) => {
     const b = base(cx, cy, cz, nx, ny, nz); if (b) return b;
     const top = ny > 0.5, side = Math.abs(nx) > 0.5, z3 = CUR_LV && CUR_LV.z3 >= 0 ? rgb(CUR_LV.z3) : mix3(body, dark, 0.55);
     switch (pat) {
@@ -79,6 +83,16 @@ function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
       case 'rayons': { const a = side ? Math.atan2(cy - yLo + 0.05, cz + 1.9) * 9 : Math.atan2(cx, cz + 2.4) * 15; return Math.floor(a + 60) & 1 ? acc : body; }          // des rayons qui partent de l'arrière
       case 'galaxie': { const n = 0.5 + 0.5 * Math.sin(cz * 1.9 + cx * 2.3 + 1.4 * Math.sin(cy * 5 + cz)), st = Math.abs(Math.sin(cx * 91.7 + cz * 47.3 + cy * 63.1) * 43758.5) % 1; return st > 0.95 ? [1, 1, 1] : n < 0.5 ? mix3([0.05, 0.03, 0.16], mix3(body, [0.25, 0.08, 0.45], 0.5), n * 2) : mix3(mix3(body, [0.25, 0.08, 0.45], 0.5), acc, (n - 0.5) * 1.5); }          // nuit violette, nuages à tes couleurs, étoiles
       case 'diamant': { const u = cz * 1.3 + (side ? cy * 2.2 : cx * 1.6) + 20, v = cz * 1.3 - (side ? cy * 2.2 : cx * 1.6) + 20, fu = u % 1, fv = v % 1; return mix3(fu < 0.5 ? (fv < 0.5 ? body : mix3(body, [1, 1, 1], 0.45)) : fv < 0.5 ? acc : mix3(acc, [1, 1, 1], 0.45), [1, 1, 1], fu < 0.08 || fv < 0.08 ? 0.6 : 0); }          // des facettes taillées, à tes deux couleurs
+      case 'camo': { const v = side ? cy * 1.5 : cx, a = Math.sin(cz * 2.3 + 1.3 * Math.sin(v * 3.1 + 0.7)) + Math.sin(v * 4.3 - cz * 1.7 + 1.1 * Math.sin(cz * 2.9)); return a > 0.75 ? acc : a < -0.7 ? z3 : body; }          // trois teintes en grandes taches
+      case 'zebre': { const v = side ? cy * 1.3 : Math.abs(cx); return Math.sin(cz * 8.5 + 1.5 * Math.sin(v * 5.5 + cz * 0.8) + v * 2) > 0.28 ? acc : body; }
+      case 'losange': { const v = side ? cy * 1.6 : cx, u = cz * 1.25 + v * 1.9 + 30, w = cz * 1.25 - v * 1.9 + 30; return (Math.floor(u) + Math.floor(w)) & 1 ? body : (Math.floor(u) & 1) ? acc : mix3(body, acc, 0.45); }
+      case 'diago': { const u = (cz * 1.05 + (side ? cy * 1.5 : Math.abs(cx) * 0.8) + 30) % 1.5; return u < 0.5 ? acc : u < 0.62 || u > 1.38 ? z3 : body; }
+      case 'splash': { const v = side ? cy * 1.6 + 9 : cx, U = cz * 1.6 + 40, V = v * 1.6 + 40; let c = body, dm = 9; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = Math.floor(U) + i, b = Math.floor(V) + j, h = Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5) % 1, k = Math.abs(Math.sin(a * 39.3 + b * 11.1) * 24634.6) % 1, px = U - a - 0.5 - (h - 0.5) * 0.7, py = V - b - 0.5 - (k - 0.5) * 0.7, d = Math.hypot(px, py) / (0.22 + 0.4 * h * (0.8 + 0.3 * Math.sin(5 * Math.atan2(py, px) + h * 6))); if (d < 1 && d < dm) { dm = d; c = k < 0.5 ? acc : z3; } } return c; }          // des gouttes de deux peintures
+      case 'nez': return cz > 1.45 ? acc : cz > 1.3 ? [0.97, 0.97, 0.95] : cz > 1.18 ? acc : body;          // le nez peint et son filet, comme autrefois
+      case 'toile': { const px = side ? cz - 1.9 : cz - 2.1, py = side ? (cy - yMid) * 1.6 : cx, r = Math.hypot(px, py), a = Math.atan2(py, px) * (side ? 9 : 5) / Math.PI + 40, fa = Math.abs(a - Math.round(a)), rr = r * 2.1 + 0.35 * Math.cos((a - Math.round(a)) * TAU), q = Math.abs(rr - Math.round(rr)); return fa * r < 0.07 || q < 0.1 ? acc : body; }          // elle part du nez
+      case 'lave': { const v = side ? cy * 1.5 : cx, a = Math.abs(Math.sin(cz * 2.2 + 1.8 * Math.sin(v * 2.9)) + 0.6 * Math.sin(v * 5.1 - cz * 3.3)), K = mix3(dark, body, 0.25); return a < 0.13 ? [1, 0.86, 0.3] : a < 0.34 ? [1, 0.42, 0.07] : a < 0.5 ? [0.55, 0.1, 0.04] : K; }          // la roche sombre se fend
+      case 'ecaille': { const v = side ? cy * 3.6 : cx * 3, j = Math.floor(v), u = cz * 1.9 + (j & 1) * 0.5 + 40, d = Math.hypot(u - Math.floor(u) - 0.5, (v - j) * 0.75); return d > 0.56 ? z3 : d > 0.4 ? acc : body; }          // des écailles en rangées décalées
+      case 'arcenciel': { const h = (((1.9 - cz) / 4.2 + (side ? cy * 0.12 : 0)) * 6 + 12) % 6, k = (n) => { const t = (n + h) % 6; return 0.12 + 0.85 * clamp(Math.abs(t - 3) - 1, 0, 1); }; return [k(0), k(4), k(2)]; }
       case 'none': return body;
       case 'half': return cz > 0.1 ? body : acc;
       case 'fade': return mix3(body, acc, smooth01((-cz + 1.6) / 3.6));
@@ -92,6 +106,8 @@ function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
       default: if (top) return Math.abs(cx) < 0.33 ? acc : body; if (side) return cy < yMid ? acc : body; return body;      // bandes de course (motif d'origine)
     }
   };
+  if (FINE_PAT.has(pat) && CarLOD.lv > 1) fn.fine = CarLOD.lv > 3 ? 2 : 1;
+  return fn;
 }
 /* atlas des numéros dans une police et une couleur données (un par voiture personnalisée) */
 const _digitCache = {};

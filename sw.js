@@ -192,6 +192,7 @@ const FILES = [
   'js/15o-rules2.js',
   'js/15p-cats2.js',
   'js/15q-custom.js',
+  'js/15q1-kits.js',
   'js/15r-tracks3.js',
   'js/15s-pitlife.js',
   'js/15t-tracks4.js',

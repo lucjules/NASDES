@@ -250,12 +250,15 @@ const CarFx = (() => {
   const flow = (c, k, n) => { const v = (c[k] || 0) + n, i = Math.min(12, v | 0); c[k] = v - (v | 0); return i; };
   const at = (c, x, z, sn, cs) => [c.x + sn * z + cs * x, c.z + cs * z - sn * x];
 
+  /* fumée choisie au garage (CUSTOM.SMK, 15q-custom.js) ; -2 : arc-en-ciel */
+  const _hsl = new THREE.Color();
+  function smokeCol(c) { const q = (CUSTOM.SMK[c.smk] || [])[1]; if (q == null) return null; if (q >= 0) return mix([1, 1, 1], rgb(q), 0.85); _hsl.setHSL(performance.now() / 2600 % 1, 1, 0.6); return [_hsl.r, _hsl.g, _hsl.b]; }
   /* fumée de pneus : épaisse, elle reste sur place, s'étale et monte lentement ; p : force (0 à 1) ; front : roues avant */
   function tyre(c, dt, p, dc, front) {
     const th = c.th, sn = Math.sin(th), cs = Math.cos(th), W = axles(c), sm = SMALL.has(c.kind) ? 0.6 : 1, dn = FX.dens;
     const n = flow(c, front ? '_fxF' : '_fxT', (16 + 60 * p) * dt * dn * (dc > 60 ? 0.55 : 1)), S = 0.62 * sm * (dc > 60 ? 1.35 : 1) * (dn < 0.7 ? 1.25 : 1);
     for (let i = 0; i < n; i++) {
-      const sd = rnd() < 0.5 ? 1 : -1, q = at(c, sd * (front ? W.fx : W.rx) + (rnd() - 0.5) * 0.25, (front ? W.fz : W.rz) - rnd() * 0.5, sn, cs), g = 0.86 + rnd() * 0.1, u = rnd() * dt, C = Game.qm && Game.qm.show !== undefined && Game.qm.show ? mix([1, 1, 1], rgb(c.color == null ? 0xffffff : c.color), 0.72) : null;          // Tour des Géants : la fumée prend la couleur du camion
+      const sd = rnd() < 0.5 ? 1 : -1, q = at(c, sd * (front ? W.fx : W.rx) + (rnd() - 0.5) * 0.25, (front ? W.fz : W.rz) - rnd() * 0.5, sn, cs), g = 0.86 + rnd() * 0.1, u = rnd() * dt, C = c.smk ? smokeCol(c) : Game.qm && Game.qm.show !== undefined && Game.qm.show ? mix([1, 1, 1], rgb(c.color == null ? 0xffffff : c.color), 0.72) : null;          // Tour des Géants : la fumée prend la couleur du camion
       FX.smoke(q[0] - c.vx * u, c.y + 0.22, q[1] - c.vz * u, c.vx * 0.55 + (rnd() - 0.5) * 1.8, 0.35 + rnd() * 0.8, c.vz * 0.55 + (rnd() - 0.5) * 1.8, S * (C ? 1.5 : 1) * (0.8 + rnd() * 0.5), (C ? 2 : 1.5) + rnd() * 1.3 * (0.5 + p * 0.5), C ? g * C[0] : g, C ? g * C[1] : g, C ? g * C[2] : g + 0.02, 0.36 + 0.26 * p);
     }
   }

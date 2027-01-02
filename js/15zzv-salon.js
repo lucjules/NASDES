@@ -45,7 +45,7 @@ function netPaintSan(p) {
   if (!p || typeof p !== 'object') return null;
   const col = (v) => (Number.isInteger(v) && v >= 0 && v <= 0xffffff ? v : null), b = col(p.b), a = col(p.a); if (b == null || a == null) return null;
   const lv = p.lv && typeof p.lv === 'object' ? p.lv : {}, pats = LIVERY.PATTERNS.map((x) => x.id);
-  return { b, a, num: clamp(p.num | 0, 0, 99), mdl: Modeles.san(p.mdl), fk: KartFun.fkSan(p.fk), lv: { pat: pats.includes(lv.pat) ? lv.pat : pats[0], rim: LIVERY.RIMS.includes(lv.rim) ? lv.rim : null, wing: clamp(lv.wing | 0, 0, LIVERY.WINGS.length - 1), font: clamp(lv.font | 0, 0, LIVERY.FONTS.length - 1), ncol: LIVERY.NUMCOL.includes(lv.ncol) ? lv.ncol : 0xffffff, logo: clamp(lv.logo == null ? -1 : lv.logo | 0, -1, 7) } };
+  return { b, a, num: clamp(p.num | 0, 0, 99), mdl: Modeles.san(p.mdl), fk: KartFun.fkSan(p.fk), lv: { pat: pats.includes(lv.pat) ? lv.pat : pats[0], rim: LIVERY.RIMS.includes(lv.rim) ? lv.rim : null, wing: clamp(lv.wing | 0, 0, LIVERY.WINGS.length - 1), font: clamp(lv.font | 0, 0, LIVERY.FONTS.length - 1), ncol: LIVERY.NUMCOL.includes(lv.ncol) ? lv.ncol : 0xffffff, logo: clamp(lv.logo == null ? -1 : lv.logo | 0, -1, 7), kit: clamp(lv.kit | 0, 0, CUSTOM.KIT.length - 1), smk: clamp(lv.smk | 0, 0, CUSTOM.SMK.length - 1) } };
 }
 function netApplyPaint(car, p, name) {
   if (name) { car.name = String(name).slice(0, 20); car.tag = car.name.replace(/\s+/g, '').slice(0, 3).toUpperCase() || 'ONL'; }

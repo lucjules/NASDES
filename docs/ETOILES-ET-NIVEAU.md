@@ -30,7 +30,7 @@ Un mode neuf n'a rien à écrire : `Game.settle` appelle `Progres.settle`. Pour 
 Discret : une ligne sur l'écran des résultats, et la salle des trophées. Aucune fenêtre, aucune annonce en course.
 - Toutes les courses comptent, carrière comprise : 10 points par minute, plus 40 (victoire), 25 (podium) ou 15 (arrivée).
 - Passer du niveau n au suivant demande 100 + 20 × (n − 1) points. Maximum : 50 (28 420 points, soit 400 courses environ).
-- Lots : 2 gants argentés, 4 motif Vague, 6 casque Torsade, 8 motif Éclats, 10 casque Grande vague, 13 motif Pixels, 16 gants néon, 20 casque Pixels, 25 motif Soleil levant, 30 motif Galaxie, 40 casque Galaxie, 50 motif Diamant.
+- Lots : 2 gants argentés, 4 motif Vague, 5 kit de rue, 6 casque Torsade, 7 kit de rallye, 8 motif Éclats, 9 kit d'endurance, 10 casque Grande vague, 12 fumée arc-en-ciel, 13 motif Pixels, 15 motif Toile d'araignée, 16 gants néon, 18 jantes Disque ajouré, 20 casque Pixels, 22 motif Coulées de lave, 25 motif Soleil levant, 28 jantes Pétales, 30 motif Galaxie, 35 motif Écailles, 40 casque Galaxie, 45 motif Arc-en-ciel, 50 motif Diamant.
 - Ajouter un lot : une ligne dans `LOTS`, et l'élément avec le besoin `niv_<niveau>` dans `LIVERY.PATTERNS` ou `CUSTOM.NEED`.
 
 ## Les trophées de catégorie

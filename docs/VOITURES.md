@@ -2,6 +2,8 @@
 
 Avant, toute la grille d'une catégorie avait la même carrosserie. Dans les séries où plusieurs constructeurs s'affrontent en vrai, chaque écurie engage maintenant un modèle. Code : `js/05s-modeles.js`. Banc : `node tools/harness/modeles.js`.
 
+Chaque voiture a un point fort et un point faible, et certaines sont secrètes : voir [FICHE-VOITURES.md](FICHE-VOITURES.md).
+
 ## Les modèles
 
 Constructeurs et noms inventés, partagés entre les catégories : Morvane, Valdoro, Rheinau, Redstone, Kitano, Halcyon, Ironwood.

@@ -86,6 +86,9 @@ const diff = (a, b, p, out) => {
     /* refonte, lot 5 : modèle de voiture choisi par catégorie (meta.mdl), neuf, vide au départ */
     if (strip.meta && strip.meta.kit && !Object.keys(strip.meta.kit).length) delete strip.meta.kit;          // casques achetés en carrière
     if (strip.meta && strip.meta.mdl && !Object.keys(strip.meta.mdl).length) delete strip.meta.mdl;
+    /* refonte 1.5 : voitures secrètes trouvées (meta.sec), kit de carrosserie et fumée de la livrée, à leur valeur de départ */
+    if (strip.meta && strip.meta.sec && !Object.keys(strip.meta.sec).length) delete strip.meta.sec;
+    if (sp) for (const k of ['kit', 'smk']) if (!(rp && k in rp) && sp[k] === 0) delete sp[k];
     /* refonte, lot 5 : tourisme et poids lourds, deux catégories neuves ouvertes à tous dès le départ */
     { const u = strip.meta && strip.meta.unlock, ru = (ref.meta && ref.meta.unlock && ref.meta.unlock.cats) || []; if (u && u.cats) u.cats = u.cats.filter((k) => ru.includes(k) || (k !== 'tour' && k !== 'heavy')); }
     for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q) { if (q.tm === 0) delete q.tm; if (q.seat === 1) delete q.seat; }

@@ -11,7 +11,7 @@
    - Une livrée ne change jamais les performances : elle ne touche qu'à la géométrie affichée et aux couleurs (banc garage.js).
    ===================================================================== */
 const Garage = (() => {
-  const FIELD = { c: 'Peinture', a: 'Accent', pat: 'Motif', bc: 'Couleurs libres', ac: 'Couleurs libres', font: 'Police', wing: 'Aileron', hpat: 'Décor du casque', rimSt: 'Modèle de jantes', gst: 'Gants' };
+  const FIELD = { c: 'Peinture', a: 'Accent', pat: 'Motif', bc: 'Couleurs libres', ac: 'Couleurs libres', font: 'Police', wing: 'Aileron', hpat: 'Décor du casque', rimSt: 'Modèle de jantes', gst: 'Gants', kit: 'Kit de carrosserie', smk: 'Fumée des pneus' };
   const achName = (id) => { if (/^(kit_ep|niv)_/.test(id)) return needText(id); if (id.startsWith('kit_')) return T('à acheter en carrière (Mon argent)'); const a = typeof ACH !== 'undefined' ? ACH.find((q) => q.id === id) : null; return a ? T(a.name) : id; };          // déjà traduit
   const fieldName = (k) => FIELD[k] || k;
   /* ---------- collection ---------- */
@@ -24,7 +24,9 @@ const Garage = (() => {
       { id: 'wing', name: 'Ailerons', items: LIVERY.WINGS.map((w) => it(w.name, w.need)) },
       { id: 'hpat', name: 'Casques', items: CUSTOM.HPAT.map((n, i) => it(n, CUSTOM.NEED.hpat[i])) },
       { id: 'rimSt', name: 'Jantes', items: CUSTOM.RIMST.map((n, i) => it(n, CUSTOM.NEED.rimSt[i])) },
-      { id: 'gst', name: 'Gants', items: CUSTOM.GST.map((n, i) => it(n, CUSTOM.NEED.gst[i])) }
+      { id: 'gst', name: 'Gants', items: CUSTOM.GST.map((n, i) => it(n, CUSTOM.NEED.gst[i])) },
+      { id: 'kit', name: 'Kits de carrosserie', items: CUSTOM.KIT.map((n, i) => it(n, CUSTOM.NEED.kit[i])) },
+      { id: 'smk', name: 'Fumées', items: CUSTOM.SMK.map((q, i) => it(q[0], CUSTOM.NEED.smk[i])) }
     ];
   }
   function card(G) {
@@ -99,7 +101,7 @@ const Garage = (() => {
     const k = kind(G);
     return Object.keys(MODELES).sort((a, b) => (b === k) - (a === k)).map((b) => {
       const L = Modeles.options(G, b), me = L.find((o) => o.on) || L[0], D = DISCIPLINES.find((d) => d.body === b);
-      return '<div class="pcard" data-gs="car"><h3>' + escH(T(D.name).toUpperCase()) + '</h3><div class="chips">' + L.filter((o) => !o.lock).map((o) => '<div class="chip' + (o.on ? ' on' : '') + '" data-pn="g3.car:' + b + '=' + o.i + '" role="button">' + escH(o.m.name) + '</div>').join('') + '</div><div class="note">' + Fiche.chips(me.m, D.id) + ' ' + escH(T(me.m.desc)) + '</div>' + L.filter((o) => o.lock).map((o) => '<div class="note">' + tic('lock') + ' ' + escH(T('Voiture secrète')) + ' : ' + escH(T(o.m.secret.hint)) + '</div>').join('') + '</div>';
+      return '<div class="pcard" data-gs="car"><h3>' + escH(T(D.name).toUpperCase()) + '</h3><div class="chips">' + L.filter((o) => !o.lock).map((o) => '<div class="chip' + (o.on ? ' on' : '') + '" data-pn="g3.car:' + b + '=' + o.i + '" role="button">' + escH(o.m.name) + '</div>').join('') + '</div><div class="note">' + Fiche.chips(me.m, D.id) + ' ' + escH(T(me.m.desc)) + '</div>' + L.filter((o) => o.lock).map((o) => '<div class="note">' + '🔒' + ' ' + escH(T('Voiture secrète')) + ' : ' + escH(T(o.m.secret.hint)) + '</div>').join('') + '</div>';
     }).join('') + '<div class="pcard" data-gs="car"><div class="note">' + T('Chaque voiture a un point fort et un point faible, qui se compensent sur un tour : choisis selon tes goûts et le circuit. Quand tu cours pour une écurie, tu conduis la sienne.') + '</div></div>';
   }
   function bar() {

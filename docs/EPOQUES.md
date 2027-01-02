@@ -19,6 +19,7 @@ Autres catégories (`READY`, dans `js/05y-epoques.js`, dit celles où le choix e
 | --- | --- | --- |
 | Stock-car | `sk70`, `sk87`, `sk03`, **`sk22`** | lourde, tenue par un grand aileron ; flotte à grande vitesse ; trop de puissance pour ses pneus ; précise |
 | Hypercars | `en70`, `en88`, `en14`, **`en23`** | presque sans appui ; turbo et effet de sol ; hybride à très gros appui ; lourde et stable |
+| Tourisme | `to70`, `to95`, **`to20`** | légère, sans appui, elle danse ; berline carrée à petit aileron, moteur qui hurle ; la voiture actuelle |
 | Rallycross | `rx86`, **`rx15`**, `rxe` | turbo brutal ; supercar ; électrique, un seul rapport |
 
 ## Règles

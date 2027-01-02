@@ -58,11 +58,11 @@ const Panneaux = (() => {
   /* panneau auquel appartient chaque sommet (0 : aucun), une fois par carrosserie ; R : forme au repos, 3 sommets par triangle */
   function tag(car) {
     const g = car.geo, R = car.restPos, n = R.length / 3, u = g.userData; if (u.panel && u.panel.length === n) return u.panel;
-    const o = (u.panel = new Uint8Array(n)), part = u.part, W = car.wheels || []; if (!ok(car) || W.length < 4) return o;
+    const o = (u.panel = new Uint8Array(n)), part = u.part, W = car.wheels || []; if (!ok(car) || W.length < 4) return o; const kp = u.kp, kn = kp ? kp.length : 0;          // kp : pièces du kit (15q1-kits.js), rangées avec leur panneau
     let zf = -9, zr = 9, r = 0.33, z0 = 9, z1 = -9, hw = 0, yT = 0; for (const w of W) { zf = Math.max(zf, w.z); zr = Math.min(zr, w.z); r = w.r || w.tr || w.y || r; }
     for (let i = 0; i < n; i++) { if (part && part[i]) continue; const x = Math.abs(R[i * 3]), y = R[i * 3 + 1], z = R[i * 3 + 2]; if (y > 0.25 && x < 0.5) { if (z > z1) z1 = z; if (z < z0) z0 = z; } if (y > 0.4 && y < 1 && x > hw) hw = x; if (y > yT) yT = y; }
     for (let i = 0; i < n; i += 3) {
-      if (part && (part[i] || part[i + 1])) continue; const a = i * 3, x = (R[a] + R[a + 3] + R[a + 6]) / 3, y = (R[a + 1] + R[a + 4] + R[a + 7]) / 3, z = (R[a + 2] + R[a + 5] + R[a + 8]) / 3, ax = Math.abs(x);
+      if (kp && i < kn && kp[i]) { o[i] = o[i + 1] = o[i + 2] = kp[i]; continue; } if (part && (part[i] || part[i + 1])) continue; const a = i * 3, x = (R[a] + R[a + 3] + R[a + 6]) / 3, y = (R[a + 1] + R[a + 4] + R[a + 7]) / 3, z = (R[a + 2] + R[a + 5] + R[a + 8]) / 3, ax = Math.abs(x);
       const ux = R[a + 3] - R[a], uy = R[a + 4] - R[a + 1], uz = R[a + 5] - R[a + 2], vx = R[a + 6] - R[a], vy = R[a + 7] - R[a + 1], vz = R[a + 8] - R[a + 2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx = Math.abs(nx) / l; ny = Math.abs(ny) / l;
       if (W.some((w) => (z - w.z) ** 2 + (y - (w.y || r)) ** 2 < (r + 0.03) ** 2 && ax > 0.45 * hw)) continue;          // pas un bout de roue
