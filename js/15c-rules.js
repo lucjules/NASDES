@@ -14,10 +14,10 @@ for (const id in TRACKS) if (TRACKS[id].field && FIELD[id] == null) FIELD[id] = 
    (jamais moins de dix, sauf si le sport en a moins). Un ovale, une piste de terre ou de karting garde sa limite (FIELD). k : catégorie, ou objet DISC */
 const GRID_REAL = { stock: 36, truck: 36, retro: 36, late: 26, legends: 24, smod: 24, indy: 27, gt: 30, hyper: 30, proto: 30, gp: 22, fesp: 22, fe: 22, freg: 30, tour: 26, heavy: 16, kart: 24, midget: 24, sprint: 24, dirt: 24, rx: 6 };
 function gridAuto(k, tid) {
-  tid = Versions.base(tid) || tid;
+  const len = (TRACKS[tid] || {}).len; tid = Versions.base(tid) || tid;          // variante de circuit : sa longueur à elle, le reste vient du circuit d'origine
   const D = k && typeof k === 'object' ? k : DISC[(CAT[k] || {}).disc] || DISC[k] || {}, t = TRACKS[tid] || {}, lim = FIELD[tid] || 22,
     route = !t.dirt && tid !== 'eight' && D.id !== 'kart' && D.id !== 'rx' && (t.segs || []).some((q) => q[0] !== 'S' && q[1] < 0);          // circuit routier : 60 m par voiture ; ovale, terre, karting : la limite du circuit
-  let n = Math.min(GRID_REAL[D.id] || D.fieldDef || lim, D.field || 36, route ? Math.max(8, Math.floor((t.len || 1300) / 60)) : lim, CFG.race.maxCars || 36);
+  let n = Math.min(GRID_REAL[D.id] || D.fieldDef || lim, D.field || 36, route ? Math.max(8, Math.floor((len || t.len || 1300) / 60)) : lim, CFG.race.maxCars || 36);
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) n = Math.min(n, Math.max(10, Math.round(n * 0.6)));
   return n;
 }
@@ -162,7 +162,7 @@ const Rules = {
     if (G.qm || KartFun.active()) return G.qmLaps();
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
     if (career) { const w = G.wkRun; return w && w.dist ? Math.max(3, Math.round(G.venue.laps * w.dist)) : G.venue.laps; }          // carrière : tours de la manche ; R4 : course sprint plus courte (distance du format de la série)
-    if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.lieuId] || 200) * D.pct / 100));
+    if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.lieuId] || 200) * (Track.def.trace ? (TRACKS[Track.lieuId].len || Track.total) / Track.total : 1) * D.pct / 100));
     return lapsForMin(D.min, tdef, G.curDisc);
   },
   /* manches et prolongation : règles des séries de stock-cars (NASCAR) seulement ; ni en karting, ni en monoplace, ni en endurance */

@@ -106,6 +106,8 @@ const diff = (a, b, p, out) => {
       for (const f0 of (strip.quick && strip.quick.favs) || []) neuf(f0.cfg, null, { brakeA: -1, ttLaps: 5, mstopV: 1 });
       for (const [i, c] of (strip.careers || []).entries()) { const rc = (ref.careers || [])[i] || {}; neuf(c, rc, { fansV: 2, fanTier: 0, crisis: 0, crisisYears: 0, bankruptions: 0, repPen: { n: 0, last: null }, postHist: [], souvS: 0, souv: '', ageCarry: 0, prepN: null, postLast: null, ballast: {} }); neuf(c && c.aids, rc.aids, { brakeA: -1 }); } }
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
+    /* refonte 1.3 : la pluie « variable » devient le réglage d'origine, une seule fois (docs/CIEL.md) */
+    if (strip.quick && ref.quick && ref.quick.wxV == null) { if (strip.quick.wxV !== 1 || strip.quick.last.weather !== (ref.quick.last.weather || 1)) pb.push('météo d\'origine pas passée à Variable'); delete strip.quick.wxV; ref.quick.last.weather = strip.quick.last.weather; }
     pb.push(...diff(strip, ref, 'sans perte', []));
     for (const [i, c] of r.ex.careers.entries()) {
       const dc = c.dc, o = (v3ref.careers || [])[i] || c; if (!dc) { pb.push('carrière sans dc'); continue; }

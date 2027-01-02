@@ -190,7 +190,7 @@ const Passe = {
       if (n.shown) { this.startNewCareer(); return; }
       if (!n.pull) { n.pull = 1; if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui('ok'); this.renderNewc(); }
     },
-    ncBackStep() { const n = this.nc; if (n && n.edit) { this.visageFin(false); return; } if (n && n.pull && !n.shown) return; if (n && n.step > 0) { n.pull = n.shown = 0; this.ncRead(); n.step--; this.renderNewc(); return; } this.hideNewc(); this.showCareers(); },
+    ncBackStep() { const n = this.nc; if (n && n.edit) { this.visageFin(false); return; } if (n && n.pull && !n.shown) return; if (n && n.step > 0) { n.pull = n.shown = 0; this.ncRead(); n.step--; this.renderNewc(); return; } this._debut = false; this.hideNewc(); this.showCareers(); },
     /* ---------- retoucher son visage plus tard (Garage › Pilote) : la même étape « Toi », sur la carrière en cours ; rien ne change avant ENREGISTRER ---------- */
     visageGo() {
       const c = this.career, P = this.root.meta.paint; if (!c || !c.driver) return; const b = c.boss, c1 = P.suit >= 0 ? P.suit : b ? b.col : 0x1d4ed8, then = this.panelOpen ? this.panelThen : null, was = { hub: this.hubOpen, title: this.titleOpen, then };
@@ -212,7 +212,8 @@ const Passe = {
       this.nc = null; if (this.applyPaint) this.applyPaint();
       Career4.startRival(cr); if (Recit.on(cr)) Recit.teo(cr);          // en karting, le rival est toujours Téo
       Career2.mail(cr, cr.boss.name, 'Bienvenue chez toi', 'Une camionnette, un kart et un mécano : ton écurie est née. Dans la page Écurie et argent, recrute ton coéquipier avant la première course.');
-      this.setMode('career'); this.persist(); this.hideNewc(); this.hubTab = 'home'; this.enterHub();
+      this.setMode('career'); this.persist(); this.hideNewc(); this.hubTab = 'home';
+      if (this._debut) { this._debut = false; Tuto.start(this, true); } else this.enterHub();          // tout nouveau joueur : quelques tours pour apprendre, puis la carrière
     },
 
     /* ---------- essayer avant de signer : trois tours seul, sans record ni médaille ---------- */

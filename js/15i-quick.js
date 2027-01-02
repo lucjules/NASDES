@@ -91,9 +91,9 @@ const Ghost = (() => {
 const quickCfg = () => Save.quick.last;
 /* nombre maximum de voitures pour une catégorie (rallycross : 6, comme en vrai ; karting : 30…) */
 const catMaxField = (cat) => { const k = CAT[cat], D = k && DISC[k.disc]; return Math.min(Game.cars.length || CFG.race.maxCars || 36, (D && D.field) || 36); };
-const quickField = (q) => Math.min(catMaxField(q.cat), q.field || gridAuto(q.cat, q.track));          // Auto suit le plateau de la discipline
-const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], d = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * D.pct / 100)) : lapsForMin(D.min, d, q.cat, q.phys); };
-const quickMinutes = (q) => Math.max(1, Math.round(raceSecs(quickLaps(q), q.track, q.cat, q.phys) / 60));
+const quickField = (q) => Math.min(catMaxField(q.cat), q.field || gridAuto(q.cat, Versions.key(q)));          // Auto suit le plateau de la discipline
+const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], t = Versions.key(q), d = TRACKS[t], o = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * (d.trace && o.len ? o.len / d.len : 1) * D.pct / 100)) : lapsForMin(D.min, d, q.cat, q.phys); };
+const quickMinutes = (q) => Math.max(1, Math.round(raceSecs(quickLaps(q), Versions.key(q), q.cat, q.phys) / 60));
 const durLabel = (i) => { const L = SETTINGS.find((s) => s.key === 'laps'); return L && L.opts[i] != null ? T(L.opts[i]) : ''; };
 const catPlayable = (k) => !!(k && Save.unlocked(k.id) && k.disc && DISC[k.disc]);          // carrière : progression affichée ; hors carrière tout est ouvert, assumé dans l'UI (volet C, choix le moins cassant)
 const catFree = (k) => !!(k && k.disc && DISC[k.disc]);          // course rapide, à deux, contre-la-montre, championnat, éditeur : tout est ouvert pour s'amuser
@@ -283,6 +283,7 @@ Object.assign(Game, {
     if (k === 'eram') { const L = Epoques.list(q.cat), i = L.findIndex((e) => e.id === Epoques.clean(q.cat, q.era)); return this.quickAct('era:' + L[(i + (+v) + L.length) % L.length].id, el); }
     if (k === 'track') { if (v === q.track && el && el.classList.contains('qtrk') && this.qView === 'trk') { this.quickNext(); return; } q.track = v; this.qTrackFix(q); return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
+    if (k === 'heure') { if (+v === 1) delete q.heure; else q.heure = +v; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
     if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'ttLaps', 'duoN', 'elN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen', 'tm', 'seat', 'skill'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
     if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
@@ -337,7 +338,7 @@ Object.assign(Game, {
     if (this.qm && this.qm.id === 'duel') { this.duelSettle(); return; }          // duels : ni victoires ni podiums comptés pour une course à deux
     if (this.qm && this.qm.id === 'inv') { this.invSettle(); return; }          // épreuve sur invitation : réglée dans la carrière
     const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
-    if (!this.netRun && !this.race.cut) QMem.settle(Save.quick.last, rank, p.bestLap, KartFun.active());          // tes places et tes temps, par voiture et par circuit
+    if (!this.netRun && !this.race.cut) { QMem.settle(Save.quick.last, rank, p.bestLap, KartFun.active()); const ed = Editions.check(this, Save.quick.last.cat); if (ed) setTimeout(() => this.toast(T('Livrée gagnée : {n}. Elle t\'attend au garage.', { n: Editions.name(ed) }), 4200), 1500); }          // tes places et tes temps, par voiture et par circuit
     const nul = !!this.race.cut;          // en ligne, l'hôte a tout arrêté avant la mi-course : ni victoire, ni trophée, ni étoiles (avant : un départ de l'hôte au premier virage donnait une victoire)
     const o = this.profile.opt, assisted = CatchUp.peak > 0.004 || (this.flashbacks || 0) >= 3 || (o.assist >= 2 && o.brakeA >= 2) || (Save.quick.last && Save.quick.last.skill < 25);          /* C45 : aides fortes ou adversaires très lents hors carrière = résultat assisté */ this._assistedWhy = assisted;          // volet C : une victoire au rattrapage ne compte pas comme victoire aux compteurs/trophées (la course, elle, est bien gagnée à l'écran)
     if (!nul) { st.races++; if (!assisted) st.passes += this.passes; if (out) st.dnf++; else if (!assisted) { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }

@@ -146,7 +146,7 @@ function tireWearGrip(w) { const K = CFG.tire; return 1 - K.gripLoss * w - K.cli
 
 /* météo de la course en cours : pluie (intensité, humidité de la piste), vent, températures */
 const Weather = {
-  rain: 0, wet: 0, dry: 0, verre: 0, windX: 0, windZ: 0, windSpd: 0, tAir: 26, tTrack: 34, sun: 8,
+  rain: 0, wet: 0, dry: 0, nuage: 0, dit: false, vu: false, verre: 0, windX: 0, windZ: 0, windSpd: 0, tAir: 26, tTrack: 34, sun: 8,
   plan: { rainAt: -1, rainEnd: -1, peak: 0, forecast: 0, windMax: 3, tBase: 28 },
   head(car) { return -(this.windX * Math.sin(car.th) + this.windZ * Math.cos(car.th)); },        // composante de vent de face (m/s) : > 0 = vent de face
   /* piste qui sèche : wet, l'eau hors trajectoire (elle s'évapore lentement) ; dry, la part déjà séchée du meilleur passage, là où roulent les
@@ -156,7 +156,7 @@ const Weather = {
   /* vitesse d'évaporation (part par seconde) : environ 3 min au soleil avec du vent, près de 6 min la nuit au frais */
   dryRate() { return clamp(0.75 + 0.03 * this.sun + 0.04 * this.windSpd + 0.015 * (this.tAir - 18), 0.55, 1.7) / 260; },
   /* tire la météo d'une course : profile = { rainP, windMax, temp } ; opt = 0 sec · 1 variable · 2 pluie · 3 éclaircie (départ mouillé, la pluie cesse) ; sky : 'night' refroidit, 'hot' chauffe */
-  make(profile, opt, rng, sky) {
+  make(profile, opt, rng, sky, dur) {          // dur : durée prévue de la course (s), pour qu'une averse « variable » tombe vraiment pendant la course
     const pr = Object.assign({ rainP: 0.3, windMax: 5, temp: Track.def && Track.def.temp != null ? Track.def.temp : Track.def && Track.def.surface === 'ice' ? -5 : 27 }, profile || {}), P = this.plan;
     P.windMax = pr.windMax; P.tBase = pr.temp + (sky === 'night' ? -9 : sky === 'hot' ? 5 : sky === 'grey' ? -3 : sky === 'dusk' ? -3 : 0) + (opt >= 2 ? -4 : 0) + Math.round((rng() - 0.5) * 4);
     this.sun = sky === 'night' ? -1 : sky === 'hot' ? 12 : sky === 'grey' ? 2 : sky === 'dusk' ? 3 : opt >= 2 ? 1 : 8;          // le soleil chauffe la piste : pas la nuit, peu sous les nuages ou la pluie
@@ -167,36 +167,44 @@ const Weather = {
     if (wantRain) {
       if (opt === 2) { P.rainAt = 0; P.rainEnd = 1e6; }
       else if (opt === 3) { P.rainAt = 0; P.rainEnd = 5 + 25 * rng(); }
-      else { const a = rng(), b = rng(); P.rainAt = a < 0.25 ? 0 : 40 + 140 * (a - 0.25) / 0.75; P.rainEnd = P.rainAt + (a < 0.25 ? 20 + 60 * b : 90 + 150 * b); }          // variable : une fois sur quatre, l'averse finit au départ et la piste sèche pendant la course
+      else { const a = rng(), b = rng(); const d = dur > 0 ? dur : 300, u = (a - 0.25) / 0.75; P.rainAt = a < 0.25 ? 0 : Math.max(25, d * (0.2 + 0.4 * u)); P.rainEnd = P.rainAt + (a < 0.25 ? 20 + 60 * b : clamp(d * (0.2 + 0.3 * b), 60, 900)); }          // variable : une fois sur quatre, l'averse finit au départ et la piste sèche pendant la course
     }          // « Pluie » : il pleut dès le départ (avant : 4 à 29 s de sec)
     P.forecast = opt === 0 ? 0 : opt >= 2 ? 1 : pr.rainP;           // probabilité annoncée
     /* A34 : la prévision n'est plus le plan exact. Elle est tirée à côté : averse décalée, plus ou moins forte,
-       parfois annoncée à tort ou pas annoncée du tout (météo variable). L'avant-course et la radio lisent P.fc,
-       la piste reçoit P. base : si un banc ou un mode réécrit le plan, la prévision redevient le plan. */
-    { const sh = () => (rng() + rng() - 1) * 75, pk = clamp(P.peak + (rng() - 0.5) * 0.3, 0.35, 1);
+       parfois annoncée à tort (météo variable), mais jamais oubliée : une averse est toujours annoncée (refonte 1.3).
+       L'avant-course et la radio lisent P.fc, la piste reçoit P. base : si un banc ou un mode réécrit le plan, la prévision redevient le plan. */
+    { const sh = () => (rng() + rng() - 1) * (dur > 0 ? Math.min(75, dur * 0.12) : 75), pk = clamp(P.peak + (rng() - 0.5) * 0.3, 0.35, 1);
       let fc = { rainAt: P.rainAt, rainEnd: P.rainEnd, peak: P.peak };
       if (opt === 1) {
-        if (P.rainAt >= 0 && rng() < 0.18) fc = { rainAt: -1, rainEnd: -1, peak: 0 };          // averse surprise
-        else if (P.rainAt < 0 && rng() < 0.3) { const a = 40 + 140 * rng(); fc = { rainAt: a, rainEnd: a + 90 + 150 * rng(), peak: pk }; }          // fausse alerte
+        if (P.rainAt < 0 && rng() < 0.15) { const d = dur > 0 ? dur : 300, a = d * (0.2 + 0.4 * rng()); fc = { rainAt: a, rainEnd: a + d * (0.2 + 0.3 * rng()), peak: pk }; }          // fausse alerte
         else if (P.rainAt >= 0) { const a = Math.max(0, P.rainAt + sh()); fc = { rainAt: a, rainEnd: Math.max(a + 30, P.rainEnd + sh()), peak: pk }; }
       } else if (opt === 3) fc.rainEnd = Math.max(5, P.rainEnd * (0.6 + 0.9 * rng()));          // éclaircie : l'heure de fin est incertaine
       P.fc = Object.assign(fc, { prob: P.forecast, base: [P.rainAt, P.rainEnd, P.peak] });
     }
     this.reset(); return P;
   },
-  /* le plan annoncé (avant-course, radio, ingénieur) ; le plan réel si la prévision ne correspond plus */
-  fc() { const P = this.plan, f = P.fc; return f && f.base && f.base[0] === P.rainAt && f.base[1] === P.rainEnd && f.base[2] === P.peak ? f : P; },
-  reset() { this.rain = 0; this.wet = 0; this.dry = Salles.part(); this.tAir = this.plan.tBase; if (this.plan.rainAt === 0) { this.rain = this.plan.peak; this.wet = Math.min(1, this.plan.peak * 1.15); } else if (this.plan.rainAt >= 0 && this.plan.rainAt < 8) { this.rain = 0.2; this.wet = 0.25; } this.tTrack = this.trackT(this.plan.tBase); },          // piste déjà mouillée sous la pluie
+  /* le plan annoncé (avant-course, radio, ingénieur) ; le plan réel si la prévision ne correspond plus, ou dès que l'averse est annoncée ou tombée : on la voit */
+  fc() { const P = this.plan, f = P.fc; return !this.vu && f && f.base && f.base[0] === P.rainAt && f.base[1] === P.rainEnd && f.base[2] === P.peak ? f : P; },
+  reset() { this.dit = this.vu = false; this.nuage = 0; this.rain = 0; this.wet = 0; this.dry = Salles.part(); this.tAir = this.plan.tBase; if (this.plan.rainAt === 0) { this.rain = this.plan.peak; this.wet = Math.min(1, this.plan.peak * 1.15); } else if (this.plan.rainAt >= 0 && this.plan.rainAt < 8) { this.rain = 0.2; this.wet = 0.25; } this.tTrack = this.trackT(this.plan.tBase); },          // piste déjà mouillée sous la pluie
   update(dt, t) {                                                   // t : temps de course écoulé (s)
     const P = this.plan;
     const target = P.rainAt >= 0 && t >= P.rainAt && t < P.rainEnd ? P.peak : 0;
+    if (target) this.vu = true;
     this.rain += clamp(target - this.rain, -dt / 25, dt / 18);       // la pluie monte en ~18 s et retombe en ~25 s
+    /* les nuages arrivent une minute avant les gouttes : le ciel se couvre, on voit venir la pluie */
+    const nu = P.rainAt > t && P.rainAt - t < 60 ? 0.45 * (1 - (P.rainAt - t) / 60) : 0; this.nuage += clamp(nu - this.nuage, -dt / 30, dt / 20);
     /* l'eau monte vite sous l'averse et s'évapore lentement ensuite (avant : toute la piste séchait d'un bloc en 2 min, et perdait déjà la
        moitié de son eau pendant que la pluie faiblissait) */
     const full = this.rain > 0.08 ? Math.min(1, this.rain * 1.15) : 0;
     this.wet += full > this.wet ? (full - this.wet) * Math.min(1, dt / 16) : -dt * this.dryRate() * (1 - Math.min(1, this.rain * 3));
     this.wet = clamp(this.wet, 0, 1);
     const tt = this.trackT(this.tAir); this.tTrack += (tt - this.tTrack) * Math.min(1, dt / 70);
+  },
+  gris() { return Math.max(this.rain, this.nuage); },          // ce que le ciel montre : la pluie, ou les nuages qui l'annoncent
+  /* annonce d'une averse en course, un peu plus d'un tour avant les premières gouttes, pour avoir le temps de choisir ses pneus. Rend 0, ou le nombre de tours (1 : moins de deux) */
+  annonce(t, lap) {
+    const P = this.plan, d = P.rainAt - t; if (this.dit || !(P.rainAt > 0) || P.rainEnd <= P.rainAt || d <= 0 || d > clamp(1.5 * lap, 30, 110)) return 0;
+    this.dit = this.vu = true; return Math.max(1, Math.round(d / lap));
   },
   /* piste : l'air + la chaleur du soleil ; mouillée, elle perd la chaleur du soleil et reste un peu sous l'air (avant : jusqu'à 16 °C sous l'air, -3 °C sous la pluie) */
   trackT(air) { return air + this.sun * (1 - 0.8 * this.wet) - 3 * this.wet; },

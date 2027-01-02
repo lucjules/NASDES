@@ -48,7 +48,7 @@ const Showroom = (() => {
   }
   function free(o) { o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); for (const k of [].concat(m.material)) if (k.map && k.map !== signTex && k.map !== tvTex && k.map !== Marques.tex()) k.map.dispose(); } }); }
   /* le contexte graphique a été perdu, ou le niveau de graphismes a changé : tout est refait à la prochaine image */
-  function reset() { gens(null); if (crew) for (const m of crew) Mecanos.habille(m, null); if (sc) { drop(); empty(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
+  function reset() { gens(null); if (crew) for (const m of crew) Mecanos.habille(m, null); if (sc) { drop(); empty(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } Paddock.vide(); sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
   function build(G) {
     q = hq(G); sc = new THREE.Scene(); sc.background = new THREE.Color(0x0a0e1a); sc.fog = new THREE.Fog(0x0a0e1a, 26, 64);
     cam = cam || new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 120); D = { deco: null };
@@ -104,7 +104,7 @@ const Showroom = (() => {
     D.deco.castShadow = D.deco.receiveShadow = q === 2; sc.add(D.deco); if (D.deco.geometry.userData.glow) { D.glow = new THREE.Mesh(D.deco.geometry.userData.glow, glowM); sc.add(D.glow); }
     if (rackI) { const m = new THREE.Matrix4(), L = D.deco.geometry.userData.rack; rackI.count = L.length; L.forEach(([x, y], i) => rackI.setMatrixAt(i, m.makeRotationY(-Math.PI / 2).setPosition(x, y, BoxDecor.RACK.z))); rackI.instanceMatrix.needsUpdate = true; rackI.visible = !pd; }
     if (D.floor.material.map) D.floor.material.map.dispose(); D.floor.material.map = BoxDecor.floorTex(pd); D.floor.material.color.setHex(pd ? 0x6b6e76 : fx ? 0xaab1bd : 0x858c98); if (q) D.floor.material.roughness = pd ? 0.92 : fx ? 0.2 : 0.3; D.floor.material.needsUpdate = true;
-    { const l = niv >= 3; D.floor.scale.set(l ? 20.2 / 44 : 1, l ? 12.2 / 44 : 1, 1); D.floor.position.set(l ? 1 : 0, 0, l ? -1 : 0); if (l) D.floor.material.map.repeat.set(4.5 * 20.2 / 44, 4.5 * 12.2 / 44); }          // un bâtiment a ses murs : le sol s'arrête là
+    { const l = niv >= 3; D.floor.userData.k = ''; D.floor.visible = true; D.floor.scale.set(l ? 20.2 / 44 : 1, l ? 12.2 / 44 : 1, 1); D.floor.position.set(l ? 1 : 0, 0, l ? -1 : 0); if (l) D.floor.material.map.repeat.set(4.5 * 20.2 / 44, 4.5 * 12.2 / 44); }          // un bâtiment a ses murs : le sol s'arrête là
     const van = niv === 1 ? Locaux.van(S) : null; D.neons.visible = !pd; D.neons.position.y = niv === 2 ? -2.72 : 0; D.tele.visible = fx; D.pole.visible = pd; D.arm.visible = !pd;
     D.sign.position.set(pd ? 0 : 0.4, fx ? 2.35 : pd ? 2.02 : 2.42, pd ? -7.02 : -6.93); D.mon.position.set(pd ? -4.4 : -7.9, pd ? 1.9 : 2.7, pd ? -4.6 : -3.4); D.mon.rotation.y = pd ? 0.6 : 0.95; D.sign.rotation.y = 0; D.sign.scale.setScalar(1);
     if (van) { D.sign.scale.setScalar(0.82); van.put(D.sign, 0.95, 1.62, 0.98); D.mon.position.set(-3.3, 1.9, -1.9); D.mon.rotation.y = 0.8; } else if (niv === 2) D.mon.position.set(-5.1, 2.7, -2.9);
@@ -314,6 +314,8 @@ const Showroom = (() => {
   function build1(G, tag, kind, num, ti, team, spo) { show(G, tag, kind, num, ti.body, ti.acc, Object.assign(G.playerLivery(kind), { mdl: team >= 0 ? Modeles.ofTeam(kind, team) : Modeles.own(G, kind) }), spo || (team >= 0 ? Marques.team(team, kind) : null)); }
   /* la voiture du joueur, telle qu'il la peint (garage) ou telle qu'il a couru avec */
   function syncCar(G) { const p = G.player; if (p && p.group) show(G, 'p' + (p._paintSig || ''), p.kind || 'stock', p.num, p.color, p.accent, Object.assign({}, p.livery, { mdl: p.mdl }), p.spo); }
+  /* garage, onglet « Mes voitures » : une voiture de carrière, ou le kart fun (15zzj1-mesvoitures.js) */
+  function mienne(G, ti) { const v = Garage.V.show, c = v === 'fun' ? null : Save.careers().find((x) => 'c:' + x.id === v); if (c) careerCar(G, c, teamInfo(G, c)); else if (v === 'fun') build1(G, 'f|' + KartFun.mine(), 'kart', G.root.meta.paint.num, ti, -1); else syncCar(G); }
   /* construit la voiture montrée : personne au volant (sauf pour choisir le casque), détail d'au moins « Très haut » (elle est seule à l'image) */
   function show(G, tag, kind, num, col, acc, lv, spo) {
     const pn = Garage.on(G), drv = tag === 'n' && !gensOk && !(G.nc && G.nc.step === 7) || pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' && niv !== 1 ? 2 : -1,          /* sous la tente, pas de chandelles ni de râtelier */ s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
@@ -400,6 +402,11 @@ const Showroom = (() => {
 let stv = null;          // place de la voiture à l'écran Course : centre (x, y) et angle de la caméra
   /* page « Course » de la carrière : largeur prise à droite par les cartes ; le garage se centre dans la place qui reste */
   const hcards = (w) => { const e = document.querySelector('#hub .hinfo'); return e && e.offsetParent ? Math.max(0, innerWidth - e.getBoundingClientRect().left) / Math.max(1, innerWidth) * w : w * 0.26; };
+  /* vu du paddock, le sol du garage s'arrête à ses murs, et la caméra voit jusqu'aux collines */
+  function dehors(on) {
+    if (cam.far !== (on ? 420 : 120)) { cam.far = on ? 420 : 120; cam.updateProjectionMatrix(); } const f = D.floor, pd = tier === 'paddock', k = (on ? 'o' : '') + (pd ? 'p' : ''); if (niv >= 3 || f.userData.k === k) return; f.userData.k = k; const t = f.material.map;
+    if (pd) { f.visible = !on; return; } const w = on ? (niv === 2 ? 12.4 : 20.4) : 44, d = on ? (niv === 2 ? 9 : 13) : 44; f.scale.set(w / 44, d / 44, 1); f.position.set(on && niv !== 2 ? 1 : 0, 0, on ? (niv === 2 ? -2.5 : -0.5) : 0); if (t) t.repeat.set(4.5 * w / 44, 4.5 * d / 44);
+  }
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   const montre = (G) => !!(G.newcOpen && G.nc || Visite.on(G) || G.titleOpen || (G.quickOpen && !Garage.on(G)) || (!G.newcOpen && G.hubOpen && G.hubTab === 'home') || (G.m2Open && G.m2Scr === 'multi') || Garage.on(G));          // c'est le garage que l'on voit, pas la piste
   function render(G) {
@@ -409,9 +416,9 @@ let stv = null;          // place de la voiture à l'écran Course : centre (x, 
     const R = G.renderer, now = clock == null ? performance.now() : clock * 1000, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     const reduce = G.profile && G.profile.opt && G.profile.opt.motion;
     /* à l'accueil : la voiture de la dernière carrière ; au garage (Personnaliser) : la voiture qu'on modifie */
-    const cr = ed ? G.career : nc || Garage.on(G) || qk || ml ? null : hb || vs ? G.career : latest(), ti = nc && !ed ? ncInfo(G, nc) : qk ? quickInfo(G) : teamInfo(G, cr);
+    const pad = Paddock.lieu(G), cr = ed ? G.career : pad ? latest() : nc || Garage.on(G) || qk || ml ? null : hb || vs ? G.career : latest(), ti = nc && !ed ? ncInfo(G, nc) : qk && !pad ? quickInfo(G) : teamInfo(G, cr);          // pad : le lieu du paddock où la caméra se pose (06m-paddock.js)
     niv = nc && !ed ? 1 : cr ? Local.lv(cr) : 0; cupsL = cr ? Local.cups(cr) : []; const wk = !!cr && !!Local.works(cr); if (wheelM) wheelM.visible = true;
-    if (nc && !ed) ncCar(G, nc, ti); else if (qk) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else syncCar(G);
+    if (nc && !ed) ncCar(G, nc, ti); else if (qk && !pad) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else if (Garage.on(G) && Garage.V.show) mienne(G, ti); else syncCar(G);
     const ql = Save.quick && Save.quick.last;
     setTier(R, Garage.on(G) ? 'shop' : niv ? (niv === 1 ? 'paddock' : niv < 4 ? 'shop' : 'factory') : tierOf(ql && CAT[ql.cat]), ti, wk); if (vs) expo(G, cr, ti);
     dress(G, cr, ti); wallAds(); poseCrew(G, now / 1000, ti, reduce);
@@ -423,8 +430,12 @@ let stv = null;          // place de la voiture à l'écran Course : centre (x, 
     const size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), wide = asp >= 1.2;
     if (vs) { const f = Visite.camera(G, cam, size, dt, reduce, niv, car); shift(f[0], f[1], reduce ? 1 : 1 - Math.exp(-dt * 4)); D.hemi.intensity = D.hemi0 * f[2]; }
     if (niv) { sc.background.setHex(niv === 1 ? 0x263250 : vs && niv > 2 ? 0x2b3957 : 0x0d1119); sc.fog.color.copy(sc.background); sc.fog.far = niv === 1 ? 58 : vs ? 90 : 64; }          // la visite sort du bâtiment : on voit le soir
-    if (!vs && (foc[0] || foc[1])) shift(0, 0, 1);
-    if (vs); else if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
+    if (!vs && !pad && (foc[0] || foc[1])) shift(0, 0, 1);
+    let vu = false;
+    if (pad) {
+      const o = { sc, q, lv: niv, tier, ti, deco: decoM, car: carM, glow: glowM, sign: signTex }; Paddock.pose(o); const calme = Paddock.camera(cam, pad, size, dt, reduce), P = Paddock.plan(niv), fx = P[pad] || 0; Paddock.garer(G, o, dt, calme);
+      shift(fx, fx ? 2.5 : 0, reduce ? 1 : 1 - Math.exp(-dt * 3.5)); D.hemi.intensity = D.hemi0 * 2; sc.background.setHex(0x2c2440); sc.fog.color.setHex(0x3a2c48); sc.fog.near = 40; sc.fog.far = 190; vu = true;
+    } else if (vs); else if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
     cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : 46;
     /* Course : la voiture tient dans la place que l'écran lui laisse (.qstg), et y glisse quand l'écran change */
@@ -436,6 +447,7 @@ let stv = null;          // place de la voiture à l'écran Course : centre (x, 
     } else { stv = null; cam.setViewOffset(size.x, size.y, wide && hb ? hcards(size.x) * 0.47 : 0, size.y * (wide ? (hb ? 0.09 : 0.07) : hb ? 0 : 0.04), size.x, size.y); }          // un peu au-dessus du milieu : la barre et les boutons sont en bas
     if (nc) ncCam(nc, L, size, wide, a, dt, reduce);
     cam.updateProjectionMatrix(); }
+    if (!pad) vu = Paddock.quitte(cam, dt, reduce) && !vs && !nc; Paddock.visible = vu; dehors(vu);
     { const t = performance.now(); if (slow && !q && clock == null && sig === drawnSig && t - drawn < 30 && !Garage.on(G)) return true; drawn = t; drawnSig = sig; }          // l'image d'avant reste à l'écran
     const sh = R.shadowMap.enabled, tm = R.toneMapping, ex = R.toneMappingExposure; R.shadowMap.enabled = q === 2; R.toneMapping = q ? THREE.NeutralToneMapping : THREE.NoToneMapping; R.toneMappingExposure = 1;
     if (vs) Visite.voile(sc, dt, reduce, mat); R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex;

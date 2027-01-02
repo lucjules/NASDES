@@ -232,7 +232,7 @@ const AI = (() => {
     if (ai && ai.skT !== ai.skill) tune(ai);          // audit 8 (lot A4) : talent changé depuis la création (voir tune)
     if (car.out || car.hs || car.gone) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     if (car.flip) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
-    const yellow = R.flag === 'yellow' || !!R.red;
+    const yellow = R.flag === 'yellow' || !!R.red;          // drapeau rouge : même consigne (avant : gaz ouverts et dépassements, seul le plafond de vitesse les retenait)
     const zy = !yellow && !!(car._yh || car._zcap);          // audit 7 : jaune local (dans le secteur, ou en file à son approche) : vitesse imposée, pas de dépassement
     const pf = carPerf(car, _aiPerf);
     if (!car.finished && (R.state === 'qualy' ? !ai.qRun : R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }          // audit 8 (lot A4) : en qualifications, l'IA roule pendant sa sortie (ai.qRun, js/15zzy-qualifs.js)

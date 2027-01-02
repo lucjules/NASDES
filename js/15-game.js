@@ -236,19 +236,19 @@ const Game = {
     const D = this.curDisc = Epoques.disc(career ? catDisc(this.career) : sp && !this.raceDiscId ? DISC.stock : DISC[this.raceDiscId] || DISCIPLINES[this.profile.opt.disc] || DISC.stock);      // carrière : la discipline de sa catégorie
     let tid = career ? this.venue.track : (this.qm && this.qm.trk) || (this.trackOverride || TRACK_ORDER[this.profile.opt.track]);
     if (!career && !(this.qm && this.qm.id === 'inv') && !trackOk(D, tid)) { tid = D.tracks[0]; this.toast(T('{d} : circuit remplacé par {t}', { d: T(D.name), t: T(TRACKS[tid].name) }), 2600); }
-    if (!career && !sp && !this.netRun && !this.champRun && (!this.qm || this.qm.id === 'elim' || this.qm.id === 'fun' || (this.qm.id === 'soir' && !this.qm.car)) && !TRACKS[tid].ver && Save.quick.last.ver) tid = Versions.key({ track: tid, ver: Save.quick.last.ver });          // à l'envers, en miroir (05se-versions.js)
+    if (!career && !sp && !this.netRun && !this.champRun && (!this.qm || this.qm.id === 'elim' || this.qm.id === 'fun' || (this.qm.id === 'soir' && !this.qm.car)) && !TRACKS[tid].lieuId && (Save.quick.last.ver || Save.quick.last.trace)) tid = Versions.key({ track: tid, ver: Save.quick.last.ver, trace: Save.quick.last.trace });          // à l'envers, en miroir (05se-versions.js)
     PitLayout.want = { disc: D.id, n: Rules.fieldSize(this, tid) };                              // stands adaptés à la catégorie et au plateau (03b-pits.js)
     this.setTrack(tid);
     const tdef = Track.def;
     const sky = this.raceSky();
     Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
-    Weather.make(dryOnly(D.id, tid) ? Object.assign({}, career ? this.venue.weather : null, { rainP: 0 }, tdef.salle ? { windMax: 0, temp: 14 } : null) : career ? this.venue.weather : null, tdef.salle && dryOnly(D.id, tid) ? 0 : career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
     { const w = career || sp ? 1 : this.profile.opt.weather | 0, h = hash2(seed % 9973, 71); Weather.verre = !tdef.salle || !tdef.salle.verre ? 0 : w === 2 ? 0.6 + 0.4 * h : w && h < 0.45 ? 0.35 + h : 0; if (tdef.salle && tdef.salle.verre) this.applyScene(Salles.sky(sky)); }          // la Grande Serre : la pluie choisie tombe sur le toit, sous un ciel gris
     RedFlag.averse = dryOnly(D.id, tid) && !sp && !this.netRun && !tdef.salle ? (career ? (this.venue.weather || {}).holdP || (this.venue.weather || {}).rainP || 0 : this.profile.opt.weather === 1 ? 0.3 : 0) : 0;          // série qui ne court pas mouillé : l'averse interrompt la course (RedFlag.plan)
     this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D), disc: D && D.id, field: D && D.field, twoComp: !!(D && D.twoComp), mstop: !!(career && D && !D.twoComp && this.venue && this.venue.laps >= 6 && this.venue.laps * lapRef(tdef, D) >= 540) }) : []; /* les primes passent à l'échelle de la catégorie plus bas, avec Diff.pay (lot G : elles l'étaient deux fois) */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this._resGel = false; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? (sp.essai ? 3 : (Save.quick.last.ttLaps || 5)) : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
+    Weather.make(dryOnly(D.id, tid) ? Object.assign({}, career ? this.venue.weather : null, { rainP: 0 }, tdef.salle ? { windMax: 0, temp: 14 } : null) : career ? this.venue.weather : null, tdef.salle && dryOnly(D.id, tid) ? 0 : career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky, R.laps * lapRace(tdef, D));
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp || (this.qm && (this.qm.id === 'duel' || this.qm.id === 'inv')) ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
     const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : !sp ? this.quickTeam() : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide si tu cours pour ton compte ; lot G : ou l'écurie choisie)
     /* toutes les voitures, même celles qui ne courent pas cette fois : sinon le vainqueur de la course d'avant, absent de celle-ci, gardait sa
@@ -468,7 +468,8 @@ const Game = {
     Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); if (this.race.state === 'grid' || this.race.state === 'countdown') Input.recenterTilt(dt); Input.update(dt);
     if (this.calibOpen) this.updateCalib();
     this.updateDraft(dt);
-    if (R.state !== 'menu') { Weather.update(dt, R.redGrid ? R.wxT : R.state === 'green' || R.state === 'finished' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : R.state === 'qualy' ? R.t : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
+    if (R.state !== 'menu') { Weather.update(dt, R.redGrid ? R.wxT : R.state === 'green' || R.state === 'finished' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : R.state === 'qualy' ? R.t : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); 
+      if (R.state === 'green' && !R.redGrid && !Salles.on()) { const p = this.player, n = Weather.annonce(this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime), p.lastLap > 0 && p.lastLap < 1e5 ? p.lastLap : lapRace(Track.def, this.curDisc)); if (n) { this.toast(Ambiances.neige ? T('La neige arrive') : n < 2 ? T('La pluie arrive dans un tour') : T('La pluie arrive dans {n} tours', { n }), 4200); Chatter.pluie(); } } }
     for (const c of this.cars) { c.scrapeSpd = 0; c.scrapeSoft = false; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
     if (KartFun.active()) KartFun.step(this, dt);
     Impacts.length = 0;
@@ -883,7 +884,7 @@ const Game = {
   },
   /* pluie : ciel plus gris, visibilité réduite, lumière plus faible, asphalte sombre quand il est mouillé */
   weatherLook(dt) {
-    const L = this.look; if (!L) return; const r = Weather.rain, w = Weather.wet, f = this.scene.fog;
+    const L = this.look; if (!L) return; const r = Weather.gris(), w = Weather.wet, f = this.scene.fog;
     this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.far = Math.min(2900 * (1 - 0.6 * r) * (L.fog || 1), (this.drawFar || 4500) * 0.92); f.near = Math.min(700 * (1 - 0.55 * r) * (L.fog || 1), f.far * 0.45);          // brume légère à l'aube
     this.hemi.intensity = L.hemi * (1 - 0.2 * r) * LUX; this.sun.intensity = L.sun * (1 - 0.65 * r) * LUX; this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
     this._hemiB = this.hemi.intensity; this._sunB = this.sun.intensity;          // lumière de base : tunnels et salles la corrigent à partir d'elle (15r-tracks3.js), jamais à partir de leur propre correction
@@ -936,7 +937,7 @@ const Game = {
     car.P.draftK = 1; car.P.fuelK = 1; car.P.rainK = 0; car.P.restartK = 0; car.P.fragile = 1; car.P.heatAdd = 0;
     /* kilos de la carrosserie renforcée, de la classe et des branches : prévus pour une voiture de série (1,5 t), ramenés à la taille du
        véhicule (avant : +200 kg au niveau 5 sur un kart de 170 kg, plus du double, et un bélier dans les contacts) */
-    const D0 = this.curDisc, rm = D0 && D0.k ? clamp(Math.max((VEH_DIM[D0.body] || [0, 0, 0])[2], CFG.car.mass + (D0.k.mass || 0)) / CFG.car.mass, 0.05, 2) : 1;
+    const D0 = this.curDisc, rm = D0 && Real.on() && REAL[D0.id] ? clamp(REAL[D0.id].m / CFG.car.mass, 0.05, 4) : D0 && D0.k ? clamp(Math.max((VEH_DIM[D0.body] || [0, 0, 0])[2], CFG.car.mass + (D0.k.mass || 0)) / CFG.car.mass, 0.05, 2) : 1;
     car.mass = CFG.car.mass + (Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass) - CFG.car.mass) * rm;
     /* C39 (v3) : plafond doux d'empilement. Améliorations + départements + écurie + branches ne s'additionnent
        plus sans limite : au-delà du seuil (vMax/adhérence/freinage +6 %, accélération +18 %), chaque point
@@ -945,7 +946,7 @@ const Game = {
     if (cr) { const soft = (k, th) => { const base = B[k] * KL[k], f = car.P[k] / base - 1; if (f > th) car.P[k] = base * (1 + th + (f - th) * 0.4); };
       soft('vMax', 0.06); soft('accel', 0.18); soft('grip', 0.06); soft('brake', 0.06);
       car.P.wear = Math.max(0.45 * KL.wear, car.P.wear); car.P.armor = Math.max(0.45, car.P.armor); }
-    if (cr) { Career2.applySkills(cr, car.P); car.P.fragile = (car.P.fragile || 1) * (dv.fragile || 1); } setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); if (car.lest) car.mass += car.lest * (D0 && REAL[D0.id] ? clamp(REAL[D0.id].m / CFG.car.mass, 0.05, 2) : rm); car.inertia = carInertia(car);
+    if (cr) { Career2.applySkills(cr, car.P); car.P.fragile = (car.P.fragile || 1) * (dv.fragile || 1); } setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); if (car.lest) car.mass += car.lest * rm; car.inertia = carInertia(car);
     car.fx = Sport.of(this).fx; if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
     if (this.curDisc) applyDiscipline(car, this.curDisc);
     /* audit 8 (lot A2) : en carrière, la voiture de ton écurie, avec ses qualités et son défaut ; en course rapide avec des voitures
@@ -1141,9 +1142,9 @@ const Game = {
   askTuto() {
     const again = this.root.meta.tuto === 2;          // B4 : déjà reporté une fois
     $('stTitle').textContent = T('BIENVENUE');
-    $('stText').textContent = T(again ? 'Tu as fait ta première course : un tutoriel de 2 minutes pour les bases ? Il reste aussi dans Réglages, Partie.' : 'Premier lancement : un tutoriel de 2 minutes pour apprendre les bases ? Tu pourras le retrouver dans Réglages, Partie.');
-    $('stBtns').innerHTML = '<div class="btn" data-ch="go" role="button">' + T('TUTORIEL') + '</div><div class="btn alt" data-ch="no" role="button">' + T(again ? 'NON MERCI' : 'PLUS TARD') + '</div>';
-    $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault(); $('story').classList.remove('on'); this.storyOpen = false; if (c.dataset.ch === 'go') Tuto.start(this); else { this.root.meta.tuto = again ? 1 : 2; this.persist(); if (!again) this.toast(T('Tutoriel reporté : on te le reproposera après ta première course (ou Réglages, Partie).'), 3600); } };
+    $('stText').textContent = T(again ? 'Tu as fait ta première course : un tutoriel de 2 minutes pour les bases ? Il reste aussi dans Réglages, Partie.' : 'Crée ton pilote et ton écurie, puis fais quelques tours en kart pour apprendre à conduire. Tu peux aussi passer : tout est déjà ouvert en course rapide.');
+    $('stBtns').innerHTML = '<div class="btn" data-ch="' + (again ? 'go' : 'new') + '" role="button">' + T(again ? 'TUTORIEL' : 'CRÉER MON PILOTE') + '</div>' + (again ? '' : '<div class="btn alt" data-ch="go" role="button">' + T('JUSTE APPRENDRE') + '</div>') + '<div class="btn alt" data-ch="no" role="button">' + T(again ? 'NON MERCI' : 'PASSER') + '</div>';
+    $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault(); $('story').classList.remove('on'); this.storyOpen = false; if (c.dataset.ch === 'go') Tuto.start(this); else if (c.dataset.ch === 'new') { this.root.meta.tuto = 2; this.persist(); this._debut = true; this.careerAct('new'); } else { this.root.meta.tuto = again ? 1 : 2; this.persist(); if (!again) this.toast(T('Tutoriel reporté : on te le reproposera après ta première course (ou Réglages, Partie).'), 3600); } };
     this.storyOpen = true; $('story').classList.add('on');
   },
   hideTitle() { this.titleOpen = false; $('title').classList.remove('on'); this.syncMenu(); },

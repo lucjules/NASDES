@@ -83,14 +83,15 @@ async function run(br, J) {
       heat: () => p.heat > 108,
       qGap: (it) => gapTruth(it), gapLap: (it) => gapTruth(it),
       qTyres: (it) => Math.abs(it.fact.w - (p.tire || 0)) < 0.02, qDmg: (it) => Math.abs(it.fact.dmg - (p.dmg || 0)) < 1,
-      qWeather: (it) => { const P = Weather.plan, rt = it.fact.rt; const said = it.text; return Weather.rain > 0.08 ? /pleut|raining/.test(said) : P.rainAt > rt ? /(Pluie attendue|Rain expected|Pas de pluie|No rain)/.test(said) : !/(Pluie attendue|Rain expected)/.test(said); },
+      qWeather: (it) => { const P = Weather.fc(), rt = it.fact.rt; const said = it.text; return Weather.rain > 0.08 ? /pleut|raining/.test(said) : P.rainAt > rt ? /(Pluie attendue|Rain expected|Pas de pluie|No rain)/.test(said) : !/(Pluie attendue|Rain expected)/.test(said); },
       qPlan: (it) => { const P = Radio.plan; return !P || !P.laps.length ? it.fact.lap == null : it.fact.lap === P.laps[0]; },
       qMate: (it) => it.fact.idx === -1 ? G.mode !== 'career' : true
     };
     function gapTruth(it) {
       const o = G.order, a = p.rank > 1 ? o[p.rank - 2] : null, b = o[p.rank] || null;
       if ((a ? a.idx : -1) !== it.fact.a) return false;
-      const chk = (car, said, front) => { if (!car) return true; const g0 = front ? realGap(p, car) : realGap(car, p); if (g0 == null) return true; const g = Math.max(0, g0); rep.gapErr.push(+(said - g).toFixed(2)); return Math.abs(said - g) <= Math.max(0.8, 0.3 * g); };
+      const chk = (car, said, front) => { if (!car || car.pit) return true;          // arrêtée aux stands : son temps de passage ne dit plus l'écart
+        const g0 = front ? realGap(p, car) : realGap(car, p); if (g0 == null) return true; const g = Math.max(0, g0); rep.gapErr.push(+(said - g).toFixed(2)); return Math.abs(said - g) <= Math.max(0.8, 0.3 * g); };
       return chk(a, it.fact.ga, true) && (!b || b.gone || chk(b, it.fact.gb, false));
     }
     Chatter.audit = (it) => {

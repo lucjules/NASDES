@@ -168,6 +168,7 @@ const G = {
     { n: 'tribunes', c: A + 'tribunes.js', t: 720, d: 300, r: 1 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600, d: 438 },
     { n: 'mecanos', c: H + 'mecanos.js', t: 600, d: 360, r: 1 },
+    { n: 'paddock', c: H + 'paddock.js', t: 240, d: 60, r: 1 },
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
     { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
@@ -195,6 +196,7 @@ const G = {
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
     { n: 'versions', c: H + 'versions.js', t: 600, d: 90, r: 2 },
+    { n: 'ciel', c: H + 'ciel.js', t: 300, d: 40, r: 2 },
     { n: 'salles-1', c: H + 'salles.js --only=soiree,enligne,halle,cinema', t: 600, d: 200, r: 1 }, { n: 'salles-2', c: H + 'salles.js --only=etages,parking,usine', t: 900, d: 260, r: 1 }, { n: 'salles-3', c: H + 'salles.js --only=serre,hangar', t: 600, d: 90, r: 1 },
     { n: 'route-1', c: H + 'route.js --part=1/2', t: 400, d: 65, r: 1 },
     { n: 'route-2', c: H + 'route.js --part=2/2', t: 400, d: 81, r: 1 },
@@ -254,6 +256,7 @@ const TABLE = [
   [/05-car|05b-mech|10-ai|audio2|zzd-radio|schema|tele|classement|flashback|15-game|07-pit/, ['enchainements']],
   [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne', 'qualifs-en-ligne']],
   [/versions|miroir|03-track|circuits|tracks|10-ai|12-save/, ['versions']],
+  [/ciel|04b-phys|15l-ambiance/, ['ciel']],
   [/salles|etages|serre|soiree|comptoir|03-track|matieres|r-tracks3/, ['salles']], [/hiver|soiree|epreuves|recit|acte1/, ['hiver']],
   [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|strategie|assist/, ['tenir']], [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|10-ai|10b-ligne/, ['batterie-fe']],
   [/05-car|cats2|15n-race|physique2/, ['piste-gp']],
@@ -269,6 +272,7 @@ const TABLE = [
   [/public|tribunes|pitlife|figures|proches|07-pit|03b-pits/, ['public']],
   [/06[ghij]-|^perso|tools.perso/, ['perso']], [/06[ghijk]-|^perso|tools.perso|05[tuvx]|05va|05c-bodies|05s-modeles|05ze|15q-custom|15l-ambiance/, ['pilotes']],
   [/06[cefghijl]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
+  [/06[flm]-|accueil|quick|parcours|15h-menus/, ['paddock']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/04g-barriers|03-track|05h-tracks3/, ['effets', 'chevauchements']],          // dégagements : le bac à gravier doit rester là où le banc des effets le cherche
   [/sound|audio|moteurs|05s-modeles/, ['son']],

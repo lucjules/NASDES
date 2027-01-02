@@ -265,7 +265,7 @@ const Moteurs = (() => {
     function run(s) {
       const t = ctx.currentTime, C = CRISSE[s.kind] || CRISSE.stock, sp = clamp(s.v / 14, 0, 1), on = s.air ? 0 : 1, tar = s.surf <= 1 && !s.dirt ? on : 0, dry = 1 - clamp(s.wet * 1.25, 0, 1), dm = 1 - 0.35 * s.damp, low = 1 - 0.12 * clamp(s.v / 80, 0, 1), pan = Miroir.s * clamp(-(s.side || 0) / 6, -0.45, 0.45);
       /* de la limite d'adhérence (l'avant commence à chanter) à la glissade (l'arrière hurle), plus le patinage au départ et les freinages à la limite */
-      const sl = Math.pow(clamp((s.beta - C[2]) / (C[3] - C[2]), 0, 1), 0.6), sing = Math.pow(clamp(((s.tx || 0) - 0.45) / 0.6, 0, 1), 1.3) * (s.front ? 0.6 : 0.42), lock = clamp((s.brk - 0.86) / 0.14, 0, 1) * clamp(s.v / 30, 0, 1) * (s.lock ? 0.26 + 0.6 * s.lock : 0.26);
+      const sl = Math.pow(clamp((s.beta - C[2]) / (C[3] - C[2]), 0, 1), 0.6), sing = Math.pow(clamp(((s.tx || 0) - 0.42) / 0.6, 0, 1), 1.1) * (s.front ? 0.75 : 0.6), lock = clamp((s.brk - 0.86) / 0.14, 0, 1) * clamp(s.v / 30, 0, 1) * (s.lock ? 0.26 + 0.6 * s.lock : 0.26);
       const kf = clamp(Math.max(sing, lock, sl * 0.35), 0, 1) * sp * tar, kr = clamp(Math.max(sl, s.spin * 0.8), 0, 1) * sp * tar;
       av.run(kf, C[0] * (0.7 + 0.14 * kf) * low, C[1] * 0.7, C[4] * dm * 0.34, dry, pan);
       const tear = s.dirt && on ? sl * sp * 0.3 : 0; ar.run(Math.max(kr, tear), C[0] * (tear ? 0.4 : 0.84 + 0.2 * kr) * low, tear ? 0 : C[1], C[4] * dm * 0.41, dry, pan);
