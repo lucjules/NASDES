@@ -652,7 +652,7 @@ const Game = {
       R.flagT += dt; R.clearT = blocking ? 0 : R.clearT + dt;
       const cMin = CFG.race.cautionMin * (R.cwhy === 'stage' ? 0.5 : R.cwhy === 'crash' ? clamp(R.laps / 30, 0.45, 1) : 1);          // course courte : neutralisation plus courte (une neutralisation de 35 s minimum mangeait un tour sur dix)
       const pitWait = R._frozen && R.cphase === 'pace' && this.time < (R._pitAllAt || 0) + 4;          // neutralisation US : la relance attend l'ouverture des stands à tous (+ marge pour rentrer)
-      if (((R.flagT > cMin && R.clearT > 8) && !pitWait) || R.flagT > CFG.race.cautionMax) { if (R.cphase === 'pace') Rules.beginRestart(this); else if (!R.cphase) this.clearYellow(); }
+      if (((R.flagT > cMin && R.clearT > 8) && !pitWait) || R.flagT > CFG.race.cautionMax) { if (R.cphase === 'pace') { if (!R.finishCount) Rules.beginRestart(this); } else if (!R.cphase) this.clearYellow(); }          // le vainqueur est passé : la course finit derrière la voiture de sécurité, sans relance annoncée après l'arrivée
     }
     const p = this.player;
     if (p.out && !Duo.on && R.state === 'green' && (p.stillT > 2 || p.outT > 4) && !Flashback.offerOut()) this.onPlayerOut();          // voiture hors course : un flashback est proposé d'abord (15zzl-flashback.js)
