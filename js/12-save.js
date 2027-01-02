@@ -183,8 +183,8 @@ const Save = (() => {
   function sanMeta(m) {                // commun à tout le jeu : trophées, médailles, compteurs, livrée, catégories débloquées
     const o = metaDefaults(); if (!m || typeof m !== 'object') return o;
     if (m.ach && typeof m.ach === 'object') for (const a of ACH) if (m.ach[a.id]) o.ach[a.id] = 1;
-    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 1200)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,28}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
-    if (m.medalCfg && typeof m.medalCfg === 'object') for (const k of Object.keys(m.medalCfg).slice(0, 1200)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,28}$/.test(k) && typeof m.medalCfg[k] === 'string' && /^[a-z0-9 ]{1,40}$/.test(m.medalCfg[k])) o.medalCfg[k] = m.medalCfg[k];          /* C26 v3 : réglages de la médaille gardée */          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
+    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
+    if (m.medalCfg && typeof m.medalCfg === 'object') for (const k of Object.keys(m.medalCfg).slice(0, 4000)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,44}$/.test(k) && typeof m.medalCfg[k] === 'string' && /^[a-z0-9 ]{1,40}$/.test(m.medalCfg[k])) o.medalCfg[k] = m.medalCfg[k];          /* C26 v3 : réglages de la médaille gardée */          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24);
       o.paint.pat = int(m.paint.pat, 0, LIVERY.PATTERNS.length - 1, 1); o.paint.bc = int(m.paint.bc, -1, 0xffffff, -1); o.paint.ac = int(m.paint.ac, -1, 0xffffff, -1); o.paint.font = int(m.paint.font, 0, LIVERY.FONTS.length - 1, 0);
@@ -197,6 +197,7 @@ const Save = (() => {
     if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
     if (typeof Ecuries !== 'undefined') o.teams = Ecuries.san(m.teams);          // audit 8 (lot G) : écuries renommées et repeintes
+    if (m.mir && typeof m.mir === 'object') { o.mir = {}; for (const k in m.mir) if (/^[a-z0-9]{2,20}$/.test(k) && TRACKS[k]) o.mir[k] = 1; }          // miroirs gagnés, circuit par circuit (05se-versions.js)
     o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = int(m.tuto, 0, 2, 0); if (m.cmd) o.cmd = int(m.cmd, 1, 2, 1);
     o.sflags = {}; if (m.sflags && typeof m.sflags === 'object') for (const k of Object.keys(m.sflags).slice(0, 120)) if (/^[a-z0-9_]{2,20}$/.test(k) && m.sflags[k]) o.sflags[k] = 1;          // trophées d'histoire (lot 6)
     if (m.cs && typeof m.cs === 'object') for (const k of Object.keys(m.cs).slice(0, 40)) { const s = m.cs[k]; if (!/^[a-z]{2,8}$/.test(k) || !s || typeof s !== 'object') continue; o.cs[k] = { races: int(s.races, 0, 1e6, 0), wins: int(s.wins, 0, 1e6, 0), podiums: int(s.podiums, 0, 1e6, 0), natWins: int(s.natWins, 0, 1e6, 0), roadWins: int(s.roadWins, 0, 1e6, 0), best: int(s.best, 1, 99, 99), titles: [0, 1, 2].map((i) => int(Array.isArray(s.titles) ? s.titles[i] : 0, 0, 999, 0)) }; }
@@ -244,6 +245,7 @@ const Save = (() => {
   function sanQCfg(d) {
     const o = QUICK_DEF(); if (!d || typeof d !== 'object') return o;
     if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === d.cat)) o.cat = d.cat; if (typeof d.track === 'string' && TRACKS[d.track]) o.track = d.track;
+    if (Versions.IDS.includes(d.ver) && d.ver) o.ver = d.ver;          // version du circuit (05se-versions.js), seulement si choisie
     o.laps = int(d.laps, 0, OPT_MAX.laps, 1); o.skill = int(d.skill, 0, 100, 50); o.start = int(d.start, 0, 40, 0); o.field = int(d.field, 0, 40, 0); o.weather = int(d.weather, 0, OPT_MAX.weather, 0);
     o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = int(d.phys, 0, 2, 0); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'full';
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
@@ -260,7 +262,7 @@ const Save = (() => {
     if (!d || typeof d !== 'object') return o;
     sanGarage(o, d); o.last = sanQCfg(d.last);
     if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => ({ name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }));
-    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 40)) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,14}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
+    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 40)) { const r = d.tt[k]; if (!/^[a-z]{2,8}\d{0,2}:[a-z0-9_]{3,32}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
     if (d.mem && typeof d.mem === 'object') { const m = {}; for (let id = 1; id < 64; id++) { const v = num(d.mem[id], 0, 10, 0); if (v > 0) m[id] = v; } if (Object.keys(m).length) o.mem = m; }          // rancunes de course rapide (Humeur, 10-ai.js)
     if (typeof ghSan === 'function') o.gh = ghSan(d.gh);          // fantômes reçus par code (15w-modes3.js)
     return o;

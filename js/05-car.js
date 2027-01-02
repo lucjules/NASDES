@@ -11,7 +11,7 @@ const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas
     const cx = (n % 10) * cell + cell / 2, cy = Math.floor(n / 10) * cell + cell / 2 + 3;
     g.strokeText(String(n), cx, cy); g.fillText(String(n), cx, cy);
   }
-  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
+  return Miroir.suivi(c, AnisoTex.add(srgbTex(new THREE.CanvasTexture(c))), 10);
 })();
 /* numéros, logos et autocollants : éclairés comme la peinture qui les porte. Avant : une matière sans lumière, ils brillaient la nuit et à l'ombre
    off : qui passe devant l'autre (logo -2, autocollant -3, numéro -4) */

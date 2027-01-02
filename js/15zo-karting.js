@@ -117,7 +117,7 @@ const KartDecor = (() => {
     return (x, z) => { const q = Track.project(x, z, {}); if (q.lat < l0 || q.lat > l1) return false; const u = Track.wrapDelta(q.s, s0); return u >= 0 && u <= s1 - s0; };
   }
   function build(B, S) {
-    const LV = S.level == null ? 2 : S.level, M = S.M, d = Track.def, sp = SPOT[d.id] || DEF, E = Track.wallLat - 0.5, f = {}, rnd = (i, k) => hash2(i, k);
+    const LV = S.level == null ? 2 : S.level, M = S.M, d = Track.def, sp = SPOT[Track.lieuId] || DEF, E = Track.wallLat - 0.5, f = {}, rnd = (i, k) => hash2(i, k);
     const put = (g, x, y, z, sx, sy, sz, rot, col) => { Qa.setFromAxisAngle(Ya, rot || 0); M.compose(Pa.set(x, y, z), Qa, Sa.set(sx, sy, sz)); B.addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
     const put3 = (g, x, y, z, sx, sy, sz, rx, ry, rz, col) => { Qa.setFromEuler(Ea.set(rx, ry, rz, 'YXZ')); M.compose(Pa.set(x, y, z), Qa, Sa.set(sx, sy, sz)); B.addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
     const at = (s, lat) => { Track.frame(s, f); return [f.x + f.lx * lat, f.z + f.lz * lat, Math.atan2(f.lx, f.lz)]; };          // [x, z, angle : z local = en travers de la piste]
@@ -136,7 +136,7 @@ const KartDecor = (() => {
       for (const p of posts) put(C6, p[0], 0.55, p[1], 0.06, 1.1, 0.06, 0, STEEL);
       for (let k = 0; k + 1 < posts.length; k++) { beam(posts[k], posts[k + 1], 1.08, 0.05, 0.05, STEEL); if (LV >= 1) beam(posts[k], posts[k + 1], 0.6, 0.04, 0.04, STEEL); }
       if (LV >= 1) { const fill = [0, 0.35, 0.55, 0.75][LV]; let k = 0;
-        for (let s = sp.rail[0] + 0.6; s < sp.rail[1]; s += 0.9, k++) { if (rnd(k, 13) > fill) continue; const p = at(s, lat - 0.55 - rnd(k, 15) * 0.5); person(p[0], p[1], p[2], k + 100 * d.id.length, rnd(k, 17) < 0.2 ? 1.25 : 1.6 + rnd(k, 19) * 0.25); } } }
+        for (let s = sp.rail[0] + 0.6; s < sp.rail[1]; s += 0.9, k++) { if (rnd(k, 13) > fill) continue; const p = at(s, lat - 0.55 - rnd(k, 15) * 0.5); person(p[0], p[1], p[2], k + 100 * Track.lieuId.length, rnd(k, 17) < 0.2 ? 1.25 : 1.6 + rnd(k, 19) * 0.25); } } }
     // --- fanions : mâts derrière le mur, guirlandes entre leurs sommets
     if (LV >= 1) { const lat = E - 1.2, H = 4.2, tops = [];
       for (let s = sp.pen[0]; s <= sp.pen[1]; s += 15) { const p = at(s, lat); tops.push(p); put(C6, p[0], H / 2, p[1], 0.09, H, 0.09, 0, WH); }
@@ -148,7 +148,7 @@ const KartDecor = (() => {
           const p0 = [a[0] + (b[0] - a[0]) * u0, a[1] + (b[1] - a[1]) * u0], p1 = [a[0] + (b[0] - a[0]) * u1, a[1] + (b[1] - a[1]) * u1], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
           put3(BOX, (p0[0] + p1[0]) / 2, (y0 + y1) / 2, (p0[1] + p1[1]) / 2, 0.015, 0.015, Math.hypot(L, y1 - y0), -Math.atan2(y1 - y0, L), Math.atan2(p1[0] - p0[0], p1[1] - p0[1]), 0, DK); } } }
     // --- tableau des temps : deux pieds, un panneau noir, des lignes de diodes (positions, numéros, écarts)
-    { const big = d.id === 'kart6' ? 1.4 : 1, p = at(sp.tower, E - 7 * big), r = p[2], W = 3.2 * big, Hh = 3.8 * big, y0 = 3.2 * big, ox = Math.sin(r + Math.PI / 2), oz = Math.cos(r + Math.PI / 2), nx = Math.sin(r), nz = Math.cos(r);
+    { const big = Track.lieuId === 'kart6' ? 1.4 : 1, p = at(sp.tower, E - 7 * big), r = p[2], W = 3.2 * big, Hh = 3.8 * big, y0 = 3.2 * big, ox = Math.sin(r + Math.PI / 2), oz = Math.cos(r + Math.PI / 2), nx = Math.sin(r), nz = Math.cos(r);
       for (const e of [-1, 1]) put(BOX, p[0] + nx * e * W * 0.4, y0 / 2, p[1] + nz * e * W * 0.4, 0.22, y0, 0.22, r, C(0x6b7280));
       put(BOX, p[0], y0 + Hh / 2, p[1], W, Hh, 0.3, r + Math.PI / 2, DK);
       put(BOX, p[0], y0 + Hh + 0.3, p[1], W, 0.5, 0.32, r + Math.PI / 2, C(0xd62839));

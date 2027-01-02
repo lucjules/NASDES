@@ -29,7 +29,7 @@ const Tenues = (() => {
   const wrapB = (f) => { f(0); f(-S); f(S); };
   /* emmanchures : le haut de la manche et le bord du buste prennent la même teinte, la couture ne fait pas de dents */
   const arms = (g, c, edge) => { for (const x of [47, 465, 47 + S]) { g.beginPath(); g.ellipse(x, 84, 92, 74, 0, 0, 7); g.fillStyle = hx(c); g.fill(); if (edge != null) { g.strokeStyle = hx(edge); g.lineWidth = 7; g.stroke(); } } };
-  const text = (g, s, x, y, h, c, max, font) => { g.save(); g.fillStyle = hx(c); g.font = '900 ' + h + 'px ' + (font || '"Barlow Condensed","Arial Narrow",Arial,sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(s).width * 1.45; g.translate(x, y); g.scale(1.45 * Math.min(1, max / w), 1); g.fillText(s, 0, 0); g.restore(); };
+  const text = (g, s, x, y, h, c, max, font) => { g.save(); g.fillStyle = hx(c); g.font = '900 ' + h + 'px ' + (font || '"Barlow Condensed","Arial Narrow",Arial,sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(s).width * 1.45; g.translate(x, y); g.scale(Miroir.t * 1.45 * Math.min(1, max / w), 1); g.fillText(s, 0, 0); g.restore(); };
   const logo = (g, k, x, y, w, h, cut) => { if (k != null && k >= 0) Marques.draw(g, k % Marques.N, x - w / 2, y - h / 2, w, h, !!cut); };
   const zip = (g, y0, y1) => { R(g, 0x202228, FR - 5, y0, 10, y1 - y0); L(g, [[FR, y0], [FR, y1]], '#b9bec8', 2.6, [2, 2]); R(g, 0xd5d9e0, FR - 3, y0 + 8, 6, 14); };
   const pocket = (g, x, y, w, h, c) => { R(g, sh(c, 0.93), x, y, w, h); R(g, sh(c, 0.84), x, y, w, 13); L(g, [[x, y], [x, y + h], [x + w, y + h], [x + w, y], [x, y]], SEW, 1.8); L(g, [[x, y + 13], [x + w, y + 13]], SEW, 1.6); };
@@ -97,15 +97,17 @@ const Tenues = (() => {
   }
   /* harnais d'un pilote assis : deux sangles, la ceinture et sa boucle, peintes sur la tenue (q.harnais : couleur) */
   function harness(g, q) { const c = far(q.c1, q.harnais); for (const s of [-1, 1]) { const P = [[FR + s * 58, 0], [FR + s * 46, 150], [FR + s * 20, 284]]; L(g, P, 'rgba(0,0,0,.35)', 34); L(g, P, c, 28); L(g, P, 'rgba(255,255,255,.14)', 20, [3, 5]); R(g, 0xb9bec8, FR + s * 48 - 17, 120, 34, 16); } R(g, c, FR - 190, 284, 380, 26); L(g, [[FR - 190, 311], [FR + 190, 311]], 'rgba(0,0,0,.35)', 3); L(g, [[FR, 300], [FR, 420]], c, 22); g.fillStyle = '#c9ced6'; g.beginPath(); g.arc(FR, 296, 22, 0, 7); g.fill(); g.fillStyle = '#c4161f'; g.beginPath(); g.arc(FR, 296, 9, 0, 7); g.fill(); }
-  function paint(T, res) {
-    const c = document.createElement('canvas'); c.width = c.height = res; const g = c.getContext('2d'); g.scale(res / S, res / S); g.imageSmoothingQuality = 'high'; (PAINT[T.type] || suit)(g, T.q); if (T.q.harnais != null) harness(g, T.q); if (T.gants) gloves(g, T.q.gants, T.q.gants2 == null ? far(T.q.gants, T.q.c2) : T.q.gants2); shoes(g, T.q.pieds == null ? 0x1a1b1f : T.q.pieds, T.q.semelle); if (T.q.sale) dirt(g, T.q.sale); return c;
+  function paint(T, res, toile) {
+    const c = toile || document.createElement('canvas'); c.width = c.height = res; const g = c.getContext('2d'); g.scale(res / S, res / S); g.imageSmoothingQuality = 'high'; (PAINT[T.type] || suit)(g, T.q); if (T.q.harnais != null) harness(g, T.q); if (T.gants) gloves(g, T.q.gants, T.q.gants2 == null ? far(T.q.gants, T.q.c2) : T.q.gants2); shoes(g, T.q.pieds == null ? 0x1a1b1f : T.q.pieds, T.q.semelle); if (T.q.sale) dirt(g, T.q.sale); return c;
   }
   /* une matière par tenue, partagée ; les plus anciennes sont rendues quand il y en a trop */
   const MAT = new Map(), MAX = 36;
   function material(T, fin, res) {
     const k = (fin ? 'f' : 's') + T.key; let m = MAT.get(k); if (m) { MAT.delete(k); MAT.set(k, m); return m; }
-    const t = new THREE.CanvasTexture(paint(T, res || (fin ? 1024 : 512))); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m = Perso.mat({ map: t, side: THREE.DoubleSide, normalMap: fin ? Perso.tex('plis') : null, normalScale: new THREE.Vector2(0.9, 0.9) }, 0.82); MAT.set(k, m); if (MAT.size > MAX) { const [o, q] = MAT.entries().next().value; MAT.delete(o); q.map.dispose(); q.dispose(); } return m;
+    const t = new THREE.CanvasTexture(paint(T, res || (fin ? 1024 : 512))); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m = Perso.mat({ map: t, side: THREE.DoubleSide, normalMap: fin ? Perso.tex('plis') : null, normalScale: new THREE.Vector2(0.9, 0.9) }, 0.82); m.userData.tenue = T; MAT.set(k, m); if (MAT.size > MAX) { const [o, q] = MAT.entries().next().value; MAT.delete(o); q.map.dispose(); q.dispose(); } return m;
   }
+  /* image retournée (02c-miroir.js) : noms et logos sont réécrits dans l'autre sens, sur les mêmes toiles */
+  Miroir.change(() => { for (const m of MAT.values()) { paint(m.userData.tenue, m.map.image.width, m.map.image); m.map.needsUpdate = true; } });
   return { of, material, paint, TYPES, PAINT, far, sh, lum, hx };
 })();
 

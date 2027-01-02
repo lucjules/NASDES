@@ -5,6 +5,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
   touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage{position:fixed;top:0;left:0;right:0;bottom:0}
 #stage canvas{display:block;width:100%;height:100%}
+/* version en miroir : seule l’image de la course est retournée (js/02c-miroir.js) */
+body.miroir #stage canvas{transform:scaleX(-1)}
 
 /* ---- HUD ---- */
 #hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;

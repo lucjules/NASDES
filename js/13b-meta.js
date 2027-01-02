@@ -139,7 +139,7 @@ const Meta = (() => {
     let m = 1;
     if (G && G.mode === 'career' && ai.car && Patron.on(G.career) && ai.car.id === mateOf(G.career)) m *= Patron.paceK(G.career);          // audit 8 (lot G) : moral de ton coéquipier (±1 %)
     if (ai.trait === 'rain' && Weather.wet > 0.2) m += 0.03;
-    else if (ai.trait === 'oval' && (Track.id === 'short' || Track.id === 'super')) m += 0.015;
+    else if (ai.trait === 'oval' && (Track.lieuId === 'short' || Track.lieuId === 'super')) m += 0.015;
     else if (ai.trait === 'fin' && G && G.race.laps > 2) { const car = ai.car; if (car && car.lapNo > G.race.laps * 0.8) m += 0.015; }
     return m;
   }

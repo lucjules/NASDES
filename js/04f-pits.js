@@ -108,7 +108,7 @@ function makePitSignTexture(kmh) {
   g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '900 24px "Arial Black",Impact,Arial,sans-serif'; g.fillText(T('STANDS'), 128, 30);
   g.font = '900 78px "Arial Black",Impact,Arial,sans-serif'; g.fillText(String(Math.round(kmh)), 128, 88);
-  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
+  return Miroir.suivi(c, AnisoTex.add(srgbTex(new THREE.CanvasTexture(c))));
 }
 
 /* empreinte des stands (dalle, matériel, bâtiments) : le décor commun et celui du lieu n'y posent rien */

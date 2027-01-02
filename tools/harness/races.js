@@ -12,6 +12,8 @@ const [PI, PN] = arg('part', '1/1').split('/').map(Number);          // --part=2
   const br = await L.browser(), storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, phys } }) };
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage });
   const jobs = await page.evaluate(([only, tracks]) => { const out = []; for (const d of NASDES.DISCIPLINES) { if (only && !only.split(',').includes(d.id)) continue; for (const t of d.tracks) if (NASDES.TRACKS[t] && (!tracks || tracks.split(',').includes(t))) out.push([d.id, t]); } return out; }, [only, tracks]);
+  const ver = arg('ver', ''), une = process.argv.includes('--une'), vus = new Set();          // --ver=inv|mir|invmir : ces circuits à l'envers, en miroir (05se-versions.js) ; --une : une seule discipline par circuit
+  for (let i = 0; i < jobs.length; i++) { const t = jobs[i][1]; if (une && vus.has(t)) { jobs.splice(i--, 1); continue; } vus.add(t); if (ver) jobs[i][1] = t + '_' + ver; }
   const res = []; let n = 0;
   outer: for (let s = 1; s <= seeds; s++) for (const [disc, tid] of jobs) {
     if (n++ >= max) break outer;

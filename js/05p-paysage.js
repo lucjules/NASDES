@@ -138,7 +138,7 @@ const Paysage = (() => {
           V.fromBufferAttribute(P, a).applyMatrix4(o.matrixWorld); V2.fromBufferAttribute(P, b).applyMatrix4(o.matrixWorld); V3.fromBufferAttribute(P, c).applyMatrix4(o.matrixWorld); tri(V.x, V.z, V2.x, V2.z, V3.x, V3.z); }
       }); }
     /* eau et reliefs : lac de l'infield, mer, rivière de la gorge, montagnes du fond */
-    const lake = !(d.id === 'roval' || d.noLake || d.id === 'road'), lr = clamp(Track.R1 * 0.3, 22, 60);
+    const lake = !(Track.lieuId === 'roval' || d.noLake || Track.lieuId === 'road'), lr = clamp(Track.R1 * 0.3, 22, 60);
     let seaN = null; if (d.theme === 'sea') { const f0 = Track.frame(0, {}), dd = shoreDist(f0, 70); seaN = { x: f0.x - f0.lx * dd, z: f0.z - f0.lz * dd, nx: -f0.lx, nz: -f0.lz }; }
     const pitZ = typeof pitFootprint === 'function' ? pitFootprint() : null, eau = Decors.masque();
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {

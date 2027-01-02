@@ -50,7 +50,7 @@ function buildScenery(B, S, parent) {
     const id = (h * 1000) | 0, sp = TS === 'snow' ? 6 : [2, 2, hash2(id, 5) < 0.5 ? 0 : 1, 3, 4, 5][Math.floor(hash2(id, 7) * 6)], j = 0.86 + hash2(id, 11) * 0.26, yel = hash2(id, 13) * 0.1, g0 = sp === 4 ? LIGHT : GREENS[(h * 977 | 0) % GREENS.length];
     Arbres.add(x, z, sp, sc * [9, 8.6, 10, 12, 8.4, 2.1, 10][sp], Arbres.tint(sp, [g0[0] * j + yel * 0.6, g0[1] * j + yel * 0.3, g0[2] * j]));
   }
-  const lr = clamp(Track.R1 * 0.3, 22, 60), noLake = Track.def.id === 'roval', pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2;
+  const lr = clamp(Track.R1 * 0.3, 22, 60), noLake = Track.lieuId === 'roval', pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2;
   const nearPit = (s, m) => Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + m;
   for (let i = 0; i < N; i += 2) {
     const s = i * ds, tiers = standTiers(s), r = hash2(i, 41), sc = 0.8 + hash2(i, 43) * 0.7;

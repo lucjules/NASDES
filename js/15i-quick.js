@@ -268,7 +268,7 @@ Object.assign(Game, {
     if (K && Epoques.hall(q.track) && !Epoques.list(q.cat).some((x) => x.indoor)) return '<div class="qmdl qmera"><span>' + escH(T(e.name)) + '<small>' + T('Le kart de la salle') + '</small></span></div>';          // en salle, on prend le kart qu'on te donne
     return '<div class="qmdl qmera"><div class="qsb" data-q="eram:-1" role="button" aria-label="' + T(K ? 'Kart précédent' : 'Époque précédente') + '">' + QARR[0] + '</div><span data-q="view:era" role="button">' + escH(T(e.name)) + '<small>' + T(K ? 'Tous les karts' : 'Toutes les époques') + '</small></span><div class="qsb" data-q="eram:1" role="button" aria-label="' + T(K ? 'Kart suivant' : 'Époque suivante') + '">' + QARR[1] + '</div></div>';
   },
-  qKey: (q) => (Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era, q.track) : q.cat) + ':' + q.track,          // clé du record au contre-la-montre
+  qKey: (q) => (Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era, q.track) : q.cat) + ':' + Versions.key(q),          // clé du record au contre-la-montre
   /* le modèle de voiture, dans les catégories qui en ont plusieurs (05s-modeles.js) : à choisir, sauf si l'on court pour une écurie */
   qModel(q) {
     const kind = DISC[CAT[q.cat].disc].body || 'stock', i = this.qModelAt(q); if (Modeles.choices(kind) < 2) return '';
@@ -381,7 +381,7 @@ Object.assign(Game, {
     if (tab === 'elim') { this.elimGo(); return; }
     if (tab === 'duel') { this.duelGo(); return; }
     if (tab === 'duo') { Duo.start(this, q.track, k.disc, q.duoAi, q.duoN || 2); return; }
-    if (tab === 'tt') { this.startTT(q.track, k.disc, this.qKey(q)); return; }          // départ commun avec le chrono de la semaine (15w-modes3.js)
+    if (tab === 'tt') { this.startTT(Versions.key(q), k.disc, this.qKey(q)); return; }          // départ commun avec le chrono de la semaine (15w-modes3.js)
     this.endSpecial(); this.setMode('quick'); this.trackOverride = null; this.raceDiscId = null;
     this.startRace(); this.race.state = 'menu'; this.beginRace();
   },
@@ -390,6 +390,8 @@ Object.assign(Game, {
     this.endSpecial(); this.special = { id: 'ta', track, disc, gk, week: week == null ? null : week, era: gk.split(':')[0] }; this.setMode('quick'); this.trackOverride = track; this.raceDiscId = disc; this.hideTitle(); this._ghBeat = 0;
     this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; Ghost.begin(this, gk);
   },
+  /* première victoire sur un circuit : son miroir s'ouvre (05se-versions.js) */
+  ouvreMiroir() { if (!Versions.victoire(Track.def)) return; this.persist(); const n = T(TRACKS[Track.lieuId].name); setTimeout(() => this.toast(T('Miroir gagné : {t}. Choisis-le dans Course rapide.', { t: n }), 4200), 1500); },
   /* ---------- fin de course ---------- */
   settleQuick() {
     if (this.qm && this.qm.id === 'duel') { this.duelSettle(); return; }          // duels : ni victoires ni podiums comptés pour une course à deux
@@ -403,6 +405,7 @@ Object.assign(Game, {
     if (!assisted && rank === 1 && st.wins >= 3 && (o.assist >= 2 || o.brakeA >= 2 || o.autogas) && !o.aidHint) { o.aidHint = 1; setTimeout(() => this.toast(T('Trois victoires comptées : essaie de baisser une aide dans Réglages, tu es prêt.'), 5200), 800); }          /* C36 : retrait progressif proposé, jamais imposé */          /* drapeau assisté distinct de l'abandon (C38) */ this.persist(); }
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
+    if (!nul && rank === 1 && this.fieldN > 1 && !this.netRun) this.ouvreMiroir();
     if (KartFun.active() && !nul) this.funSettle(); if (Soiree.now()) this.soirSettle();
   },
   /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */

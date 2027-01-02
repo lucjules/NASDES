@@ -42,7 +42,7 @@ const Depart = (() => {
       const h = w / 8; for (const e of [-1, 1]) put(BOX, a + e * w * 0.36, lat - 0.2, (y0 + h / 2) / 2, 0.24, y0 + h / 2, 0.24, GREY);
       put(BOX, a, lat - 0.05, y0, w + 0.4, h + 0.4, 0.16, DARK); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tex()), p = at(a, lat + 0.06); m.position.set(p[0], y0, p[1]); m.rotation.y = yaw; parent.add(m); };
     if (kind === 'grand') {          // quatre portiques en dur, un par circuit (tiré de son nom) et à ses couleurs. Avant : le même partout
-      const ST = trackStyle(), ACC = rgb(ST.inner[1]), CLAIR = rgb(ST.wall), v = ([...String(Track.id)].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5) >>> 3) % 4, wb = Math.min(span, 2 * (HW + 4));
+      const ST = trackStyle(), ACC = rgb(ST.inner[1]), CLAIR = rgb(ST.wall), v = ([...String(Track.lieuId)].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5) >>> 3) % 4, wb = Math.min(span, 2 * (HW + 4));
       const feux = (y) => { for (const e of [-3, 3]) put(BOX, -0.9, e, y + 1, 0.18, 0.6, 0.18, GREY); lights(0, y, 0, 5, 1.35, 0.3); };
       if (v === 0) {          // poutre pleine et passerelle technique
         for (const lat of [lo, li]) { put(BOX, 0, lat, 4.25, 1.0, 8.5, 0.8, STEEL); if (LV >= 1) put(BOX, 0, lat, 0.35, 1.5, 0.7, 1.1, GREY); }

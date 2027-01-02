@@ -252,7 +252,7 @@ const MFD = (() => {
     } else if (key === 'radio') {
       h += Radio.info(G);
     } else {
-      const ty = typeof HudX !== 'undefined' && HudX.tyres ? HudX.tyres(c) : [];
+      const ty = typeof HudX !== 'undefined' && HudX.tyres ? Miroir.gd(HudX.tyres(c)) : [];
       h += '<div class="mcarr"><canvas class="mcar"></canvas><div><div class="ms">' + T('PNEUS (USURE)') + ' · ' + compName(c.comp) + ' · ' + ((n) => T(n > 1 ? '{n} tours' : '{n} tour', { n }))(Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastTyreLap > -90 ? c.lastTyreLap : 1))) + (c.S ? ' · ' + T('pression {p}', { p: sg(c.S.press | 0) }) : '') + '</div><div class="mt">';
       for (const [n, w, temp] of ty) h += '<div class="' + (w > 0.75 ? 'warn' : '') + '"><small>' + T(n) + '</small><b>' + pct(w) + '</b><em>' + (Phys.temp ? Math.round(temp) + '°' : '') + '</em></div>';
       h += '</div>' + (Phys.temp ? line(T('Cœur des pneus'), Math.round(c.tt || 0) + ' °C · ' + T('idéal {t} °C', { t: (COMP[c.comp] || COMP[1]).topt })) : '');
@@ -265,7 +265,7 @@ const MFD = (() => {
         if (v < 5 && !gone && k !== 'fw' && k !== 'rw' && k !== 'eng') continue;
         h += line(T(pieceName(c, k)), gone ? T('perdu') : dm(v), v > 25 || gone ? 'warn' : '');
       }
-      h += line(T('Suspension, alignement'), Math.abs(c.pull || 0) < 0.02 ? T('alignée') : T(c.pull > 0 ? 'tire à gauche' : 'tire à droite'), Math.abs(c.pull || 0) >= 0.02 ? 'warn' : '');
+      h += line(T('Suspension, alignement'), Math.abs(c.pull || 0) < 0.02 ? T('alignée') : T(c.pull * Miroir.s > 0 ? 'tire à gauche' : 'tire à droite'), Math.abs(c.pull || 0) >= 0.02 ? 'warn' : '');
       if (c.flat) h += line(T('Crevaison'), T('OUI'), 'warn');
       if (Phys.sim || c.eng === 2) h += line(T('Moteur'), Math.round(c.heat || 88) + ' °C' + ((c.grille || 0) > 0.05 ? ' · ' + T('calandre {p}', { p: pct(c.grille) }) : ''), (c.heat || 0) > 118 ? 'warn' : '');
       h += '</div></div>';

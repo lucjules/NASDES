@@ -34,7 +34,8 @@ const TRACK_SVG = (() => {
   Track.sketch = false; Track.configure(TRACKS.inter);
   return out;
 })();
-const trackSvg = (id, cls) => '<svg class="' + (cls || 'trk') + '" viewBox="0 0 160 100" aria-hidden="true"><path d="' + (TRACK_SVG[id] || 'M50 22H110A28 28 0 0 1 110 78H50A28 28 0 0 1 50 22Z') + '"/></svg>';
+/* une version d'un circuit (05se-versions.js) garde le dessin de l'original ; retourné si elle est en miroir (à l'envers, le dessin ne change pas) */
+const trackSvg = (id, cls) => '<svg class="' + (cls || 'trk') + '" viewBox="0 0 160 100" aria-hidden="true"><path' + (/_(inv)?mir$/.test(id) ? ' transform="translate(160,0) scale(-1,1)"' : '') + ' d="' + (TRACK_SVG[id] || TRACK_SVG[Versions.base(id)] || 'M50 22H110A28 28 0 0 1 110 78H50A28 28 0 0 1 50 22Z') + '"/></svg>';
 const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
