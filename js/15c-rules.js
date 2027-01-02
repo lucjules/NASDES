@@ -487,7 +487,7 @@ const Rules = {
   },
   /* au départ de chaque course (Game.startRace) ; avant : Game.penReset de 15zw-monoplaces.js */
   penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.penMin = 0; c.cpen = 0; c._stw = null; c.dsq = ''; c._tailEnd = false; c._demote = 0; } this.ww = null; this.wwSign(false); G.stewards = []; G.race.inq = []; G.qualyRes = null; },
-  WHY: { speed: 'vitesse dans les stands', pitline: 'ligne de sortie des stands franchie trop tôt', apron: 'dépassement sous la ligne jaune', yellow: 'dépassement sous drapeau jaune', contact: 'collision provoquée',
+  WHY: { speed: 'vitesse dans les stands', pitline: 'ligne de sortie des stands franchie trop tôt', apron: 'dépassement sous la ligne jaune', yellow: 'dépassement sous drapeau jaune', contact: 'collision provoquée', expres: 'contact volontaire',
     line: 'changement de ligne', squeeze: 'adversaire tassé', brake: 'freinage anormal', rejoin: 'retour en piste dangereux', loss: 'perte de contrôle', gain: 'dépassement hors de la piste', wrong: 'contresens', late: 'pénalité non effectuée',
     twoComp: 'règle des deux gommes', mstop: 'arrêt obligatoire non effectué', joker: 'tour joker oublié', relayMiss: 'relais non fait', feAtk: 'mode attaque non utilisé' },
 
@@ -502,7 +502,9 @@ const Rules = {
     const R = G.race;
     if (!ev.b || ev._ruled || R.state !== 'green' || R.formation || R.rolling || G.derby) return; ev._ruled = true;
     const K = Sport.of(G).contact; if (!K) return;          // sport sans commissaires
-    const a = ev.a, b = ev.b; if (ev.vn < 4 * K || a.pit || b.pit || a.gone || b.gone || a.absent || b.absent || a.finished || b.finished) { this.mark(G, a, b); return; }
+    const a = ev.a, b = ev.b, ex = [[a, b], [b, a]].find(([x, y]) => y === G.player && x.ai && x.ai.ram > 0);
+    if (ex) { ex[0].ai.ram = 0; Humeur.even(G, ex[0], true); this.mark(G, a, b); (R.inq || (R.inq = [])).push({ x: a, y: b, t: G.time, at: typeof Replay !== 'undefined' ? Replay.abs : 0, vn: ev.vn, off: ex[0], vic: ex[1], why: 'expres', d: 'coup volontaire sur {v}', soft: false, k0: ex[1].rank, dm0: ex[1].dmg, lap1: false, done: false }); return; }          // coup exprès (Humeur.expres) : toujours puni
+    if (ev.vn < 4 * K || a.pit || b.pit || a.gone || b.gone || a.absent || b.absent || a.finished || b.finished) { this.mark(G, a, b); return; }
     const L = R.inq || (R.inq = []), p = G.player;
     const same = L.find((q) => !q.done && ((q.x === a && q.y === b) || (q.x === b && q.y === a)) && G.time - q.t < 3);          // le même accrochage : jugé une fois, sur le choc le plus fort
     if (same) { if (ev.vn > same.vn) same.vn = ev.vn; this.mark(G, a, b); return; }
@@ -600,6 +602,7 @@ const Rules = {
     if (cons && !G.noPen) Humeur.cost(G, o, v, heavy || spun);
     if (q.lap1 && !heavy) sev = 0;
     if (q.soft) sev = heavy ? 5 : 0;          // perte de contrôle : seulement si la victime est hors d'usage ou le choc très fort, et jamais d'avertissement
+    if (q.why === 'expres') sev = 10;
     J.sev = sev; J.cons = heavy ? 'heavy' : spun ? 'spun' : lost ? 'lost' : pushed ? 'off' : dmg >= 8 ? 'dmg' : '';
   },
   /* la décision ; post : prise sur la ligne d'arrivée, en secondes ajoutées au temps */
