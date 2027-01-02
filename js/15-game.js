@@ -324,7 +324,7 @@ const Game = {
       { const n = this.carNum(c); if (n !== c.num) { c.num = n; recol = true; } } const lk = lv ? Marques.team(c.tm, D.id, 1)[0] : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
       c.color = col; c.accent = acc; c.logoK = lk; { const fk = KartFun.look(c); if (fk !== (c.fk || '')) { c.fk = fk; recol = true; } }          // Kart fun : chacun son kart et sa tenue
       if (recol || (c.kind || 'stock') !== Dc.body || c.mdl !== Modeles.forCar(Dc.body, c, this) || c.lod !== CarLOD.of(c) || c.vide) this.habille(c, Dc.body);
-      c.mass = CFG.car.mass; applyDiscipline(c, Dc); c.P.fragile = c.P.fuelK = 1; Concept.apply(c, cptOf(c), D.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);
+      c.mass = CFG.car.mass; applyDiscipline(c, Dc); c.P.fragile = c.P.fuelK = 1; Concept.apply(c, cptOf(c), D.id); Fiche.apply(c, this, Dc.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);
     }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
     if (sp) Modes.setup(this, sp);
     if (sp && sp.id === 'duo') Duo.attach(this);
@@ -976,6 +976,7 @@ const Game = {
     const qt = cr || this.special ? -1 : this.quickTeam();
     if (cr && this.curDisc && cr.team != null) Concept.apply(car, Concept.forTeam(cr.dc ? cr.dc.team : cr.team, cr.seed), this.curDisc.id);
     else if (!cr && this.curDisc && this.cptSeed != null) Concept.apply(car, qt >= 0 ? Concept.forTeam(qt, 0) : -2, this.curDisc.id);          // lot G : la voiture de l'écurie choisie en course rapide
+    if (this.curDisc) Fiche.apply(car, this, this.curDisc.id);          // le point fort et le point faible du modèle (05sx-fiche.js)
     if (typeof Inter !== 'undefined') Inter.apply(car, Inter.raceSpec(this));          // audit 8 (lot J) : génération de voitures (caractéristiques et silhouette)
     if (cr && car === this.player && Patron.on(cr)) this.bossCars();
     /* pas de second plafond ici : P contient déjà les facteurs de la catégorie, le comparer à la voiture de base bridait toute

@@ -40,7 +40,7 @@ const Pieces = (() => {
       const w = weight(L[k], lx, lz); if (w < 0.03) continue;
       Z[k] = Math.min(100, Z[k] + amount * K[k] * w);
     }
-    if (Z.eng >= 100 && !car.out) { car.out = true; car.failMsg = 'engine'; }          // moteur détruit par le choc : voiture arrêtée
+    if (Z.eng >= 100 && Mech.limp(car)) Z.eng = 99; if (Z.eng >= 100 && !car.out) { car.out = true; car.failMsg = 'engine'; }          // moteur détruit par le choc : voiture arrêtée
   }
   /* frottement contre un mur ou une autre voiture : flancs et fond */
   function scrape(car, d) { const Z = ensure(car); Z.sideL = Math.min(100, Z.sideL + d * 0.35); Z.sideR = Math.min(100, Z.sideR + d * 0.35); Z.floor = Math.min(100, Z.floor + d * 0.2); }
@@ -78,7 +78,7 @@ const Pieces = (() => {
   }
   /* pièce neuve posée : la carrosserie de cette pièce revient à l'état neuf (forme et couleur), elle n'est plus perdue */
   function restorePart(car, id) {
-    const geo = car.geo, part = geo && geo.userData.part, rp = car.restPos, bc = car.baseCol; if (!part || !rp) return false;
+    const geo = car.geo, part = geo && (id > 4 ? Panneaux.tag(car) : geo.userData.part), rp = car.restPos, bc = car.baseCol; if (!part || !rp) return false;
     const a = geo.attributes.position.array, c = geo.attributes.color.array; let n = 0;
     for (let i = 0; i < part.length; i++) if (part[i] === id) { for (let k = 0; k < 3; k++) { a[i * 3 + k] = rp[i * 3 + k]; if (bc) c[i * 3 + k] = bc[i * 3 + k]; } if (car.dentAmt) car.dentAmt[i] = 0; n++; }
     car.lost &= ~(1 << id); if (!n) return false;

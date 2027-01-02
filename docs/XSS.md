@@ -20,7 +20,7 @@ Défenses associées : CSP `script-src 'self'` sans `unsafe-inline`/`unsafe-eval
 
 | Fichier:ligne | Raison |
 |---|---|
-| `js/15-game.js:1292` | division interne (nom et couleur du jeu) |
+| `js/15-game.js:1293` | division interne (nom et couleur du jeu) |
 | `js/15b-meta-ui.js:61` | nom d'écurie : renommages nettoyés par Ecuries.clean (ni < > " ` { } & \) et filtrés comme le chat |
 | `js/15b-meta-ui.js:90` | énumération interne du jeu, aucune donnée externe |
 | `js/15b-meta-ui.js:92` | énumération interne du jeu, aucune donnée externe |

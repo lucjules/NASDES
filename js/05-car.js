@@ -613,7 +613,7 @@ function hitCar(car, amount, rx, rz, inx, inz) {
   car.pull = clamp(car.pull + side * amount * 0.0035, -0.22, 0.22);
   car.pend.push({ lx, lz, dx: toLocalX(car, inx, inz), dz: toLocalZ(car, inx, inz), amt: amount, seq: car.dents++ });
   Pieces.hit(car, amount, lx, lz);          // pièces touchées selon le point d'impact (05o-pieces.js)
-  if (car.dmg >= 100) car.out = true;
+  if (car.dmg >= 100 && !Mech.limp(car)) car.out = true;          // Mech.limp : on peut finir la course (05b-mech.js)
   return amount;
 }
 
@@ -724,11 +724,11 @@ function overlayBind(car, mesh) {
    antenne, diffuseur, feu de pluie) ; les vitres suivent le champ des chocs directement (15zzyb-chassis.js) */
 function overlayFollow(car) {
   if (typeof Chassis !== 'undefined') Chassis.sync(car);
-  const B = car.geo.attributes.position.array, R = car.restPos, D = car.det;
+  const B = car.geo.attributes.position.array, R = car.restPos, D = car.det, pan = car.lost >> 5 ? Panneaux.tag(car) : null;          // pan : tôle arrachée, ce qui était collé dessus est parti avec elle
   for (const m of [car.decals, car.logoMesh, car.stkMesh, car.brakeMesh, D && D.body, D && D.rain]) {
     if (!m || !m.geometry || !m.geometry.attributes.position) continue;
     const lp = car.lost && m === car.logoMesh ? m.geometry.userData.part : null;          // pièce arrachée : ses logos partent avec elle
-    const dented = car.dents > 0 || lp || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
+    const dented = car.dents > 0 || lp || pan || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
     if (!dented) continue;
     if (m === car.brakeMesh && !m.geometry.userData.own) { const c = m.geometry.clone(); c.userData = { own: 1 }; m.geometry = c; }          // feux stop : forme partagée par toute la discipline, copiée pour cette voiture
     const sk = overlayBind(car, m), a = m.geometry.attributes.position.array;
@@ -738,7 +738,8 @@ function overlayFollow(car) {
       for (let k = 0; k < OVL_K; k++) { const ww = sk.w[i * OVL_K + k]; if (!ww) continue; const j = sk.id[i * OVL_K + k] * 3; dx += ww * (B[j] - R[j]); dy += ww * (B[j + 1] - R[j + 1]); dz += ww * (B[j + 2] - R[j + 2]); }
       a[i * 3] = sk.rest[i * 3] + dx; a[i * 3 + 1] = sk.rest[i * 3 + 1] + dy; a[i * 3 + 2] = sk.rest[i * 3 + 2] + dz;
     }
-    sk.moved = car.dents > 0 || !!lp; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeBoundingSphere();
+    if (pan && m !== car.brakeMesh) { const ix = m.geometry.index, nt = (ix ? ix.count : sk.n) / 3; for (let t = 0; t < nt; t++) { let out = 0; for (let q = 0; q < 3; q++) { const i = ix ? ix.getX(t * 3 + q) : t * 3 + q; if ((car.lost >> pan[sk.id[i * OVL_K]]) & 1 && pan[sk.id[i * OVL_K]]) out++; } if (out > 1) for (let q = 0; q < 3; q++) { const i = ix ? ix.getX(t * 3 + q) : t * 3 + q; a[i * 3] = a[i * 3 + 2] = 0; a[i * 3 + 1] = -0.5; } } }
+    sk.moved = car.dents > 0 || !!lp || !!pan; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeBoundingSphere();
   }
 }
 /* derrière l'écran de chargement : décors de chaque voiture rattachés à sa tôle, et trois bosses sur une copie pour que le navigateur ait

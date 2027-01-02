@@ -66,8 +66,10 @@ function ram([mode]) {
   }, h.id);
   ok(B.quit === 0, 'B. course abandonnée : rien n\'est gardé'); ok(B.saved > 3 && B.saved === B.san, 'B. gardé dans la sauvegarde (' + B.saved + ')'); ok(B.next !== 0 && B.rev >= 60, 'B. s\'en souvient à la course suivante (' + B.rev.toFixed(0) + ' s)');
   ok(B.special, 'B. les défis n\'y touchent pas'); ok(B.n >= 3 && B.n <= 14 && B.end === 0, 'B. oublié après ' + B.n + ' courses propres');
-  /* C : trois départs par cas */
-  const cas = async (t, an, suit) => { const r = []; for (const s of [1, 2, 3, 4]) r.push(await page.evaluate(duel, [t, an, suit, s])); return { att: r.reduce((a, x) => a + x.att, 0), block: r.reduce((a, x) => a + x.block, 0), tail: Math.max(...r.map((x) => x.tail)) }; };
+  /* C : quatre départs par cas, huit pour l'agressif qui attaque (un seul départ va de 0 à 11 s : sur quatre, le hasard décide).
+     Le caractère seul : le point fort et le point faible des voitures (05sx-fiche.js) sont retirés */
+  await page.evaluate(() => { Fiche.apply = () => {}; });
+  const cas = async (t, an, suit) => { const r = []; for (const s of t === 'agg' && suit ? [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4] : [1, 2, 3, 4]) r.push(await page.evaluate(duel, [t, an, suit, s])); return { att: r.reduce((a, x) => a + x.att, 0), block: r.reduce((a, x) => a + x.block, 0), tail: Math.max(...r.map((x) => x.tail)) }; };
   const a0 = await cas('agg', false, true), a1 = await cas('agg', true, true), c0 = await cas('cal', false, true), c1 = await cas('cal', true, true), b0 = await cas('agg', false, false), b1 = await cas('agg', true, false), d1 = await cas('cal', true, false);
   console.log('      derrière toi, à l\'attaque : agressif ' + a0.att.toFixed(1) + ' s, fâché ' + a1.att.toFixed(1) + ' s · prudent ' + c0.att.toFixed(1) + ' s, méfiant ' + c1.att.toFixed(1) + ' s · portes fermées devant toi : agressif ' + b0.block + ', fâché ' + b1.block + ', prudent méfiant ' + d1.block);
   ok(a1.att > a0.att, 'C. fâché, l\'agressif attaque plus'); ok(c1.att < 0.5 * c0.att, 'C. méfiant, le prudent n\'attaque presque plus'); ok(b1.block > b0.block && d1.block === 0, 'C. fâché, il ferme plus souvent la porte ; le prudent jamais');

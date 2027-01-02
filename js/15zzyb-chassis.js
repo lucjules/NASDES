@@ -425,7 +425,7 @@ const Chassis = (() => {
     if (moved) { G.dirty = true; glassUpd(car.glassMesh); }
   }
 
-  return { links, prep, after, off, sync, scan, size };
+  return { append, links, prep, after, off, sync, scan, size };
 })();
 
 {

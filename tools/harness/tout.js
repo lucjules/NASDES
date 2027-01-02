@@ -180,6 +180,8 @@ const G = {
     { n: 'paddock', c: H + 'paddock.js', t: 240, d: 60, r: 1 },
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
     { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
+    { n: 'fiche-1', c: H + 'fiche.js --cats=tour,gt,hyper,drift', t: 600, d: 120, r: 2 },          // points forts et faibles, voitures secrètes
+    { n: 'fiche-2', c: H + 'fiche.js --cats=rx,stock,truck,retro,late,derby,monster,heavy', t: 600, d: 200, r: 2 },
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
     { n: 'effets-1', c: H + 'effets.js --scenes=calme,terre,herbe,gravier,derive --out=%c', t: 1500, d: 600 },
     { n: 'effets-2', c: H + 'effets.js --scenes=depart,pluie,choc,mur --out=%c', t: 1500, d: 550 },
@@ -283,6 +285,7 @@ const TABLE = [
   [/trophees/, ['trophees']],
   [/13t-niveau|13u-palmares|niveau/, ['niveau', 'trophees', 'save-migration', 'modes']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
+  [/fiche|modeles|concepts|epoques|conduite/, ['fiche']],
   [/moteurs|patron|concepts|ecurie|career|save/, ['mon-ecurie']],
   [/creation|toi|accueil|moteurs|patron|career|perso|sponsor/, ['creation']],
   [/loca(l|ux)|garage|accueil|13i-dev|13o-temps|patron|ecurie/, ['local']],

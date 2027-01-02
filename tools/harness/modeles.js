@@ -3,7 +3,7 @@
    A. chaque modèle, à chaque niveau de détail : roues à la même place que la voiture d'origine, taille voisine, numéros visibles, pas plus lourd à dessiner ;
    B. en course : les deux voitures d'une écurie ont le même modèle, toutes les voitures de la catégorie sont là, « voitures identiques » donne la même à tous ;
    C. le choix du joueur : course rapide, garage, sauvegarde, valeurs folles refusées, voiture envoyée en ligne ;
-   D. un modèle ne change rien à la conduite : même course, même graine, avec et sans les modèles : positions identiques.
+   D. la carrosserie seule ne change rien à la conduite : fiche neutralisée (Fiche.apply, mesurée par fiche.js), même course, même graine, avec et sans les modèles : positions identiques.
    node tools/harness/modeles.js [--shots=dossier] */
 const fs = require('fs'), path = require('path'), L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -47,7 +47,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() 
       q.cat = cat; q.track = DISC[CAT[cat].disc].tracks[0]; q.field = 0; q.tm = 0; q.same = 0; const a = run(), by = {}; let two = false;
       for (const [t, m, me] of a) { if (me || t < 0) continue; if (by[t] != null && by[t] !== m) two = true; by[t] = m; }
       q.same = 1; const s = new Set(run().map((x) => x[1])); q.same = 0; q.tm = 2; const e = run(), me = e.find((x) => x[2])[1]; q.tm = 0;
-      out[cat] = { n: a.length, kinds: new Set(a.map((x) => x[1])).size, count: MODELES[kind].length, two, same: s.size, team: me === Modeles.ofTeam(kind, 1), own: a.find((x) => x[2])[1] === Modeles.own(G, kind) };
+      out[cat] = { n: a.length, kinds: new Set(a.map((x) => x[1])).size, count: Modeles.open(kind), two, same: s.size, team: me === Modeles.ofTeam(kind, 1), own: a.find((x) => x[2])[1] === Modeles.own(G, kind) };
     }
     return out;
   }, CATS);
@@ -57,7 +57,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() 
   console.log('C. Le choix');
   await page.evaluate(() => { const G = NASDES.Game, q = Save.quick.last; q.cat = 'gt'; q.track = 'road'; G.race.state = 'menu'; G.showQuick('race', 'cat'); }); await page.waitForTimeout(600); await shot(page, 'course-rapide');
   const C = await page.evaluate(() => {
-    const G = NASDES.Game, m = G.root.meta, o = {}, txt = () => document.querySelector('#quick .qmdl span').textContent;
+    const G = NASDES.Game, m = G.root.meta, o = {}, txt0 = () => document.querySelector('#quick .qmdl span').cloneNode(true), nom = (e) => { if (!e) return ''; e.querySelectorAll('.cpt').forEach((x) => x.remove()); return e.textContent.trim(); }, txt = () => nom(txt0());
     o.a = txt(); G.quickAct('mdl:1'); o.b = txt(); G.quickAct('mdl:1'); o.c = txt(); o.v = m.mdl.gt;
     Save.quick.last.tm = 2; G.renderQuick(); o.locked = !document.querySelector('#quick .qmdl .qsb') && txt() === MODELES.gt[Modeles.ofTeam('gt', 1)].name; Save.quick.last.tm = 0;
     G.quickAct('cat:kart'); o.kart = !!document.querySelector('#quick .qmdl.qmera') && !document.querySelector('#quick .qmdl:not(.qmera)');          /* karting : des sortes de kart (docs/SALLES.md), pas de modèles */ G.quickAct('cat:gt');
@@ -83,7 +83,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() 
   for (const one of [false, true]) {
     res.push(await P.page.evaluate((one) => {
       if (one) for (const k in MODELES) MODELES[k].length = 1;
-      const G = NASDES.Game, AI = NASDES.AI, out = []; G.raceDiscId = 'gt'; G.trackOverride = 'road'; G.startRace(7); G.race.laps = 2;
+      Fiche.apply = () => {}; const G = NASDES.Game, AI = NASDES.AI, out = []; G.raceDiscId = 'gt'; G.trackOverride = 'road'; G.startRace(7); G.race.laps = 2;
       AI.make(G.player, G.rng, 0, false); G.player.ctrl = G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, 0, false); return AI.control(c, d, G); };
       for (let i = 0; i < 40 * 60; i++) { G.update(1 / 60); if (i % 300 === 0) out.push(G.cars.filter((c) => !c.absent).map((c) => (c.dist || 0).toFixed(3)).join(',')); }
       return { m: new Set(G.cars.filter((c) => !c.absent).map((c) => c.mdl)).size, p: out.join('/') };

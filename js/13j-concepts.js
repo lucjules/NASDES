@@ -36,14 +36,14 @@ const CONCEPTS = [
 const CONCEPT_K = { v: 0.017, hs: 0.19, hsMin: 0.055, ls: 0.035, tr: 0.058, br0: 0.06, g0: 0.02 };
 /* réglage par catégorie (tools/audit/concepts.js --calib) : même effet moyen sur le tour pour chaque axe, 0,5 % par cran ;
    std : crans de la voiture standard, pour qu'elle vaille la moyenne des concepts (un défaut coûte un peu plus qu'une qualité ne rapporte) */
-const CONCEPT_KD = {
-  stock: { v: 0.69, hs: 1.05, ls: 0.64, tr: 1.28, std: 0.234 }, truck: { v: 0.86, hs: 0.92, ls: 0.53, tr: 1.34, std: 0.235 }, dirt: { v: 0.94, hs: 0.83, ls: 0.48, tr: 1.5, std: 0.229 },
-  retro: { v: 0.61, hs: 1.15, ls: 0.68, tr: 1.83, std: 0.228 }, hyper: { v: 0.73, hs: 0.57, ls: 1, tr: 0.87, std: 0.218 }, late: { v: 0.73, hs: 1.01, ls: 0.59, tr: 1.47, std: 0.236 },
-  sprint: { v: 1.1, hs: 0.76, ls: 0.55, tr: 1.35, std: 0.231 }, indy: { v: 0.57, hs: 0.83, ls: 1.46, tr: 1.22, std: 0.162 }, gt: { v: 0.87, hs: 0.94, ls: 0.8, tr: 0.88, std: 0.233 },
-  gp: { v: 0.81, hs: 0.42, ls: 1.13, tr: 0.82, std: 0.228 }, proto: { v: 0.79, hs: 0.77, ls: 0.96, tr: 0.94, std: 0.232 }, kart: { v: 0.52, hs: 1.5, ls: 0.87, tr: 1.65, std: 0.234 },
-  rx: { v: 1.55, hs: 0.72, ls: 0.47, tr: 0.89, std: 0.231 }, fe: { v: 0.97, hs: 0.98, ls: 0.71, tr: 0.84, std: 0.224 }, midget: { v: 0.85, hs: 0.87, ls: 0.51, tr: 1.74, std: 0.23 },
-  legends: { v: 0.49, hs: 1.44, ls: 0.82, tr: 2.5, std: 0.22 }, smod: { v: 0.87, hs: 0.51, ls: 1.28, tr: 1.82, std: 0.217 }, freg: { v: 0.66, hs: 1.04, ls: 0.94, tr: 0.96, std: 0.238 }, fesp: { v: 0.76, hs: 0.67, ls: 1.07, tr: 0.77, std: 0.226 },
-  tour: { v: 0.77, hs: 1.03, ls: 0.66, tr: 0.9, std: 0.232 }, heavy: { v: 0.41, hs: 2.25, ls: 1.35, tr: 2.23, std: 0.217 }
+const CONCEPT_KD = {          // remesuré le 2 janvier 2027, après la nouvelle conduite (docs/CONDUITE.md)
+  stock: { v: 1.1, hs: 0.76, ls: 0.5, tr: 1.07, std: 0.222 }, truck: { v: 1.81, hs: 0.66, ls: 0.41, tr: 1.23, std: 0.225 }, dirt: { v: 1.36, hs: 0.7, ls: 0.42, tr: 1.48, std: 0.224 },
+  retro: { v: 1.55, hs: 0.67, ls: 0.43, tr: 1.31, std: 0.226 }, hyper: { v: 1.03, hs: 1.13, ls: 0.61, tr: 0.76, std: 0.234 }, late: { v: 1.08, hs: 0.81, ls: 0.48, tr: 1.26, std: 0.231 },
+  sprint: { v: 1.99, hs: 1.17, ls: 0.4, tr: 1.47, std: 0.218 }, indy: { v: 0.98, hs: 0.52, ls: 1.35, tr: 0.89, std: 0.207 }, gt: { v: 1.29, hs: 1.54, ls: 0.52, tr: 0.71, std: 0.233 },
+  gp: { v: 0.94, hs: 0.64, ls: 0.77, tr: 0.67, std: 0.227 }, proto: { v: 1.03, hs: 1.22, ls: 0.65, tr: 0.75, std: 0.234 }, kart: { v: 0.92, hs: 0.88, ls: 0.55, tr: 1.12, std: 0.231 },
+  rx: { v: 2.26, hs: 0.55, ls: 0.43, tr: 1.04, std: 0.221 }, fe: { v: 1.56, hs: 1.72, ls: 0.49, tr: 0.69, std: 0.227 }, midget: { v: 0.95, hs: 0.81, ls: 0.48, tr: 1.76, std: 0.225 },
+  legends: { v: 1.27, hs: 0.79, ls: 0.47, tr: 1.11, std: 0.23 }, smod: { v: 1.27, hs: 0.72, ls: 0.54, tr: 1.44, std: 0.228 }, freg: { v: 0.81, hs: 1.98, ls: 0.62, tr: 0.81, std: 0.233 },
+  fesp: { v: 1.1, hs: 0.85, ls: 0.64, tr: 0.68, std: 0.23 }, tour: { v: 0.99, hs: 0.9, ls: 0.59, tr: 0.79, std: 0.232 }, heavy: { v: 0.46, hs: 1.76, ls: 1.1, tr: 1.7, std: 0.225 }
 };
 /* catégories sans concept : leur intérêt est ailleurs (démolition, glisse, engins de foire) */
 const CONCEPT_OFF = new Set(['derby', 'drift', 'mower', 'monster']);
@@ -113,5 +113,5 @@ const Concept = (() => {
     return '<span class="cpt">' + C.p.map((k) => '<b class="cptp">+ ' + escH(axName(k, disc)) + '</b>').join(' ') + ' <b class="cptm">− ' + escH(axName(C.m, disc)) + '</b></span>';
   }
   const name = (ci) => (ci === OWN && boss() ? Motoriste.name(boss()) : CONCEPTS[ci] ? T(CONCEPTS[ci].name) : T('Standard'));
-  return { UP, DOWN, STD, OWN, perm, forTeam, steps, stdSteps, apply, applySteps, text, chips, name, axName, on, noAero };
+  return { UP, DOWN, STD, OWN, perm, forTeam, steps, stdSteps, apply, applySteps, text, chips, name, axName, axText, on, noAero };
 })();

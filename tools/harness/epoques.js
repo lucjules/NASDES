@@ -5,7 +5,7 @@
    C. chaque époque en course : bons rapports, gommes, aileron, batterie, bouton de puissance ; temps au tour dans l'ordre attendu, près de l'estimation ;
    D. sauvegarde : époque gardée, inconnue refusée, records du contre-la-montre à part ; la table du jeu n'est jamais modifiée (anti-triche) ;
    E. carrière : époque de départ, passage à la suivante, règlement retouché après la dernière ;
-   G. stock-car, hypercars, rallycross : mêmes contrôles ;
+   G. stock-car, hypercars, rallycross, tourisme : mêmes contrôles ;
    F. écran de choix (ouvert après la catégorie) et salon en ligne.
    Usage : node tools/harness/epoques.js [--track=vallon] [--part=gp|autres]   Code de sortie 1 au premier écart. */
 const L = require('./lib.js'), arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
@@ -25,7 +25,8 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? 'OK     '
   for (const e of part === 'autres' ? [] : IDS) {
     const r = await page.evaluate(([s, t, e]) => { eval(s)(e, t); const G = Game; let tm = 0; while (tm < 200 && G.cars.filter((c) => !c.absent && c.lapNo >= 3).length < 5) { G.update(1 / 60); tm += 1 / 60; }
       const l = G.cars.filter((c) => c !== G.player && !c.absent && isFinite(c.bestLap)).map((c) => c.bestLap).sort((x, y) => x - y), E = Epoques.get('gp', e), R = E.rules, c = G.cars.find((x) => x.ai && !x.absent && x !== G.player);
-      return { t: l[1], ref: lapRef(t, 'gp') / lapRef(t, 'gt'), k: E.lapK || 1, out: G.cars.filter((x) => !x.absent && x.out).length, gears: Gearbox.n(c) === R.gears, comps: Tyres.list(G.curDisc).length === R.comps + (R.comps > 0 ? 1 : 0) + (Tyres.inter(G.curDisc) ? 1 : 0) && Tyres.inter(G.curDisc) === /^gp(00|1|2)/.test(e),          // intermédiaires : depuis les années 2000
+      /* le meilleur tour : il bouge de 1 % d'une course à l'autre, le deuxième de 6 % (trois graines mesurées, janvier 2027) */
+      return { t: l[0], ref: lapRef(t, 'gp') / lapRef(t, 'gt'), k: E.lapK || 1, out: G.cars.filter((x) => !x.absent && x.out).length, gears: Gearbox.n(c) === R.gears, comps: Tyres.list(G.curDisc).length === R.comps + (R.comps > 0 ? 1 : 0) + (Tyres.inter(G.curDisc) ? 1 : 0) && Tyres.inter(G.curDisc) === /^gp(00|1|2)/.test(e),          // intermédiaires : depuis les années 2000
         drs: !!G._drsOn === (R.drs || R.active), ers: (c.ers != null) === (R.ers === 'hyb' || R.ers === 'half'), push: !!G._p2p === !!E.push, size: Math.abs(c.hl * 2 - E.sheet.L) < 0.01, fuel: RaceK.noRefuel === !R.refuel, sc: !!G.noCautions, era: G.curDisc.era || 'gp22' }; }, [start, track, e]);
     med[e] = r.t; ok(r.era === e && r.gears && r.comps && r.drs && r.ers && r.push && r.size && r.fuel && r.out < 3, 'C. ' + e + ' : ' + (r.t || 0).toFixed(1) + ' s au tour', r); r.k && (med['k' + e] = r.k);
   }
@@ -44,7 +45,7 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? 'OK     '
     M2.data.cfg.era = 'gp60'; Game.m2Redraw(); const on = (document.querySelector('[data-m^="eera:"].on') || { dataset: {} }).dataset.m; R.on = false; R.host = false; R.cfg = null; Game.m2Leave && Game.m2Leave(); return { k, on }; });
   ok(n.k === 8 && n.on === 'eera:gp60', 'F. écran « Modifier la course » de l\'hôte', n);
   /* G. les autres catégories à époques : voiture d'origine inchangée, boîte, batterie, essence, taille, durée de tour, carrière, sauvegarde */
-  if (part !== 'gp') await Promise.all([['stock', 'inter'], ['hyper', 'road'], ['rx', 'rx1']].map(async ([cat, tr]) => {
+  if (part !== 'gp') await Promise.all([['stock', 'inter'], ['hyper', 'road'], ['rx', 'rx1'], ['tour', 'road']].map(async ([cat, tr]) => {
     const X = await L.open(br, 'menu=0', { init: L.CLOCK }), g = await X.page.evaluate(([s, cat, tr]) => { const go = eval(s), G = Game, P = () => JSON.stringify(G.cars.filter((c) => !c.absent).map((c) => [c.id, c.P, c.mass])), L = Epoques.list(cat), D = Epoques.get(cat), o = [];
       const en = L.flatMap((e) => [e.name, e.tag, e.desc]).filter((t) => !I18N.en[t] && !/^(Hyper|Super)car$/.test(t)); go('', tr, cat); const x = P(), same = G.curDisc === DISC[cat]; go(L[0].id, tr, cat); const y = P(); go('', tr, cat); const back = x === P();
       for (const e of L) { go(e.id, tr, cat); let tm = 0; while (tm < 280 && G.cars.filter((c) => !c.absent && c.lapNo >= 4).length < 4) { G.update(1 / 60); tm += 1 / 60; }

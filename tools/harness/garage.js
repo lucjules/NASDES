@@ -23,7 +23,7 @@ const ALLACH = () => { const G = NASDES.Game, m = G.root.meta; for (const a of A
 const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() => NASDES.Game.render()); await page.screenshot({ path: path.join(SHOTS, PREFIX + '-' + name + '.jpg'), type: 'jpeg', quality: 82 }); };
 const tap = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true; }, sel);
 /* livrée la plus chargée : tous les champs hors des valeurs de base */
-const RICH = { c: 11, a: 3, pat: 4, bc: -1, ac: -1, font: 5, ncol: 2, rim: 2, wing: 2, logo: 3, z3: 0x334455, rimSt: 5, tyre: 2, neon: 3, lamp: 5, lampC: 0x77aaff, hc1: 0xe11d48, hc2: 0x22c55e, hpat: 4, suit: 0x123456, glv: 0xabcdef, gst: 1, npos: 1, nout: 1, nsh: 1, snd: 2,
+const RICH = { c: 11, a: 3, pat: 4, bc: -1, ac: -1, font: 5, ncol: 2, rim: 2, wing: 2, logo: 3, z3: 0x334455, rimSt: 5, tyre: 2, neon: 3, lamp: 5, lampC: 0x77aaff, hc1: 0xe11d48, hc2: 0x22c55e, hpat: 4, suit: 0x123456, glv: 0xabcdef, gst: 1, npos: 1, nout: 1, nsh: 1, snd: 2, kit: 2, smk: 3,
   stk: [{ s: 3, c: 0xff8800, z: 1, u: 2, v: -1, r: 3, a: 2 }, { s: 6, c: 0xffffff, z: 2, u: 0, v: 3, r: 1, a: 0 }], num: 77 };
 /* empreinte de la voiture du joueur : positions et couleurs de chaque maillage visible, matériaux du numéro et des autocollants */
 const PRINT = () => {
@@ -82,7 +82,7 @@ async function partB(br) {
     const want = JSON.stringify(Object.assign(custCopy(m.paint), { num: m.paint.num }));
     G.panelAct('cu.code'); G.renderPanel(); const code = G.lvCode;
     /* remise à zéro : livrée de base */
-    const base = { c: 0, a: 0, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [], num: 24 };
+    const base = { c: 0, a: 0, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, kit: 0, smk: 0, stk: [], num: 24 };
     Object.assign(m.paint, base); G.applyPaint(); const fpB = PRINT();
     /* collé dans le panneau, puis « Importer la livrée » */
     document.getElementById('lvImp').value = '  ' + code.slice(0, 20) + '\n' + code.slice(20) + '  ';

@@ -1986,6 +1986,7 @@ body.dev-kb .thome,body.dev-pad .thome{padding-bottom:46px}
 .fcb{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fcb .evb{background:color-mix(in srgb,var(--ec) 15%,#0b1020);min-height:50px}.fcb .evb b{font-size:18px}
 .fcr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fcr div{padding:10px;border-radius:12px;background:#0e1427;text-align:center}.fcr b{display:block;font:800 30px/1 var(--fd)}.fcr small{font-size:13px;color:var(--mute)}
 .fcv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.fcv div{padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surf);cursor:pointer}.fcv div.on{border-color:var(--y)}.fcv b{display:block;font:800 18px/1.1 var(--fd)}.fcv small{font-size:13px;line-height:1.3;color:var(--mute)}
+.fcv .cpt{display:flex;margin:6px 0 2px}.fcv small{display:block}.fcv .cpt b{display:inline-block;font-family:inherit;font-size:11px;line-height:1.5;font-weight:700}.fcv div.lock{cursor:default;border-style:dashed;opacity:.75}.fcv div.lock b{letter-spacing:.18em}          /* fiche des voitures : points forts et faibles, voitures secrètes */
 #quick .fch .qel{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}#quick .fch .qec{min-height:54px}
 /* 3. le circuit */
 #quick .qmain .qtracks{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}.qtrk{padding-bottom:10px}.qtb{font:700 13px/1 var(--ft);font-style:normal;color:var(--y);display:flex;gap:7px}.qtb b{color:var(--ink)}

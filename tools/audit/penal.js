@@ -240,7 +240,7 @@ const fails = [], ok = (name, cond, info) => { console.log((cond ? '  OK    ' : 
           if (c.pit) tag.set(c, true);
         }
         if (X.pit && X.pit.pass) { watch.X.lane += dt; watch.X.minV = Math.min(watch.X.minV, Math.hypot(X.vx, X.vz)); if (X.pit.stage === 'service') watch.X.stop++; }          // pendant le passage seulement (X peut ensuite faire un vrai arrêt, pour ses pneus ou son carburant)
-        if (Y.pit && Y.pit.stage === 'service') { watch.Y.serv += dt; watch.Y.sg = !!Y.pit.sg; }
+        if (Y.pit && Y.pit.sg && Y.pit.stage === 'service') { watch.Y.serv += dt; watch.Y.sg = !!Y.pit.sg; }          // le stop-and-go seulement : Y peut ensuite faire un vrai arrêt, comme X
         if (Z.pit && Z.pit.stage === 'service') { watch.Z.serv += dt; watch.Z.dur = Z.pit.dur; watch.Z.penS = Z.pit.penS || 0; }
         if (G.race.state !== 'green') break;
         if (ALL.every((c) => seg.get(c).L.length >= 5 && seg.get(c).L.some((l) => l.lane))) break;

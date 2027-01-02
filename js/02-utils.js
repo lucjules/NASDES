@@ -90,11 +90,23 @@ class GeoBuilder {
         const q0 = i - (i % 6); let ax = 0, ay = 0, az = 0; for (let k = 0; k < 6; k++) { ov.fromBufferAttribute(og, q0 + k).applyMatrix4(matrix); ax += ov.x; ay += ov.y; az += ov.z; }
         for (let k = 0; k < 3; k++) ow[k].fromBufferAttribute(og, i + k);
         ow[1].sub(ow[0]); ow[2].sub(ow[0]); ow[1].cross(ow[2]).transformDirection(matrix);
+        if (colorFn.fine) {          // motif aux bords fins (05d-livery.js) : les triangles à cheval sur un bord sont recoupés
+          const N = [ow[1].x, ow[1].y, ow[1].z], W = [], O = []; for (let k = 0; k < 3; k++) { W.push([v[k].x, v[k].y, v[k].z]); ov.fromBufferAttribute(og, i + k).applyMatrix4(matrix); O.push([ov.x, ov.y, ov.z]); }
+          this.fineTri(W, O, N, colorFn, mk, pq, colorFn.fine); continue;
+        }
         col = colorFn(ax / 6, ay / 6, az / 6, ow[1].x, ow[1].y, ow[1].z);
       } else col = colorFn(cx, cy, cz, nx, ny, nz);
       for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); this.m.push(mk); this.q.push(pq); }
       if (this.mt) { const t = GeoBuilder.matOf(col); this.mt.push(t, t, t); }
     }
+  }
+  fineTri(W, O, N, fn, mk, pq, d) {
+    const at = (a, b, c) => fn(a, b, c, N[0], N[1], N[2]), m = at((O[0][0] + O[1][0] + O[2][0]) / 3, (O[0][1] + O[1][1] + O[2][1]) / 3, (O[0][2] + O[1][2] + O[2][2]) / 3), df = (c) => Math.abs(c[0] - m[0]) + Math.abs(c[1] - m[1]) + Math.abs(c[2] - m[2]) > 0.12;
+    if (d > 0 && O.some((p) => df(at(p[0], p[1], p[2])))) {
+      const h = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w = [h(W[0], W[1]), h(W[1], W[2]), h(W[2], W[0])], o = [h(O[0], O[1]), h(O[1], O[2]), h(O[2], O[0])];
+      this.fineTri([W[0], w[0], w[2]], [O[0], o[0], o[2]], N, fn, mk, pq, d - 1); this.fineTri([w[0], W[1], w[1]], [o[0], O[1], o[1]], N, fn, mk, pq, d - 1); this.fineTri([w[2], w[1], W[2]], [o[2], o[1], O[2]], N, fn, mk, pq, d - 1); this.fineTri(w, o, N, fn, mk, pq, d - 1); return;
+    }
+    const t = this.mt ? GeoBuilder.matOf(m) : 0; for (const p of W) { this.p.push(p[0], p[1], p[2]); this.c.push(m[0], m[1], m[2]); this.m.push(mk); this.q.push(pq); if (this.mt) this.mt.push(t); }
   }
   /* découpe la géométrie en tuiles carrées (cell mètres) : chaque tuile a sa propre sphère englobante, donc le GPU ignore celles qui sont hors champ */
   buildChunks(cell) {

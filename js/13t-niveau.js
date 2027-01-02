@@ -10,8 +10,8 @@
    ===================================================================== */
 const Progres = (() => {
   const MAX = 50, NAMES = ['', 'Bronze', 'Argent', 'Or', 'Platine'];
-  /* niveau, genre (pat : motif, hpat : casque, gst : gants), rang dans sa liste (05d-livery.js, 15q-custom.js) : le nom vient de la liste */
-  const LOTS = [[2, 'gst', 3], [4, 'pat', 'vague'], [6, 'hpat', 17], [8, 'pat', 'eclats'], [10, 'hpat', 18], [13, 'pat', 'pixel'], [16, 'gst', 4], [20, 'hpat', 19], [25, 'pat', 'rayons'], [30, 'pat', 'galaxie'], [40, 'hpat', 20], [50, 'pat', 'diamant']];
+  /* niveau, genre (pat : motif, hpat : casque, gst : gants, kit, smk : fumée, rimSt : jantes), rang dans sa liste (05d-livery.js, 15q-custom.js) : le nom vient de la liste */
+  const LOTS = [[2, 'gst', 3], [4, 'pat', 'vague'], [5, 'kit', 3], [6, 'hpat', 17], [7, 'kit', 5], [8, 'pat', 'eclats'], [9, 'kit', 4], [10, 'hpat', 18], [12, 'smk', 11], [13, 'pat', 'pixel'], [15, 'pat', 'toile'], [16, 'gst', 4], [18, 'rimSt', 8], [20, 'hpat', 19], [22, 'pat', 'lave'], [25, 'pat', 'rayons'], [28, 'rimSt', 9], [30, 'pat', 'galaxie'], [35, 'pat', 'ecaille'], [40, 'hpat', 20], [45, 'pat', 'arcenciel'], [50, 'pat', 'diamant']];
   /* trophées de catégorie : [nom, ce qu'il faut, compte lu (0 courses finies, 1 victoires), seuil] */
   const TIERS = [['Premiers tours', 'Finir une course', 0, 1], ['Première victoire', 'Gagner une course', 1, 1], ['Habitué de la victoire', 'Gagner 10 courses', 1, 10], ['Maître', 'Gagner 30 courses', 1, 30]];
   const int = (x, b) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x), 0, b) : 0);
@@ -22,7 +22,7 @@ const Progres = (() => {
   function at(xp) { let n = 1, r = xp | 0; while (n < MAX && r >= cost(n)) r -= cost(n++); return { n, in: n < MAX ? r : 0, need: n < MAX ? cost(n) : 0 }; }
   const level = (m) => at((m && m.lv) | 0).n;
   const next = (n) => LOTS.find((l) => l[0] > n) || null;
-  const lotName = (l) => (l[1] === 'pat' ? T('Motif {n}', { n: T((LIVERY.PATTERNS.find((p) => p.id === l[2]) || {}).name || '') }) : l[1] === 'hpat' ? T('Casque {n}', { n: T(CUSTOM.HPAT[l[2]]) }) : T(CUSTOM.GST[l[2]]));
+  const lotName = (l) => (l[1] === 'pat' ? T('Motif {n}', { n: T((LIVERY.PATTERNS.find((p) => p.id === l[2]) || {}).name || '') }) : l[1] === 'hpat' ? T('Casque {n}', { n: T(CUSTOM.HPAT[l[2]]) }) : l[1] === 'kit' ? T(CUSTOM.KIT[l[2]]) : l[1] === 'smk' ? T('Fumée {n}', { n: T(CUSTOM.SMK[l[2]][0]).toLowerCase() }) : l[1] === 'rimSt' ? T('Jantes {n}', { n: T(CUSTOM.RIMST[l[2]]).toLowerCase() }) : T(CUSTOM.GST[l[2]]));
 
   /* ---------- étoiles ---------- */
   const E = (m) => m.et || (m.et = { t: 0, d: 0 });
@@ -90,7 +90,7 @@ const Progres = (() => {
       const c = (m.ct || (m.ct = {}))[cat] || (m.ct[cat] = [0, 0]); c[0]++; if (rank === 1 && !(G.mode !== 'career' && !sp && G._assistedWhy)) c[1]++;
       const t1 = tier(m, cat); won = t1 > t0 ? t1 : 0;
     }
-    r.niv = { st, xp, a, b, lots: LOTS.filter((l) => l[0] > a.n && l[0] <= b.n), cat, won, purse: inCareer(G) ? null : stars(m) };
+    r.niv = { st, xp, a, b, lots: LOTS.filter((l) => l[0] > a.n && l[0] <= b.n), cat, won, sec: Fiche.found(G, cat), purse: inCareer(G) ? null : stars(m) };
     G.persist(); return r.niv;
   }
   /* la ligne sous les résultats */
@@ -98,7 +98,7 @@ const Progres = (() => {
     const N = r && r.niv; if (!N) return ''; const p = (x) => (x.need ? Math.round(100 * x.in / x.need) : 100), up = N.b.n > N.a.n;
     return (N.purse == null ? '' : '<b class="nst">★ +' + N.st + '</b><small>' + T('{n} en poche', { n: N.purse }) + '</small>') +
       '<b class="nlv' + (up ? ' up' : '') + '">' + T('Niveau {n}', { n: N.b.n }) + '</b><i class="nbar" style="--a:' + (up ? 0 : p(N.a)) + '%;--b:' + p(N.b) + '%"></i><small>+' + N.xp + '</small>' +
-      N.lots.map((l) => '<span>' + T('Débloqué : {n}', { n: escH(lotName(l)) }) + '</span>').join('') + (N.won ? '<span>' + tic('trophy') + escH(T(TIERS[N.won - 1][0]) + ' · ' + keyName(N.cat)) + '</span>' : '');
+      N.lots.map((l) => '<span>' + T('Débloqué : {n}', { n: escH(lotName(l)) }) + '</span>').join('') + (N.won ? '<span>' + tic('trophy') + escH(T(TIERS[N.won - 1][0]) + ' · ' + keyName(N.cat)) + '</span>' : '') + (N.sec || []).map((n) => '<span>' + tic('trophy') + escH(T('Voiture secrète trouvée : {n}', { n })) + '</span>').join('');
   }
   return { MAX, LOTS, TIERS, NAMES, at, level, next, lotName, stars, pay, keys, keyName, tier, total, famKeys, rows, san, migrate, before, settle, line };
 })();

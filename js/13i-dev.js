@@ -209,8 +209,14 @@ const Dev = (() => {
   }
   const nameOf = (c, key) => T(rawName(c, key)) + (upOf(key) ? ' ' + Math.min(CFG.eco.maxLevel, (c.up[upOf(key)] | 0) + 1) : '');
   /* ce que la pièce change sur la piste, en mots de tous les jours */
+  /* ce que la voiture de l'écurie fait d'un km/h gagné : sa qualité, son défaut, et la fiche du modèle (05sx-fiche.js) multiplient la vitesse de pointe */
+  function carV(c, D) {
+    const P = { vMax: 1, accel: 1, grip: 1, brake: 1, aero: 0, pwr: 0, tau: 1, yaw: 1, drop: 1, wear: 1, armor: 1, kerb: 1 }, q = { P, kind: D.body || 'stock' };
+    if (c.team != null) Concept.apply(q, Concept.forTeam(c.dc ? c.dc.team : c.team, c.seed), D.id);
+    q.mdl = Modeles.mine(Game, q.kind); Fiche.apply(q, Game, D.id); return P.vMax;
+  }
   function fxOf(c, key) {
-    const u = upOf(key), t = techOf(key), B = CFG.carBase, D = catDisc(c), kv = D && D.k ? D.k.vMax * ((Real.factors(D.id) || { v: 1 }).v) : 1, out = []; let v = 0, a = 0, g = 0, b = 0, w = 0, d = 0, s = 0, f = 0, x = 0;
+    const u = upOf(key), t = techOf(key), B = CFG.carBase, D = catDisc(c), kv = D && D.k ? D.k.vMax * ((Real.factors(D.id) || { v: 1 }).v) * carV(c, D) : 1, out = []; let v = 0, a = 0, g = 0, b = 0, w = 0, d = 0, s = 0, f = 0, x = 0;
     if (u) { const E = CFG.eco.up[u]; v = (E.vMax || 0) * kv; a = (E.accel || 0) / B.accel; g = (E.grip || 0) / B.grip; b = (E.brake || 0) / B.brake; w = E.wear || 0; d = E.armor || 0; s = E.stop || 0; }
     else if (t) { const q = Career4.node(c, t).fx; v = (q.vMax || 0) * B.vMax * kv; a = q.accel || 0; g = q.grip || 0; b = q.brake || 0; w = -(q.wear || 0); d = -(q.armor || 0); f = -(q.fuelK || 0); x = q.draftK || 0; if (q.pitK) s = -q.pitK * CFG.pit.base; }
     else { const o = {}; o[key] = 1; const q = bonusOf(c, o, { eng: 0 }); v = q.vMax * kv; a = q.accel / B.accel; g = q.grip / B.grip; b = q.brake / B.brake; w = q.wear; d = q.armor; }

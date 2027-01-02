@@ -11,7 +11,7 @@ const cars = arg('cars', 'hyper').split(','), views = arg('views', 'av,ar').spli
 (async () => {
   const br = await L.browser();
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3&track=kart1', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 5, qv: 4 }, meta: { tuto: 1 } }) }, viewport: { width: 640, height: 400 }, timeout: 120000 });
-  const r = await page.evaluate(([cars, views, lv, W, PAT, hm, nuit]) => {
+  const r = await page.evaluate(([cars, views, lv, W, PAT, hm, nuit, EXTRA]) => {
     const G = NASDES.Game; G.paused = true; const R = G.renderer, H = Math.round(W * 0.56), list = [];
     for (const c of cars) { const [k, i] = c.split(':'); if (i != null) list.push([k, +i]); else { const n = Math.max(1, (MODELES[k] || []).length); for (let j = 0; j < n; j++) list.push([k, j]); for (let j = Modeles.base(k); Modeles.isEra(k, j) && Modeles.get(k, j); j++) if (j >= n) list.push([k, j]); } }
     const COL = [[0xd62839, 0xf2f4f7], [0x1d5fd0, 0xf5c518], [0xf2f4f7, 0x12305e], [0xf08a1c, 0x16181d], [0x1f9d55, 0xf2f4f7], [0x6b2fb3, 0xf5c518]];
@@ -22,7 +22,7 @@ const cars = arg('cars', 'hyper').split(','), views = arg('views', 'av,ar').spli
     CarLOD.lv = lv; if (hm) Object.defineProperty(Look, 'level', { value: 4, configurable: true });
     if (nuit) { sc.environment = null; sc.background.set(0x05070c); sc.children.forEach((o) => { if (o.isLight) o.intensity *= 0.12; }); }
     list.forEach(([kind, i], n) => {
-      const [a, b] = COL[n % COL.length], c = new Car({ num: 10 + n * 7, color: a, accent: b }); c.mdl = i; rebuildCar(c, kind, { mdl: i, pat: PAT }); if (hm) for (let q = 0; q < 2; q++) { CarDetail.frame(0); CarDetail.step(c, { x: c.x, z: c.z }); }
+      const [a, b] = COL[n % COL.length], c = new Car({ num: 10 + n * 7, color: a, accent: b }); c.mdl = i; rebuildCar(c, kind, Object.assign({ mdl: i, pat: PAT }, EXTRA)); if (hm) for (let q = 0; q < 2; q++) { CarDetail.frame(0); CarDetail.step(c, { x: c.x, z: c.z }); }
       const piv = c.pivot; sc.add(piv); piv.position.set(0, 0, 0); piv.rotation.set(0, 0, 0); c.geo.computeBoundingBox(); const bx = c.geo.boundingBox, s = bx.getSize(new THREE.Vector3()), m = bx.getCenter(new THREE.Vector3());
       info.push([kind + ':' + i, c.geo.attributes.position.count / 3, s.x.toFixed(2), s.y.toFixed(2), s.z.toFixed(2)].join(' '));
       views.forEach((v, j) => {
@@ -35,7 +35,7 @@ const cars = arg('cars', 'hyper').split(','), views = arg('views', 'av,ar').spli
       const f = Modeles.get(kind, i); x.fillStyle = '#000'; x.font = '15px sans-serif'; x.fillText(kind + ':' + i + ' ' + ((f && f.name) || ''), 8, n * H + 18); sc.remove(piv);
     });
     R.setRenderTarget(null); return { url: cv.toDataURL('image/jpeg', 0.88), info };
-  }, [cars, views, lv, W, arg('pat', 'stripe'), hm, nuit]);
+  }, [cars, views, lv, W, arg('pat', 'stripe'), hm, nuit, JSON.parse(arg('liv', '{}'))]);
   fs.writeFileSync(out, Buffer.from(r.url.split(',')[1], 'base64')); console.log(r.info.join('\n')); console.log(errs.length ? 'ERR ' + errs.slice(0, 3).join(' / ') : 'aucune erreur', out);
   await br.close(); L.close();
 })().catch((e) => { console.error(e); process.exit(1); });

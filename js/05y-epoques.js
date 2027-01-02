@@ -18,6 +18,7 @@
      qualy     'time' meilleur tour d'une séance, 'solo' un tour chacun seul en piste, 'ko' Q1 Q2 Q3 · sprint : week-ends sprint possibles
      limits    limites de piste surveillées · pen : 'stop' arrêt-pénalité, 'sec' secondes ajoutées, '' rien de tout cela
      'seq' : levier séquentiel · comps 0 : les gommes de la catégorie
+     engine.line : cylindres en ligne, et non en V
      pts       points des premiers · halo : arceau de protection
    drive, la conduite (null : la voiture d'avant les époques, inchangée) :
      aero, stab, wear, draft comme pour une discipline (05c-bodies.js) · dirty : perte d'appui dans l'air sale (× celle de gp22)
@@ -31,7 +32,7 @@ const EPOQUES = {
   gp: [
     { id: 'gp60', name: 'Années 60', tag: 'Sans ailerons', desc: 'Pas d\'ailerons et des pneus étroits : elle glisse tout le temps, et c\'est au volant qu\'on la tient.',
       sheet: { v: 285, acc: [100, 4.2], brk: [100, 42], g: 1.15, m: 590, ch: 410, L: 4.05, l: 1.75, wb: 2.42 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 9500 },
-      lapK: 1.53, drive: { aero: 0, dirty: 0, draft: 0.85, wear: 0.7, stab: [6, 14, 1.02], pwr: 0.22, loose: 3.2, flat: true }, nostop: true,
+      lapK: 1.41, drive: { aero: 0, dirty: 0, draft: 0.85, wear: 0.7, stab: [6, 14, 1.02], pwr: 0.22, loose: 3.2, flat: true }, nostop: true,
       rules: { drs: false, active: false, ers: 0, refuel: false, comps: 1, twoComp: false, gears: 5, shift: 'h', tc: false, radio: false, limiter: false, sc: false, vsc: false, qualy: 'time', sprint: false, limits: false, pen: '', pts: [9, 6, 4, 3, 2, 1], halo: false } },
     { id: 'gp70', name: 'Fin des années 70', tag: 'Premier effet de sol', desc: 'Le fond aspire la voiture vers le sol et les pneus arrière sont énormes. Boîte à levier.',
       sheet: { v: 300, acc: [100, 3.6], brk: [100, 32], g: 1.6, m: 655, ch: 480, L: 4.45, l: 2.14, wb: 2.75 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 11000 },
@@ -112,6 +113,21 @@ const EPOQUES = {
       lapK: 1.03, drive: { aero: 0.04, dirty: 1, draft: 1, wear: 1.12, stab: [3, 7, 0.97], pwr: 0.08 },
       rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 1, shift: 'seq', tc: false, radio: true, limiter: false, sc: false, halo: false } }
   ],
+  /* tourisme : catégorie d'essai de la fiche commune (docs/FICHE-VOITURES.md) */
+  tour: [
+    { id: 'to70', name: 'Années 70', tag: 'Ailes élargies', desc: 'De vraies voitures de route, allégées et élargies. Elles penchent, elles glissent, elles amusent.',
+      sheet: { v: 225, acc: [100, 6], brk: [100, 42], g: 1.14, m: 1080, ch: 270, L: 4.25, l: 1.74, wb: 2.5 }, engine: { cyl: 6, line: true, turbo: false, elec: 0, rev: 8000 },
+      lapK: 1.075, drive: { aero: 0.02, dirty: 1, draft: 0.9, wear: 0.85, stab: [4.5, 10, 1], pwr: 0.1, loose: 2.2 },
+      rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 5, shift: 'h', tc: false, radio: false, limiter: false, sc: false, halo: false } },
+    { id: 'to95', name: 'Années 90', tag: 'Super tourisme', desc: 'Deux litres sans turbo qui hurlent, des berlines au ras du sol : précises et nerveuses.',
+      sheet: { v: 238, acc: [100, 5.6], brk: [100, 37], g: 1.26, m: 1050, ch: 300, L: 4.45, l: 1.76, wb: 2.64 }, engine: { cyl: 4, line: true, turbo: false, elec: 0, rev: 8500 },
+      lapK: 1.005, drive: { aero: 0.06, dirty: 1, draft: 0.9, wear: 0.95, stab: [3, 7, 0.98], pwr: 0.05, loose: 1.2 },
+      rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 6, shift: 'seq', tc: false, radio: true, limiter: true, sc: true, halo: false } },
+    { id: 'to20', name: 'Aujourd\'hui', tag: 'Turbo et slicks', desc: 'Un moteur turbo, de gros slicks et un grand aileron : les portières se touchent, tout le monde se suit.',
+      sheet: { v: 250, acc: [100, 4.9], brk: [100, 33], g: 1.4, m: 1265, ch: 350, L: 4.65, l: 1.95, wb: 2.7 }, engine: { cyl: 4, line: true, turbo: true, elec: 0, rev: 7000 },
+      drive: null,
+      rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 6, shift: 'seq', tc: false, radio: true, limiter: true, sc: true, halo: false } }
+  ],
   /* karting : des karts différents, pas des années (kinds). Une salle impose le sien (def.salleKart, 05sb-salles.js). acc et brk sont donnés à 50 km/h :
      accK et brkK remplacent alors le rapport des fiches · cell : une batterie à surveiller, sans mode attaque ·
      dur : part des dégâts qu'il encaisse vraiment (1 : comme les autres) */
@@ -135,9 +151,12 @@ const EPOQUES = {
   ]
 };
 const Epoques = (() => {
-  const DEF = { gp: 'gp22', stock: 'sk22', hyper: 'en23', rx: 'rx15', kart: 'k125' }, READY = new Set(['gp', 'stock', 'hyper', 'rx', 'kart']), KIND = { f1: 'gp', stock: 'stock', hyper: 'hyper', rx: 'rx', kart: 'kart' }, cur = {}, made = new Map();          // l'époque par défaut est celle de la voiture d'avant les époques : rien ne change sans choix
+  /* l'époque par défaut est la voiture d'avant les époques, celle dont `drive` est vide : rien ne change sans choix. Une catégorie a des époques dès
+     qu'elle a deux entrées dans EPOQUES : rien d'autre à déclarer */
+  const DEF = {}, KIND = {}, cur = {}, made = new Map(); for (const c in EPOQUES) DEF[c] = EPOQUES[c].find((e) => !e.drive).id;
+  const catOfKind = (k) => { if (!(k in KIND)) { const d = DISCIPLINES.find((x) => (x.body || 'stock') === k && own(EPOQUES, x.id)); KIND[k] = d ? d.id : ''; } return KIND[k]; };          // silhouette → catégorie à époques
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const list = (cat) => (own(EPOQUES, cat) ? EPOQUES[cat] : []), has = (cat) => READY.has(cat) && list(cat).length > 1;          // READY : catégories où l'époque se choisit déjà (conduite et carrosseries prêtes)
+  const list = (cat) => (own(EPOQUES, cat) ? EPOQUES[cat] : []), has = (cat) => list(cat).length > 1;
   /* l'époque id de la catégorie ; un identifiant absent ou inconnu (vieille sauvegarde, version plus récente) rend l'époque par défaut */
   const get = (cat, id) => list(cat).find((e) => e.id === id) || list(cat).find((e) => e.id === DEF[cat]) || null;
   const clean = (cat, id) => { const e = get(cat, id); return e ? e.id : ''; }, now = (cat) => get(cat, cur[cat]);
@@ -163,8 +182,8 @@ const Epoques = (() => {
     made.set(e.id, o); return o;
   }
   /* taille d'une carrosserie à l'époque en cours : [longueur, largeur, masse minimale, empattement], ou null */
-  const dim = (kind) => { const e = KIND[kind] && odd(KIND[kind]), s = e && e.sheet; return s ? [s.L, s.l, Math.round(s.m * 0.75), s.wb] : null; };
-  const gears = (kind) => { const e = KIND[kind] && odd(KIND[kind]); return e ? e.rules.gears : 0; };
+  const dim = (kind) => { const c = catOfKind(kind), e = c && odd(c), s = e && e.sheet; return s ? [s.L, s.l, Math.round(s.m * 0.75), s.wb] : null; };
+  const gears = (kind) => { const c = catOfKind(kind), e = c && odd(c); return e ? e.rules.gears : 0; };
   const comps = (id) => { const e = odd(id); return e ? e.rules.comps : 0; };
   /* temps au tour et vitesse de pointe face à l'époque par défaut (lapK : mesuré, tools/harness/epoques.js) ; t : en salle, le temps de référence est celui du kart de location */
   const lapK = (id, t) => { const e = odd(id), h = id === 'kart' && hall(t), k = e ? e.lapK || 1 : 1; return h ? (e ? k / get(id, h).lapK : 1) : k; }, spdK = (id) => { const e = odd(id); return e ? e.sheet.v / get(id).sheet.v : 1; };
@@ -180,7 +199,7 @@ const Epoques = (() => {
   /* clé des records du contre-la-montre : « gp:road », ou « gp60:road » pour une autre époque (chacune a ses records) */
   const tkey = (cat, id, t) => { const h = cat === 'kart' && hall(t), k = fit(cat, id, t); return h && k === h ? cat : keep(cat, k) || cat; }, catOf = (k) => { for (const c in EPOQUES) if (EPOQUES[c].some((e) => e.id === k)) return c; return k; };
   /* ce que l'écran de choix montre d'une époque : quelques chiffres et ce qui existe alors */
-  const MOTOR = (e) => e.engine.elec >= 1 ? T('électrique') : e.engine.cyl === 1 ? T('1 cylindre') : T('V{n}', { n: e.engine.cyl }) + (e.engine.elec > 0.12 ? ' ' + T('hybride') : e.engine.turbo ? ' ' + T('turbo') : '');
+  const MOTOR = (e) => e.engine.elec >= 1 ? T('électrique') : e.engine.cyl === 1 ? T('1 cylindre') : T(e.engine.line ? '{n} cylindres en ligne' : 'V{n}', { n: e.engine.cyl }) + (e.engine.elec > 0.12 ? ' ' + T('hybride') : e.engine.turbo ? ' ' + T('turbo') : '');
   function facts(e) {
     const s = e.sheet, r = e.rules;
     return [[T('Moteur'), MOTOR(e)], [T('Puissance'), T('{n} ch', { n: s.ch })], [T('Poids'), T('{n} kg', { n: s.m })], [T('Boîte'), T(r.gears < 2 ? 'un seul rapport' : r.shift === 'h' ? '{n} vitesses, levier' : r.shift === 'seq' ? '{n} vitesses, séquentielle' : '{n} vitesses, palettes', { n: r.gears })]];
@@ -190,5 +209,5 @@ const Epoques = (() => {
   /* les cartes de choix : key, l'action envoyée au clic (« era », ou « olera » dans un salon) */
   const cards = (cat, id, key) => '<div class="qel' + (list(cat).length < 5 ? ' few' : '') + '" role="listbox" aria-label="' + T(kinds(cat) ? 'Kart' : 'Époque') + '">' + list(cat).map((e) => '<div class="qec' + (e.id === clean(cat, id) ? ' on' : '') + '" data-q="' + key + ':' + e.id + '" role="button"><b>' + escH(T(e.name)) + '</b><small>' + escH(T(e.tag)) + '</small></div>').join('') + '</div>';
   const card = (cat, id) => { const e = get(cat, id); return '<div class="qei"><p>' + escH(T(e.desc)) + '</p><div class="qer"><div class="qef">' + facts(e).map(([a, b]) => '<span>' + a + ' <b>' + escH(b) + '</b></span>').join('') + '</div><div class="qtags">' + has2(e).map((x) => '<span>' + escH(x) + '</span>').join('') + '</div></div></div>'; };
-  return { cards, card, list, has, kinds, ages, hall, fit, get, clean, keep, def: (cat) => get(cat), now, set, sync, disc, dim, gears, comps, aero, lapK, spdK, tkey, catOf, flat: (id) => { const e = odd(id); return !!e && !!e.drive.flat; } };
+  return { catOfKind, cards, card, list, has, kinds, ages, hall, fit, get, clean, keep, def: (cat) => get(cat), now, set, sync, disc, dim, gears, comps, aero, lapK, spdK, tkey, catOf, flat: (id) => { const e = odd(id); return !!e && !!e.drive.flat; } };
 })();

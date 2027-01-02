@@ -740,7 +740,7 @@ Object.assign(I18N.en, {
   "Voiture précédente": "Previous car",
   "Voiture suivante": "Next car",
   "Voiture : {v}.": "Car: {v}.",
-  "Toutes les voitures d'une catégorie ont les mêmes performances : choisis celle qui te plaît. Quand tu cours pour une écurie, tu conduis la sienne.": "All cars in a category perform the same: pick the one you like. When you race for a team, you drive theirs.",
+  "Chaque voiture a un point fort et un point faible, qui se compensent sur un tour : choisis selon tes goûts et le circuit. Quand tu cours pour une écurie, tu conduis la sienne.": "Every car has a strength and a weakness that even out over a lap: choose by taste and by track. When you drive for a team, you drive theirs.",
   "Long capot, moteur V8 à l'avant.": "Long bonnet, front V8.",
   "Berlinette basse, moteur V10 au milieu.": "Low coupé, mid-mounted V10.",
   "Toit rond, six cylindres à plat à l'arrière.": "Round roof, rear flat-six.",

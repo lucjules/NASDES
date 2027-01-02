@@ -220,8 +220,8 @@ Object.assign(Game, {
   qKey: (q) => QMem.key(q),          // clé du record au contre-la-montre
   /* le modèle de voiture, dans les catégories qui en ont plusieurs (05s-modeles.js) : à choisir, sauf si l'on court pour une écurie */
   qModel(q) {
-    const kind = DISC[CAT[q.cat].disc].body || 'stock', i = this.qModelAt(q); if (Modeles.choices(kind) < 2) return '';
-    const m = Modeles.get(kind, i), name = '<span title="' + escH(T(m.desc)) + '">' + escH(m.name) + '</span>'; if (this.qTeamAt(q) >= 0) return '<div class="qmdl">' + name + '</div>';
+    const kind = DISC[CAT[q.cat].disc].body || 'stock', i = this.qModelAt(q), disc = CAT[q.cat].disc; if (Modeles.choices(kind) < 2) return '';
+    const m = Modeles.get(kind, i), name = '<span title="' + escH(T(m.desc)) + '">' + escH(m.name) + Fiche.chips(m, disc) + '</span>'; if (this.qTeamAt(q) >= 0) return '<div class="qmdl">' + name + '</div>';
     return '<div class="qmdl"><div class="qsb" data-q="mdl:-1" role="button" aria-label="' + T('Voiture précédente') + '">' + QARR[0] + '</div>' + name + '<div class="qsb" data-q="mdl:1" role="button" aria-label="' + T('Voiture suivante') + '">' + QARR[1] + '</div></div>';
   },
   qTeamAt(q) { return this.qTab === 'race' && q.tm > 0 && q.tm <= Meta.NT ? q.tm - 1 : -1; },          // l'écurie choisie, −1 sans écurie (contre-la-montre et à deux : toujours sans)
@@ -264,7 +264,7 @@ Object.assign(Game, {
     if (k === 'career') { this.hideQuick(); if (Save.careers().length) this.showCareers(); else this.careerAct('new'); return; }
     if (k === 'editor') { this.hideQuick(); this.showEditor(); return; }
     if (k === 'reset') { const c = q.cat, t = q.track; delete Save.quick.cars[c]; delete q.era; Object.assign(q, QMem.cfg(c, { track: t })); this.toast(T('Réglages d\'origine remis'), 1400); return redraw(); }
-    if (k === 'mset') { Modeles.step(this, DISC[CAT[q.cat].disc].body || 'stock', +v - this.qModelAt(q)); return redraw(); }
+    if (k === 'mset') { Modeles.pick(this, DISC[CAT[q.cat].disc].body || 'stock', +v); return redraw(); }
     if (k === 'ver' || k === 'trace' || k === 'surf') { q[k] = v; this.qTrackFix(q); return redraw(); }
     if (k === 'karts' || k === 'suits') { this.funPick(k, +v); return redraw(); }
     if (k === 'funbuy') { const [g, i] = v.split('='); this.funBuy(g, +i); return redraw(); }
