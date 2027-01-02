@@ -177,10 +177,10 @@ const Barriers = (() => {
   }
   /* limites et matériaux à l'abscisse s (repli sur les murs du circuit si rien n'est construit pour ce circuit) */
   const ok = () => R.def === Track.def && R.total === Track.total;
-  function outer(s) { return ok() ? R.oLat[idx(s)] : Track.wallLat; }
-  function inner(s) { return ok() ? R.iLat[idx(s)] : (Track.innerAt ? Track.innerAt(s) : Track.infLat); }
-  function outerMat(s) { return BARRIER_MATS[ok() ? BARRIER_LIST[R.oMat[idx(s)]] : 'wall']; }
-  function innerMat(s) { return BARRIER_MATS[ok() ? BARRIER_LIST[R.iMat[idx(s)]] : 'wall']; }
+  function outer(s) { const l = ok() ? R.oLat[idx(s)] : Track.wallLat; return Vif.on ? Vif.mur(s, l, -1) : l; }          // barrière mobile du circuit vivant (05sf-vivant.js)
+  function inner(s) { const l = ok() ? R.iLat[idx(s)] : (Track.innerAt ? Track.innerAt(s) : Track.infLat); return Vif.on ? Vif.mur(s, l, 1) : l; }
+  function outerMat(s) { if (Vif.on && Vif.mat(s, -1)) return BARRIER_MATS.safer; return BARRIER_MATS[ok() ? BARRIER_LIST[R.oMat[idx(s)]] : 'wall']; }
+  function innerMat(s) { if (Vif.on && Vif.mat(s, 1)) return BARRIER_MATS.safer; return BARRIER_MATS[ok() ? BARRIER_LIST[R.iMat[idx(s)]] : 'wall']; }
   /* séparation entre la piste et la voie des stands (karting, tondeuses, circuits routiers et de ville), ouverte aux bretelles ; NaN : aucune */
   const DIV_KINDS = { kart: 'tyre', mower: 'hay', garage: 'wall', street: 'wall' };
   let dvC = null, dvA = NaN, dvB = NaN, dvL = NaN, dvKind = '';

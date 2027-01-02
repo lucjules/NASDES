@@ -40,7 +40,8 @@ const Paysage = (() => {
     toscane: { forest: 0.74, mix: [[1, 4], [5, 3], [0, 1]], scrub: 0.2, fields: 1, crops: 1, vignes: 1, villages: 1, farms: 1, turbines: 0, hedges: 0.3 },          // collines de vignes et d'oliviers (def.scape)
     industrial: { forest: 0.72, mix: [[0, 3], [1, 2], [3, 1], [5, 1]], fields: 0, crops: 0, villages: 0, farms: 0, turbines: 0, hedges: 0, sheds: 1 }
   };
-  const family = (d) => (d && d.scape && d.scape in FP ? d.scape : d && d.theme && d.theme in FAMILY ? FAMILY[d.theme] : 'country');          // def.scape : paysage choisi par le circuit (finitions 5)
+  const family = (d) => { const f = famille(d); return f && d && d.surface === 'ice' && d.surf ? 'snow' : f; };          // circuit enneigé (SOLS, 05se-versions.js) : sapins blancs, pas de cultures
+  const famille = (d) => (d && d.scape && d.scape in FP ? d.scape : d && d.theme && d.theme in FAMILY ? FAMILY[d.theme] : 'country');          // def.scape : paysage choisi par le circuit (finitions 5)
   const clampI = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* ---------- bruit déterministe ---------- */

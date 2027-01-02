@@ -120,7 +120,7 @@ const SET_FOLDS = {
 const SET_REGROUP = {
   game: ['lang', 'units'],
   start: ['startLock', 'formation', 'qualyFmt', 'qdur', 'practice', 'feAtk', 'relay'],
-  rules: ['redflag', 'limits'],
+  rules: ['vif', 'redflag', 'limits'],
   drs: ['drs', 'p2p'],
   foes: ['chaos', 'aiAdapt', 'coach'],
   carr: ['teamOrders', 'ballast', 'revgrid', 'press'],

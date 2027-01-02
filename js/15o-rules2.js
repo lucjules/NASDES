@@ -29,7 +29,7 @@ Object.assign(Game, {
     if (!o.limits || (E && !E.limits) || this.noPen || R.state !== 'green' || R.flag === 'yellow' || Track.dirt || (Track.def.apron && !(Track.def.apronOuter > 0))) { for (const c of this.cars) c._offT = 0; return; }          // A38 : aussi sans accotement extérieur, hors ovales
     for (const c of this.cars) {
       if (c.gone || c.out || c.absent || c.pit || c.finished) { c._offT = 0; continue; }
-      const off = Math.abs(c.pj.lat) > Track.HW + 1.1;
+      const off = Math.abs(c.pj.lat) > Track.HW + 1.1 && !Vif.chemin(c.pj.s, c.pj.lat);
       if (off && (c._offT || 0) === 0 && (Math.hypot(c.vx, c.vz) <= 22 || !isFinite(Track.cornerRadius(c.pj.s, 0)))) continue;
       if (off) { c._offT = (c._offT || 0) + dt;
         if (c._offT > 0.3 && !c._lapBad) { c._lapBad = true; c.secOk = false; if (c === this.player) this.toast(T('Limites de piste : ce tour ne comptera pas pour le meilleur tour'), 2200); } }          // A38 : annulation du tour en course, comme en qualifications
