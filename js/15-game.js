@@ -224,7 +224,7 @@ const Game = {
   },
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
-    this.fond = !!this._fond; this._fond = false;          // fond : course préparée derrière un menu (prepare)
+    this.fond = !!this._fond;          // fond : course préparée derrière un menu (prepare)
     /* refonte R14 : les 10 dernières surcouches de startRace sont absorbées, dans leur ordre d'exécution. Avant la course : pénalités
        en secondes remises à zéro (15zw-monoplaces.js), état des voitures d'une course à l'autre (15zr-physique2.js), tunnels (15r-tracks3.js) */
     Rules.penReset(this); this.carReset(); this.tunReset(); Trains.reset(this); Avant.reset(this); RedFlag.plan(this);
@@ -381,7 +381,8 @@ const Game = {
     if (!TRACKS[id] || (this.trackId === id && this.worldLevel === this.sceneryLevel() && this.pitKey === pk)) return false;        // le décor est reconstruit si le circuit, le niveau de détail ou les stands (catégorie, plateau) changent
     if (this.trackId !== id) { Track.configure(TRACKS[id]); AI.sync(); this.trackId = id; } else PitLayout.apply(W.disc, W.n);
     this.pitKey = pk; KartFun.on = fun; Vif.stop();
-    if (this.fond) { this.worldLevel = null; MiniMap.init(); this.applyScene(Salles.sky(this.raceSky())); return true; }          // derrière un menu : le décor sera construit au lancement
+    if (this._fond) { this.worldLevel = null; MiniMap.init(); this.applyScene(Salles.sky(this.raceSky())); return true; }          // derrière un menu : le décor sera construit au lancement
+    this.fond = false;
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
     this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); if (!PaceCar.car) PaceCar.init(this.scene); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
@@ -908,7 +909,7 @@ const Game = {
     this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.far = Math.min(2900 * (1 - 0.6 * r) * (L.fog || 1), (this.drawFar || 4500) * 0.92); f.near = Math.min(700 * (1 - 0.55 * r) * (L.fog || 1), f.far * 0.45);          // brume légère à l'aube
     this.hemi.intensity = L.hemi * (1 - 0.2 * r) * LUX; this.sun.intensity = L.sun * (1 - 0.65 * r) * LUX; this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
     this._hemiB = this.hemi.intensity; this._sunB = this.sun.intensity;          // lumière de base : tunnels et salles la corrigent à partir d'elle (15r-tracks3.js), jamais à partir de leur propre correction
-    const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(lin(1 - 0.22 * w));
+    const wm = this.envGroup.children[0]; if (wm && wm.material && !this.fond) wm.material.color.setScalar(lin(1 - 0.22 * w));
   },
   /* ambiance lumineuse de la manche (jour, crépuscule, piste chaude, couvert, nuit) */
   applyScene(id) {
@@ -1832,7 +1833,7 @@ const Game = {
   render() {
     if (this.careersOpen || this.settingsOpen || (this.quickOpen && !this.qStage())) return;           // écrans opaques : inutile de dessiner la scène en dessous
     if (this.fond && (this.race.state !== 'menu' || Podium.scene || Photo.on || Replay.on.v)) this.complete();          // résultats d'une course simulée, rediffusion : la piste se voit
-    if (!this.fond) for (const c of this.cars) if (c.vide && !c.attend && !c.absent) this.habille(c, c.kind || 'stock');          // une voiture absente au départ revient (duo, rediffusion, podium)
+    if (!this.fond) for (const c of this.cars) if (c.vide && !c.attend && !c.absent) { if (c === this.player) this.applyPaint(); else this.habille(c, c.kind || 'stock'); }          // une voiture absente au départ revient (duo, rediffusion, podium)
     const cam = this.camera, p = this.player; Miroir.regle(!!Track.def.flip && !Showroom.montre(this));          // version en miroir : l'image est retournée (02c-miroir.js)
     if (Podium.scene) Podium.frame(cam); else if (Photo.on) Photo.apply(cam); else Vues.frame();
     this.sky.position.copy(cam.position);
