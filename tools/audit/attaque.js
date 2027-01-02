@@ -17,9 +17,9 @@ const pairs = arg('pairs', 'gt:road,stock:inter,gp:riviera,kart:kart2').split(',
 const sec = +arg('sec', 150), SKIP = arg('skip', '').split(','), skill = +arg('skill', 50), phys = +arg('phys', 0), lent = +arg('lent', 0.965), TRACE = process.argv.includes('--trace');
 
 function setup([d, t, seed, skill, phys]) {
-  const N = window.NASDES, G = N.Game, AI = N.AI, q = Save.quick.last; q.rules = 'simple'; G.profile.opt.phys = phys; G.profile.opt.skill = skill;
+  const N = window.NASDES, G = N.Game, AI = N.AI, q = Save.quick.last; q.rules = 'simple'; if (window.__field != null) q.field = window.__field; G.profile.opt.phys = phys; G.profile.opt.skill = skill;
   G.raceDiscId = d; G.trackOverride = t; G.player._autoOn = false; G.startRace(seed);
-  const dk = N.diffFromSkill(skill); N.Diff.pace = dk.pace; N.Diff.line = dk.line; N.Diff.mist = dk.mist;
+  const dk = N.diffFromSkill(skill); N.Diff.pace = dk.pace; N.Diff.line = dk.line; N.Diff.mist = window.__mist == null ? dk.mist : window.__mist;
   AI.make(G.player, G.rng, 0, false); G.player.ctrl = (c, dd) => AI.control(c, dd, G);
 }
 function duel([d, t, seed, skill, phys, lent, blind, trace]) {
@@ -79,7 +79,7 @@ function humain([d, t, seed, skill, phys, sec, trace]) {
 }
 (async () => {
   const br = await L.browser(), { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, phys }, meta: { tuto: 1 } }) } });
-  await page.evaluate((s) => { window.__at = { setup: (0, eval)('(' + s + ')') }; }, setup.toString());
+  await page.evaluate(([s, f, m]) => { window.__at = { setup: (0, eval)('(' + s + ')') }; if (f) window.__field = +f; if (m) window.__mist = +m; }, [setup.toString(), arg('field', ''), arg('mist', '')]);          // --field= : nombre de voitures ; --mist=0 : sans erreurs de pilotage
   const tailD = []; let nH = 0, won = 0, nD = 0, hard = 0, nR = 0, pl = 0;
   const show = (r) => r.map((x) => { if (TRACE) console.log(x.TR.join('\n')); return x; }).map((x) => (x.pass >= 0 ? x.pass.toFixed(0) + ' s' : 'jamais (' + x.gap + ' m)') + (x.hit ? ' choc ' + x.hit : '')).join(' · ');
   for (const [d, t] of pairs) {

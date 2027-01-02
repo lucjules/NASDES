@@ -11,11 +11,12 @@ for (const id in TRACKS) if (TRACKS[id].field && FIELD[id] == null) FIELD[id] = 
    Avant, durées de course, minutes affichées et médailles du chrono prenaient le temps du stock-car pour toutes les catégories :
    une course « 5 min » durait 4 min en Formule GP, l'or était donné en monoplace et inaccessible en tondeuse */
 /* refonte 2027 (fil 1.2) : plateau « Auto » de la course rapide : le vrai nombre de voitures de chaque sport sur ordinateur, six sur dix sur téléphone ou tablette
-   (jamais moins de dix, sauf si le sport en a moins). Un petit circuit (moins de 1,3 km) garde sa limite (FIELD). k : catégorie, ou objet DISC */
+   (jamais moins de dix, sauf si le sport en a moins). Un ovale, une piste de terre ou de karting garde sa limite (FIELD). k : catégorie, ou objet DISC */
 const GRID_REAL = { stock: 36, truck: 36, retro: 36, late: 26, legends: 24, smod: 24, indy: 27, gt: 30, hyper: 30, proto: 30, gp: 22, fesp: 22, fe: 22, freg: 30, tour: 26, heavy: 16, kart: 24, midget: 24, sprint: 24, dirt: 24, rx: 6 };
 function gridAuto(k, tid) {
-  const D = k && typeof k === 'object' ? k : DISC[(CAT[k] || {}).disc] || DISC[k] || {}, t = TRACKS[tid] || {}, lim = FIELD[tid] || 22;
-  let n = Math.min(GRID_REAL[D.id] || D.fieldDef || lim, D.field || 36, t.len > 1300 ? 36 : lim, CFG.race.maxCars || 36);
+  const D = k && typeof k === 'object' ? k : DISC[(CAT[k] || {}).disc] || DISC[k] || {}, t = TRACKS[tid] || {}, lim = FIELD[tid] || 22,
+    route = !t.dirt && tid !== 'eight' && D.id !== 'kart' && D.id !== 'rx' && (t.segs || []).some((q) => q[0] !== 'S' && q[1] < 0);          // circuit routier : 60 m par voiture ; ovale, terre, karting : la limite du circuit
+  let n = Math.min(GRID_REAL[D.id] || D.fieldDef || lim, D.field || 36, route ? Math.max(8, Math.floor((t.len || 1300) / 60)) : lim, CFG.race.maxCars || 36);
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) n = Math.min(n, Math.max(10, Math.round(n * 0.6)));
   return n;
 }
